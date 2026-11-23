@@ -915,3 +915,63 @@ msgstr "Jede Option benötigt einen eindeutigen Wert."
 #: src/designer_dropdown.cpp:141
 msgid "New option"
 msgstr "Neue Option"
+
+#: src/designer_sheet.cpp:60
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: src/designer_sheet.cpp:62
+msgid "Display"
+msgstr "Anzeigetext"
+
+#: src/designer_sheet.cpp:62
+msgid "Headline"
+msgstr "Überschrift"
+
+#: src/designer_sheet.cpp:62
+msgid "Title"
+msgstr "Titel"
+
+#: src/designer_sheet.cpp:62
+msgid "Body"
+msgstr "Fließtext"
+
+#: src/designer_sheet.cpp:63
+msgid "Large"
+msgstr "Groß"
+
+#: src/designer_sheet.cpp:63
+msgid "Medium"
+msgstr "Mittel"
+
+#: src/designer_sheet.cpp:63
+msgid "Small"
+msgstr "Klein"
+
+#: src/designer_sheet.cpp:65
+msgid "Filled"
+msgstr "Gefüllt"
+
+#: src/designer_sheet.cpp:65
+msgid "Filled tonal"
+msgstr "Tonal gefüllt"
+
+#: src/designer_sheet.cpp:65
+msgid "Outlined"
+msgstr "Umrandet"
+
+#: src/designer_sheet.cpp:65
+msgid "Elevated"
+msgstr "Erhöht"
+
+#: src/designer_sheet.cpp:66
+msgid "Typography"
+msgstr "Typografie"
+
+#: src/designer_sheet.cpp:67
+msgid "Type size"
+msgstr "Schriftgröße"
+
+#: src/designer_sheet.cpp:68
+msgid "Button style"
+msgstr "Schaltflächenstil"

@@ -557,6 +557,44 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  const auto appearance_path = (temporary.path / "appearance.json").string();
+  if (write_design_file(appearance_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(appearance_path);
+  const auto select_next = [&](std::string_view name) {
+    return fixture::activate(root, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_DROPDOWN) &&
+        key(PLAINROOT_UI_KEY_ENTER) && key(PLAINROOT_UI_KEY_DOWN) && key(PLAINROOT_UI_KEY_ENTER);
+  };
+  const auto preview_label_height = [&] {
+    const auto* preview = fixture::named(root, "Rendered design");
+    return widget_bounds(fixture::named(preview, "Label", PLAINROOT_UI_WIDGET_LABEL)).height;
+  };
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Inspect selection")) return 1;
+  const auto default_height = preview_label_height();
+  if (default_height <= 0 || !select_next("Typography") || !select_next("Type size") ||
+      preview_label_height() != default_height || !act("Apply properties") ||
+      preview_label_height() <= default_height || !act("Close side sheet") ||
+      !undo() || preview_label_height() != default_height || !redo() ||
+      preview_label_height() <= default_height || !act("Button", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Inspect selection") || !select_next("Button style") || !select_next("Button style") ||
+      !act("Apply properties") || !act("Close side sheet") || !save()) {
+    std::cerr << "Typography and style must be editable, previewed on Apply, and undoable\n";
+    return 1;
+  }
+  const auto appearance_bytes = read_design_file(appearance_path);
+  const auto styled = appearance_bytes ? decode_document(*appearance_bytes) : std::nullopt;
+  if (!styled || styled->nodes.size() != 2 || styled->nodes[0].appearance != "display_medium" ||
+      styled->nodes[1].appearance != "tonal") return 1;
+  ui.open(appearance_path);
+  if (!fixture::layout(context.get(), 1366, 768) || preview_label_height() <= default_height ||
+      !act("Inspect selection") ||
+      !fixture::activate(root, "Typography", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_DROPDOWN) ||
+      !key(PLAINROOT_UI_KEY_ENTER) || !key(PLAINROOT_UI_KEY_UP) || !key(PLAINROOT_UI_KEY_ENTER) ||
+      !act("Apply properties") || preview_label_height() != default_height) {
+    std::cerr << "Reopened typography must retain its role and allow a reset to Automatic\n";
+    return 1;
+  }
+
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;

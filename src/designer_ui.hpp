@@ -9,6 +9,7 @@
 
 #include <array>
 #include <memory>
+#include <span>
 
 namespace plainroot::designer {
 
@@ -92,6 +93,9 @@ class DesignerUi {
   bool add_property(plainroot_ui_widget* parent, Property& property, std::string_view caption,
                     std::uint32_t maximum, bool multiline = false);
   bool add_component_fields(plainroot_ui_widget* parent);
+  bool add_appearance_field(plainroot_ui_widget* parent, Property& field,
+                            std::string_view caption, std::span<const std::string_view> options);
+  static void appearance_selected(void* data, plainroot_ui_widget* widget);
   bool build_dropdown_fields(plainroot_ui_widget* parent);
   void refresh_dropdown_fields(const Node& node);
   bool refresh_dropdown_options();
@@ -244,6 +248,9 @@ class DesignerUi {
   Property placeholder_;
   Property markdown_;
   Property action_name_;
+  Property typography_;
+  Property type_size_;
+  Property button_style_;
   std::array<Property, integer_properties.size()> integer_fields_{};
   std::array<Property, 4> numeric_fields_{};
   Property numeric_key_;

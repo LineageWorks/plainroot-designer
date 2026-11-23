@@ -910,3 +910,63 @@ msgstr "У каждого варианта должно быть уникаль�
 #: src/designer_dropdown.cpp:141
 msgid "New option"
 msgstr "Новый вариант"
+
+#: src/designer_sheet.cpp:60
+msgid "Automatic"
+msgstr "Автоматически"
+
+#: src/designer_sheet.cpp:62
+msgid "Display"
+msgstr "Акцентный текст"
+
+#: src/designer_sheet.cpp:62
+msgid "Headline"
+msgstr "Заголовок"
+
+#: src/designer_sheet.cpp:62
+msgid "Title"
+msgstr "Название"
+
+#: src/designer_sheet.cpp:62
+msgid "Body"
+msgstr "Основной текст"
+
+#: src/designer_sheet.cpp:63
+msgid "Large"
+msgstr "Крупный"
+
+#: src/designer_sheet.cpp:63
+msgid "Medium"
+msgstr "Средний"
+
+#: src/designer_sheet.cpp:63
+msgid "Small"
+msgstr "Мелкий"
+
+#: src/designer_sheet.cpp:65
+msgid "Filled"
+msgstr "С заливкой"
+
+#: src/designer_sheet.cpp:65
+msgid "Filled tonal"
+msgstr "С тональной заливкой"
+
+#: src/designer_sheet.cpp:65
+msgid "Outlined"
+msgstr "С контуром"
+
+#: src/designer_sheet.cpp:65
+msgid "Elevated"
+msgstr "Приподнятый"
+
+#: src/designer_sheet.cpp:66
+msgid "Typography"
+msgstr "Типографика"
+
+#: src/designer_sheet.cpp:67
+msgid "Type size"
+msgstr "Размер шрифта"
+
+#: src/designer_sheet.cpp:68
+msgid "Button style"
+msgstr "Стиль кнопки"

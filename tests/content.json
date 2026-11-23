@@ -1,8 +1,18 @@
 {
   "version": 2,
-  "next_id": 4,
+  "next_id": 8,
   "root": {"kind": "column", "spacing": 12},
   "nodes": [
+    {
+      "id": 4,
+      "kind": "label",
+      "label": "Workspace",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {"typography": "display_medium"}
+    },
     {
       "id": 1,
       "kind": "paragraph",
@@ -43,6 +53,36 @@
           {"value": 35, "label": "Sample project"}
         ]
       }
+    },
+    {
+      "id": 5,
+      "kind": "label",
+      "label": "Workspace status",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {"typography": "body_small"}
+    },
+    {
+      "id": 6,
+      "kind": "button",
+      "label": "Save draft",
+      "value": "",
+      "action": "draft.save",
+      "checked": false,
+      "parent": 0,
+      "properties": {}
+    },
+    {
+      "id": 7,
+      "kind": "button",
+      "label": "Discard draft",
+      "value": "",
+      "action": "draft.discard",
+      "checked": false,
+      "parent": 0,
+      "properties": {"style": "text"}
     }
   ]
 }

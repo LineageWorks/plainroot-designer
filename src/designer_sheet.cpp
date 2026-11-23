@@ -1,5 +1,6 @@
 #include "designer_ui.hpp"
 
+#include "component_appearance.hpp"
 #include "designer_ui_helpers.hpp"
 
 #include <plainroot/ui/motion.h>
@@ -20,9 +21,51 @@ constexpr std::array numeric_values{
     &NumericProperties::minimum, &NumericProperties::maximum,
     &NumericProperties::step, &NumericProperties::initial};
 
+constexpr std::int32_t type_sizes = 3;
+
+std::int32_t choice(const plainroot_ui_widget* control) {
+  std::int32_t value = 0;
+  std::uint32_t present = 0;
+  return plainroot_ui_dropdown_get_value_v1(control, &value, &present) ==
+      PLAINROOT_UI_RESULT_OK && present ? value : -1;
+}
+
 }  // namespace
 
+bool DesignerUi::add_appearance_field(plainroot_ui_widget* parent, Property& field,
+    std::string_view caption, std::span<const std::string_view> options) {
+  auto group = own_widget(plainroot_ui_form_field_create_v1(
+      context_, caption.data(), text_length(caption), nullptr, 0, 4, 0));
+  auto control = own_widget(plainroot_ui_dropdown_create_v1(
+      context_, caption.data(), text_length(caption), 0, appearance_selected, this));
+  if (!name_widget(control.get(), caption)) return false;
+  for (std::size_t index = 0; index < options.size(); ++index) {
+    const auto option = options[index];
+    if (!add_child(control.get(), plainroot_ui_list_box_option_create_v1(
+            context_, option.data(), text_length(option), static_cast<std::int32_t>(index), 0)))
+      return false;
+  }
+  field = {group.get(), control.get()};
+  return plainroot_ui_widget_set_input_callbacks_v1(control.get(), overlay_input, nullptr, nullptr, this) ==
+      PLAINROOT_UI_RESULT_OK && add_child(group.get(), control.release()) && add_child(parent, group.release());
+}
+
+void DesignerUi::appearance_selected(void* data, plainroot_ui_widget* widget) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  if (widget == self.typography_.input)
+    (void)plainroot_ui_widget_set_enabled_v1(self.type_size_.input, choice(widget) > 0);
+}
+
 bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
+  const std::string_view automatic = _("Automatic");
+  const std::array<std::string_view, label_typography.size() / type_sizes + 1> families{
+      automatic, _("Display"), _("Headline"), _("Title"), _("Body"), _("Label")};
+  const std::array<std::string_view, type_sizes> sizes{_("Large"), _("Medium"), _("Small")};
+  const std::array<std::string_view, button_styles.size() + 1> styles{
+      automatic, _("Filled"), _("Filled tonal"), _("Outlined"), _("Elevated"), _("Text")};
+  if (!add_appearance_field(parent, typography_, _("Typography"), families) ||
+      !add_appearance_field(parent, type_size_, _("Type size"), sizes) ||
+      !add_appearance_field(parent, button_style_, _("Button style"), styles)) return false;
   const std::array<std::string_view, integer_properties.size()> captions{
       _("Spacing"), _("Padding size"), _("Maximum columns"), _("Minimum column width"),
       _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes")};
@@ -50,6 +93,19 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
 }
 
 void DesignerUi::refresh_component_fields(const Node& node) {
+  (void)plainroot_ui_widget_set_visible_v1(typography_.group, node.kind == Kind::label);
+  (void)plainroot_ui_widget_set_visible_v1(type_size_.group, node.kind == Kind::label);
+  (void)plainroot_ui_widget_set_visible_v1(button_style_.group, node.kind == Kind::button);
+  const auto* option = appearance_option(node);
+  if (node.kind == Kind::label) {
+    const auto index = option ? static_cast<std::int32_t>(option - label_typography.data()) : 0;
+    (void)plainroot_ui_dropdown_set_value_v1(typography_.input, option ? index / type_sizes + 1 : 0);
+    (void)plainroot_ui_dropdown_set_value_v1(type_size_.input, index % type_sizes);
+    (void)plainroot_ui_widget_set_enabled_v1(type_size_.input, option != nullptr);
+  } else if (node.kind == Kind::button) {
+    const auto style = option ? static_cast<std::int32_t>(option - button_styles.data() + 1) : 0;
+    (void)plainroot_ui_dropdown_set_value_v1(button_style_.input, style);
+  }
   for (std::size_t index = 0; index < integer_properties.size(); ++index) {
     const auto& descriptor = integer_properties[index];
     const auto& field = integer_fields_[index];
@@ -93,6 +149,18 @@ bool DesignerUi::field_error(const Property& field, std::string_view message) {
 }
 
 bool DesignerUi::read_component_fields(Document& document, Node& node) {
+  if (node.kind == Kind::label) {
+    const auto family = choice(typography_.input);
+    const auto size = choice(type_size_.input);
+    if (family < 0 || family > static_cast<std::int32_t>(label_typography.size()) / type_sizes ||
+        size < 0 || size >= type_sizes) return false;
+    node.appearance = family == 0 ? std::string_view{} :
+        label_typography[static_cast<std::size_t>((family - 1) * type_sizes + size)].token;
+  } else if (node.kind == Kind::button) {
+    const auto style = choice(button_style_.input);
+    if (style < 0 || static_cast<std::size_t>(style) > button_styles.size()) return false;
+    node.appearance = style == 0 ? std::string_view{} : button_styles[static_cast<std::size_t>(style - 1)].token;
+  }
   for (std::size_t index = 0; index < integer_properties.size(); ++index) {
     const auto& descriptor = integer_properties[index];
     if (!integer_property_applies(descriptor, node.kind)) continue;

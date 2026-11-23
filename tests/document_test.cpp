@@ -38,6 +38,18 @@ int main() {
   if (!check(!encode_document(invalid) && !generate_views(invalid),
              "Expected duplicate node IDs to be rejected"))
     return 1;
+  auto styled = design;
+  styled.nodes[0].appearance = "display_medium";
+  styled.nodes[3].appearance = "tonal";
+  const auto styled_bytes = encode_document(styled);
+  if (!check(styled_bytes && decode_document(*styled_bytes) == styled,
+             "Label typography and button style must round-trip")) return 1;
+  auto wrong_property = *styled_bytes;
+  wrong_property.replace(wrong_property.find("typography"), std::string_view("typography").size(), "style");
+  auto wrong_token = *styled_bytes;
+  wrong_token.replace(wrong_token.find("display_medium"), std::string_view("display_medium").size(), "filled");
+  if (!check(!decode_document(wrong_property) && !decode_document(wrong_token),
+             "Reject appearance properties and tokens for other component kinds")) return 1;
   History history;
   if (!check(history.commit(design) && history.undo() &&
                  history.document().nodes.empty() && history.document().next_id == 6 &&

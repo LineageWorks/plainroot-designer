@@ -22,9 +22,11 @@ struct Binding {
   std::string value;
   std::string translated;
   std::string number_id;
+  std::string action_id;
   double number = 0;
   unsigned edits = 0;
   unsigned selections = 0;
+  unsigned actions = 0;
   bool paragraph = false;
   bool placeholder = false;
   bool option = false;
@@ -41,6 +43,11 @@ struct Binding {
     ++selections;
   }
 
+  void activate(std::string_view action) {
+    action_id = action;
+    ++actions;
+  }
+
   std::string_view translate(std::string_view text, std::string_view context) {
     if (context == "Designer paragraph 1") paragraph = text == paragraph_text;
     if (context == "Designer placeholder 2") placeholder = text == "Add notes";
@@ -50,10 +57,22 @@ struct Binding {
   }
 };
 
-float height(const plainroot_ui_widget* widget) {
+plainroot_ui_rect_v1 bounds_of(const plainroot_ui_widget* widget) {
   plainroot_ui_rect_v1 bounds{};
   bounds.struct_size = sizeof(bounds);
-  return plainroot_ui_widget_bounds_v1(widget, &bounds) == PLAINROOT_UI_RESULT_OK ? bounds.height : 0;
+  if (plainroot_ui_widget_bounds_v1(widget, &bounds) != PLAINROOT_UI_RESULT_OK) return {};
+  return bounds;
+}
+
+bool has_button_face(const plainroot::render::CommandListV2& commands, plainroot_ui_rect_v1 bounds) {
+  for (std::size_t index = 0; index < commands.size(); ++index) {
+    plainroot::render::CommandV2 command{};
+    if (commands.get(index, &command) && command.base.type == PLAINROOT_RENDER_COMMAND_RECTANGLE &&
+        command.base.x == bounds.x && command.base.y == bounds.y &&
+        command.base.width == bounds.width && command.base.height == bounds.height)
+      return true;
+  }
+  return false;
 }
 
 std::string_view text(const plainroot_ui_widget* widget) {
@@ -99,7 +118,12 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, co
   constexpr std::array sizes{std::pair{390, 844}, std::pair{768, 1024}, std::pair{1366, 768}};
   auto* field = const_cast<plainroot_ui_widget*>(fixture::named(root, "Notes", PLAINROOT_UI_WIDGET_TEXT_AREA));
   const auto* paragraph = fixture::named(root, paragraph_text, PLAINROOT_UI_WIDGET_RICH_TEXT);
-  if (!field || !paragraph || text(field) != initial || !events.paragraph || !events.placeholder) {
+  const auto* heading = fixture::named(root, "Workspace", PLAINROOT_UI_WIDGET_LABEL);
+  const auto* caption = fixture::named(root, "Workspace status", PLAINROOT_UI_WIDGET_LABEL);
+  const auto* primary = fixture::named(root, "Save draft", PLAINROOT_UI_WIDGET_BUTTON);
+  const auto* secondary = fixture::named(root, "Discard draft", PLAINROOT_UI_WIDGET_BUTTON);
+  if (!field || !paragraph || !heading || !caption || !primary || !secondary ||
+      text(field) != initial || !events.paragraph || !events.placeholder) {
     std::cerr << "Missing authored content, text area, or localization context\n";
     return false;
   }
@@ -113,17 +137,30 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, co
     for (std::size_t index = 0; index < sizes.size(); ++index) {
       const auto [width, view_height] = sizes[index];
       plainroot::render::CommandListV2 commands;
-      if (!fixture::layout(context, width, view_height) || height(field) < 60 ||
+      if (!fixture::layout(context, width, view_height) || bounds_of(field).height < 60 ||
           !commands.valid() || plainroot_ui_context_emit_v1(context, commands.native_handle()) !=
               PLAINROOT_UI_RESULT_OK || commands.size() == 0)
         return false;
-      heights[index] = height(paragraph);
+      if (bounds_of(heading).height <= bounds_of(caption).height * 2 ||
+          !has_button_face(commands, bounds_of(primary)) || has_button_face(commands, bounds_of(secondary))) {
+        std::cerr << "The generated label sizes and filled and text button faces must differ\n";
+        return false;
+      }
+      heights[index] = bounds_of(paragraph).height;
     }
     if (heights.front() <= heights.back() || heights.back() <= 0) {
       std::cerr << "The authored paragraph did not reflow at phone width\n";
       return false;
     }
   }
+
+  if (!fixture::activate(root, "Discard draft", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+                         PLAINROOT_UI_WIDGET_BUTTON)) return false;
+  for (const std::uint32_t type : {PLAINROOT_UI_EVENT_KEY_DOWN, PLAINROOT_UI_EVENT_KEY_UP}) {
+    const plainroot_ui_event_v1 input{sizeof(input), type, PLAINROOT_UI_KEY_ENTER, 0, 0, 0};
+    if (plainroot_ui_context_handle_event_v1(context, &input) != PLAINROOT_UI_RESULT_OK) return false;
+  }
+  if (events.actions != 1 || events.action_id != "draft.discard") return false;
 
   if (!fixture::activate(root, "Notes", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_TEXT_AREA) ||
       plainroot_ui_text_area_set_selection_v1(field, initial.size(), initial.size()) != PLAINROOT_UI_RESULT_OK ||
@@ -149,6 +186,9 @@ bool test_cpp(const char* language, std::uint32_t direction) {
   host.number_changed = [](void* data, std::string_view binding, double value) {
     static_cast<Binding*>(data)->select(binding, value);
   };
+  host.action = [](void* data, std::string_view action) {
+    static_cast<Binding*>(data)->activate(action);
+  };
   fixture::Context context(plainroot::designer::create_context(language, direction), plainroot_ui_context_destroy);
   if (!context) return false;
   auto* root = plainroot_generated_view::create(context.get(), host);
@@ -166,6 +206,9 @@ bool test_lua(const char* path, const char* language, std::uint32_t direction) {
   plainroot_toolkit_lua_view_options_v1 options{};
   options.struct_size = sizeof(options);
   options.user_data = &events;
+  options.action = [](void* data, const char* action, std::uint32_t size) {
+    static_cast<Binding*>(data)->activate({action, size});
+  };
   options.translate = [](void* data, const char* message, std::uint32_t message_size,
                          const char* key, std::uint32_t key_size, std::uint32_t* size) {
     const auto value = static_cast<Binding*>(data)->translate({message, message_size}, {key, key_size});

@@ -68,6 +68,7 @@ struct Node {
   unsigned max_bytes = maximum_value_bytes;
   std::string placeholder{};
   DropdownProperties dropdown{};
+  std::string appearance{};
 
   bool operator==(const Node&) const = default;
 };

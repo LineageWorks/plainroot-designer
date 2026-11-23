@@ -1,6 +1,7 @@
 #include "view_export.hpp"
 
 #include "application_design.hpp"
+#include "component_appearance.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -172,6 +173,14 @@ constexpr std::string_view cpp_helpers = R"cpp(
   };
 )cpp";
 
+void write_cpp_appearance(std::ostringstream& output, std::string_view setter,
+                          const AppearanceOption& option) {
+  output << "    if (" << setter << "(widget, " << option.cpp_constant << ") != PLAINROOT_UI_RESULT_OK) {\n"
+         << "      (void)append(nullptr);\n"
+         << "      return nullptr;\n"
+         << "    }\n";
+}
+
 void write_cpp_node(std::ostringstream& output, const Document& document, const Node& node,
                     std::string_view parent);
 
@@ -244,11 +253,15 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
   if (node.kind != Kind::slot && node.kind != Kind::paragraph)
     output << "    const auto label = translate(" << literal(node.label) << ", "
            << literal(message_context(node.id)) << ");\n";
+  const auto* appearance = appearance_option(node);
   switch (node.kind) {
     case Kind::label:
-      output << "    if (!append(plainroot_ui_label_create_v1(context, label.data(), length(label),\n"
-             << "            PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F), " << parent
-             << ")) return nullptr;\n";
+      output << (appearance ? "    auto* widget = " : "    if (!append(")
+             << "plainroot_ui_label_create_v1(context, label.data(), length(label),\n"
+             << "            PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F)";
+      if (appearance) output << ";\n    if (!append(widget";
+      output << ", " << parent << ")) return nullptr;\n";
+      if (appearance) write_cpp_appearance(output, "plainroot_ui_label_set_typography_v1", *appearance);
       break;
     case Kind::paragraph:
       output << "    const auto text = translate(" << literal(node.value) << ", "
@@ -389,11 +402,15 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
              << "        }, &host), " << parent << ")) return nullptr;\n";
       break;
     case Kind::button:
-      output << "    if (!append(plainroot_ui_button_create_v1(context, label.data(), length(label), 0.0F,\n"
+      output << (appearance ? "    auto* widget = " : "    if (!append(")
+             << "plainroot_ui_button_create_v1(context, label.data(), length(label), 0.0F,\n"
              << "        [](void* data, plainroot_ui_widget*) {\n"
              << "          auto& owner = *static_cast<Host*>(data);\n"
              << "          if (owner.action) owner.action(owner.data, " << literal(node.action) << ");\n"
-             << "        }, &host), " << parent << ")) return nullptr;\n";
+             << "        }, &host)";
+      if (appearance) output << ";\n    if (!append(widget";
+      output << ", " << parent << ")) return nullptr;\n";
+      if (appearance) write_cpp_appearance(output, "plainroot_ui_button_set_style_v1", *appearance);
       break;
     default: break;
   }
@@ -445,7 +462,9 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
       literal(message_context(node.id)) + " }";
   switch (node.kind) {
     case Kind::label:
-      output << "{ type = \"label\", text = " << label << " }";
+      output << "{ type = \"label\", text = " << label;
+      if (!node.appearance.empty()) output << ", typography = " << literal(node.appearance);
+      output << " }";
       break;
     case Kind::paragraph:
       output << "{ type = \"paragraph\", text = " << localized_lua(node.value, paragraph_context(node.id)) << " }";
@@ -513,7 +532,9 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
       break;
     case Kind::button:
       output << "{ type = \"button\", text = " << label << ", action = "
-             << literal(node.action) << " }";
+             << literal(node.action);
+      if (!node.appearance.empty()) output << ", style = " << literal(node.appearance);
+      output << " }";
       break;
     default: break;
   }

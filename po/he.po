@@ -898,3 +898,63 @@ msgstr "לכל אפשרות נדרש ערך ייחודי."
 #: src/designer_dropdown.cpp:141
 msgid "New option"
 msgstr "אפשרות חדשה"
+
+#: src/designer_sheet.cpp:60
+msgid "Automatic"
+msgstr "אוטומטי"
+
+#: src/designer_sheet.cpp:62
+msgid "Display"
+msgstr "טקסט תצוגה"
+
+#: src/designer_sheet.cpp:62
+msgid "Headline"
+msgstr "כותרת ראשית"
+
+#: src/designer_sheet.cpp:62
+msgid "Title"
+msgstr "כותרת"
+
+#: src/designer_sheet.cpp:62
+msgid "Body"
+msgstr "גוף הטקסט"
+
+#: src/designer_sheet.cpp:63
+msgid "Large"
+msgstr "גדול"
+
+#: src/designer_sheet.cpp:63
+msgid "Medium"
+msgstr "בינוני"
+
+#: src/designer_sheet.cpp:63
+msgid "Small"
+msgstr "קטן"
+
+#: src/designer_sheet.cpp:65
+msgid "Filled"
+msgstr "מלא"
+
+#: src/designer_sheet.cpp:65
+msgid "Filled tonal"
+msgstr "מלא בגוון משני"
+
+#: src/designer_sheet.cpp:65
+msgid "Outlined"
+msgstr "עם מסגרת"
+
+#: src/designer_sheet.cpp:65
+msgid "Elevated"
+msgstr "מוגבה"
+
+#: src/designer_sheet.cpp:66
+msgid "Typography"
+msgstr "טיפוגרפיה"
+
+#: src/designer_sheet.cpp:67
+msgid "Type size"
+msgstr "גודל גופן"
+
+#: src/designer_sheet.cpp:68
+msgid "Button style"
+msgstr "סגנון כפתור"

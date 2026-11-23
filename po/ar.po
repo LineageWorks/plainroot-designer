@@ -896,3 +896,63 @@ msgstr "يجب أن تكون لكل خيار قيمة فريدة."
 #: src/designer_dropdown.cpp:141
 msgid "New option"
 msgstr "خيار جديد"
+
+#: src/designer_sheet.cpp:60
+msgid "Automatic"
+msgstr "تلقائي"
+
+#: src/designer_sheet.cpp:62
+msgid "Display"
+msgstr "نص عرض"
+
+#: src/designer_sheet.cpp:62
+msgid "Headline"
+msgstr "عنوان رئيسي"
+
+#: src/designer_sheet.cpp:62
+msgid "Title"
+msgstr "عنوان"
+
+#: src/designer_sheet.cpp:62
+msgid "Body"
+msgstr "متن"
+
+#: src/designer_sheet.cpp:63
+msgid "Large"
+msgstr "كبير"
+
+#: src/designer_sheet.cpp:63
+msgid "Medium"
+msgstr "متوسط"
+
+#: src/designer_sheet.cpp:63
+msgid "Small"
+msgstr "صغير"
+
+#: src/designer_sheet.cpp:65
+msgid "Filled"
+msgstr "ممتلئ"
+
+#: src/designer_sheet.cpp:65
+msgid "Filled tonal"
+msgstr "ممتلئ بلون ثانوي"
+
+#: src/designer_sheet.cpp:65
+msgid "Outlined"
+msgstr "بإطار"
+
+#: src/designer_sheet.cpp:65
+msgid "Elevated"
+msgstr "مرتفع"
+
+#: src/designer_sheet.cpp:66
+msgid "Typography"
+msgstr "أسلوب الخط"
+
+#: src/designer_sheet.cpp:67
+msgid "Type size"
+msgstr "حجم الخط"
+
+#: src/designer_sheet.cpp:68
+msgid "Button style"
+msgstr "نمط الزر"

@@ -1,4 +1,5 @@
 #include "design_document.hpp"
+#include "component_appearance.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -79,6 +80,7 @@ Json encode_properties(const Node& node) {
     return {{"initial", node.dropdown.initial}, {"options", std::move(options)}};
   }
   Json properties = Json::object();
+  if (!node.appearance.empty()) properties[appearance_key(node.kind)] = node.appearance;
   if (node.kind == Kind::text_area && !node.placeholder.empty())
     properties["placeholder"] = node.placeholder;
   for (const auto& property : integer_properties)
@@ -114,6 +116,11 @@ void decode_properties(Node& node, const Json& properties) {
     return;
   }
   for (const auto& [key, value] : properties.items()) {
+    if (key == appearance_key(node.kind) && !key.empty()) {
+      node.appearance = value.get<std::string>();
+      if (!appearance_option(node)) throw std::invalid_argument("unknown component appearance");
+      continue;
+    }
     if (key == "placeholder" && node.kind == Kind::text_area) {
       node.placeholder = value.get<std::string>();
       continue;
@@ -264,6 +271,7 @@ bool valid_document(const Document& document) {
                                           : !node.required_message.empty()) return false;
     if (node.kind == Kind::dropdown ? !valid_dropdown(node.dropdown)
                                     : node.dropdown != DropdownProperties{}) return false;
+    if (!node.appearance.empty() && !appearance_option(node)) return false;
     if (is_numeric(node.kind)) {
       if (!valid_numeric(node.numeric) || !valid_numeric_key(node.numeric.key)) return false;
       if (!node.numeric.key.empty() && std::ranges::any_of(document.nodes, [&](const Node& peer) {

@@ -882,3 +882,63 @@ msgstr ""
 #: src/designer_dropdown.cpp:141
 msgid "New option"
 msgstr ""
+
+#: src/designer_sheet.cpp:60
+msgid "Automatic"
+msgstr ""
+
+#: src/designer_sheet.cpp:62
+msgid "Display"
+msgstr ""
+
+#: src/designer_sheet.cpp:62
+msgid "Headline"
+msgstr ""
+
+#: src/designer_sheet.cpp:62
+msgid "Title"
+msgstr ""
+
+#: src/designer_sheet.cpp:62
+msgid "Body"
+msgstr ""
+
+#: src/designer_sheet.cpp:63
+msgid "Large"
+msgstr ""
+
+#: src/designer_sheet.cpp:63
+msgid "Medium"
+msgstr ""
+
+#: src/designer_sheet.cpp:63
+msgid "Small"
+msgstr ""
+
+#: src/designer_sheet.cpp:65
+msgid "Filled"
+msgstr ""
+
+#: src/designer_sheet.cpp:65
+msgid "Filled tonal"
+msgstr ""
+
+#: src/designer_sheet.cpp:65
+msgid "Outlined"
+msgstr ""
+
+#: src/designer_sheet.cpp:65
+msgid "Elevated"
+msgstr ""
+
+#: src/designer_sheet.cpp:66
+msgid "Typography"
+msgstr ""
+
+#: src/designer_sheet.cpp:67
+msgid "Type size"
+msgstr ""
+
+#: src/designer_sheet.cpp:68
+msgid "Button style"
+msgstr ""

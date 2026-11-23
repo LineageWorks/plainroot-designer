@@ -1,5 +1,6 @@
 #include "live_preview.hpp"
 
+#include "component_appearance.hpp"
 #include "designer_ui_helpers.hpp"
 
 #include <plainroot/ui/content.h>
@@ -48,8 +49,12 @@ bool LivePreview::initialize(plainroot_ui_context* context, plainroot_ui_widget*
 bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   const auto size = text_length(node.label);
   switch (node.kind) {
-    case Kind::label:
-      return add_child(root, label(context_, node.label));
+    case Kind::label: {
+      auto widget = own_widget(label(context_, node.label));
+      const auto* option = appearance_option(node);
+      return (!option || plainroot_ui_label_set_typography_v1(widget.get(), option->value) ==
+          PLAINROOT_UI_RESULT_OK) && add_child(root, widget.release());
+    }
     case Kind::paragraph: {
       auto paragraph = own_widget(plainroot_ui_rich_text_create_v1(context_, 0, 0));
       return paragraph && plainroot_ui_rich_text_append_v1(paragraph.get(), node.value.data(),
@@ -88,9 +93,13 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
       return plainroot_ui_dropdown_set_value_v1(control.get(), node.dropdown.initial) == PLAINROOT_UI_RESULT_OK &&
           add_child(group.get(), control.release()) && add_child(root, group.release());
     }
-    case Kind::button:
-      return add_child(root, plainroot_ui_button_create_v1(
+    case Kind::button: {
+      auto widget = own_widget(plainroot_ui_button_create_v1(
           context_, node.label.data(), size, 0, nullptr, nullptr));
+      const auto* option = appearance_option(node);
+      return (!option || plainroot_ui_button_set_style_v1(widget.get(), option->value) ==
+          PLAINROOT_UI_RESULT_OK) && add_child(root, widget.release());
+    }
     case Kind::slot:
       return add_child(root, label(context_, node.label)) &&
           add_child(root, label(context_, node.value, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3));

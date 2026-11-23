@@ -20,7 +20,7 @@ designer_include = include_directories('src')
 design_library = static_library(
   'designer-document',
   ['src/application_design.cpp', 'src/design_document.cpp', 'src/view_export.cpp'],
-  dependencies: [json_dep, toolkit_dep],
+  dependencies: [json_dep, toolkit_dep, ui_dep],
 )
 design_dep = declare_dependency(link_with: design_library, include_directories: designer_include,
   dependencies: toolkit_dep)
