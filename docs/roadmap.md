@@ -5,6 +5,10 @@ views for the Plainroot Toolkit. Plainroot IDE is the first application to use a
 generated view on startup. Both apps remain independently
 installable in the optional Dev Tools workspace.
 
+The [Designer usability study and delivery roadmap](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-designer-study.md)
+defines the current phase order and acceptance gates for editing, component
+coverage, application composition, and IDE integration.
+
 ## 1. Ship one editable native form
 
 Build a Designer window with a component palette, document outline, property
@@ -108,10 +112,11 @@ reload in both hosts. [Canvas2D roadmap](https://github.com/LineageWorks/plainro
 
 ## 3. Make the IDE shell the first external acceptance test
 
-Once both form targets pass, use Designer to author the IDE shell. Commit the
-editable design and its generated C++ view in `plainroot-ide`. Use that C++ view
-on the normal startup path and run the Lua version in a test host that uses the
-same action and slot contract. Regenerate shell layout from the IDE design.
+Once nested layouts and the routed application fixture pass in both targets,
+use Designer to author the IDE shell. Commit the editable design and generated
+C++ view in `plainroot-ide`. Use that C++ view on the normal startup path and
+run the Lua version in a test host with the same action and slot contract.
+Regenerate the shell layout from the IDE design.
 
 Design a project-open action, project tree pane, document region, and status
 line. Mount the independent widgets through named slots. The IDE owns actual
