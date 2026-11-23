@@ -32,8 +32,27 @@ host. The per-view limit remains 32 nodes.
 | Routed application | The application fixture loads the generated manifest, verifies two routes and separate partial overrides, mounts a named native slot, rejects invalid references and shortcut conflicts, and keeps a dirty draft across navigation and resize. The localized fixture runs in English, German, Russian, Arabic, and Hebrew. Its window smoke test exercises About, the generated dialog, shortcut registration, and FileChooser cancellation. |
 
 The routed fixture lives in [tests/application.json](../tests/application.json).
-The first consumer integration is the IDE shell. Its startup, document
-lifecycle, and runtime slots are the next cross-project acceptance test.
+
+## IDE shell acceptance
+
+IDE Gate A introduced the first consumer of a Designer-generated application.
+The IDE starts from the C++ export and mounts six named regions with native
+content. From Dev Tools, `just check-ide-design` compares the checked-in
+exports with a fresh Designer export.
+
+For the authoring check, Designer moved Project tasks above Workspace content
+in a copy of the IDE project. The check caught the stale exports and accepted
+the regenerated ones. The IDE rebuilt against Toolkit 0.22.15, UI 0.34.14,
+and Toolkit Lua 0.9.0 with the same host code. The C++ and Lua tests laid out
+both shells at phone, tablet, and laptop sizes, then compared keyboard focus
+and action dispatch at laptop size in English, Arabic, and Hebrew. In a private
+laptop-size Wayland session, the installed IDE opened a folder through the
+Toolkit chooser with a portal fixture, expanded a nested directory, and opened
+and saved a file by keyboard. The headless local workflow test also passed its
+Git diff checks.
+
+The remaining independent-widget acceptance covers switching between the
+editor, Markdown, and Canvas tabs with focus and teardown checks in both hosts.
 
 ## 1. Ship one editable native form
 
