@@ -76,6 +76,10 @@ bool DesignerUi::build_viewport(plainroot_ui_widget* panel) {
       !add_child(custom_, button(Command::apply_viewport, _("Resize"), PLAINROOT_UI_BUTTON_STYLE_OUTLINED)))
     return false;
 
+  add_first_ = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_START,
+                                                       PLAINROOT_UI_ALIGN_CENTER, 0);
+  if (!add_child(panel, add_first_) || !add_child(add_first_, button(
+      Command::open_palette, _("Add widget"), PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL))) return false;
   stage_ = plainroot_ui_scroll_area_create_v1(context_, 260, 280, 1);
   auto* page = plainroot_ui_vertical_scroll_area_create_v1(context_, 0, 0, 1);
   auto* content = plainroot_ui_padding_create_v1(context_, 16, 16, 16, 16, 0);

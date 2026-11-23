@@ -122,9 +122,35 @@ int main() {
     return inspect && drag(context.get(), inspect, inspect, 0.5F, width, height);
   };
   const auto* stage = fixture::named(root, "Preview viewport");
+  const auto key = [&](std::uint32_t symbol) {
+    for (const auto type : {PLAINROOT_UI_EVENT_KEY_DOWN, PLAINROOT_UI_EVENT_KEY_UP}) {
+      const plainroot_ui_event_v1 event{sizeof(event), static_cast<std::uint32_t>(type), symbol, 0, 0, 0};
+      if (plainroot_ui_context_handle_event_v1(context.get(), &event) != PLAINROOT_UI_RESULT_OK ||
+          !fixture::layout(context.get(), 1366, 768)) return false;
+    }
+    return true;
+  };
+  const auto* palette_search = fixture::named(root, "Search widgets", PLAINROOT_UI_WIDGET_TEXT_FIELD);
+  if (!palette_search || !fixture::activate(root, "Add widget", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+          PLAINROOT_UI_WIDGET_BUTTON) || !key(PLAINROOT_UI_KEY_ENTER) ||
+      plainroot_ui_context_insert_text_v1(context.get(), "LAB", 3) != PLAINROOT_UI_RESULT_OK ||
+      !fixture::layout(context.get(), 1366, 768) || fixture::named(root, "Switch", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON) ||
+      plainroot_ui_context_insert_text_v1(context.get(), "z", 1) != PLAINROOT_UI_RESULT_OK ||
+      !fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "No matching widgets.") ||
+      !key(PLAINROOT_UI_KEY_BACKSPACE) || !key(PLAINROOT_UI_KEY_BACKSPACE) ||
+      !key(PLAINROOT_UI_KEY_BACKSPACE) || !key(PLAINROOT_UI_KEY_BACKSPACE) ||
+      !fixture::activate(root, "Label", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_BUTTON) ||
+      !key(PLAINROOT_UI_KEY_ENTER) || fixture::named(root, "Add widget", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !fixture::activate(root, "Label", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+                        PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) || !key(PLAINROOT_UI_KEY_ENTER) ||
+      !sheet("Properties") || !key(PLAINROOT_UI_KEY_ESCAPE) || sheet("Properties")) {
+    std::cerr << "The empty canvas should lead to keyboard search, insertion, and outline inspection\n";
+    return 1;
+  }
   const auto canvas_before = widget_bounds(stage);
-  if (!act("Label") || actions() || sheet("Properties") ||
-      !act("View settings", PLAINROOT_UI_WIDGET_BUTTON) || !sheet("View settings") ||
+  if (!act("View settings", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !sheet("View settings") ||
       !act("Widget outlines", PLAINROOT_UI_WIDGET_CHIP) ||
       widget_bounds(stage).width != canvas_before.width ||
       !click_preview("Label") || !actions() || sheet("Properties")) {
@@ -155,9 +181,9 @@ int main() {
       !act("Switch") || !act("Button") || !act("Markdown") ||
       !act("File", PLAINROOT_UI_WIDGET_BUTTON))
     return 1;
-  // In the default desktop layout, File > Save overlays the palette's Switch
+  // In the default desktop layout, File > Save overlays the palette's Label
   // control. A click here must save rather than starting a palette drag.
-  const auto* covered = fixture::named(root, "Switch", PLAINROOT_UI_WIDGET_BUTTON);
+  const auto* covered = fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON);
   if (!covered || !drag(context.get(), covered, covered, 0.5F))
     return 1;
 

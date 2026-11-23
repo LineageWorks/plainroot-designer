@@ -117,11 +117,16 @@ void DesignerUi::dismiss_sheet(bool restore_focus) {
   sheet_ = Sheet::closed;
   if (restore_focus) {
     (void)plainroot_ui_widget_set_visible_transition_v1(sheet_surface_, 0, &sheet_motion);
+    if (trigger == Command::inspect && inspect_origin_) {
+      focus_inspected_row();
+      return;
+    }
     (void)plainroot_ui_widget_accessibility_perform_action_v1(
         buttons_[static_cast<std::size_t>(trigger)], PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
   } else {
     (void)plainroot_ui_widget_set_visible_v1(sheet_surface_, 0);
   }
+  inspect_origin_ = 0;
 }
 
 plainroot_ui_result_v1 DesignerUi::overlay_input(void* data, plainroot_ui_widget* widget,

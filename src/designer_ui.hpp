@@ -24,7 +24,8 @@ class DesignerUi {
   enum class Command {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
     add_button, add_markdown, move_up, move_down, remove, apply, export_source,
-    apply_viewport, rotate_viewport, view_settings, inspect, delete_component, close_sheet,
+    apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
+    delete_component, close_sheet,
     close_document, exit, about,
     count,
   };
@@ -94,6 +95,10 @@ class DesignerUi {
   bool widgets_visible() const;
   bool workspace_visible() const;
   bool preview_visible() const;
+  void open_palette();
+  void set_widgets_visible(bool visible);
+  void inspect_outline();
+  void focus_inspected_row();
   void show_sheet(Sheet page);
   void dismiss_sheet(bool restore_focus = true);
   void update_component_actions();
@@ -129,6 +134,7 @@ class DesignerUi {
   static void view_selected(void* data, plainroot_ui_widget* widget);
   static void source_selected(void* data, plainroot_ui_widget* widget);
   static void panel_toggled(void* data, plainroot_ui_widget* widget);
+  static void palette_changed(void* data, plainroot_ui_widget* widget);
   static void outlines_changed(void* data, plainroot_ui_widget* widget);
   static plainroot_ui_result_v1 overlay_input(void* data, plainroot_ui_widget* widget,
       const plainroot_ui_event_v1* event, std::uint8_t* handled);
@@ -166,6 +172,9 @@ class DesignerUi {
   plainroot_ui_widget* view_modes_ = nullptr;
   plainroot_ui_widget* start_toggle_ = nullptr;
   plainroot_ui_widget* start_panel_ = nullptr;
+  plainroot_ui_widget* palette_search_ = nullptr;
+  plainroot_ui_widget* palette_empty_ = nullptr;
+  plainroot_ui_widget* add_first_ = nullptr;
   plainroot_ui_widget* workspace_ = nullptr;
   plainroot_ui_widget* workspace_views_ = nullptr;
   plainroot_ui_widget* outline_host_ = nullptr;
@@ -204,6 +213,7 @@ class DesignerUi {
   std::string status_text_;
   NodeId selection_ = 0;
   NodeId action_selection_ = 0;
+  NodeId inspect_origin_ = 0;
   std::uint32_t custom_short_ = 480;
   std::uint32_t custom_long_ = 800;
   std::size_t preset_ = 0;

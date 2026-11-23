@@ -3,9 +3,16 @@
 #include "designer_ui_helpers.hpp"
 
 #include <plainroot/ui/content.h>
+#include <unicode/unistr.h>
+
+#include <algorithm>
 
 namespace plainroot::designer {
 namespace {
+
+icu::UnicodeString folded(std::string_view text) {
+  return icu::UnicodeString::fromUTF8(icu::StringPiece(text.data(), text_length(text))).foldCase();
+}
 
 plainroot_ui_widget* attach_panel(plainroot_ui_context* context, plainroot_ui_widget* parent,
                                  plainroot_ui_widget*& panel, std::string_view name) {
@@ -104,13 +111,19 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
   if (!column) return false;
   auto* palette = plainroot_ui_wrap_create_v1(context_, 4, 4, 0);
   constexpr auto tonal = PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL;
-  if (!add_child(column, heading(context_, _("Add widget"))) ||
+  const std::string_view search = _("Search widgets");
+  palette_search_ = plainroot_ui_search_field_create_v1(context_, "", 0, search.data(),
+      text_length(search), maximum_label_bytes, 0, palette_changed, this);
+  palette_empty_ = label(context_, _("No matching widgets."));
+  if (!add_child(column, palette_search_) || !name_widget(palette_search_, search) ||
       !add_child(column, palette) ||
       !add_child(palette, button(Command::add_label, _("Label"), tonal)) ||
       !add_child(palette, button(Command::add_field, _("Text field"), tonal)) ||
       !add_child(palette, button(Command::add_switch, _("Switch"), tonal)) ||
       !add_child(palette, button(Command::add_button, _("Button"), tonal)) ||
       !add_child(palette, button(Command::add_markdown, _("Markdown"), tonal)) ||
+      !add_child(column, palette_empty_) ||
+      plainroot_ui_widget_set_visible_v1(palette_empty_, 0) != PLAINROOT_UI_RESULT_OK ||
       !add_child(column, heading(context_, _("Outline"))))
     return false;
   outline_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 270, 170, 1);
@@ -121,6 +134,7 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !add_child(column, order) ||
       !add_child(order, icon_button(Command::move_up, PLAINROOT_UI_ICON_ARROW_UP, _("Move up"))) ||
       !add_child(order, icon_button(Command::move_down, PLAINROOT_UI_ICON_ARROW_DOWN, _("Move down"))) ||
+      !add_child(order, icon_button(Command::inspect_outline, PLAINROOT_UI_ICON_EDIT, _("Inspect selection"))) ||
       !add_child(order, icon_button(Command::remove, PLAINROOT_UI_ICON_DELETE, _("Remove"))))
     return false;
   for (const auto command : {Command::add_label, Command::add_field, Command::add_switch,
@@ -130,6 +144,24 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       return false;
   }
   return true;
+}
+
+void DesignerUi::palette_changed(void* data, plainroot_ui_widget* widget) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  const auto query = folded(field_text(widget));
+  bool found = false;
+  for (const auto command : {Command::add_label, Command::add_field, Command::add_switch,
+                             Command::add_button, Command::add_markdown}) {
+    auto* button = self.buttons_[static_cast<std::size_t>(command)];
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    if (plainroot_ui_widget_accessibility_v1(button, &info) != PLAINROOT_UI_RESULT_OK) continue;
+    const bool match = query.isEmpty() || (info.name_utf8 &&
+        folded({info.name_utf8, info.name_length}).indexOf(query) >= 0);
+    (void)plainroot_ui_widget_set_visible_v1(button, match);
+    found |= match;
+  }
+  (void)plainroot_ui_widget_set_visible_v1(self.palette_empty_, !found);
 }
 
 bool DesignerUi::build_workspace(plainroot_ui_widget* parent) {

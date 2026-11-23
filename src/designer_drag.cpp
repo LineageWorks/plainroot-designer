@@ -38,6 +38,7 @@ void DesignerUi::select_node(NodeId id) {
 }
 
 void DesignerUi::select_preview_node(NodeId id, bool focus_actions) {
+  inspect_origin_ = 0;
   action_selection_ = id;
   if (id == selection_) update_component_actions();
   else select_node(id);
@@ -177,6 +178,14 @@ plainroot_ui_result_v1 DesignerUi::drag_input(void* data, plainroot_ui_widget* w
                               event->key == PLAINROOT_UI_KEY_SPACE)) {
         self.select_preview_node(preview_id, true);
         break;
+      }
+      if (event->key == PLAINROOT_UI_KEY_ENTER) {
+        const auto row = node_for(self.outline_items_, widget);
+        if (row) {
+          self.select_node(row);
+          self.inspect_outline();
+          break;
+        }
       }
       return PLAINROOT_UI_RESULT_OK;
     default:

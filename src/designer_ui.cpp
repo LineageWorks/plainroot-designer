@@ -69,9 +69,46 @@ void DesignerUi::panel_toggled(void* data, plainroot_ui_widget* widget) {
   auto& self = *static_cast<DesignerUi*>(data);
   std::uint32_t selected = 0;
   if (plainroot_ui_icon_button_get_checked_v1(widget, &selected) != PLAINROOT_UI_RESULT_OK) return;
-  auto& visible = self.work_width_ == WorkWidth::wide ? self.start_expanded_ : self.narrow_widgets_;
-  visible = selected != 0;
-  self.update_panes();
+  self.set_widgets_visible(selected != 0);
+}
+
+void DesignerUi::set_widgets_visible(bool visible) {
+  auto& current = work_width_ == WorkWidth::wide ? start_expanded_ : narrow_widgets_;
+  if (current == visible) return;
+  current = visible;
+  update_panes();
+}
+
+void DesignerUi::open_palette() {
+  if (!document_open_) return;
+  set_widgets_visible(true);
+  (void)plainroot_ui_widget_accessibility_perform_action_v1(
+      palette_search_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+}
+
+void DesignerUi::inspect_outline() {
+  if (!selected_node()) return;
+  if (work_width_ == WorkWidth::compact) set_widgets_visible(false);
+  if (!preview_visible()) {
+    if (plainroot_ui_button_group_set_value_v1(view_modes_, static_cast<int>(WorkspaceView::preview)) !=
+        PLAINROOT_UI_RESULT_OK) return;
+    view_selected(this, view_modes_);
+  }
+  action_selection_ = selection_;
+  inspect_origin_ = selection_;
+  update_component_actions();
+  show_sheet(Sheet::properties);
+}
+
+void DesignerUi::focus_inspected_row() {
+  const auto row = std::ranges::find(outline_items_, inspect_origin_, &DesignWidget::id);
+  inspect_origin_ = 0;
+  set_widgets_visible(true);
+  if (row != outline_items_.end() && plainroot_ui_widget_accessibility_perform_action_v1(
+          row->widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) == PLAINROOT_UI_RESULT_OK)
+    return;
+  (void)plainroot_ui_widget_accessibility_perform_action_v1(
+      start_toggle_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
 }
 
 void DesignerUi::outlines_changed(void* data, plainroot_ui_widget* widget) {
@@ -167,6 +204,7 @@ bool DesignerUi::refresh() {
   outline_items_ = std::move(items);
 
   if (!preview_.update(doc)) return false;
+  (void)plainroot_ui_widget_set_visible_v1(add_first_, doc.nodes.empty());
   sources_ = std::move(*sources);
   if (!refresh_source()) return false;
   update_panes();
@@ -186,8 +224,11 @@ void DesignerUi::refresh_inspector() {
   enable(Command::move_up, node && node->id != nodes.front().id);
   enable(Command::move_down, node && node->id != nodes.back().id);
   enable(Command::remove, node != nullptr);
+  enable(Command::inspect_outline, node != nullptr);
   if (!node) return;
 
+  (void)plainroot_ui_form_field_set_error_v1(caption_.group, "", 0);
+  (void)plainroot_ui_form_field_set_error_v1(action_name_.group, "", 0);
   replace_text(caption_.input, node->label);
   (void)plainroot_ui_widget_set_visible_v1(sample_.group, node->kind == Kind::text_field);
   (void)plainroot_ui_widget_set_visible_v1(markdown_.group, node->kind == Kind::markdown);
@@ -205,7 +246,7 @@ void DesignerUi::refresh_inspector() {
 void DesignerUi::update_component_actions() {
   if (action_selection_ != selection_ || !selected_node()) action_selection_ = 0;
   if (!action_selection_ && sheet_ == Sheet::properties) dismiss_sheet(false);
-  preview_.set_selection(action_selection_);
+  preview_.set_selection(selection_);
   const bool visible = action_selection_ && preview_visible();
   const std::string_view clearance = visible ? "sheet-toolbar-clearance" : "";
   (void)plainroot_ui_widget_set_style_classes_v1(sheet_body_padding_, clearance.data(), text_length(clearance));
@@ -261,6 +302,17 @@ void DesignerUi::apply() {
       break;
     }
     case Kind::label: break;
+  }
+  const std::string_view label_error = valid_label(node->label) ? "" : _("Enter a widget label.");
+  const std::string_view action_error = node->kind != Kind::button || valid_action_id(node->action)
+      ? "" : _("Use lowercase letters, digits, dots, underscores, or hyphens.");
+  (void)plainroot_ui_form_field_set_error_v1(caption_.group, label_error.data(), text_length(label_error));
+  (void)plainroot_ui_form_field_set_error_v1(action_name_.group, action_error.data(), text_length(action_error));
+  if (!label_error.empty() || !action_error.empty()) {
+    const auto first = label_error.empty() ? action_name_.input : caption_.input;
+    (void)plainroot_ui_widget_accessibility_perform_action_v1(first, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+    status(label_error.empty() ? action_error : label_error);
+    return;
   }
   if (!encode_document(document)) {
     status(_("Enter a widget label and a valid action ID where required."));
@@ -333,6 +385,8 @@ void DesignerUi::run(Command command) {
     case Command::inspect:
       if (action_selection_) show_sheet(Sheet::properties);
       break;
+    case Command::inspect_outline: inspect_outline(); break;
+    case Command::open_palette: open_palette(); break;
     case Command::delete_component:
       if (action_selection_) edit_order(Command::remove);
       break;
@@ -359,8 +413,7 @@ void DesignerUi::selected(void* data, plainroot_ui_widget* widget) {
   std::uint32_t has_value = 0;
   if (plainroot_ui_list_box_get_value_v1(widget, &value, &has_value) != PLAINROOT_UI_RESULT_OK)
     return;
-  self.selection_ = has_value ? value : 0;
-  self.refresh_inspector();
+  self.select_node(has_value ? value : 0);
 }
 
 void DesignerUi::source_selected(void* data, plainroot_ui_widget* widget) {

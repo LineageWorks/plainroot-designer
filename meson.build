@@ -13,6 +13,7 @@ ui_dep = dependency('plainroot-ui', version: '>= 0.34.14', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
+icu_dep = dependency('icu-uc', method: 'pkg-config')
 markdown_dep = dependency('plainroot-ui-mdviewer', method: 'pkg-config', required: false)
 
 designer_include = include_directories('src')
@@ -28,7 +29,7 @@ document_test = executable('designer-document-test', 'tests/document_test.cpp',
 )
 test('designer document and deterministic exports', document_test)
 
-designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, i18n_dep]
+designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, i18n_dep, icu_dep]
 designer_args = []
 if markdown_dep.found()
   designer_deps += markdown_dep

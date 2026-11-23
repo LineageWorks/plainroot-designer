@@ -24,14 +24,6 @@ bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   });
 }
 
-bool valid_action(std::string_view action) {
-  if (action.empty() || action.size() > maximum_action_bytes) return false;
-  return std::ranges::all_of(action, [](unsigned char byte) {
-    return (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') ||
-           byte == '.' || byte == '_' || byte == '-';
-  });
-}
-
 std::optional<NodeId> read_id(const Json& value) {
   if (!value.is_number_integer() || value < 1 ||
       value > std::numeric_limits<NodeId>::max())
@@ -61,16 +53,27 @@ std::string binding_id(NodeId id) { return "value_" + std::to_string(id); }
 
 std::string slot_id(NodeId id) { return "markdown_" + std::to_string(id); }
 
+bool valid_label(std::string_view label) {
+  return !label.empty() && valid_text(label, maximum_label_bytes, false);
+}
+
+bool valid_action_id(std::string_view action) {
+  if (action.empty() || action.size() > maximum_action_bytes) return false;
+  return std::ranges::all_of(action, [](unsigned char byte) {
+    return (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') ||
+           byte == '.' || byte == '_' || byte == '-';
+  });
+}
+
 bool valid_document(const Document& document) {
   if (document.next_id <= 0 || document.nodes.size() > maximum_nodes) return false;
   std::set<NodeId> seen;
   for (const auto& node : document.nodes) {
     if (node.id <= 0 || node.id >= document.next_id || !seen.insert(node.id).second ||
-        kind_name(node.kind).empty() || node.label.empty() ||
-        !valid_text(node.label, maximum_label_bytes, false) ||
+        kind_name(node.kind).empty() || !valid_label(node.label) ||
         !valid_text(node.value, maximum_value_bytes, node.kind == Kind::markdown))
       return false;
-    if ((node.kind == Kind::button ? !valid_action(node.action) : !node.action.empty()) ||
+    if ((node.kind == Kind::button ? !valid_action_id(node.action) : !node.action.empty()) ||
         (node.checked && node.kind != Kind::toggle) ||
         (!node.value.empty() && node.kind != Kind::text_field && node.kind != Kind::markdown))
       return false;
