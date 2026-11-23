@@ -51,8 +51,16 @@ Toolkit chooser with a portal fixture, expanded a nested directory, and opened
 and saved a file by keyboard. The headless local workflow test also passed its
 Git diff checks.
 
-The remaining independent-widget acceptance covers switching between the
-editor, Markdown, and Canvas tabs with focus and teardown checks in both hosts.
+The native document slot fixture mounts the same Toolkit text area, Markdown
+viewer, and Canvas2D drawing under the C++ and Lua workspace exports. It
+switches tabs by keyboard across three viewport sizes, keeps the editor draft,
+checks Canvas focus and drawing, and verifies that shell commands still work
+after detaching and destroying the tabs. It attaches a fresh set after C++
+view reconstruction and Lua reload. The paired run uses Render 0.16.2 and
+Markdown viewer 0.1.0 alongside the Toolkit stack above.
+
+The remaining independent-widget check runs those tab transitions in the
+installed IDE with the IDE's document state and teardown paths.
 
 ## 1. Ship one editable native form
 

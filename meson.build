@@ -120,10 +120,14 @@ if lua_dep.found()
   application_args += application_manifest
   foreach route : ['workspace', 'settings', 'details']
     name = 'view_' + route + '.ui.lua'
-    application_runtime += custom_target('application ' + route + ' Lua fixture',
+    runtime_view = custom_target('application ' + route + ' Lua fixture',
       input: application_fixture, output: name,
       command: [designer, '--export-application-file', '@INPUT@', name, '@OUTPUT@'],
     )
+    application_runtime += runtime_view
+    if route == 'workspace'
+      workspace_lua = runtime_view
+    endif
   endforeach
 endif
 application_test = executable('designer-application-test',
@@ -133,6 +137,20 @@ application_test = executable('designer-application-test',
 )
 test('designer generated application composition', application_test, args: application_args,
   depends: application_runtime)
+
+if markdown_dep.found()
+  render_dep = dependency('plainroot-render', method: 'pkg-config')
+  slot_test = executable('designer-slot-lifecycle-test',
+    ['tests/slot_lifecycle_test.cpp', application_cpp],
+    dependencies: host_deps + [markdown_dep, render_dep],
+    cpp_args: host_flags, include_directories: designer_include,
+  )
+  slot_args = []
+  if lua_dep.found()
+    slot_args += workspace_lua
+  endif
+  test('designer native document slot lifecycle', slot_test, args: slot_args)
+endif
 
 subdir('tests/fixture-po')
 foreach locale : [['en', 'en_US'], ['de', 'de_DE'], ['ru', 'ru_RU'], ['ar', 'ar_EG'], ['he', 'he_IL']]
