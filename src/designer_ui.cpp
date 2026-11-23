@@ -274,12 +274,22 @@ void DesignerUi::refresh_inspector() {
   replace_text(caption_.input, node->label);
   (void)plainroot_ui_widget_set_visible_v1(sample_.group,
       node->kind == Kind::text_field || node->kind == Kind::validated_text);
+  (void)plainroot_ui_widget_set_visible_v1(multiline_.group,
+      node->kind == Kind::paragraph || node->kind == Kind::text_area);
+  (void)plainroot_ui_widget_set_visible_v1(placeholder_.group, node->kind == Kind::text_area);
+  (void)plainroot_ui_form_field_set_error_v1(multiline_.group, "", 0);
+  (void)plainroot_ui_form_field_set_error_v1(placeholder_.group, "", 0);
   (void)plainroot_ui_widget_set_visible_v1(markdown_.group, node->kind == Kind::markdown);
   (void)plainroot_ui_widget_set_visible_v1(action_name_.group, node->kind == Kind::button);
   (void)plainroot_ui_widget_set_visible_v1(checked_, node->kind == Kind::toggle);
   switch (node->kind) {
     case Kind::text_field:
     case Kind::validated_text: replace_text(sample_.input, node->value); break;
+    case Kind::paragraph: replace_text(multiline_.input, node->value); break;
+    case Kind::text_area:
+      replace_text(multiline_.input, node->value);
+      replace_text(placeholder_.input, node->placeholder);
+      break;
     case Kind::markdown: replace_text(markdown_.input, node->value); break;
     case Kind::button: replace_text(action_name_.input, node->action); break;
     case Kind::toggle: (void)plainroot_ui_switch_set_checked_v1(checked_, node->checked); break;
@@ -323,7 +333,13 @@ void DesignerUi::add_widget(Command command, Insertion position) {
   node.parent = position.parent;
   switch (command) {
     case Command::add_label: node.kind = Kind::label; node.label = _("Label"); break;
+    case Command::add_paragraph:
+      node.kind = Kind::paragraph;
+      node.label = _("Paragraph");
+      node.value = _("Paragraph text");
+      break;
     case Command::add_field: node.kind = Kind::text_field; node.label = _("Text field"); break;
+    case Command::add_text_area: node.kind = Kind::text_area; node.label = _("Text area"); break;
     case Command::add_switch: node.kind = Kind::toggle; node.label = _("Switch"); break;
     case Command::add_button:
       node.kind = Kind::button;
@@ -373,6 +389,11 @@ void DesignerUi::apply() {
   switch (node->kind) {
     case Kind::text_field:
     case Kind::validated_text: node->value = field_text(sample_.input); break;
+    case Kind::paragraph: node->value = field_text(multiline_.input); break;
+    case Kind::text_area:
+      node->value = field_text(multiline_.input);
+      node->placeholder = field_text(placeholder_.input);
+      break;
     case Kind::markdown: node->value = field_text(markdown_.input); break;
     case Kind::button: node->action = field_text(action_name_.input); break;
     case Kind::toggle: {
@@ -497,7 +518,9 @@ void DesignerUi::run(Command command) {
     case Command::add_slider:
     case Command::add_stepper:
     case Command::add_required_field:
-    case Command::add_slot: add_widget(command, insertion_for_selection()); break;
+    case Command::add_slot:
+    case Command::add_paragraph:
+    case Command::add_text_area: add_widget(command, insertion_for_selection()); break;
     case Command::move_up:
     case Command::move_down:
     case Command::remove: edit_order(command); break;

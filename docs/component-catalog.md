@@ -1,0 +1,63 @@
+# Designer component catalog
+
+The catalog uses the installed Plainroot UI 0.34.14 and Toolkit 0.22.15 as the
+verified native baseline, and Toolkit Lua 0.9.0 as the verified Lua baseline.
+These are the versions used to qualify the entries below.
+
+## C++ and Lua authoring
+
+| Component | Authored properties and behavior | Evidence |
+| --- | --- | --- |
+| Row and column | Spacing in logical units and ordered children. The document root is a column. | [Nested layout fixture](../tests/nested.json) |
+| Padding | Uniform logical inset and one child. | [Nested layout fixture](../tests/nested.json) |
+| Vertical scroll area | One child with its own layout. | [Nested layout fixture](../tests/nested.json) |
+| Adaptive grid | Spacing, minimum column width, maximum columns, and ordered children. | [Nested layout fixture](../tests/nested.json) |
+| Responsive view | Compact and wide children, with a logical-width breakpoint. | [Nested layout fixture](../tests/nested_view_test.cpp) |
+| Label | Localized text and the native default typography. | [Settings fixture](../tests/settings.json) |
+| Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
+| Text field | Localized label and accessible name, initial text, and a stable string binding. | [Settings fixture](../tests/generated_view_test.cpp) |
+| Text area | Localized label, accessible name and optional single-line placeholder, multiline initial text, 1–100 visible lines, 1–2048 UTF-8 bytes, and a stable string binding. The byte limit also applies to the initial text. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
+| Validated text field | Text field with a localized required-field message and host-triggered validation. | [Nested form fixture](../tests/nested_view_test.cpp) |
+| Switch | Localized label, initial checked state, and a stable boolean binding. | [Settings fixture](../tests/generated_view_test.cpp) |
+| Button | Localized caption and a named action. The generated host dispatches the action. | [Settings fixture](../tests/generated_view_test.cpp) |
+| Slider and number stepper | Localized labels, finite range, step and aligned initial value. A shared named binding synchronizes matching controls. | [Nested form fixture](../tests/nested_view_test.cpp) |
+| Application composition | Pages, dialog views, reusable partials with typed overrides, startup route, About metadata, and scoped shortcut defaults. The host registers commands, owns routes at runtime, and opens windows and dialogs. | [Application fixture](../tests/application_host_test.cpp) |
+
+The content fixture emits the paragraph and text area at 390×844, 768×1024,
+and 1366×768 under light, dark, and high-contrast themes. It exercises
+left-to-right and right-to-left layout, the visible label and accessible input
+name, localized message contexts, and a keyboard edit that reaches the UTF-8
+byte limit in both generated hosts.
+
+The installed window review found a remaining bidirectional rendering issue
+with wrapped Latin text in an Arabic or Hebrew Designer window. Open
+[content.json](../tests/content.json) at the 390×844 preview size in either
+locale and inspect the last line of the paragraph. Word spacing and terminal
+punctuation can appear out of logical order. The generated host tests check
+wrapping and measured layout in RTL. Visual reading order remains open.
+
+## Host slots
+
+| Capability | Baseline and ownership |
+| --- | --- |
+| Native slot | C++ and Lua export a stable, unique slot ID. The native baseline supplies the widget tree and Toolkit Lua 0.9.0 supplies slot lookup and view reload. The host owns its content and releases it before rebuilding the view. |
+| Markdown | Export publishes a slot. Markdown viewer 0.1.0 renders sample text when available. The consuming host supplies document text and link policy. |
+| Workspace tree and editor | The IDE mounts native widgets and owns file enumeration, documents, and editing state. The native baseline supplies the Tree and text area. |
+| Canvas | The native slot test uses Render 0.16.2 with the UI render callback to draw in both targets. The host owns its drawing state, keyboard actions, and cleanup. |
+| File and folder chooser, window lifecycle, and feedback services | The Toolkit baseline owns integration with the desktop. The consumer owns invocations, results, and job state. |
+
+## Pending authoring and qualification
+
+These entries are audited against the native and Lua baselines above. A native
+constructor or a Lua parser entry identifies an integration point. Qualification
+also requires a Designer property mapping and a fixture for the chosen target.
+
+| Family | Pending capability and reason |
+| --- | --- |
+| Composition | Alignment, centered row, fixed grid, adaptive box, wrap, and horizontal scrolling need typed placement, width and height limits, and logical-axis mappings. |
+| Input and typography | Label typography, button variants, checkbox, radio group, search, and password fields need style, state, and accessible-label contracts. Dropdown has a declarative Lua type and needs a typed option catalog and selection binding in Designer. |
+| Shell and navigation | Direct authoring of toolbar, split pane, tabs, view switcher, overlay, drawer and items, app bar, and action menus and items needs child-role rules and focus tests. |
+| Content and collections | Cards, list and list items, list box and options, table and repeat need reusable authored structure or stable host model keys. The native Tree is currently a host integration. |
+| Additional content | Disclosures, divider, link, callout, rich text spans, code block, image, and icons need authored properties and target qualification. Links and images also need host-provided activation and resource handling. |
+| Actions and feedback | Chips, input chips, icon and toggle buttons, FAB and extended FAB, button group, split button, progress, snackbar, badges, and tooltips need typed action, state, or style properties. |
+| Pickers and paging | Pagination, carousel, and date and time pickers need value contracts and keyboard, motion, and localized output fixtures. |

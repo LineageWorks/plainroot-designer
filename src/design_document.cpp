@@ -20,7 +20,7 @@ constexpr int schema_version = 2;
 constexpr std::array kinds{
     Kind::label, Kind::text_field, Kind::toggle, Kind::button, Kind::markdown,
     Kind::row, Kind::column, Kind::padding, Kind::scroll, Kind::adaptive_grid, Kind::responsive,
-    Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot};
+    Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot, Kind::paragraph, Kind::text_area};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -39,7 +39,7 @@ void push_snapshot(std::vector<Document>& snapshots, const Document& document) {
   snapshots.push_back(document);
 }
 
-bool applies(const LayoutProperty& property, Kind kind) {
+bool applies(const IntegerProperty& property, Kind kind) {
   return (property.kinds & (1u << static_cast<unsigned>(kind))) != 0;
 }
 
@@ -49,7 +49,9 @@ Json encode_properties(const Node& node) {
             {"initial", node.numeric.initial}, {"key", node.numeric.key}};
   if (node.kind == Kind::validated_text) return {{"required_message", node.required_message}};
   Json properties = Json::object();
-  for (const auto& property : layout_properties)
+  if (node.kind == Kind::text_area && !node.placeholder.empty())
+    properties["placeholder"] = node.placeholder;
+  for (const auto& property : integer_properties)
     if (applies(property, node.kind)) properties[property.key] = node.*property.value;
   return properties;
 }
@@ -70,9 +72,13 @@ void decode_properties(Node& node, const Json& properties) {
     return;
   }
   for (const auto& [key, value] : properties.items()) {
-    const auto property = std::ranges::find(layout_properties, key, &LayoutProperty::key);
-    if (property == layout_properties.end() || !applies(*property, node.kind))
-      throw std::invalid_argument("unknown layout property");
+    if (key == "placeholder" && node.kind == Kind::text_area) {
+      node.placeholder = value.get<std::string>();
+      continue;
+    }
+    const auto property = std::ranges::find(integer_properties, key, &IntegerProperty::key);
+    if (property == integer_properties.end() || !applies(*property, node.kind))
+      throw std::invalid_argument("unknown component property");
     node.*property->value = unsigned_value(value, property->minimum, property->maximum);
   }
 }
@@ -96,11 +102,13 @@ std::string_view kind_name(Kind kind) {
     case Kind::number_stepper: return "number_stepper";
     case Kind::validated_text: return "validated_text";
     case Kind::slot: return "slot";
+    case Kind::paragraph: return "paragraph";
+    case Kind::text_area: return "text_area";
   }
   return {};
 }
 
-bool layout_property_applies(const LayoutProperty& property, Kind kind) {
+bool integer_property_applies(const IntegerProperty& property, Kind kind) {
   return !kind_name(kind).empty() && applies(property, kind);
 }
 
@@ -178,14 +186,20 @@ bool valid_document(const Document& document) {
   std::set<NodeId> seen;
   std::set<std::string> slots;
   for (const auto& node : document.nodes) {
+    const bool multiline = node.kind == Kind::markdown || node.kind == Kind::paragraph ||
+        node.kind == Kind::text_area;
     if (node.id <= 0 || node.id >= document.next_id || !seen.insert(node.id).second ||
         kind_name(node.kind).empty() || !valid_label(node.label) ||
-        !valid_text(node.value, maximum_value_bytes, node.kind == Kind::markdown))
+        !valid_text(node.value, maximum_value_bytes, multiline))
       return false;
     if ((node.kind == Kind::button ? !valid_action_id(node.action) : !node.action.empty()) ||
         (node.checked && node.kind != Kind::toggle) ||
         (!node.value.empty() && node.kind != Kind::text_field && node.kind != Kind::validated_text &&
-         node.kind != Kind::markdown && node.kind != Kind::slot))
+         !multiline && node.kind != Kind::slot))
+      return false;
+    if (node.kind == Kind::paragraph && node.value.empty()) return false;
+    if (node.kind == Kind::text_area && node.value.size() > node.max_bytes) return false;
+    if (!node.placeholder.empty() && (node.kind != Kind::text_area || !valid_label(node.placeholder)))
       return false;
     if (node.kind == Kind::slot && (node.value.empty() || !valid_numeric_key(node.value) ||
         !slots.insert(node.value).second)) return false;
@@ -200,7 +214,7 @@ bool valid_document(const Document& document) {
     } else if (node.numeric != NumericProperties{}) {
       return false;
     }
-    for (const auto& property : layout_properties) {
+    for (const auto& property : integer_properties) {
       const auto value = node.*property.value;
       if (applies(property, node.kind) ? value < property.minimum || value > property.maximum
                                        : value != Node{}.*property.value)

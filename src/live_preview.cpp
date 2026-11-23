@@ -2,6 +2,8 @@
 
 #include "designer_ui_helpers.hpp"
 
+#include <plainroot/ui/content.h>
+
 #include <algorithm>
 #include <utility>
 
@@ -48,16 +50,26 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   switch (node.kind) {
     case Kind::label:
       return add_child(root, label(context_, node.label));
+    case Kind::paragraph: {
+      auto paragraph = own_widget(plainroot_ui_rich_text_create_v1(context_, 0, 0));
+      return paragraph && plainroot_ui_rich_text_append_v1(paragraph.get(), node.value.data(),
+          text_length(node.value), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0, nullptr, 0, nullptr, nullptr) ==
+          PLAINROOT_UI_RESULT_OK && add_child(root, paragraph.release());
+    }
     case Kind::text_field:
+    case Kind::text_area:
     case Kind::validated_text: {
       const bool required = node.kind == Kind::validated_text;
       auto group = own_widget(required ? plainroot_ui_form_field_create_v1(context_, node.label.data(),
           size, nullptr, 0, 8, 0)
           : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0));
       if (!required && !add_child(group.get(), label(context_, node.label))) return false;
-      auto* field = plainroot_ui_text_field_create_v1(
-          context_, node.value.data(), text_length(node.value), "", 0,
-          maximum_value_bytes, 0.0F, nullptr, nullptr);
+      auto* field = node.kind == Kind::text_area
+          ? plainroot_ui_text_area_create_v1(context_, node.value.data(), text_length(node.value),
+                node.placeholder.data(), text_length(node.placeholder), node.max_bytes,
+                node.visible_lines, 0, nullptr, nullptr)
+          : plainroot_ui_text_field_create_v1(context_, node.value.data(), text_length(node.value),
+                "", 0, maximum_value_bytes, 0.0F, nullptr, nullptr);
       return add_child(group.get(), field) &&
           plainroot_ui_widget_set_accessible_name_v1(field, node.label.data(), size) ==
               PLAINROOT_UI_RESULT_OK && add_child(root, group.release());

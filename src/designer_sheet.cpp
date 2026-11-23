@@ -22,12 +22,12 @@ constexpr std::array numeric_values{
 
 }  // namespace
 
-bool DesignerUi::add_layout_fields(plainroot_ui_widget* parent) {
-  const std::array<std::string_view, layout_properties.size()> captions{
+bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
+  const std::array<std::string_view, integer_properties.size()> captions{
       _("Spacing"), _("Padding size"), _("Maximum columns"), _("Minimum column width"),
-      _("Compact breakpoint")};
+      _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes")};
   for (std::size_t index = 0; index < captions.size(); ++index) {
-    auto& field = layout_fields_[index];
+    auto& field = integer_fields_[index];
     if (!add_property(parent, field, captions[index], 4) ||
         plainroot_ui_widget_set_text_direction_v1(field.input, PLAINROOT_UI_TEXT_LTR) !=
             PLAINROOT_UI_RESULT_OK) return false;
@@ -50,10 +50,10 @@ bool DesignerUi::add_layout_fields(plainroot_ui_widget* parent) {
 }
 
 void DesignerUi::refresh_component_fields(const Node& node) {
-  for (std::size_t index = 0; index < layout_properties.size(); ++index) {
-    const auto& descriptor = layout_properties[index];
-    const auto& field = layout_fields_[index];
-    const bool visible = layout_property_applies(descriptor, node.kind);
+  for (std::size_t index = 0; index < integer_properties.size(); ++index) {
+    const auto& descriptor = integer_properties[index];
+    const auto& field = integer_fields_[index];
+    const bool visible = integer_property_applies(descriptor, node.kind);
     (void)plainroot_ui_widget_set_visible_v1(field.group, visible);
     if (visible) {
       replace_text(field.input, std::to_string(node.*descriptor.value));
@@ -92,10 +92,10 @@ bool DesignerUi::field_error(const Property& field, std::string_view message) {
 }
 
 bool DesignerUi::read_component_fields(Document& document, Node& node) {
-  for (std::size_t index = 0; index < layout_properties.size(); ++index) {
-    const auto& descriptor = layout_properties[index];
-    if (!layout_property_applies(descriptor, node.kind)) continue;
-    const auto& field = layout_fields_[index];
+  for (std::size_t index = 0; index < integer_properties.size(); ++index) {
+    const auto& descriptor = integer_properties[index];
+    if (!integer_property_applies(descriptor, node.kind)) continue;
+    const auto& field = integer_fields_[index];
     const auto text = field_text(field.input);
     unsigned amount = 0;
     const auto parsed = text.empty() ? std::from_chars_result{} :
@@ -114,6 +114,14 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
     node.required_message = field_text(required_message_.input);
     if (!valid_label(node.required_message))
       return field_error(required_message_, _("Enter a message for missing input."));
+  }
+  if (node.kind == Kind::paragraph && node.value.empty())
+    return field_error(multiline_, _("Enter paragraph text."));
+  if (node.kind == Kind::text_area) {
+    if (node.value.size() > node.max_bytes)
+      return field_error(multiline_, _("The text exceeds the byte limit."));
+    if (!node.placeholder.empty() && !valid_label(node.placeholder))
+      return field_error(placeholder_, _("Enter a single-line placeholder."));
   }
   if (node.kind == Kind::slot) {
     node.value = field_text(slot_name_.input);
@@ -185,9 +193,11 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !build_project_settings(body) ||
       !add_property(properties_, caption_, _("Widget label"), maximum_label_bytes) ||
       !add_property(properties_, sample_, _("Initial text"), maximum_value_bytes) ||
+      !add_property(properties_, multiline_, _("Text"), maximum_value_bytes, true) ||
+      !add_property(properties_, placeholder_, _("Placeholder"), maximum_label_bytes) ||
       !add_property(properties_, markdown_, _("Sample Markdown"), maximum_value_bytes, true) ||
       !add_property(properties_, action_name_, _("Action ID"), maximum_action_bytes) ||
-      !add_layout_fields(properties_))
+      !add_component_fields(properties_))
     return false;
   (void)plainroot_ui_widget_set_text_direction_v1(action_name_.input, PLAINROOT_UI_TEXT_LTR);
   const std::string_view checked = _("Initially on");
@@ -200,14 +210,14 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   auto* apply = buttons_[static_cast<std::size_t>(Command::apply)];
   auto* close = buttons_[static_cast<std::size_t>(Command::close_sheet)];
   (void)plainroot_ui_widget_set_flex_v1(apply, 0);
-  for (auto* widget : {sheet_surface_, caption_.input, sample_.input, markdown_.input,
+  for (auto* widget : {sheet_surface_, caption_.input, sample_.input, multiline_.input, placeholder_.input, markdown_.input,
                        action_name_.input, numeric_key_.input, required_message_.input, slot_name_.input,
                        checked_, outlines_, apply, close}) {
     if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK)
       return false;
   }
-  for (const auto& field : layout_fields_)
+  for (const auto& field : integer_fields_)
     if (plainroot_ui_widget_set_input_callbacks_v1(field.input, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK) return false;
   for (const auto& field : numeric_fields_)

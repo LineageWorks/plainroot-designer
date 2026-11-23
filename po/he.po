@@ -786,3 +786,43 @@ msgstr "פריסה ריקה"
 #: src/live_preview.cpp:169
 msgid "Add a widget to preview it here."
 msgstr "אפשר להוסיף רכיב כדי לראות אותו כאן."
+
+#: src/designer_layout.cpp:130 src/designer_ui.cpp:338
+msgid "Paragraph"
+msgstr "פסקה"
+
+#: src/designer_ui.cpp:339
+msgid "Paragraph text"
+msgstr "טקסט הפסקה"
+
+#: src/designer_layout.cpp:132 src/designer_ui.cpp:342
+msgid "Text area"
+msgstr "שדה טקסט מרובה שורות"
+
+#: src/designer_sheet.cpp:196
+msgid "Text"
+msgstr "טקסט"
+
+#: src/designer_sheet.cpp:197
+msgid "Placeholder"
+msgstr "טקסט מציין מקום"
+
+#: src/designer_sheet.cpp:28
+msgid "Visible lines"
+msgstr "שורות גלויות"
+
+#: src/designer_sheet.cpp:28
+msgid "Maximum text bytes"
+msgstr "אורך טקסט מרבי בבתים"
+
+#: src/designer_sheet.cpp:119
+msgid "Enter paragraph text."
+msgstr "יש להזין את טקסט הפסקה."
+
+#: src/designer_sheet.cpp:122
+msgid "The text exceeds the byte limit."
+msgstr "הטקסט חורג ממגבלת הבתים."
+
+#: src/designer_sheet.cpp:124
+msgid "Enter a single-line placeholder."
+msgstr "יש להזין טקסט מציין מקום בשורה אחת."

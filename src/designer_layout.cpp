@@ -127,7 +127,9 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !name_widget(palette_scroll_, _("Widget palette")) ||
       !add_child(palette_scroll_, palette) ||
       !build_palette_button(palette, Command::add_label, _("Label")) ||
+      !build_palette_button(palette, Command::add_paragraph, _("Paragraph")) ||
       !build_palette_button(palette, Command::add_field, _("Text field")) ||
+      !build_palette_button(palette, Command::add_text_area, _("Text area")) ||
       !build_palette_button(palette, Command::add_switch, _("Switch")) ||
       !build_palette_button(palette, Command::add_button, _("Button")) ||
       !build_palette_button(palette, Command::add_markdown, _("Markdown")) ||
@@ -170,7 +172,7 @@ void DesignerUi::palette_changed(void* data, plainroot_ui_widget* widget) {
   const auto query = folded(field_text(widget));
   bool found = false;
   for (auto index = static_cast<std::size_t>(Command::add_label);
-       index <= static_cast<std::size_t>(Command::add_slot); ++index) {
+       index <= static_cast<std::size_t>(Command::add_text_area); ++index) {
     auto* button = self.buttons_[index];
     plainroot_ui_accessibility_info_v1 info{};
     info.struct_size = sizeof(info);

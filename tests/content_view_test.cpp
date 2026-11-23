@@ -1,0 +1,166 @@
+#include "content_view.hpp"
+#include "ui_fixture.hpp"
+
+#include <plainroot/render/render.h>
+#include <plainroot/ui/theme.h>
+#ifdef TEST_LUA_EXPORT
+#include <plainroot/toolkit_lua/toolkit_lua.h>
+#endif
+
+#include <array>
+#include <iostream>
+
+namespace {
+constexpr std::string_view paragraph_text =
+    "A compact workspace should keep long instructions readable. This paragraph wraps at the phone "
+    "width and keeps the full text available as the window grows.";
+constexpr std::string_view initial = "First\nLine";
+constexpr std::string_view updated = "First\nLineé";
+
+struct Binding {
+  std::string id;
+  std::string value;
+  std::string translated;
+  unsigned edits = 0;
+  bool paragraph = false;
+  bool placeholder = false;
+
+  void edit(std::string_view binding, std::string_view text) {
+    id = binding;
+    value = text;
+    ++edits;
+  }
+
+  std::string_view translate(std::string_view text, std::string_view context) {
+    if (context == "Designer paragraph 1") paragraph = text == paragraph_text;
+    if (context == "Designer placeholder 2") placeholder = text == "Add notes";
+    translated = text;
+    return translated;
+  }
+};
+
+float height(const plainroot_ui_widget* widget) {
+  plainroot_ui_rect_v1 bounds{};
+  bounds.struct_size = sizeof(bounds);
+  return plainroot_ui_widget_bounds_v1(widget, &bounds) == PLAINROOT_UI_RESULT_OK ? bounds.height : 0;
+}
+
+std::string_view text(const plainroot_ui_widget* widget) {
+  const char* bytes = nullptr;
+  std::uint32_t size = 0;
+  if (plainroot_ui_text_field_get_text_v1(widget, &bytes, &size) != PLAINROOT_UI_RESULT_OK || !bytes)
+    return {};
+  return {bytes, size};
+}
+
+bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, const Binding& events) {
+  constexpr std::array sizes{std::pair{390, 844}, std::pair{768, 1024}, std::pair{1366, 768}};
+  auto* field = const_cast<plainroot_ui_widget*>(fixture::named(root, "Notes", PLAINROOT_UI_WIDGET_TEXT_AREA));
+  const auto* paragraph = fixture::named(root, paragraph_text, PLAINROOT_UI_WIDGET_RICH_TEXT);
+  if (!field || !paragraph || text(field) != initial || !events.paragraph || !events.placeholder) {
+    std::cerr << "Missing authored content, text area, or localization context\n";
+    return false;
+  }
+  for (const auto preset : {PLAINROOT_UI_THEME_LIGHT, PLAINROOT_UI_THEME_DARK, PLAINROOT_UI_THEME_HIGH_CONTRAST}) {
+    plainroot_ui_theme_v3 theme{};
+    theme.struct_size = sizeof(theme);
+    if (plainroot_ui_theme_default_v3(preset, &theme) != PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_context_set_theme_v3(context, &theme) != PLAINROOT_UI_RESULT_OK)
+      return false;
+    std::array<float, sizes.size()> heights{};
+    for (std::size_t index = 0; index < sizes.size(); ++index) {
+      const auto [width, view_height] = sizes[index];
+      plainroot::render::CommandListV2 commands;
+      if (!fixture::layout(context, width, view_height) || height(field) < 60 ||
+          !commands.valid() || plainroot_ui_context_emit_v1(context, commands.native_handle()) !=
+              PLAINROOT_UI_RESULT_OK || commands.size() == 0)
+        return false;
+      heights[index] = height(paragraph);
+    }
+    if (heights.front() <= heights.back() || heights.back() <= 0) {
+      std::cerr << "The authored paragraph did not reflow at phone width\n";
+      return false;
+    }
+  }
+
+  if (!fixture::activate(root, "Notes", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_TEXT_AREA) ||
+      plainroot_ui_text_area_set_selection_v1(field, initial.size(), initial.size()) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_context_insert_text_v1(context, "é", 2) != PLAINROOT_UI_RESULT_OK ||
+      text(field) != updated || events.id != "value_2" || events.value != updated || events.edits != 1) {
+    std::cerr << "The text area did not dispatch the expected UTF-8 binding edit\n";
+    return false;
+  }
+  (void)plainroot_ui_context_insert_text_v1(context, "x", 1);
+  return text(field) == updated && events.edits == 1;
+}
+
+bool test_cpp(const char* language, std::uint32_t direction) {
+  Binding events;
+  plainroot_generated_view::Host host{};
+  host.data = &events;
+  host.translate = [](void* data, std::string_view text, std::string_view context) {
+    return static_cast<Binding*>(data)->translate(text, context);
+  };
+  host.text_changed = [](void* data, std::string_view binding, std::string_view text) {
+    static_cast<Binding*>(data)->edit(binding, text);
+  };
+  fixture::Context context(plainroot::designer::create_context(language, direction), plainroot_ui_context_destroy);
+  if (!context) return false;
+  auto* root = plainroot_generated_view::create(context.get(), host);
+  return root && plainroot_ui_context_set_root_v1(context.get(), root) == PLAINROOT_UI_RESULT_OK &&
+      exercise(context.get(), root, events);
+}
+
+#ifdef TEST_LUA_EXPORT
+bool test_lua(const char* path, const char* language, std::uint32_t direction) {
+  Binding events;
+  fixture::Context context(plainroot::designer::create_context(language, direction), plainroot_ui_context_destroy);
+  if (!context) return false;
+  auto* root = plainroot_ui_box_create_v1(context.get(), PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
+  if (!root || plainroot_ui_context_set_root_v1(context.get(), root) != PLAINROOT_UI_RESULT_OK) return false;
+  plainroot_toolkit_lua_view_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.user_data = &events;
+  options.translate = [](void* data, const char* message, std::uint32_t message_size,
+                         const char* key, std::uint32_t key_size, std::uint32_t* size) {
+    const auto value = static_cast<Binding*>(data)->translate({message, message_size}, {key, key_size});
+    *size = value.size();
+    return value.data();
+  };
+  std::array<char, 512> error{};
+  plainroot_toolkit_lua_view* view = nullptr;
+  if (plainroot_toolkit_lua_view_create_v1(context.get(), root, path, &options, &view, error.data(),
+        error.size()) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
+    std::cerr << error.data() << '\n';
+    return false;
+  }
+  const auto changed = [](void* data, const char* binding, std::uint32_t id_size,
+                          const char* text, std::uint32_t text_size) {
+    static_cast<Binding*>(data)->edit({binding, id_size}, {text, text_size});
+  };
+  const bool passed = plainroot_toolkit_lua_view_set_string_changed_v1(view, changed, &events, error.data(),
+      error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK && exercise(context.get(), root, events);
+  return plainroot_toolkit_lua_view_destroy_v1(view, nullptr, 0) == PLAINROOT_TOOLKIT_LUA_RESULT_OK && passed;
+}
+#endif
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  for (const auto& [language, direction] : {std::pair{"en", PLAINROOT_UI_TEXT_LTR}, {"ar", PLAINROOT_UI_TEXT_RTL},
+           {"he", PLAINROOT_UI_TEXT_RTL}}) {
+    if (!test_cpp(language, direction)) {
+      std::cerr << "C++ content fixture failed for " << language << '\n';
+      return 1;
+    }
+#ifdef TEST_LUA_EXPORT
+    if (argc != 2 || !test_lua(argv[1], language, direction)) {
+      std::cerr << "Lua content fixture failed for " << language << '\n';
+      return 1;
+    }
+#else
+    (void)argc;
+    (void)argv;
+#endif
+  }
+}

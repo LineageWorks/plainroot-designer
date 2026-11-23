@@ -26,7 +26,7 @@ NodeId project_next_id(const ApplicationDesign& project) {
 }
 
 std::optional<Parameter> parameter_value(std::string_view type, std::string_view value) {
-  if (type == "label" || type == "value") return Parameter(std::string(value));
+  if (type == "label" || type == "value" || type == "placeholder") return Parameter(std::string(value));
   if (type == "checked") {
     if (value == "true") return Parameter(true);
     if (value == "false") return Parameter(false);

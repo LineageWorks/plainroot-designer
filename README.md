@@ -4,7 +4,8 @@ Plainroot Designer is a UI and interaction design application in the optional
 [Plainroot Dev Tools workspace](https://github.com/LineageWorks/plainroot-devtools).
 
 Use **Add widget** or the toolbar menu to open the searchable palette. Compose
-labels, text fields, switches, buttons, and Markdown slots with rows, columns,
+labels, wrapping paragraphs, single-line text fields, multiline text areas,
+switches, buttons, and Markdown slots with rows, columns,
 padding, vertical scroll areas, adaptive grids, and responsive branches. Select
 a layout to add a child, or drag between the outline and preview to move a
 widget before or into another item. **Move up** and **Move down** reorder
@@ -17,6 +18,8 @@ stable IDs. Older flat designs open under a column and save in version 2.
 Sliders and number steppers can share a numeric binding, and required text
 fields carry their own validation messages. Use **Native slot** to reserve a
 named region for a consumer-owned component such as an editor or Canvas.
+For a text area, set the initial text, placeholder, visible line count, and
+maximum UTF-8 bytes in **Properties**.
 
 Use **Preview** and **Code** at the end of the workspace toolbar to switch
 between the rendered layout and the selectable C++ and Lua output. In Preview,
@@ -36,6 +39,8 @@ beside the canvas on wider windows and in place of the canvas on compact windows
 
 The [Designer roadmap](docs/roadmap.md) covers the IDE integration, additional
 widgets, project import, and MCP edits.
+The [component catalog](docs/component-catalog.md) records what the palette and
+both exporters support.
 
 ## Build and run
 

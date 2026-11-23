@@ -476,6 +476,44 @@ int main(int argc, char** argv) {
   const auto undo_bytes = read_design_file(nested_path);
   if (!undo_bytes || decode_document(*undo_bytes) != nested) return 1;
 
+  const auto content_path = (temporary.path / "content.json").string();
+  if (write_design_file(content_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(content_path);
+  const auto set_property = [root](std::string_view name, std::uint32_t role, std::string_view text) {
+    const auto* field = fixture::named(root, name, role);
+    return field && plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(field),
+        text.data(), static_cast<std::uint32_t>(text.size())) == PLAINROOT_UI_RESULT_OK;
+  };
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !act("Text area", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "A\né") ||
+      !set_property("Maximum text bytes", PLAINROOT_UI_WIDGET_TEXT_FIELD, "3") ||
+      !act("Apply properties") || !fixture::named(root, "The text exceeds the byte limit.") ||
+      !set_property("Maximum text bytes", PLAINROOT_UI_WIDGET_TEXT_FIELD, "4") ||
+      !set_property("Visible lines", PLAINROOT_UI_WIDGET_TEXT_FIELD, "5") ||
+      !set_property("Placeholder", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Add notes") ||
+      !act("Apply properties") || !act("Close side sheet") ||
+      !act("Paragraph", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "First line\nSecond line") ||
+      !act("Apply properties") || !act("Close side sheet") || !save()) {
+    std::cerr << "Authoring multiline content must retain valid text and show byte-limit errors\n";
+    return 1;
+  }
+  const auto content_bytes = read_design_file(content_path);
+  const auto content = content_bytes ? decode_document(*content_bytes) : std::nullopt;
+  if (!content || content->nodes.size() != 2 || content->nodes[0].kind != Kind::text_area ||
+      content->nodes[0].value != "A\né" || content->nodes[0].max_bytes != 4 ||
+      content->nodes[0].visible_lines != 5 || content->nodes[0].placeholder != "Add notes" ||
+      content->nodes[1].kind != Kind::paragraph || content->nodes[1].value != "First line\nSecond line") {
+    std::cerr << "Saving must preserve the authored paragraph and the text area's input properties\n";
+    return 1;
+  }
+  ui.open(content_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !fixture::named(root, "First line\nSecond line", PLAINROOT_UI_WIDGET_RICH_TEXT) ||
+      !fixture::named(root, "Text area", PLAINROOT_UI_WIDGET_TEXT_AREA))
+    return 1;
+
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;

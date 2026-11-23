@@ -279,6 +279,22 @@ bool test_model(const char* path) {
   if (!main || std::ranges::find(main->nodes, "Main heading", &Node::label) == main->nodes.end() ||
       std::ranges::find(main->nodes, "Document heading", &Node::label) == main->nodes.end()) return false;
 
+  auto with_content = *project;
+  auto& workspace = with_content.views.front().document;
+  const auto paragraph_id = workspace.next_id++;
+  const auto note_id = workspace.next_id++;
+  workspace.nodes.push_back({paragraph_id, Kind::paragraph, "Outline heading", "Read this\nfirst.", {}, false});
+  workspace.nodes.push_back({note_id, Kind::text_area, "Notes", "Saved draft", {}, false});
+  workspace.nodes.back().placeholder = "Add notes";
+  const auto content = generate_application(with_content);
+  if (!content) return false;
+  const auto& template_bytes = content->at("messages.pot");
+  if (!template_bytes.contains("msgctxt \"Designer paragraph " + std::to_string(paragraph_id) +
+          "\"\nmsgid \"Read this\\nfirst.\"") ||
+      !template_bytes.contains("msgctxt \"Designer placeholder " + std::to_string(note_id) +
+          "\"\nmsgid \"Add notes\"") ||
+      template_bytes.contains("Saved draft") || template_bytes.contains("Outline heading")) return false;
+
   auto invalid = *project;
   invalid.initial_route = "missing";
   if (encode_application(invalid)) return false;

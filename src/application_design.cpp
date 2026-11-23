@@ -62,13 +62,14 @@ bool set_parameter(Node& node, std::string_view property, const Parameter& value
   if (const auto* text = std::get_if<std::string>(&value)) {
     if (property == "label") node.label = *text;
     else if (property == "value") node.value = *text;
+    else if (property == "placeholder" && node.kind == Kind::text_area) node.placeholder = *text;
     else return false;
   } else if (const auto* checked = std::get_if<bool>(&value)) {
     if (property != "checked" || node.kind != Kind::toggle) return false;
     node.checked = *checked;
   } else if (const auto* number = std::get_if<unsigned>(&value)) {
-    const auto descriptor = std::ranges::find(layout_properties, property, &LayoutProperty::key);
-    if (descriptor == layout_properties.end() || !layout_property_applies(*descriptor, node.kind)) return false;
+    const auto descriptor = std::ranges::find(integer_properties, property, &IntegerProperty::key);
+    if (descriptor == integer_properties.end() || !integer_property_applies(*descriptor, node.kind)) return false;
     node.*descriptor->value = *number;
   } else {
     return false;
@@ -79,10 +80,11 @@ bool set_parameter(Node& node, std::string_view property, const Parameter& value
 bool valid_parameter(const Node& node, std::string_view property) {
   if (property == "label") return true;
   if (property == "value") return node.kind == Kind::text_field || node.kind == Kind::validated_text ||
-      node.kind == Kind::markdown;
+      node.kind == Kind::markdown || node.kind == Kind::paragraph || node.kind == Kind::text_area;
+  if (property == "placeholder") return node.kind == Kind::text_area;
   if (property == "checked") return node.kind == Kind::toggle;
-  const auto descriptor = std::ranges::find(layout_properties, property, &LayoutProperty::key);
-  return descriptor != layout_properties.end() && layout_property_applies(*descriptor, node.kind);
+  const auto descriptor = std::ranges::find(integer_properties, property, &IntegerProperty::key);
+  return descriptor != integer_properties.end() && integer_property_applies(*descriptor, node.kind);
 }
 
 NodeId clone_id(NodeId instance, NodeId original) {

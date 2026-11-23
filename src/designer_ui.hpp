@@ -25,7 +25,8 @@ class DesignerUi {
   enum class Command {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
     add_button, add_markdown, add_row, add_column, add_padding, add_scroll, add_grid, add_responsive,
-    add_slider, add_stepper, add_required_field, add_slot, move_up, move_down, remove, apply, export_source,
+    add_slider, add_stepper, add_required_field, add_slot, add_paragraph, add_text_area,
+    move_up, move_down, remove, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,
     close_document, exit, about, new_application, application_settings, export_application,
@@ -89,7 +90,7 @@ class DesignerUi {
   plainroot_ui_widget* icon_button(Command command, std::uint32_t icon, std::string_view name);
   bool add_property(plainroot_ui_widget* parent, Property& property, std::string_view caption,
                     std::uint32_t maximum, bool multiline = false);
-  bool add_layout_fields(plainroot_ui_widget* parent);
+  bool add_component_fields(plainroot_ui_widget* parent);
   bool build_project_settings(plainroot_ui_widget* parent);
   bool refresh_project_picker();
   void load_project(ApplicationDesign project, bool saved);
@@ -231,9 +232,11 @@ class DesignerUi {
   plainroot_ui_widget* component_actions_ = nullptr;
   Property caption_;
   Property sample_;
+  Property multiline_;
+  Property placeholder_;
   Property markdown_;
   Property action_name_;
-  std::array<Property, layout_properties.size()> layout_fields_{};
+  std::array<Property, integer_properties.size()> integer_fields_{};
   std::array<Property, 4> numeric_fields_{};
   Property numeric_key_;
   Property required_message_;

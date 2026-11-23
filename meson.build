@@ -105,6 +105,24 @@ nested_test = executable('designer-nested-view-test',
 )
 test('designer generated responsive layouts', nested_test, args: nested_args)
 
+content_cpp = custom_target('content C++ test view',
+  input: 'tests/content.json', output: 'content_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+content_args = []
+if lua_dep.found()
+  content_args += custom_target('content Lua test view',
+    input: 'tests/content.json', output: 'content_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+  )
+endif
+render_dep = dependency('plainroot-render', method: 'pkg-config')
+content_test = executable('designer-content-view-test',
+  ['tests/content_view_test.cpp', content_cpp], dependencies: host_deps + [render_dep],
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated paragraph and text area', content_test, args: content_args)
+
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',
   input: application_fixture, output: 'application_fixture.hpp',
@@ -139,7 +157,6 @@ test('designer generated application composition', application_test, args: appli
   depends: application_runtime)
 
 if markdown_dep.found()
-  render_dep = dependency('plainroot-render', method: 'pkg-config')
   slot_test = executable('designer-slot-lifecycle-test',
     ['tests/slot_lifecycle_test.cpp', application_cpp],
     dependencies: host_deps + [markdown_dep, render_dep],

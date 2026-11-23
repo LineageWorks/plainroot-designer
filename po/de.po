@@ -803,3 +803,43 @@ msgstr "Leeres Layout"
 #: src/live_preview.cpp:169
 msgid "Add a widget to preview it here."
 msgstr "Fügen Sie ein Steuerelement hinzu, um es hier anzuzeigen."
+
+#: src/designer_layout.cpp:130 src/designer_ui.cpp:338
+msgid "Paragraph"
+msgstr "Absatz"
+
+#: src/designer_ui.cpp:339
+msgid "Paragraph text"
+msgstr "Absatztext"
+
+#: src/designer_layout.cpp:132 src/designer_ui.cpp:342
+msgid "Text area"
+msgstr "Mehrzeiliges Textfeld"
+
+#: src/designer_sheet.cpp:196
+msgid "Text"
+msgstr "Text"
+
+#: src/designer_sheet.cpp:197
+msgid "Placeholder"
+msgstr "Platzhalter"
+
+#: src/designer_sheet.cpp:28
+msgid "Visible lines"
+msgstr "Sichtbare Zeilen"
+
+#: src/designer_sheet.cpp:28
+msgid "Maximum text bytes"
+msgstr "Maximale Textlänge in Bytes"
+
+#: src/designer_sheet.cpp:119
+msgid "Enter paragraph text."
+msgstr "Geben Sie den Absatztext ein."
+
+#: src/designer_sheet.cpp:122
+msgid "The text exceeds the byte limit."
+msgstr "Der Text überschreitet die maximale Anzahl an Bytes."
+
+#: src/designer_sheet.cpp:124
+msgid "Enter a single-line placeholder."
+msgstr "Geben Sie einen einzeiligen Platzhalter ein."

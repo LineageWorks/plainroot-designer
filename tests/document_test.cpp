@@ -77,4 +77,25 @@ int main() {
                  find_node(history.document(), 1),
              "Deleting a whole subtree must be one undoable change"))
     return 1;
+
+  Document content{{{1, Kind::paragraph, "Overview", "Two\nlines", {}, false},
+                    {2, Kind::text_area, "Notes", "é\nx", {}, false}}, 3};
+  auto& field = content.nodes[1];
+  field.visible_lines = 4;
+  field.max_bytes = 4;
+  field.placeholder = "Add notes";
+  const auto content_bytes = encode_document(content);
+  if (!check(content_bytes && decode_document(*content_bytes) == content,
+             "Multiline content and bounds must round-trip"))
+    return 1;
+  field.max_bytes = 3;
+  if (!check(!encode_document(content), "Initial text must fit the authored UTF-8 byte limit"))
+    return 1;
+  field.max_bytes = 4;
+  field.visible_lines = 101;
+  if (!check(!encode_document(content), "Text area line count must stay within the shared range"))
+    return 1;
+  field.visible_lines = 4;
+  field.placeholder = "Add\nnotes";
+  return check(!encode_document(content), "Placeholder text must be a single line") ? 0 : 1;
 }

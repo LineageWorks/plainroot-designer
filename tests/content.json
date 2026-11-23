@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "next_id": 3,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {
+      "id": 1,
+      "kind": "paragraph",
+      "label": "Overview paragraph",
+      "value": "A compact workspace should keep long instructions readable. This paragraph wraps at the phone width and keeps the full text available as the window grows.",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {}
+    },
+    {
+      "id": 2,
+      "kind": "text_area",
+      "label": "Notes",
+      "value": "First\nLine",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {
+        "visible_lines": 4,
+        "max_bytes": 12,
+        "placeholder": "Add notes"
+      }
+    }
+  ]
+}

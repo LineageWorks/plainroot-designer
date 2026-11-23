@@ -784,3 +784,43 @@ msgstr "تخطيط فارغ"
 #: src/live_preview.cpp:169
 msgid "Add a widget to preview it here."
 msgstr "أضف عنصر واجهة لمعاينته هنا."
+
+#: src/designer_layout.cpp:130 src/designer_ui.cpp:338
+msgid "Paragraph"
+msgstr "فقرة"
+
+#: src/designer_ui.cpp:339
+msgid "Paragraph text"
+msgstr "نص الفقرة"
+
+#: src/designer_layout.cpp:132 src/designer_ui.cpp:342
+msgid "Text area"
+msgstr "حقل نص متعدد الأسطر"
+
+#: src/designer_sheet.cpp:196
+msgid "Text"
+msgstr "النص"
+
+#: src/designer_sheet.cpp:197
+msgid "Placeholder"
+msgstr "النص النائب"
+
+#: src/designer_sheet.cpp:28
+msgid "Visible lines"
+msgstr "الأسطر الظاهرة"
+
+#: src/designer_sheet.cpp:28
+msgid "Maximum text bytes"
+msgstr "الحد الأقصى لطول النص بالبايت"
+
+#: src/designer_sheet.cpp:119
+msgid "Enter paragraph text."
+msgstr "أدخل نص الفقرة."
+
+#: src/designer_sheet.cpp:122
+msgid "The text exceeds the byte limit."
+msgstr "يتجاوز النص الحد الأقصى للبايتات."
+
+#: src/designer_sheet.cpp:124
+msgid "Enter a single-line placeholder."
+msgstr "أدخل نصًا نائبًا من سطر واحد."

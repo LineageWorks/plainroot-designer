@@ -21,7 +21,7 @@ using NodeId = std::int32_t;
 
 enum class Kind {
   label, text_field, toggle, button, markdown, row, column, padding, scroll, adaptive_grid,
-  responsive, slider, number_stepper, validated_text, slot,
+  responsive, slider, number_stepper, validated_text, slot, paragraph, text_area,
 };
 
 struct NumericProperties {
@@ -49,11 +49,14 @@ struct Node {
   unsigned breakpoint = 600;
   NumericProperties numeric{};
   std::string required_message{};
+  unsigned visible_lines = 3;
+  unsigned max_bytes = maximum_value_bytes;
+  std::string placeholder{};
 
   bool operator==(const Node&) const = default;
 };
 
-struct LayoutProperty {
+struct IntegerProperty {
   std::string_view key;
   unsigned Node::*value;
   unsigned minimum;
@@ -63,16 +66,18 @@ struct LayoutProperty {
 
 constexpr unsigned kind_mask(Kind kind) { return 1u << static_cast<unsigned>(kind); }
 
-inline constexpr std::array layout_properties{
-    LayoutProperty{"spacing", &Node::spacing, 0, 256,
+inline constexpr std::array integer_properties{
+    IntegerProperty{"spacing", &Node::spacing, 0, 256,
         kind_mask(Kind::row) | kind_mask(Kind::column) | kind_mask(Kind::adaptive_grid)},
-    LayoutProperty{"padding", &Node::padding, 0, 256, kind_mask(Kind::padding)},
-    LayoutProperty{"columns", &Node::columns, 1, 12, kind_mask(Kind::adaptive_grid)},
-    LayoutProperty{"minimum_width", &Node::minimum_width, 80, 4096, kind_mask(Kind::adaptive_grid)},
-    LayoutProperty{"breakpoint", &Node::breakpoint, 240, 3840, kind_mask(Kind::responsive)},
+    IntegerProperty{"padding", &Node::padding, 0, 256, kind_mask(Kind::padding)},
+    IntegerProperty{"columns", &Node::columns, 1, 12, kind_mask(Kind::adaptive_grid)},
+    IntegerProperty{"minimum_width", &Node::minimum_width, 80, 4096, kind_mask(Kind::adaptive_grid)},
+    IntegerProperty{"breakpoint", &Node::breakpoint, 240, 3840, kind_mask(Kind::responsive)},
+    IntegerProperty{"visible_lines", &Node::visible_lines, 1, 100, kind_mask(Kind::text_area)},
+    IntegerProperty{"max_bytes", &Node::max_bytes, 1, maximum_value_bytes, kind_mask(Kind::text_area)},
 };
 
-bool layout_property_applies(const LayoutProperty& property, Kind kind);
+bool integer_property_applies(const IntegerProperty& property, Kind kind);
 
 struct Document {
   std::vector<Node> nodes;
