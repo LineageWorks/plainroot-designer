@@ -34,6 +34,8 @@ bool DesignerUi::build_app_bar(plainroot_ui_widget* parent) {
       add_child(file_menu_.menu, plainroot_ui_menu_separator_create_v1(context_, 0)) &&
       add_menu_item(file_menu_, Command::save, _("Save")) &&
       add_menu_item(file_menu_, Command::save_as, _("Save As…")) &&
+      add_menu_item(file_menu_, Command::new_application, _("New application")) &&
+      add_menu_item(file_menu_, Command::export_application, _("Export application…")) &&
       add_menu_item(file_menu_, Command::close_document, _("Close")) &&
       add_child(file_menu_.menu, plainroot_ui_menu_separator_create_v1(context_, 0)) &&
       add_menu_item(file_menu_, Command::exit, _("Exit")) &&
@@ -135,8 +137,9 @@ void DesignerUi::update_menu_state() {
   enable(Command::save, document_open_);
   enable(Command::save_as, document_open_);
   enable(Command::close_document, document_open_);
-  const bool can_undo = history_.can_undo();
-  const bool can_redo = history_.can_redo();
+  enable(Command::export_application, project_.has_value());
+  const bool can_undo = project_ ? !project_->undo.empty() : history_.can_undo();
+  const bool can_redo = project_ ? !project_->redo.empty() : history_.can_redo();
   enable(Command::undo, can_undo);
   enable(Command::redo, can_redo);
   (void)plainroot_ui_widget_set_enabled_v1(edit_menu_.button, can_undo || can_redo);

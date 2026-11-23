@@ -1,0 +1,298 @@
+#include "designer_ui.hpp"
+
+#include "designer_ui_helpers.hpp"
+
+#include <algorithm>
+#include <charconv>
+#include <limits>
+
+namespace plainroot::designer {
+namespace {
+
+constexpr std::size_t project_history_limit = 64;
+
+void push_project(std::vector<ApplicationDesign>& history, const ApplicationDesign& project) {
+  if (history.size() == project_history_limit) history.erase(history.begin());
+  history.push_back(project);
+}
+
+NodeId project_next_id(const ApplicationDesign& project) {
+  NodeId next = 1;
+  for (const auto& view : project.views) {
+    next = std::max(next, view.document.next_id);
+    for (const auto& reference : view.instances) next = std::max(next, reference.id + 1);
+  }
+  return next;
+}
+
+std::optional<Parameter> parameter_value(std::string_view type, std::string_view value) {
+  if (type == "label" || type == "value") return Parameter(std::string(value));
+  if (type == "checked") {
+    if (value == "true") return Parameter(true);
+    if (value == "false") return Parameter(false);
+    return std::nullopt;
+  }
+  if (value.empty()) return std::nullopt;
+  unsigned number = 0;
+  const auto parsed = std::from_chars(value.data(), value.data() + value.size(), number);
+  if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size()) return std::nullopt;
+  return Parameter(number);
+}
+
+}  // namespace
+
+bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
+  project_settings_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
+  if (!add_child(parent, project_settings_)) return false;
+  const auto field = [&](Property& property, std::string_view name, unsigned limit, bool identifier = false) {
+    return add_property(project_settings_, property, name, limit) &&
+        (!identifier || plainroot_ui_widget_set_text_direction_v1(property.input, PLAINROOT_UI_TEXT_LTR) ==
+            PLAINROOT_UI_RESULT_OK) &&
+        plainroot_ui_widget_set_input_callbacks_v1(property.input, overlay_input, nullptr, nullptr, this) ==
+            PLAINROOT_UI_RESULT_OK;
+  };
+  const auto action = [&](Command command, std::string_view name) {
+    auto* control = button(command, name, PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL);
+    return add_child(project_settings_, control) && plainroot_ui_widget_set_input_callbacks_v1(
+        control, overlay_input, nullptr, nullptr, this) == PLAINROOT_UI_RESULT_OK;
+  };
+
+  return field(app_name_, _("Application name"), maximum_label_bytes) &&
+      field(app_id_, _("Application ID"), maximum_application_id_bytes, true) &&
+      field(app_version_, _("Application version"), 64, true) &&
+      field(app_summary_, _("About summary"), maximum_label_bytes) &&
+      field(view_title_, _("Current view title"), maximum_label_bytes) &&
+      action(Command::apply_application, _("Apply application settings")) &&
+      action(Command::set_initial_view, _("Use current page at startup")) &&
+      add_child(project_settings_, heading(context_, _("Add a view"))) &&
+      field(new_view_id_, _("View ID"), 48, true) &&
+      field(new_view_title_, _("View title"), maximum_label_bytes) &&
+      action(Command::add_page, _("Add page")) &&
+      action(Command::add_partial, _("Add partial view")) &&
+      action(Command::add_dialog, _("Add dialog view")) &&
+      add_child(project_settings_, heading(context_, _("Reusable view parameters"))) &&
+      field(partial_id_, _("Partial view ID"), 48, true) &&
+      field(parameter_id_, _("Parameter ID"), 48, true) &&
+      field(parameter_property_, _("Property key"), 48, true) &&
+      field(override_value_, _("Parameter override"), maximum_label_bytes) &&
+      action(Command::add_parameter, _("Expose property of selected widget")) &&
+      action(Command::insert_partial, _("Insert partial view")) &&
+      add_child(project_settings_, heading(context_, _("Shortcut defaults"))) &&
+      field(shortcut_scope_, _("Scope"), 16, true) &&
+      field(shortcut_command_, _("Command ID"), maximum_action_bytes, true) &&
+      field(shortcut_chord_, _("Shortcut"), 64, true) &&
+      action(Command::assign_shortcut, _("Apply shortcut"));
+}
+
+bool DesignerUi::refresh_project_picker() {
+  if (!project_) return true;
+  const std::string_view name = _("Application views");
+  auto picker = own_widget(plainroot_ui_dropdown_create_v1(context_, name.data(), text_length(name), 1,
+                                                            project_view_selected, this));
+  if (!name_widget(picker.get(), name)) return false;
+  for (std::size_t index = 0; index < project_->design.views.size(); ++index) {
+    const auto& view = project_->design.views[index];
+    const auto label = view.title + " (" + view.id + ")";
+    if (!add_child(picker.get(), plainroot_ui_list_box_option_create_v1(
+        context_, label.data(), text_length(label), static_cast<NodeId>(index), 0))) return false;
+  }
+  if (plainroot_ui_dropdown_set_value_v1(picker.get(), static_cast<NodeId>(project_->current_view)) !=
+      PLAINROOT_UI_RESULT_OK) return false;
+  return replace_child(project_picker_host_, project_picker_, picker.release());
+}
+
+void DesignerUi::project_view_selected(void* data, plainroot_ui_widget* widget) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  if (!self.project_ || widget != self.project_picker_) return;
+  std::int32_t value = 0;
+  std::uint32_t has_value = 0;
+  if (plainroot_ui_dropdown_get_value_v1(widget, &value, &has_value) != PLAINROOT_UI_RESULT_OK ||
+      !has_value || value < 0 || static_cast<std::size_t>(value) >= self.project_->design.views.size())
+    return;
+  const auto view = static_cast<std::size_t>(value);
+  if (view == self.project_->current_view) return;
+  if (self.sheet_ != Sheet::application) self.dismiss_sheet(false);
+  self.project_->current_view = view;
+  self.history_.reset(self.project_->design.views[view].document);
+  self.selection_ = 0;
+  self.action_selection_ = 0;
+  if (self.sheet_ == Sheet::application) self.refresh_project_fields();
+  if (!self.refresh()) self.status(_("Could not update the design view."));
+}
+
+void DesignerUi::load_project(ApplicationDesign project, bool saved) {
+  const auto current = std::ranges::find(project.views, project.initial_route, &ApplicationView::id);
+  const auto index = static_cast<std::size_t>(current - project.views.begin());
+  auto original = saved ? encode_application(project) : std::nullopt;
+  project_.emplace();
+  project_->design = std::move(project);
+  project_->current_view = index;
+  project_->next_id = project_next_id(project_->design);
+  if (original) project_->saved = std::move(*original);
+  history_.reset(project_->design.views[index].document);
+  (void)refresh_project_picker();
+}
+
+void DesignerUi::new_application() {
+  reset_document(true);
+  load_project({"org.plainroot.newapplication", "New application", "1.0.0", "", "main",
+                {{"main", "Main", ViewRole::page, {}, {}, {}}}, {}}, false);
+  if (!refresh()) status(_("Could not update the design view."));
+}
+
+void DesignerUi::refresh_project_fields() {
+  if (!project_) return;
+  const auto& project = project_->design;
+  const auto& current = project.views[project_->current_view];
+  replace_text(app_name_.input, project.name);
+  replace_text(app_id_.input, project.id);
+  replace_text(app_version_.input, project.version);
+  replace_text(app_summary_.input, project.summary);
+  replace_text(view_title_.input, current.title);
+  (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::set_initial_view)],
+      current.role == ViewRole::page && current.id != project.initial_route);
+  (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::add_parameter)],
+      current.role == ViewRole::partial && selection_ != 0);
+}
+
+bool DesignerUi::dirty() const {
+  if (!project_) return saved_nodes_ != history_.document().nodes;
+  const auto bytes = encode_application(project_->design);
+  return !bytes || *bytes != project_->saved;
+}
+
+std::optional<std::string> DesignerUi::encode_current() const {
+  return project_ ? encode_application(project_->design) : encode_document(history_.document());
+}
+
+NodeId DesignerUi::next_node_id() const {
+  return project_ ? project_->next_id : history_.document().next_id;
+}
+
+bool DesignerUi::commit_project(ApplicationDesign next) {
+  const auto candidate = encode_application(next);
+  if (!candidate) {
+    status(_("This change would invalidate an application view, reference, or shortcut."));
+    return false;
+  }
+  if (candidate == encode_application(project_->design)) return false;
+  push_project(project_->undo, project_->design);
+  project_->redo.clear();
+  project_->design = std::move(next);
+  project_->next_id = std::max(project_->next_id, project_next_id(project_->design));
+  history_.reset(project_->design.views[project_->current_view].document);
+  return true;
+}
+
+bool DesignerUi::commit_design(Document document) {
+  if (!project_) return history_.commit(std::move(document));
+  auto project = project_->design;
+  project.views[project_->current_view].document = std::move(document);
+  return commit_project(std::move(project));
+}
+
+bool DesignerUi::restore_project(bool undo) {
+  auto& source = undo ? project_->undo : project_->redo;
+  auto& destination = undo ? project_->redo : project_->undo;
+  if (source.empty()) return false;
+  const auto id = project_->design.views[project_->current_view].id;
+  push_project(destination, project_->design);
+  project_->design = std::move(source.back());
+  source.pop_back();
+  const auto current = std::ranges::find(project_->design.views, id, &ApplicationView::id);
+  const bool removed = current == project_->design.views.end();
+  project_->current_view = (removed
+      ? std::ranges::find(project_->design.views, project_->design.initial_route, &ApplicationView::id)
+      : current) - project_->design.views.begin();
+  if (removed) {
+    selection_ = 0;
+    action_selection_ = 0;
+  }
+  history_.reset(project_->design.views[project_->current_view].document);
+  (void)refresh_project_picker();
+  if (sheet_ == Sheet::application) refresh_project_fields();
+  return true;
+}
+
+void DesignerUi::edit_project(Command command) {
+  if (!project_) return;
+  auto next = project_->design;
+  auto& view = next.views[project_->current_view];
+  switch (command) {
+    case Command::apply_application:
+      next.id = field_text(app_id_.input);
+      next.name = field_text(app_name_.input);
+      next.version = field_text(app_version_.input);
+      next.summary = field_text(app_summary_.input);
+      view.title = field_text(view_title_.input);
+      break;
+    case Command::set_initial_view:
+      if (view.role != ViewRole::page) return;
+      next.initial_route = view.id;
+      break;
+    case Command::add_page:
+    case Command::add_partial:
+    case Command::add_dialog: {
+      const auto id = field_text(new_view_id_.input);
+      const auto title = field_text(new_view_title_.input);
+      if (!valid_project_id(id)) {
+        (void)field_error(new_view_id_, _("Use a unique view ID with lowercase letters, digits, or underscores."));
+        return;
+      }
+      if (!valid_label(title)) {
+        (void)field_error(new_view_title_, _("Enter a view title."));
+        return;
+      }
+      const auto role = command == Command::add_page ? ViewRole::page :
+          command == Command::add_dialog ? ViewRole::dialog : ViewRole::partial;
+      next.views.push_back({std::string(id), std::string(title), role, {}, {}, {}});
+      break;
+    }
+    case Command::add_parameter:
+      if (view.role != ViewRole::partial || !selected_node()) return;
+      view.parameters.push_back({std::string(field_text(parameter_id_.input)), selection_,
+                                 std::string(field_text(parameter_property_.input))});
+      break;
+    case Command::insert_partial: {
+      if (project_->next_id >= std::numeric_limits<NodeId>::max()) return;
+      const auto id = field_text(partial_id_.input);
+      const auto partial = std::ranges::find(next.views, id, &ApplicationView::id);
+      if (partial == next.views.end() || partial->role != ViewRole::partial) {
+        (void)field_error(partial_id_, _("Choose an existing partial view ID."));
+        return;
+      }
+      const auto position = insertion_for_selection();
+      ViewInstance instance{project_->next_id, std::string(id), position.parent, position.before, {}};
+      const auto key = field_text(parameter_id_.input);
+      if (!key.empty()) {
+        const auto parameter = std::ranges::find(partial->parameters, key, &ViewParameter::id);
+        const auto value = parameter == partial->parameters.end() ? std::nullopt :
+            parameter_value(parameter->property, field_text(override_value_.input));
+        if (!value) {
+          (void)field_error(override_value_, _("Enter an override that matches the selected parameter."));
+          return;
+        }
+        instance.overrides.emplace(key, *value);
+      }
+      view.instances.push_back(std::move(instance));
+      break;
+    }
+    case Command::assign_shortcut: {
+      ApplicationShortcut shortcut{std::string(field_text(shortcut_scope_.input)),
+          std::string(field_text(shortcut_command_.input)), std::string(field_text(shortcut_chord_.input))};
+      std::erase_if(next.shortcuts, [&](const ApplicationShortcut& existing) {
+        return existing.scope == shortcut.scope && existing.command == shortcut.command;
+      });
+      if (!shortcut.chord.empty()) next.shortcuts.push_back(std::move(shortcut));
+      break;
+    }
+    default: return;
+  }
+
+  if (!commit_project(std::move(next))) return;
+  (void)refresh_project_picker();
+  refresh_project_fields();
+  status(refresh() ? _("Application updated.") : _("Could not update the design view."));
+}
+
+}  // namespace plainroot::designer

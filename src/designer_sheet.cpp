@@ -4,6 +4,7 @@
 
 #include <plainroot/ui/motion.h>
 
+#include <algorithm>
 #include <charconv>
 #include <cstdio>
 
@@ -14,6 +15,10 @@ constexpr plainroot_ui_transition_options_v1 sheet_motion{
     sizeof(sheet_motion), PLAINROOT_UI_TRANSITION_SHARED_AXIS,
     PLAINROOT_UI_TRANSITION_AXIS_INLINE, PLAINROOT_UI_TRANSITION_FORWARD, 1,
     PLAINROOT_UI_TRANSITION_EASING_STANDARD, 0};
+
+constexpr std::array numeric_values{
+    &NumericProperties::minimum, &NumericProperties::maximum,
+    &NumericProperties::step, &NumericProperties::initial};
 
 }  // namespace
 
@@ -27,10 +32,24 @@ bool DesignerUi::add_layout_fields(plainroot_ui_widget* parent) {
         plainroot_ui_widget_set_text_direction_v1(field.input, PLAINROOT_UI_TEXT_LTR) !=
             PLAINROOT_UI_RESULT_OK) return false;
   }
-  return true;
+  const std::array<std::string_view, numeric_values.size()> range_captions{
+      _("Minimum value"), _("Maximum value"), _("Step"), _("Starting value")};
+  for (std::size_t index = 0; index < range_captions.size(); ++index) {
+    auto& field = numeric_fields_[index];
+    if (!add_property(parent, field, range_captions[index], 32) ||
+        plainroot_ui_widget_set_text_direction_v1(field.input, PLAINROOT_UI_TEXT_LTR) !=
+            PLAINROOT_UI_RESULT_OK) return false;
+  }
+  return add_property(parent, numeric_key_, _("Shared numeric binding"), maximum_action_bytes) &&
+      add_property(parent, required_message_, _("Required field message"), maximum_label_bytes) &&
+      add_property(parent, slot_name_, _("Slot ID"), maximum_action_bytes) &&
+      plainroot_ui_widget_set_text_direction_v1(slot_name_.input, PLAINROOT_UI_TEXT_LTR) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_text_direction_v1(numeric_key_.input, PLAINROOT_UI_TEXT_LTR) ==
+          PLAINROOT_UI_RESULT_OK;
 }
 
-void DesignerUi::refresh_layout_fields(const Node& node) {
+void DesignerUi::refresh_component_fields(const Node& node) {
   for (std::size_t index = 0; index < layout_properties.size(); ++index) {
     const auto& descriptor = layout_properties[index];
     const auto& field = layout_fields_[index];
@@ -41,9 +60,38 @@ void DesignerUi::refresh_layout_fields(const Node& node) {
       (void)plainroot_ui_form_field_set_error_v1(field.group, "", 0);
     }
   }
+  const bool numeric = is_numeric(node.kind);
+  for (std::size_t index = 0; index < numeric_values.size(); ++index) {
+    const auto& field = numeric_fields_[index];
+    (void)plainroot_ui_widget_set_visible_v1(field.group, numeric);
+    if (numeric) {
+      std::array<char, 64> bytes{};
+      const auto converted = std::to_chars(bytes.data(), bytes.data() + bytes.size(),
+                                            node.numeric.*numeric_values[index]);
+      if (converted.ec == std::errc{}) replace_text(field.input, {bytes.data(), converted.ptr});
+      (void)plainroot_ui_form_field_set_error_v1(field.group, "", 0);
+    }
+  }
+  (void)plainroot_ui_widget_set_visible_v1(numeric_key_.group, numeric);
+  (void)plainroot_ui_widget_set_visible_v1(required_message_.group, node.kind == Kind::validated_text);
+  replace_text(numeric_key_.input, node.numeric.key);
+  replace_text(required_message_.input, node.required_message);
+  (void)plainroot_ui_form_field_set_error_v1(numeric_key_.group, "", 0);
+  (void)plainroot_ui_form_field_set_error_v1(required_message_.group, "", 0);
+  (void)plainroot_ui_widget_set_visible_v1(slot_name_.group, node.kind == Kind::slot);
+  if (node.kind == Kind::slot) replace_text(slot_name_.input, node.value);
+  (void)plainroot_ui_form_field_set_error_v1(slot_name_.group, "", 0);
 }
 
-bool DesignerUi::read_layout_fields(Node& node) {
+bool DesignerUi::field_error(const Property& field, std::string_view message) {
+  (void)plainroot_ui_form_field_set_error_v1(field.group, message.data(), text_length(message));
+  (void)plainroot_ui_widget_accessibility_perform_action_v1(field.input,
+      PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  status(message);
+  return false;
+}
+
+bool DesignerUi::read_component_fields(Document& document, Node& node) {
   for (std::size_t index = 0; index < layout_properties.size(); ++index) {
     const auto& descriptor = layout_properties[index];
     if (!layout_property_applies(descriptor, node.kind)) continue;
@@ -57,14 +105,49 @@ bool DesignerUi::read_layout_fields(Node& node) {
       std::array<char, 256> message{};
       std::snprintf(message.data(), message.size(), _("Enter a whole number from %u to %u."),
                     descriptor.minimum, descriptor.maximum);
-      (void)plainroot_ui_form_field_set_error_v1(field.group, message.data(), text_length(message.data()));
-      (void)plainroot_ui_widget_accessibility_perform_action_v1(field.input,
-          PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
-      status(message.data());
-      return false;
+      return field_error(field, message.data());
     }
     node.*descriptor.value = amount;
     (void)plainroot_ui_form_field_set_error_v1(field.group, "", 0);
+  }
+  if (node.kind == Kind::validated_text) {
+    node.required_message = field_text(required_message_.input);
+    if (!valid_label(node.required_message))
+      return field_error(required_message_, _("Enter a message for missing input."));
+  }
+  if (node.kind == Kind::slot) {
+    node.value = field_text(slot_name_.input);
+    if (node.value.empty() || !valid_numeric_key(node.value))
+      return field_error(slot_name_, _("Start with a letter or underscore. Use letters, digits, and underscores."));
+    if (std::ranges::any_of(document.nodes, [&](const Node& peer) {
+          return peer.id != node.id && ((peer.kind == Kind::slot && peer.value == node.value) ||
+              (peer.kind == Kind::markdown && slot_id(peer.id) == node.value));
+        })) return field_error(slot_name_, _("Each slot needs a unique ID in this view."));
+  }
+  if (!is_numeric(node.kind)) return true;
+
+  const std::string previous_key = node.numeric.key;
+  for (std::size_t index = 0; index < numeric_values.size(); ++index) {
+    const auto& field = numeric_fields_[index];
+    const auto text = field_text(field.input);
+    if (text.empty()) return field_error(field, _("Enter a number."));
+    auto& number = node.numeric.*numeric_values[index];
+    const auto parsed = std::from_chars(text.data(), text.data() + text.size(), number);
+    if (parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size())
+      return field_error(field, _("Enter a number."));
+    (void)plainroot_ui_form_field_set_error_v1(field.group, "", 0);
+  }
+  if (!valid_numeric(node.numeric))
+    return field_error(numeric_fields_.back(), _("Set a valid range, a positive step, and an aligned starting value."));
+  node.numeric.key = field_text(numeric_key_.input);
+  if (!valid_numeric_key(node.numeric.key))
+    return field_error(numeric_key_, _("Start with a letter or underscore. Use letters, digits, and underscores."));
+  if (node.numeric.key.empty()) return true;
+  for (auto& peer : document.nodes) {
+    if (peer.id == node.id || !is_numeric(peer.kind) || peer.numeric.key != node.numeric.key) continue;
+    if (node.numeric.key == previous_key) peer.numeric = node.numeric;
+    else if (peer.numeric != node.numeric)
+      return field_error(numeric_key_, _("This binding already uses a different range or starting value."));
   }
   return true;
 }
@@ -99,6 +182,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   if (!add_child(sheet_surface_, sheet_scroll_) || !add_child(sheet_scroll_, sheet_body_padding_) ||
       !add_child(sheet_body_padding_, body) || !add_child(body, view_settings_) ||
       !add_child(view_settings_, outlines_) || !add_child(body, properties_) ||
+      !build_project_settings(body) ||
       !add_property(properties_, caption_, _("Widget label"), maximum_label_bytes) ||
       !add_property(properties_, sample_, _("Initial text"), maximum_value_bytes) ||
       !add_property(properties_, markdown_, _("Sample Markdown"), maximum_value_bytes, true) ||
@@ -117,12 +201,16 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   auto* close = buttons_[static_cast<std::size_t>(Command::close_sheet)];
   (void)plainroot_ui_widget_set_flex_v1(apply, 0);
   for (auto* widget : {sheet_surface_, caption_.input, sample_.input, markdown_.input,
-                       action_name_.input, checked_, outlines_, apply, close}) {
+                       action_name_.input, numeric_key_.input, required_message_.input, slot_name_.input,
+                       checked_, outlines_, apply, close}) {
     if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK)
       return false;
   }
   for (const auto& field : layout_fields_)
+    if (plainroot_ui_widget_set_input_callbacks_v1(field.input, overlay_input, nullptr, nullptr, this) !=
+        PLAINROOT_UI_RESULT_OK) return false;
+  for (const auto& field : numeric_fields_)
     if (plainroot_ui_widget_set_input_callbacks_v1(field.input, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK) return false;
   return plainroot_ui_widget_set_visible_v1(sheet_surface_, 0) == PLAINROOT_UI_RESULT_OK;
@@ -158,21 +246,26 @@ void DesignerUi::show_sheet(Sheet page) {
   if (!preview_visible() || (page == Sheet::properties && !selected_node())) return;
   cancel_drag();
   const bool properties = page == Sheet::properties;
-  const std::string_view title = properties ? _("Properties") : _("View settings");
+  const bool application = page == Sheet::application;
+  const std::string_view title = properties ? _("Properties")
+      : application ? _("Application settings") : _("View settings");
   replace_text(sheet_title_, title);
   (void)name_widget(sheet_surface_, title);
-  (void)plainroot_ui_widget_set_visible_v1(view_settings_, !properties);
+  (void)plainroot_ui_widget_set_visible_v1(view_settings_, page == Sheet::view_settings);
   (void)plainroot_ui_widget_set_visible_v1(properties_, properties);
+  (void)plainroot_ui_widget_set_visible_v1(project_settings_, application);
   if (sheet_ != page) (void)plainroot_ui_scroll_area_set_offset_v1(sheet_scroll_, 0, 0);
   sheet_ = page;
   (void)plainroot_ui_widget_set_visible_transition_v1(sheet_surface_, 1, &sheet_motion);
   (void)plainroot_ui_widget_accessibility_perform_action_v1(
-      properties ? caption_.input : outlines_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+      properties ? caption_.input : application ? app_name_.input : outlines_,
+      PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
 }
 
 void DesignerUi::dismiss_sheet(bool restore_focus) {
   if (sheet_ == Sheet::closed) return;
-  const auto trigger = sheet_ == Sheet::properties ? Command::inspect : Command::view_settings;
+  const auto trigger = sheet_ == Sheet::properties ? Command::inspect
+      : sheet_ == Sheet::application ? Command::application_settings : Command::view_settings;
   sheet_ = Sheet::closed;
   if (restore_focus) {
     (void)plainroot_ui_widget_set_visible_transition_v1(sheet_surface_, 0, &sheet_motion);

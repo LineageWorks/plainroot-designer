@@ -19,10 +19,11 @@ markdown_dep = dependency('plainroot-ui-mdviewer', method: 'pkg-config', require
 designer_include = include_directories('src')
 design_library = static_library(
   'designer-document',
-  ['src/design_document.cpp', 'src/view_export.cpp'],
-  dependencies: json_dep,
+  ['src/application_design.cpp', 'src/design_document.cpp', 'src/view_export.cpp'],
+  dependencies: [json_dep, toolkit_dep],
 )
-design_dep = declare_dependency(link_with: design_library, include_directories: designer_include)
+design_dep = declare_dependency(link_with: design_library, include_directories: designer_include,
+  dependencies: toolkit_dep)
 
 document_test = executable('designer-document-test', 'tests/document_test.cpp',
   dependencies: design_dep,
@@ -42,6 +43,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_files.cpp',
   'src/designer_layout.cpp',
   'src/designer_menu.cpp',
+  'src/designer_project.cpp',
   'src/designer_sheet.cpp',
   'src/designer_ui.cpp',
   'src/designer_viewport.cpp',
@@ -58,7 +60,7 @@ install_data('data/org.plainroot.designer.desktop',
 workflow_test = executable('designer-workflow-test', 'tests/design_workflow_test.cpp',
   dependencies: designer_ui_dep,
 )
-test('designer author preview save and reopen', workflow_test)
+test('designer author preview save and reopen', workflow_test, args: files('tests/application.json'))
 
 subdir('po')
 
@@ -102,3 +104,45 @@ nested_test = executable('designer-nested-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated responsive layouts', nested_test, args: nested_args)
+
+application_fixture = files('tests/application.json')
+application_cpp = custom_target('application C++ fixture',
+  input: application_fixture, output: 'application_fixture.hpp',
+  command: [designer, '--export-application-file', '@INPUT@', 'application.hpp', '@OUTPUT@'],
+)
+application_args = application_fixture
+application_runtime = []
+if lua_dep.found()
+  application_manifest = custom_target('application Lua manifest fixture',
+    input: application_fixture, output: 'application.lua',
+    command: [designer, '--export-application-file', '@INPUT@', 'application.lua', '@OUTPUT@'],
+  )
+  application_args += application_manifest
+  foreach route : ['workspace', 'settings', 'details']
+    name = 'view_' + route + '.ui.lua'
+    application_runtime += custom_target('application ' + route + ' Lua fixture',
+      input: application_fixture, output: name,
+      command: [designer, '--export-application-file', '@INPUT@', name, '@OUTPUT@'],
+    )
+  endforeach
+endif
+application_test = executable('designer-application-test',
+  ['tests/application_host_test.cpp', 'tests/application_window_fixture.cpp', application_cpp],
+  dependencies: host_deps + [design_dep, i18n_dep],
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated application composition', application_test, args: application_args,
+  depends: application_runtime)
+
+subdir('tests/fixture-po')
+foreach locale : [['en', 'en_US'], ['de', 'de_DE'], ['ru', 'ru_RU'], ['ar', 'ar_EG'], ['he', 'he_IL']]
+  test('designer application locale ' + locale[0], application_test, args: application_args,
+    depends: application_runtime + fixture_catalogs,
+    env: [
+      'LC_ALL=' + locale[1] + '.UTF-8',
+      'LANGUAGE=',
+      'PLAINROOT_DESIGNER_FIXTURE_LANGUAGE=' + locale[0],
+      'PLAINROOT_I18N_LOCALE_DIR=' + meson.current_build_dir() / 'tests/fixture-po',
+    ],
+  )
+endforeach

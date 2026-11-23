@@ -1,6 +1,7 @@
 #pragma once
 
 #include "design_document.hpp"
+#include "application_design.hpp"
 #include "live_preview.hpp"
 #include "view_export.hpp"
 
@@ -24,16 +25,18 @@ class DesignerUi {
   enum class Command {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
     add_button, add_markdown, add_row, add_column, add_padding, add_scroll, add_grid, add_responsive,
-    move_up, move_down, remove, apply, export_source,
+    add_slider, add_stepper, add_required_field, add_slot, move_up, move_down, remove, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,
-    close_document, exit, about,
+    close_document, exit, about, new_application, application_settings, export_application,
+    apply_application, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
+    insert_partial, assign_shortcut,
     count,
   };
-  enum class Chooser { none, open, save, cpp, lua };
+  enum class Chooser { none, open, save, cpp, lua, application };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, code };
-  enum class Sheet { closed, view_settings, properties };
+  enum class Sheet { closed, view_settings, properties, application };
 
   struct MenuAnchor {
     DesignerUi* owner = nullptr;
@@ -72,6 +75,14 @@ class DesignerUi {
     bool moving = false;
     std::optional<Drop> drop;
   };
+  struct ProjectSession {
+    ApplicationDesign design;
+    std::size_t current_view = 0;
+    std::string saved;
+    std::vector<ApplicationDesign> undo;
+    std::vector<ApplicationDesign> redo;
+    NodeId next_id = 1;
+  };
 
   plainroot_ui_widget* button(Command command, std::string_view caption,
                             std::uint32_t style = PLAINROOT_UI_BUTTON_STYLE_TEXT);
@@ -79,8 +90,20 @@ class DesignerUi {
   bool add_property(plainroot_ui_widget* parent, Property& property, std::string_view caption,
                     std::uint32_t maximum, bool multiline = false);
   bool add_layout_fields(plainroot_ui_widget* parent);
-  bool read_layout_fields(Node& node);
-  void refresh_layout_fields(const Node& node);
+  bool build_project_settings(plainroot_ui_widget* parent);
+  bool refresh_project_picker();
+  void load_project(ApplicationDesign project, bool saved);
+  void new_application();
+  void refresh_project_fields();
+  void edit_project(Command command);
+  bool commit_project(ApplicationDesign project);
+  bool restore_project(bool undo);
+  bool commit_design(Document document);
+  NodeId next_node_id() const;
+  std::optional<std::string> encode_current() const;
+  bool read_component_fields(Document& document, Node& node);
+  void refresh_component_fields(const Node& node);
+  bool field_error(const Property& field, std::string_view message);
   bool build_palette_button(plainroot_ui_widget* parent, Command command, std::string_view caption);
   bool build_app_bar(plainroot_ui_widget* parent);
   bool add_menu_anchor(plainroot_ui_widget* parent, MenuAnchor& anchor, std::string_view name,
@@ -130,7 +153,7 @@ class DesignerUi {
   void edit_order(Command command);
   const Node* selected_node() const;
 
-  bool dirty() const { return saved_nodes_ != history_.document().nodes; }
+  bool dirty() const;
   void reset_document(bool open);
   void confirm_discard(Command continuation);
   void choose(Chooser action);
@@ -146,6 +169,7 @@ class DesignerUi {
   static void source_selected(void* data, plainroot_ui_widget* widget);
   static void panel_toggled(void* data, plainroot_ui_widget* widget);
   static void palette_changed(void* data, plainroot_ui_widget* widget);
+  static void project_view_selected(void* data, plainroot_ui_widget* widget);
   static void outlines_changed(void* data, plainroot_ui_widget* widget);
   static plainroot_ui_result_v1 overlay_input(void* data, plainroot_ui_widget* widget,
       const plainroot_ui_event_v1* event, std::uint8_t* handled);
@@ -184,8 +208,14 @@ class DesignerUi {
   plainroot_ui_widget* start_toggle_ = nullptr;
   plainroot_ui_widget* start_panel_ = nullptr;
   plainroot_ui_widget* palette_search_ = nullptr;
+  plainroot_ui_widget* palette_scroll_ = nullptr;
   plainroot_ui_widget* palette_empty_ = nullptr;
+  plainroot_ui_widget* insertion_hint_ = nullptr;
   plainroot_ui_widget* add_first_ = nullptr;
+  plainroot_ui_widget* project_bar_ = nullptr;
+  plainroot_ui_widget* project_picker_host_ = nullptr;
+  plainroot_ui_widget* project_picker_ = nullptr;
+  plainroot_ui_widget* project_settings_ = nullptr;
   plainroot_ui_widget* workspace_ = nullptr;
   plainroot_ui_widget* workspace_views_ = nullptr;
   plainroot_ui_widget* outline_host_ = nullptr;
@@ -204,6 +234,13 @@ class DesignerUi {
   Property markdown_;
   Property action_name_;
   std::array<Property, layout_properties.size()> layout_fields_{};
+  std::array<Property, 4> numeric_fields_{};
+  Property numeric_key_;
+  Property required_message_;
+  Property slot_name_;
+  Property app_id_, app_name_, app_version_, app_summary_, view_title_, new_view_id_, new_view_title_;
+  Property partial_id_, parameter_id_, parameter_property_, override_value_;
+  Property shortcut_scope_, shortcut_command_, shortcut_chord_;
   plainroot_ui_widget* checked_ = nullptr;
   plainroot_ui_widget* code_host_ = nullptr;
   plainroot_ui_widget* code_ = nullptr;
@@ -215,6 +252,7 @@ class DesignerUi {
   Property custom_height_;
 
   History history_;
+  std::optional<ProjectSession> project_;
   LivePreview preview_;
   std::vector<DesignWidget> outline_items_;
   Drag drag_;

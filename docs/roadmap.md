@@ -9,6 +9,32 @@ The [Designer usability study and delivery roadmap](https://github.com/LineageWo
 defines the current phase order and acceptance gates for editing, component
 coverage, application composition, and IDE integration.
 
+## Pre-IDE acceptance record
+
+The baseline uses Designer `f540d25` on the Dell Vostro 5590 reference laptop
+with an i7-10510U and 16 GB of installed memory. The staged stack uses
+`plainroot-ui` 0.34.14, `plainroot-toolkit` 0.22.15, and
+`plainroot-toolkit-lua` 0.9.0. Five runs opened the five-widget settings form in
+a private Wayland session at the laptop reference size. The first Toolkit
+frame arrived after a median of 304 ms, with a 290–396 ms range. Median peak
+RSS at that point was 187 MiB. Five separate workflow runs measured the
+first empty-form insertion plus synchronous CPU layout at a median of 8.0 ms,
+with a 7.8–9.5 ms range. That timing covers the measured edit and layout path.
+Use a first-frame median of 400 ms, median RSS of 225 MiB, and insertion plus
+layout median of 16 ms as initial regression targets for the same fixture and
+host. The per-view limit remains 32 nodes.
+
+| Gate | Evidence |
+| --- | --- |
+| Baseline | The legacy settings form remains in `tests/settings.json` and runs in both generated hosts. The component inventory and target dispositions are in the family study. |
+| Editing | The Designer workflow test covers keyboard search, insertion, inspection, undo, focus navigation to Code and Export, and drag and drop on the native workspace. The first-time-user trial in the family study remains open. |
+| Nested layouts and properties | The document test covers v1 migration, stable IDs, child constraints, cycles, and transactional edits. The nested generated form exercises responsive geometry, synchronized numeric bindings, and required-field validation in C++ and Lua. |
+| Routed application | The application fixture loads the generated manifest, verifies two routes and separate partial overrides, mounts a named native slot, rejects invalid references and shortcut conflicts, and keeps a dirty draft across navigation and resize. The localized fixture runs in English, German, Russian, Arabic, and Hebrew. Its window smoke test exercises About, the generated dialog, shortcut registration, and FileChooser cancellation. |
+
+The routed fixture lives in [tests/application.json](../tests/application.json).
+The first consumer integration is the IDE shell. Its startup, document
+lifecycle, and runtime slots are the next cross-project acceptance test.
+
 ## 1. Ship one editable native form
 
 Build a Designer window with a component palette, document outline, property

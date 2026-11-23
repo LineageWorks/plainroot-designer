@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 13,
+  "next_id": 16,
   "root": {
     "kind": "column",
     "spacing": 12
@@ -137,6 +137,50 @@
       "checked": false,
       "parent": 11,
       "properties": {}
+    },
+    {
+      "id": 13,
+      "kind": "slider",
+      "label": "Volume",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 8,
+      "properties": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.25,
+        "initial": 0.5,
+        "key": "volume"
+      }
+    },
+    {
+      "id": 14,
+      "kind": "number_stepper",
+      "label": "Volume adjustment",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 8,
+      "properties": {
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.25,
+        "initial": 0.5,
+        "key": "volume"
+      }
+    },
+    {
+      "id": 15,
+      "kind": "validated_text",
+      "label": "Session name",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 8,
+      "properties": {
+        "required_message": "Enter a session name."
+      }
     }
   ]
 }

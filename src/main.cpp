@@ -16,6 +16,28 @@ void usage(FILE* stream) {
   std::fprintf(stream, "%s\n", _("Usage: plainroot-designer [DESIGN]\n"
       "       plainroot-designer --export-cpp DESIGN OUTPUT\n"
       "       plainroot-designer --export-lua DESIGN OUTPUT"));
+  std::fputs("       plainroot-designer --export-application PROJECT NEW_DIRECTORY\n"
+             "       plainroot-designer --export-application-file PROJECT FILE OUTPUT\n", stream);
+}
+
+int export_application(std::string_view source, std::string_view output,
+                       std::string_view member = {}) {
+  const auto bytes = read_design_file(source);
+  const auto project = bytes ? decode_application(*bytes) : std::nullopt;
+  const auto bundle = project ? generate_application(*project) : std::nullopt;
+  if (!bundle) {
+    std::fprintf(stderr, "%s\n", _("Could not open a valid application project."));
+    return 1;
+  }
+  if (member.empty()) {
+    if (write_application_bundle(output, *bundle)) return 0;
+  } else {
+    const auto entry = bundle->find(std::string(member));
+    if (entry != bundle->end() && !same_file(source, output) &&
+        write_design_file(output, entry->second) == PLAINROOT_CORE_FS_OK) return 0;
+  }
+  std::fprintf(stderr, "%s\n", _("Could not export the application. Choose a new directory for a bundle."));
+  return 1;
 }
 
 int export_view(std::string_view target, std::string_view source, std::string_view output) {
@@ -133,6 +155,10 @@ int main(int argc, char** argv) {
   }
   if (argc == 4 && (command == "--export-cpp" || command == "--export-lua"))
     return export_view(command, argv[2], argv[3]);
+  if (argc == 4 && command == "--export-application")
+    return export_application(argv[2], argv[3]);
+  if (argc == 5 && command == "--export-application-file" && argv[3][0])
+    return export_application(argv[2], argv[4], argv[3]);
   if (argc == 1 || (argc == 2 && !command.starts_with('-')))
     return run_designer(argc == 2 ? argv[1] : nullptr);
   usage(stderr);

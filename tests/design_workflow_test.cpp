@@ -57,7 +57,7 @@ bool drag(plainroot_ui_context* context, const plainroot_ui_widget* from,
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
   char directory[] = "/tmp/plainroot-designer-test-XXXXXX";
   if (!mkdtemp(directory)) return 1;
   TemporaryDirectory temporary{directory};
@@ -122,17 +122,28 @@ int main() {
     return inspect && drag(context.get(), inspect, inspect, 0.5F, width, height);
   };
   const auto* stage = fixture::named(root, "Preview viewport");
-  const auto key = [&](std::uint32_t symbol) {
+  const auto key = [&](std::uint32_t symbol, float width = 1366, float height = 768) {
     for (const auto type : {PLAINROOT_UI_EVENT_KEY_DOWN, PLAINROOT_UI_EVENT_KEY_UP}) {
       const plainroot_ui_event_v1 event{sizeof(event), static_cast<std::uint32_t>(type), symbol, 0, 0, 0};
       if (plainroot_ui_context_handle_event_v1(context.get(), &event) != PLAINROOT_UI_RESULT_OK ||
-          !fixture::layout(context.get(), 1366, 768)) return false;
+          !fixture::layout(context.get(), width, height)) return false;
     }
     return true;
   };
+  const auto tab_to = [&](std::string_view name, std::uint32_t role, float width = 1366, float height = 768) {
+    const auto* target = fixture::named(root, name, role);
+    if (!target) return false;
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    for (int step = 0; step < 64; ++step) {
+      if (plainroot_ui_widget_accessibility_v1(target, &info) != PLAINROOT_UI_RESULT_OK) return false;
+      if (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) return true;
+      if (!key(PLAINROOT_UI_KEY_TAB, width, height)) return false;
+    }
+    return false;
+  };
   const auto* palette_search = fixture::named(root, "Search widgets", PLAINROOT_UI_WIDGET_TEXT_FIELD);
-  if (!palette_search || !fixture::activate(root, "Add widget", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
-          PLAINROOT_UI_WIDGET_BUTTON) || !key(PLAINROOT_UI_KEY_ENTER) ||
+  if (!palette_search || !tab_to("Add widget", PLAINROOT_UI_WIDGET_BUTTON) || !key(PLAINROOT_UI_KEY_ENTER) ||
       plainroot_ui_context_insert_text_v1(context.get(), "LAB", 3) != PLAINROOT_UI_RESULT_OK ||
       !fixture::layout(context.get(), 1366, 768) || fixture::named(root, "Switch", PLAINROOT_UI_WIDGET_BUTTON) ||
       !fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON) ||
@@ -140,10 +151,9 @@ int main() {
       !fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "No matching widgets.") ||
       !key(PLAINROOT_UI_KEY_BACKSPACE) || !key(PLAINROOT_UI_KEY_BACKSPACE) ||
       !key(PLAINROOT_UI_KEY_BACKSPACE) || !key(PLAINROOT_UI_KEY_BACKSPACE) ||
-      !fixture::activate(root, "Label", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_BUTTON) ||
+      !tab_to("Label", PLAINROOT_UI_WIDGET_BUTTON) ||
       !key(PLAINROOT_UI_KEY_ENTER) || fixture::named(root, "Add widget", PLAINROOT_UI_WIDGET_BUTTON) ||
-      !fixture::activate(root, "Label", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
-                        PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) || !key(PLAINROOT_UI_KEY_ENTER) ||
+      !tab_to("Label", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) || !key(PLAINROOT_UI_KEY_ENTER) ||
       !sheet("Properties") || !key(PLAINROOT_UI_KEY_ESCAPE) || sheet("Properties")) {
     std::cerr << "The empty canvas should lead to keyboard search, insertion, and outline inspection\n";
     return 1;
@@ -181,11 +191,16 @@ int main() {
       !act("Switch") || !act("Button") || !act("Markdown") ||
       !act("File", PLAINROOT_UI_WIDGET_BUTTON))
     return 1;
-  // In the default desktop layout, File > Save overlays the palette's Label
-  // control. A click here must save rather than starting a palette drag.
-  const auto* covered = fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON);
-  if (!covered || !drag(context.get(), covered, covered, 0.5F))
-    return 1;
+  // The popup opens below File. Save follows two 48-unit actions and the
+  // separator. Click inside that row so palette reflow cannot move the target.
+  const auto file = visual_bounds(fixture::named(root, "File", PLAINROOT_UI_WIDGET_BUTTON));
+  const float save_x = file.x + file.width / 2;
+  const float save_y = file.y + file.height + 136;
+  for (const auto type : {PLAINROOT_UI_EVENT_POINTER_DOWN, PLAINROOT_UI_EVENT_POINTER_UP}) {
+    const plainroot_ui_event_v1 event{sizeof(event), static_cast<std::uint32_t>(type), 0, 0, save_x, save_y};
+    if (plainroot_ui_context_handle_event_v1(context.get(), &event) != PLAINROOT_UI_RESULT_OK ||
+        !fixture::layout(context.get(), 1366, 768)) return 1;
+  }
 
   const auto saved = read_design_file(path);
   const auto design = saved ? decode_document(*saved) : std::nullopt;
@@ -301,6 +316,10 @@ int main() {
     return 1;
   }
   first = fixture::named(root, "Appearance", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  const auto palette = visual_bounds(fixture::named(root, "Widget palette", PLAINROOT_UI_WIDGET_SCROLL_AREA));
+  if (plainroot_ui_context_handle_scroll_v1(context.get(), palette.x + palette.width / 2,
+          palette.y + palette.height / 2, 0, -1000) != PLAINROOT_UI_RESULT_OK ||
+      !fixture::layout(context.get(), 1366, 768)) return 1;
   const auto* palette_button = fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON);
   if (!drag(context.get(), palette_button, first, 0.25F) || !save()) return 1;
   reordered = read_design_file(path);
@@ -369,7 +388,9 @@ int main() {
   plainroot_ui_accessibility_info_v1 lua_info{};
   lua_info.struct_size = sizeof(lua_info);
   if (!fixture::layout(context.get(), 390, 844) ||
-      !drag(context.get(), code_mode, code_mode, 0.5F, 390, 844) ||
+      !tab_to("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION, 390, 844) ||
+      !key(PLAINROOT_UI_KEY_RIGHT, 390, 844) ||
+      !tab_to("Export…", PLAINROOT_UI_WIDGET_BUTTON, 390, 844) ||
       !fixture::named(toolbar, "Export…", PLAINROOT_UI_WIDGET_BUTTON) ||
       plainroot_ui_widget_accessibility_v1(lua, &lua_info) != PLAINROOT_UI_RESULT_OK ||
       !(lua_info.state & PLAINROOT_UI_WIDGET_STATE_SELECTED) ||
@@ -454,4 +475,29 @@ int main() {
   if (!updated || updated->nodes.front().spacing != 24 || !undo() || !save()) return 1;
   const auto undo_bytes = read_design_file(nested_path);
   if (!undo_bytes || decode_document(*undo_bytes) != nested) return 1;
+
+  const auto project_path = (temporary.path / "application.json").string();
+  const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
+  if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(project_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "Main heading")) return 1;
+  const auto* views = fixture::named(root, "Application views", PLAINROOT_UI_WIDGET_DROPDOWN);
+  if (!views || plainroot_ui_dropdown_set_value_v1(const_cast<plainroot_ui_widget*>(views), 1) !=
+          PLAINROOT_UI_RESULT_OK || !fixture::layout(context.get(), 1366, 768) ||
+      !fixture::named(root, "Workspace settings") || !act("Application settings", PLAINROOT_UI_WIDGET_BUTTON)) {
+    std::cerr << "The application selector must switch the Designer to the selected page\n";
+    return 1;
+  }
+  const auto* title = fixture::named(root, "Current view title", PLAINROOT_UI_WIDGET_TEXT_FIELD);
+  if (!title || plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(title), "Preferences", 11) !=
+          PLAINROOT_UI_RESULT_OK || !act("Apply application settings") ||
+      !act("Use current page at startup") || !act("Close side sheet") || !save()) return 1;
+  const auto project_contents = read_design_file(project_path);
+  const auto project = project_contents ? decode_application(*project_contents) : std::nullopt;
+  if (!project || project->initial_route != "settings" || project->views[1].title != "Preferences") {
+    std::cerr << "The Designer must save page settings and the initial route\n";
+    return 1;
+  }
+  ui.open(project_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "Workspace settings")) return 1;
 }

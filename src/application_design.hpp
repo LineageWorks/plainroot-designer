@@ -1,0 +1,63 @@
+#pragma once
+
+#include "design_document.hpp"
+
+#include <map>
+#include <variant>
+
+namespace plainroot::designer {
+
+inline constexpr unsigned maximum_application_id_bytes = 255;
+
+using Parameter = std::variant<std::string, bool, unsigned>;
+
+struct ViewInstance {
+  NodeId id = 0;
+  std::string partial;
+  NodeId parent = 0;
+  NodeId before = 0;
+  std::map<std::string, Parameter> overrides;
+};
+
+struct ViewParameter {
+  std::string id;
+  NodeId node = 0;
+  std::string property;
+};
+
+enum class ViewRole { page, partial, dialog };
+
+struct ApplicationView {
+  std::string id;
+  std::string title;
+  ViewRole role = ViewRole::page;
+  Document document;
+  std::vector<ViewInstance> instances;
+  std::vector<ViewParameter> parameters;
+};
+
+struct ApplicationShortcut {
+  std::string scope;
+  std::string command;
+  std::string chord;
+};
+
+struct ApplicationDesign {
+  std::string id;
+  std::string name;
+  std::string version;
+  std::string summary;
+  std::string initial_route;
+  std::vector<ApplicationView> views;
+  std::vector<ApplicationShortcut> shortcuts;
+};
+
+using ApplicationBundle = std::map<std::string, std::string>;
+
+bool valid_project_id(std::string_view value);
+std::optional<ApplicationDesign> decode_application(std::string_view bytes);
+std::optional<std::string> encode_application(const ApplicationDesign& application);
+std::optional<Document> expand_view(const ApplicationDesign& application, const ApplicationView& view);
+std::optional<ApplicationBundle> generate_application(const ApplicationDesign& application);
+
+}  // namespace plainroot::designer

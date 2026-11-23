@@ -3,6 +3,7 @@
 #include "design_files.hpp"
 #include "designer_ui_helpers.hpp"
 
+#include <filesystem>
 #include <utility>
 
 namespace plainroot::designer {
@@ -11,6 +12,7 @@ void DesignerUi::reset_document(bool open) {
   dismiss_sheet(false);
   action_selection_ = 0;
   document_open_ = open;
+  project_.reset();
   history_.reset({});
   saved_nodes_.clear();
   saved_bytes_.clear();
@@ -23,18 +25,23 @@ void DesignerUi::reset_document(bool open) {
 void DesignerUi::open(std::string path) {
   const auto bytes = read_design_file(path);
   auto design = bytes ? decode_document(*bytes) : std::nullopt;
-  if (!design) {
+  auto application = !design && bytes ? decode_application(*bytes) : std::nullopt;
+  if (!design && !application) {
     status(_("Could not open a valid design document."));
     return;
   }
   dismiss_sheet(false);
   action_selection_ = 0;
   saved_bytes_ = *bytes;
-  saved_nodes_ = design->nodes;
   path_ = std::move(path);
   document_open_ = true;
-  history_.reset(std::move(*design));
   selection_ = 0;
+  if (application) load_project(std::move(*application), true);
+  else {
+    project_.reset();
+    saved_nodes_ = design->nodes;
+    history_.reset(std::move(*design));
+  }
   status(refresh() ? _("Design opened.") : _("Could not update the design view."));
 }
 
@@ -46,13 +53,14 @@ void DesignerUi::save_to(std::string path, bool compare_saved) {
       return;
     }
   }
-  const auto bytes = encode_document(history_.document());
+  const auto bytes = encode_current();
   const auto result = bytes ? write_design_file(path, *bytes) : PLAINROOT_CORE_FS_INVALID_ARGUMENT;
   if (result != PLAINROOT_CORE_FS_OK && result != PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE) {
     status(_("Could not save the design."));
     return;
   }
   saved_nodes_ = history_.document().nodes;
+  if (project_) project_->saved = *bytes;
   saved_bytes_ = *bytes;
   path_ = std::move(path);
   update_title();
@@ -77,7 +85,10 @@ void DesignerUi::choose(Chooser action) {
   if (!window_ || chooser_ != Chooser::none) return;
   plainroot_toolkit_file_chooser_options_v1 options{};
   options.struct_size = sizeof(options);
-  if (action == Chooser::open) {
+  if (action == Chooser::application) {
+    options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER;
+    options.title_utf8 = _("Choose an application export folder");
+  } else if (action == Chooser::open) {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
     options.title_utf8 = _("Open design");
   } else {
@@ -113,6 +124,14 @@ void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
     case Chooser::save: self.save_to(std::move(path), false); break;
     case Chooser::cpp:
     case Chooser::lua: self.export_to(path, action); break;
+    case Chooser::application: {
+      const auto bundle = self.project_ ? generate_application(self.project_->design) : std::nullopt;
+      const auto output = (std::filesystem::path(path) / "generated").string();
+      self.status(bundle && write_application_bundle(output, *bundle)
+          ? _("Application exported to the generated folder.")
+          : _("Could not export the application. Choose a new directory for a bundle."));
+      break;
+    }
     case Chooser::none: break;
   }
 }
@@ -154,6 +173,7 @@ void DesignerUi::dialog_closed(void* data, plainroot_toolkit_window* window,
   if (!std::exchange(self.discard_confirmed_, false)) return;
   switch (action) {
     case Command::new_document: self.reset_document(true); break;
+    case Command::new_application: self.new_application(); break;
     case Command::open: self.choose(Chooser::open); break;
     case Command::close_document: self.reset_document(false); break;
     case Command::exit:

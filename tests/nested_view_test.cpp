@@ -12,6 +12,18 @@ namespace {
 
 using fixture::named;
 
+struct BindingEvents {
+  std::string id;
+  double value = 0;
+  int count = 0;
+
+  void changed(std::string_view binding, double next) {
+    id = binding;
+    value = next;
+    ++count;
+  }
+};
+
 plainroot_ui_rect_v1 bounds(const plainroot_ui_widget* widget) {
   plainroot_ui_rect_v1 result{sizeof(result), 0, 0, 0, 0};
   (void)plainroot_ui_widget_bounds_v1(widget, &result);
@@ -39,13 +51,38 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root) {
   return true;
 }
 
+bool exercise_form(plainroot_ui_context* context, const plainroot_ui_widget* root,
+                   const BindingEvents& events, const auto& validate) {
+  const auto* slider = named(root, "Volume", PLAINROOT_UI_WIDGET_SLIDER);
+  const auto* stepper = named(root, "Volume adjustment", PLAINROOT_UI_WIDGET_NUMBER_STEPPER);
+  double value = 0;
+  const plainroot_ui_event_v1 increment{sizeof(increment), PLAINROOT_UI_EVENT_KEY_DOWN,
+                                       PLAINROOT_UI_KEY_RIGHT, 0, 0, 0};
+  return slider && stepper &&
+      plainroot_ui_slider_get_value_v1(slider, &value) == PLAINROOT_UI_RESULT_OK && value == 0.5 &&
+      fixture::activate(root, "Volume", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_SLIDER) &&
+      plainroot_ui_context_handle_event_v1(context, &increment) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_number_stepper_get_value_v1(stepper, &value) == PLAINROOT_UI_RESULT_OK &&
+      value == 0.75 && events.count == 1 && events.id == "number_volume" && events.value == 0.75 &&
+      validate(false) && fixture::activate(root, "Session name", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+          PLAINROOT_UI_WIDGET_TEXT_FIELD) &&
+      plainroot_ui_context_insert_text_v1(context, "Demo", 4) == PLAINROOT_UI_RESULT_OK && validate(true);
+}
+
 bool test_cpp() {
   auto context = fixture::create_context();
   if (!context) return false;
   plainroot_generated_view::Host host{};
+  BindingEvents events;
+  host.data = &events;
+  host.number_changed = [](void* data, std::string_view binding, double value) {
+    static_cast<BindingEvents*>(data)->changed(binding, value);
+  };
   auto* view = plainroot_generated_view::create(context.get(), host);
   if (!view || plainroot_ui_context_set_root_v1(context.get(), view) != PLAINROOT_UI_RESULT_OK) return false;
-  const bool passed = exercise(context.get(), view);
+  const bool passed = exercise(context.get(), view) && exercise_form(context.get(), view, events,
+      [&](bool expected) { return plainroot_generated_view::validate(host) == expected; });
+  if (!passed) std::cerr << "C++ form did not synchronize the numeric binding and validate input\n";
   (void)plainroot_ui_widget_destroy_subtree_v1(view);
   return passed;
 }
@@ -65,7 +102,19 @@ bool test_lua(const char* path) {
     std::cerr << error.data() << '\n';
     return false;
   }
-  const bool passed = exercise(context.get(), root);
+  BindingEvents events;
+  const auto changed = [](void* data, const char* binding, std::uint32_t size, double value) {
+    static_cast<BindingEvents*>(data)->changed({binding, size}, value);
+  };
+  const auto validate = [&](bool expected) {
+    std::uint32_t valid = 0;
+    return plainroot_toolkit_lua_view_validate_v1(view, &valid, error.data(), error.size()) ==
+        PLAINROOT_TOOLKIT_LUA_RESULT_OK && (valid != 0) == expected;
+  };
+  const bool passed = plainroot_toolkit_lua_view_set_number_changed_v1(view, changed, &events,
+      error.data(), error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+      exercise(context.get(), root) && exercise_form(context.get(), root, events, validate);
+  if (!passed) std::cerr << "Lua form did not synchronize the numeric binding and validate input\n";
   return plainroot_toolkit_lua_view_destroy_v1(view, nullptr, 0) == PLAINROOT_TOOLKIT_LUA_RESULT_OK && passed;
 }
 #endif

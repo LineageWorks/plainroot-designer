@@ -1,0 +1,222 @@
+{
+  "application_version": 1,
+  "id": "org.plainroot.designerfixture",
+  "name": "Layout Lab",
+  "version": "1.0.0",
+  "summary": "A generated application fixture.",
+  "initial_route": "workspace",
+  "views": [
+    {
+      "id": "workspace",
+      "title": "Workspace",
+      "role": "page",
+      "document": {
+        "version": 2,
+        "next_id": 7,
+        "root": {
+          "kind": "column",
+          "spacing": 12
+        },
+        "nodes": [
+          {
+            "id": 1,
+            "kind": "text_field",
+            "label": "Draft name",
+            "value": "Draft",
+            "action": "",
+            "checked": false,
+            "parent": 0,
+            "properties": {}
+          },
+          {
+            "id": 2,
+            "kind": "button",
+            "label": "Configure",
+            "value": "",
+            "action": "route.settings",
+            "checked": false,
+            "parent": 0,
+            "properties": {}
+          },
+          {
+            "id": 3,
+            "kind": "button",
+            "label": "Open details",
+            "value": "",
+            "action": "dialog.details",
+            "checked": false,
+            "parent": 0,
+            "properties": {}
+          },
+          {
+            "id": 4,
+            "kind": "slot",
+            "label": "Document region",
+            "value": "document_region",
+            "action": "",
+            "checked": false,
+            "parent": 0,
+            "properties": {}
+          },
+          {
+            "id": 5,
+            "kind": "button",
+            "label": "About this application",
+            "value": "",
+            "action": "application.about",
+            "checked": false,
+            "parent": 0,
+            "properties": {}
+          },
+          {
+            "id": 6,
+            "kind": "button",
+            "label": "Choose a file",
+            "value": "",
+            "action": "application.choose",
+            "checked": false,
+            "parent": 0,
+            "properties": {}
+          }
+        ]
+      },
+      "instances": [
+        {
+          "id": 41,
+          "partial": "heading",
+          "parent": 0,
+          "before": 1,
+          "overrides": {
+            "caption": "Main heading"
+          }
+        },
+        {
+          "id": 42,
+          "partial": "heading",
+          "parent": 0,
+          "before": 4,
+          "overrides": {
+            "caption": "Document heading"
+          }
+        }
+      ],
+      "parameters": []
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "role": "page",
+      "document": {
+        "version": 2,
+        "next_id": 13,
+        "root": {
+          "kind": "column",
+          "spacing": 12
+        },
+        "nodes": [
+          {
+            "id": 11,
+            "kind": "label",
+            "label": "Workspace settings",
+            "value": "",
+            "action": "",
+            "checked": false,
+            "parent": 0,
+            "properties": {}
+          },
+          {
+            "id": 12,
+            "kind": "button",
+            "label": "Return to workspace",
+            "value": "",
+            "action": "route.workspace",
+            "checked": false,
+            "parent": 0,
+            "properties": {}
+          }
+        ]
+      },
+      "instances": [],
+      "parameters": []
+    },
+    {
+      "id": "details",
+      "title": "Details",
+      "role": "dialog",
+      "document": {
+        "version": 2,
+        "next_id": 22,
+        "root": {
+          "kind": "column",
+          "spacing": 12
+        },
+        "nodes": [
+          {
+            "id": 21,
+            "kind": "validated_text",
+            "label": "Session name",
+            "value": "",
+            "action": "",
+            "checked": false,
+            "parent": 0,
+            "properties": {
+              "required_message": "Enter a session name."
+            }
+          }
+        ]
+      },
+      "instances": [],
+      "parameters": []
+    },
+    {
+      "id": "heading",
+      "title": "Heading",
+      "role": "partial",
+      "document": {
+        "version": 2,
+        "next_id": 32,
+        "root": {
+          "kind": "column",
+          "spacing": 12
+        },
+        "nodes": [
+          {
+            "id": 31,
+            "kind": "label",
+            "label": "Section heading",
+            "value": "",
+            "action": "",
+            "checked": false,
+            "parent": 0,
+            "properties": {}
+          }
+        ]
+      },
+      "instances": [],
+      "parameters": [
+        {
+          "id": "caption",
+          "node": 31,
+          "property": "label"
+        }
+      ]
+    }
+  ],
+  "shortcuts": [
+    {
+      "scope": "application",
+      "command": "application.about",
+      "chord": "F1"
+    },
+    {
+      "scope": "window",
+      "command": "dialog.details",
+      "chord": "Ctrl+D"
+    },
+    {
+      "scope": "modal",
+      "command": "dialog.close",
+      "chord": "Ctrl+D"
+    }
+  ]
+}

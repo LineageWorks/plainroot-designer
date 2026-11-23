@@ -48,10 +48,13 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   switch (node.kind) {
     case Kind::label:
       return add_child(root, label(context_, node.label));
-    case Kind::text_field: {
-      auto group = own_widget(plainroot_ui_box_create_v1(
-          context_, PLAINROOT_UI_AXIS_VERTICAL, 4.0F, 0.0F));
-      if (!add_child(group.get(), label(context_, node.label))) return false;
+    case Kind::text_field:
+    case Kind::validated_text: {
+      const bool required = node.kind == Kind::validated_text;
+      auto group = own_widget(required ? plainroot_ui_form_field_create_v1(context_, node.label.data(),
+          size, nullptr, 0, 8, 0)
+          : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0));
+      if (!required && !add_child(group.get(), label(context_, node.label))) return false;
       auto* field = plainroot_ui_text_field_create_v1(
           context_, node.value.data(), text_length(node.value), "", 0,
           maximum_value_bytes, 0.0F, nullptr, nullptr);
@@ -65,6 +68,16 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
     case Kind::button:
       return add_child(root, plainroot_ui_button_create_v1(
           context_, node.label.data(), size, 0, nullptr, nullptr));
+    case Kind::slot:
+      return add_child(root, label(context_, node.label)) &&
+          add_child(root, label(context_, node.value, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3));
+    case Kind::slider:
+    case Kind::number_stepper: {
+      const auto create = node.kind == Kind::slider ? plainroot_ui_slider_create_v1
+                                                    : plainroot_ui_number_stepper_create_v1;
+      return add_child(root, create(context_, node.label.data(), size, node.numeric.minimum,
+          node.numeric.maximum, node.numeric.step, node.numeric.initial, 0, nullptr, nullptr));
+    }
     case Kind::markdown:
       if (!add_child(root, label(context_, node.label))) return false;
 #ifdef DESIGNER_WITH_MARKDOWN

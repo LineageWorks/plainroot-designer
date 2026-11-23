@@ -91,9 +91,15 @@ bool DesignerUi::build() {
     return false;
 
   work_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 12, 1);
+  project_bar_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8, 0);
+  project_picker_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
+  auto* application_settings = button(Command::application_settings, _("Application settings"));
   empty_state_ = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_CENTER,
                                                   PLAINROOT_UI_ALIGN_CENTER, 1);
-  if (!add_child(main, work_) || !build_start_panel(work_) || !build_workspace(work_) ||
+  if (!add_child(main, project_bar_) || !add_child(project_bar_, project_picker_host_) ||
+      !add_child(project_bar_, application_settings) ||
+      plainroot_ui_widget_set_flex_v1(application_settings, 0) != PLAINROOT_UI_RESULT_OK ||
+      !add_child(main, work_) || !build_start_panel(work_) || !build_workspace(work_) ||
       !add_child(main, empty_state_) || !add_child(empty_state_, label(context_, _("No design open."))))
     return false;
   auto* footer = plainroot_ui_padding_create_v1(context_, 16, 4, 16, 4, 0);
@@ -109,13 +115,17 @@ bool DesignerUi::build() {
 bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
   auto* column = attach_panel(context_, parent, start_panel_, _("Widget panel"));
   if (!column) return false;
+  palette_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 260, 196, 0);
   auto* palette = plainroot_ui_wrap_create_v1(context_, 4, 4, 0);
   const std::string_view search = _("Search widgets");
   palette_search_ = plainroot_ui_search_field_create_v1(context_, "", 0, search.data(),
       text_length(search), maximum_label_bytes, 0, palette_changed, this);
   palette_empty_ = label(context_, _("No matching widgets."));
+  insertion_hint_ = label(context_, "", PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   if (!add_child(column, palette_search_) || !name_widget(palette_search_, search) ||
-      !add_child(column, palette) ||
+      !add_child(column, insertion_hint_) || !add_child(column, palette_scroll_) ||
+      !name_widget(palette_scroll_, _("Widget palette")) ||
+      !add_child(palette_scroll_, palette) ||
       !build_palette_button(palette, Command::add_label, _("Label")) ||
       !build_palette_button(palette, Command::add_field, _("Text field")) ||
       !build_palette_button(palette, Command::add_switch, _("Switch")) ||
@@ -127,6 +137,10 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !build_palette_button(palette, Command::add_scroll, _("Scroll area")) ||
       !build_palette_button(palette, Command::add_grid, _("Adaptive grid")) ||
       !build_palette_button(palette, Command::add_responsive, _("Responsive view")) ||
+      !build_palette_button(palette, Command::add_slider, _("Slider")) ||
+      !build_palette_button(palette, Command::add_stepper, _("Number stepper")) ||
+      !build_palette_button(palette, Command::add_required_field, _("Required text field")) ||
+      !build_palette_button(palette, Command::add_slot, _("Native slot")) ||
       !add_child(column, palette_empty_) ||
       plainroot_ui_widget_set_visible_v1(palette_empty_, 0) != PLAINROOT_UI_RESULT_OK ||
       !add_child(column, heading(context_, _("Outline"))))
@@ -156,7 +170,7 @@ void DesignerUi::palette_changed(void* data, plainroot_ui_widget* widget) {
   const auto query = folded(field_text(widget));
   bool found = false;
   for (auto index = static_cast<std::size_t>(Command::add_label);
-       index <= static_cast<std::size_t>(Command::add_responsive); ++index) {
+       index <= static_cast<std::size_t>(Command::add_slot); ++index) {
     auto* button = self.buttons_[index];
     plainroot_ui_accessibility_info_v1 info{};
     info.struct_size = sizeof(info);
@@ -166,6 +180,8 @@ void DesignerUi::palette_changed(void* data, plainroot_ui_widget* widget) {
     (void)plainroot_ui_widget_set_visible_v1(button, match);
     found |= match;
   }
+  (void)plainroot_ui_widget_set_visible_v1(self.palette_scroll_, found);
+  (void)plainroot_ui_scroll_area_set_offset_v1(self.palette_scroll_, 0, 0);
   (void)plainroot_ui_widget_set_visible_v1(self.palette_empty_, !found);
 }
 

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <limits>
 #include <ranges>
 #include <set>
@@ -18,7 +19,8 @@ constexpr int schema_version = 2;
 
 constexpr std::array kinds{
     Kind::label, Kind::text_field, Kind::toggle, Kind::button, Kind::markdown,
-    Kind::row, Kind::column, Kind::padding, Kind::scroll, Kind::adaptive_grid, Kind::responsive};
+    Kind::row, Kind::column, Kind::padding, Kind::scroll, Kind::adaptive_grid, Kind::responsive,
+    Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -41,15 +43,32 @@ bool applies(const LayoutProperty& property, Kind kind) {
   return (property.kinds & (1u << static_cast<unsigned>(kind))) != 0;
 }
 
-Json encode_layout(const Node& node) {
+Json encode_properties(const Node& node) {
+  if (is_numeric(node.kind))
+    return {{"min", node.numeric.minimum}, {"max", node.numeric.maximum}, {"step", node.numeric.step},
+            {"initial", node.numeric.initial}, {"key", node.numeric.key}};
+  if (node.kind == Kind::validated_text) return {{"required_message", node.required_message}};
   Json properties = Json::object();
   for (const auto& property : layout_properties)
     if (applies(property, node.kind)) properties[property.key] = node.*property.value;
   return properties;
 }
 
-void decode_layout(Node& node, const Json& properties) {
-  if (!properties.is_object()) throw std::invalid_argument("invalid layout properties");
+void decode_properties(Node& node, const Json& properties) {
+  if (!properties.is_object()) throw std::invalid_argument("invalid component properties");
+  if (is_numeric(node.kind)) {
+    if (properties.empty()) return;
+    if (properties.size() != 5) throw std::invalid_argument("invalid numeric properties");
+    node.numeric = {properties.at("min").get<double>(), properties.at("max").get<double>(),
+                    properties.at("step").get<double>(), properties.at("initial").get<double>(),
+                    properties.at("key").get<std::string>()};
+    return;
+  }
+  if (node.kind == Kind::validated_text) {
+    if (properties.size() != 1) throw std::invalid_argument("invalid validation properties");
+    node.required_message = properties.at("required_message").get<std::string>();
+    return;
+  }
   for (const auto& [key, value] : properties.items()) {
     const auto property = std::ranges::find(layout_properties, key, &LayoutProperty::key);
     if (property == layout_properties.end() || !applies(*property, node.kind))
@@ -73,6 +92,10 @@ std::string_view kind_name(Kind kind) {
     case Kind::scroll: return "scroll";
     case Kind::adaptive_grid: return "adaptive_grid";
     case Kind::responsive: return "responsive_view";
+    case Kind::slider: return "slider";
+    case Kind::number_stepper: return "number_stepper";
+    case Kind::validated_text: return "validated_text";
+    case Kind::slot: return "slot";
   }
   return {};
 }
@@ -94,6 +117,32 @@ std::size_t child_limit(Kind kind) {
 }
 
 bool is_layout(Kind kind) { return child_limit(kind) != 0; }
+
+bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }
+
+bool valid_numeric(const NumericProperties& range) {
+  const auto width = range.maximum - range.minimum;
+  const auto steps = (range.initial - range.minimum) / range.step;
+  return std::isfinite(range.minimum) && std::isfinite(range.maximum) &&
+      std::isfinite(range.initial) && std::isfinite(range.step) && range.step > 0 &&
+      std::isfinite(width) && width > 0 && range.step <= width && range.initial >= range.minimum &&
+      range.initial <= range.maximum && std::isfinite(steps) &&
+      std::abs(steps - std::round(steps)) <= 1e-8;
+}
+
+bool valid_numeric_key(std::string_view key) {
+  if (key.empty()) return true;
+  if (key.size() > maximum_action_bytes - std::string_view("number_").size() ||
+      (key.front() >= '0' && key.front() <= '9')) return false;
+  return std::ranges::all_of(key, [](unsigned char byte) {
+    return (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z') ||
+           (byte >= '0' && byte <= '9') || byte == '_';
+  });
+}
+
+std::string numeric_binding(const Node& node) {
+  return "number_" + (node.numeric.key.empty() ? std::to_string(node.id) : node.numeric.key);
+}
 
 const Node* find_node(const Document& document, NodeId id) {
   const auto found = std::ranges::find(document.nodes, id, &Node::id);
@@ -127,6 +176,7 @@ bool valid_document(const Document& document) {
   if (document.next_id <= 0 || document.nodes.size() > maximum_nodes || document.root_spacing > 256)
     return false;
   std::set<NodeId> seen;
+  std::set<std::string> slots;
   for (const auto& node : document.nodes) {
     if (node.id <= 0 || node.id >= document.next_id || !seen.insert(node.id).second ||
         kind_name(node.kind).empty() || !valid_label(node.label) ||
@@ -134,8 +184,22 @@ bool valid_document(const Document& document) {
       return false;
     if ((node.kind == Kind::button ? !valid_action_id(node.action) : !node.action.empty()) ||
         (node.checked && node.kind != Kind::toggle) ||
-        (!node.value.empty() && node.kind != Kind::text_field && node.kind != Kind::markdown))
+        (!node.value.empty() && node.kind != Kind::text_field && node.kind != Kind::validated_text &&
+         node.kind != Kind::markdown && node.kind != Kind::slot))
       return false;
+    if (node.kind == Kind::slot && (node.value.empty() || !valid_numeric_key(node.value) ||
+        !slots.insert(node.value).second)) return false;
+    if (node.kind == Kind::markdown && !slots.insert(slot_id(node.id)).second) return false;
+    if (node.kind == Kind::validated_text ? !valid_label(node.required_message)
+                                          : !node.required_message.empty()) return false;
+    if (is_numeric(node.kind)) {
+      if (!valid_numeric(node.numeric) || !valid_numeric_key(node.numeric.key)) return false;
+      if (!node.numeric.key.empty() && std::ranges::any_of(document.nodes, [&](const Node& peer) {
+            return is_numeric(peer.kind) && peer.numeric.key == node.numeric.key && peer.numeric != node.numeric;
+          })) return false;
+    } else if (node.numeric != NumericProperties{}) {
+      return false;
+    }
     for (const auto& property : layout_properties) {
       const auto value = node.*property.value;
       if (applies(property, node.kind) ? value < property.minimum || value > property.maximum
@@ -181,12 +245,12 @@ std::optional<Document> decode_document(std::string_view bytes) {
       const auto id = static_cast<NodeId>(unsigned_value(item.at("id"), 1, maximum_id));
       const auto& name = item.at("kind").get_ref<const std::string&>();
       const auto kind = std::ranges::find(kinds, name, kind_name);
-      if (kind == kinds.end() || (legacy && is_layout(*kind))) return std::nullopt;
+      if (kind == kinds.end() || (legacy && kind > kinds.begin() + 4)) return std::nullopt;
       Node node{id, *kind, item.at("label").get<std::string>(), item.at("value").get<std::string>(),
                 item.at("action").get<std::string>(), item.at("checked").get<bool>()};
       if (!legacy) {
         node.parent = static_cast<NodeId>(unsigned_value(item.at("parent"), 0, maximum_id));
-        decode_layout(node, item.at("properties"));
+        decode_properties(node, item.at("properties"));
       }
       document.nodes.push_back(std::move(node));
     }
@@ -203,7 +267,7 @@ std::optional<std::string> encode_document(const Document& document) {
   for (const auto& node : document.nodes) {
     nodes.push_back({{"id", node.id}, {"kind", kind_name(node.kind)}, {"label", node.label},
                      {"value", node.value}, {"action", node.action}, {"checked", node.checked},
-                     {"parent", node.parent}, {"properties", encode_layout(node)}});
+                     {"parent", node.parent}, {"properties", encode_properties(node)}});
   }
   try {
     return Json{{"version", schema_version}, {"next_id", document.next_id},

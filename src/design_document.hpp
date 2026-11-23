@@ -19,7 +19,20 @@ inline constexpr std::size_t maximum_document_bytes = 256 * 1024;
 
 using NodeId = std::int32_t;
 
-enum class Kind { label, text_field, toggle, button, markdown, row, column, padding, scroll, adaptive_grid, responsive };
+enum class Kind {
+  label, text_field, toggle, button, markdown, row, column, padding, scroll, adaptive_grid,
+  responsive, slider, number_stepper, validated_text, slot,
+};
+
+struct NumericProperties {
+  double minimum = 0;
+  double maximum = 100;
+  double step = 1;
+  double initial = 50;
+  std::string key;
+
+  bool operator==(const NumericProperties&) const = default;
+};
 
 struct Node {
   NodeId id = 0;
@@ -34,6 +47,8 @@ struct Node {
   unsigned columns = 3;
   unsigned minimum_width = 160;
   unsigned breakpoint = 600;
+  NumericProperties numeric{};
+  std::string required_message{};
 
   bool operator==(const Node&) const = default;
 };
@@ -69,6 +84,10 @@ struct Document {
 
 std::string_view kind_name(Kind kind);
 bool is_layout(Kind kind);
+bool is_numeric(Kind kind);
+bool valid_numeric(const NumericProperties& range);
+bool valid_numeric_key(std::string_view key);
+std::string numeric_binding(const Node& node);
 std::size_t child_limit(Kind kind);
 const Node* find_node(const Document& document, NodeId id);
 std::vector<const Node*> children_of(const Document& document, NodeId parent);

@@ -5,6 +5,7 @@
 #include <plainroot/ui/content.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <filesystem>
 #include <limits>
 #include <utility>
@@ -47,6 +48,7 @@ bool DesignerUi::preview_visible() const {
 void DesignerUi::update_panes() {
   cancel_drag();
   (void)plainroot_ui_widget_set_visible_v1(work_, document_open_);
+  (void)plainroot_ui_widget_set_visible_v1(project_bar_, project_.has_value());
   (void)plainroot_ui_widget_set_visible_v1(empty_state_, !document_open_);
   const bool start = widgets_visible();
   const float panel_flex = work_width_ == WorkWidth::compact ? 1.0F : 0.0F;
@@ -170,8 +172,26 @@ bool DesignerUi::refresh_source() {
 
 bool DesignerUi::refresh() {
   cancel_drag();
+  NodeId focused_row = 0;
+  for (const auto& item : outline_items_) {
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    if (plainroot_ui_widget_accessibility_v1(item.widget, &info) == PLAINROOT_UI_RESULT_OK &&
+        (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED)) {
+      focused_row = item.id;
+      break;
+    }
+  }
   const auto& doc = history_.document();
-  auto sources = generate_views(doc);
+  std::optional<Document> expanded;
+  if (project_) {
+    auto& view = project_->design.views[project_->current_view];
+    view.document = doc;
+    expanded = expand_view(project_->design, view);
+    if (!expanded) return false;
+  }
+  const auto& rendered = expanded ? *expanded : doc;
+  auto sources = generate_views(rendered);
   if (!sources) return false;
   auto list = own_widget(plainroot_ui_list_box_create_v1(context_, 2.0F, 0.0F, selected, this));
   if (!list) return false;
@@ -208,11 +228,19 @@ bool DesignerUi::refresh() {
   }
   outline_items_ = std::move(items);
 
-  if (!preview_.update(doc)) return false;
+  if (!preview_.update(rendered)) return false;
   (void)plainroot_ui_widget_set_visible_v1(add_first_, doc.nodes.empty());
   sources_ = std::move(*sources);
   if (!refresh_source()) return false;
   update_panes();
+  if (focused_row && widgets_visible()) {
+    const auto replacement = std::ranges::find(outline_items_, focused_row, &DesignWidget::id);
+    const auto selected = replacement == outline_items_.end()
+        ? std::ranges::find(outline_items_, selection_, &DesignWidget::id) : replacement;
+    if (selected != outline_items_.end())
+      (void)plainroot_ui_widget_accessibility_perform_action_v1(
+          selected->widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  }
   update_title();
   refresh_inspector();
   update_menu_state();
@@ -222,6 +250,15 @@ bool DesignerUi::refresh() {
 void DesignerUi::refresh_inspector() {
   const Node* node = selected_node();
   update_component_actions();
+  if (node) {
+    const bool inside = insertion_for_selection().parent == node->id;
+    std::array<char, 384> hint{};
+    std::snprintf(hint.data(), hint.size(), inside ? _("Insert into %s") : _("Insert after %s"),
+                  node->label.c_str());
+    replace_text(insertion_hint_, hint.data());
+  } else {
+    replace_text(insertion_hint_, _("Insert into the root layout"));
+  }
   const auto enable = [this](Command command, bool enabled) {
     (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(command)], enabled);
   };
@@ -235,18 +272,20 @@ void DesignerUi::refresh_inspector() {
   (void)plainroot_ui_form_field_set_error_v1(caption_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(action_name_.group, "", 0);
   replace_text(caption_.input, node->label);
-  (void)plainroot_ui_widget_set_visible_v1(sample_.group, node->kind == Kind::text_field);
+  (void)plainroot_ui_widget_set_visible_v1(sample_.group,
+      node->kind == Kind::text_field || node->kind == Kind::validated_text);
   (void)plainroot_ui_widget_set_visible_v1(markdown_.group, node->kind == Kind::markdown);
   (void)plainroot_ui_widget_set_visible_v1(action_name_.group, node->kind == Kind::button);
   (void)plainroot_ui_widget_set_visible_v1(checked_, node->kind == Kind::toggle);
   switch (node->kind) {
-    case Kind::text_field: replace_text(sample_.input, node->value); break;
+    case Kind::text_field:
+    case Kind::validated_text: replace_text(sample_.input, node->value); break;
     case Kind::markdown: replace_text(markdown_.input, node->value); break;
     case Kind::button: replace_text(action_name_.input, node->action); break;
     case Kind::toggle: (void)plainroot_ui_switch_set_checked_v1(checked_, node->checked); break;
     default: break;
   }
-  refresh_layout_fields(*node);
+  refresh_component_fields(*node);
 }
 
 void DesignerUi::update_component_actions() {
@@ -272,6 +311,7 @@ DesignerUi::Insertion DesignerUi::insertion_for_selection() const {
 
 void DesignerUi::add_widget(Command command, Insertion position) {
   auto document = history_.document();
+  document.next_id = next_node_id();
   if (document.nodes.size() == maximum_nodes ||
       document.next_id == std::numeric_limits<NodeId>::max()) {
     status(_("The design has reached its widget limit."));
@@ -301,11 +341,23 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_scroll: node.kind = Kind::scroll; node.label = _("Scroll area"); break;
     case Command::add_grid: node.kind = Kind::adaptive_grid; node.label = _("Adaptive grid"); break;
     case Command::add_responsive: node.kind = Kind::responsive; node.label = _("Responsive view"); break;
+    case Command::add_slider: node.kind = Kind::slider; node.label = _("Slider"); break;
+    case Command::add_stepper: node.kind = Kind::number_stepper; node.label = _("Number stepper"); break;
+    case Command::add_required_field:
+      node.kind = Kind::validated_text;
+      node.label = _("Required text field");
+      node.required_message = "Enter a value.";
+      break;
+    case Command::add_slot:
+      node.kind = Kind::slot;
+      node.label = _("Native slot");
+      node.value = "slot_" + std::to_string(id);
+      break;
     default: return;
   }
   const auto before = std::ranges::find(document.nodes, position.before, &Node::id);
   document.nodes.insert(before, std::move(node));
-  if (!history_.commit(std::move(document))) {
+  if (!commit_design(std::move(document))) {
     status(_("This layout cannot contain another widget. Choose a different insertion point."));
     return;
   }
@@ -319,7 +371,8 @@ void DesignerUi::apply() {
   if (node == document.nodes.end()) return;
   node->label = field_text(caption_.input);
   switch (node->kind) {
-    case Kind::text_field: node->value = field_text(sample_.input); break;
+    case Kind::text_field:
+    case Kind::validated_text: node->value = field_text(sample_.input); break;
     case Kind::markdown: node->value = field_text(markdown_.input); break;
     case Kind::button: node->action = field_text(action_name_.input); break;
     case Kind::toggle: {
@@ -342,12 +395,12 @@ void DesignerUi::apply() {
     status(label_error.empty() ? action_error : label_error);
     return;
   }
-  if (!read_layout_fields(*node)) return;
+  if (!read_component_fields(document, *node)) return;
   if (!encode_document(document)) {
     status(_("Enter a widget label and a valid action ID where required."));
     return;
   }
-  if (history_.commit(std::move(document)))
+  if (commit_design(std::move(document)))
     status(refresh() ? _("Properties applied.") : _("Could not update the design view."));
 }
 
@@ -369,7 +422,7 @@ void DesignerUi::edit_order(Command command) {
   } else {
     return;
   }
-  if (history_.commit(std::move(document)))
+  if (commit_design(std::move(document)))
     status(refresh() ? _("Outline updated.") : _("Could not update the design view."));
 }
 
@@ -401,9 +454,33 @@ void DesignerUi::run(Command command) {
         (void)plainroot_toolkit_window_request_close(window_);
       break;
     case Command::about: show_about(); break;
+    case Command::new_application:
+      if (dirty()) confirm_discard(command);
+      else new_application();
+      break;
+    case Command::application_settings:
+      if (project_) {
+        if (work_width_ == WorkWidth::compact) set_widgets_visible(false);
+        if (!preview_visible() && plainroot_ui_button_group_set_value_v1(
+            view_modes_, static_cast<int>(WorkspaceView::preview)) == PLAINROOT_UI_RESULT_OK)
+          view_selected(this, view_modes_);
+        refresh_project_fields();
+        show_sheet(Sheet::application);
+      }
+      break;
+    case Command::export_application: if (project_) choose(Chooser::application); break;
+    case Command::apply_application:
+    case Command::set_initial_view:
+    case Command::add_page:
+    case Command::add_partial:
+    case Command::add_dialog:
+    case Command::add_parameter:
+    case Command::insert_partial:
+    case Command::assign_shortcut: edit_project(command); break;
     case Command::undo:
     case Command::redo:
-      if (command == Command::undo ? history_.undo() : history_.redo())
+      if (project_ ? restore_project(command == Command::undo)
+                   : command == Command::undo ? history_.undo() : history_.redo())
         status(refresh() ? _("Design updated.") : _("Could not update the design view."));
       break;
     case Command::add_label:
@@ -416,7 +493,11 @@ void DesignerUi::run(Command command) {
     case Command::add_padding:
     case Command::add_scroll:
     case Command::add_grid:
-    case Command::add_responsive: add_widget(command, insertion_for_selection()); break;
+    case Command::add_responsive:
+    case Command::add_slider:
+    case Command::add_stepper:
+    case Command::add_required_field:
+    case Command::add_slot: add_widget(command, insertion_for_selection()); break;
     case Command::move_up:
     case Command::move_down:
     case Command::remove: edit_order(command); break;

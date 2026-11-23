@@ -14,6 +14,9 @@ Select a widget in Preview to reveal **Inspect** and **Delete widget** in a
 floating toolbar. Press Enter on an outline row to open the inspector with
 the keyboard. The saved JSON holds the hierarchy, order, properties, and
 stable IDs. Older flat designs open under a column and save in version 2.
+Sliders and number steppers can share a numeric binding, and required text
+fields carry their own validation messages. Use **Native slot** to reserve a
+named region for a consumer-owned component such as an editor or Canvas.
 
 Use **Preview** and **Code** at the end of the workspace toolbar to switch
 between the rendered layout and the selectable C++ and Lua output. In Preview,
@@ -77,6 +80,36 @@ give it an application-specific namespace. Lua output is a declarative view
 for the Toolkit Lua adapter. In both targets, the host mounts a native widget
 when it resolves a named Markdown slot. See the
 [generator host test](tests/generated_view_test.cpp) for both integration paths.
+
+## Application projects
+
+Use **File → New application** or open [the routed example](tests/application.json).
+Choose a page, partial, or dialog from **Application views** and edit its
+layout on the usual canvas. **Application settings** adds views, sets the
+startup page, edits About metadata, and records shortcut defaults in
+application, window, or modal scope. Use `route.<view-id>` and
+`dialog.<view-id>` as button action IDs for host navigation. A generated
+consumer attaches callbacks for these IDs, About, and any other app commands.
+
+To reuse a partial, select a widget in its outline, open **Application
+settings**, and expose a property such as `label` under a parameter ID.
+Switch to the destination, then insert the partial using its ID and an optional
+parameter override. Each placement stores its own override. Edit the partial
+definition to update all of its instances. Changes to application settings and
+view contents share the project's Undo and Redo history.
+
+**File → Export application…** creates a `generated` directory under the
+chosen folder. The command line accepts any fresh output directory.
+
+```sh
+plainroot-designer --export-application tests/application.json generated
+plainroot-designer --export-application-file tests/application.json application.hpp application.hpp
+```
+
+The bundle contains `application.hpp` with native factories and host
+descriptors, `application.lua` and the declarative Lua view files, `host.lua`
+with About and shortcut metadata, and a contextual gettext `messages.pot`.
+The consumer builds its own runtime host and catalogs.
 
 ## License
 

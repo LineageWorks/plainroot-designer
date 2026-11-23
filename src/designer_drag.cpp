@@ -39,6 +39,10 @@ void DesignerUi::select_node(NodeId id) {
 }
 
 void DesignerUi::select_preview_node(NodeId id, bool focus_actions) {
+  if (!find_node(history_.document(), id)) {
+    status(_("Edit the source of this component in its partial view."));
+    return;
+  }
   inspect_origin_ = 0;
   action_selection_ = id;
   if (id == selection_) update_component_actions();
@@ -51,7 +55,7 @@ void DesignerUi::select_preview_node(NodeId id, bool focus_actions) {
 void DesignerUi::move_node(NodeId id, Insertion position) {
   auto document = history_.document();
   if (plainroot::designer::move_node(document, id, position.parent, position.before) &&
-      history_.commit(std::move(document))) {
+      commit_design(std::move(document))) {
     selection_ = id;
     status(refresh() ? _("Widget moved.") : _("Could not update the design view."));
   }
