@@ -41,7 +41,7 @@ msgstr "تعذّر تصدير الكود."
 msgid "Could not initialize the design window."
 msgstr "تعذّر تهيئة نافذة التصميم."
 
-#: src/main.cpp:70 src/designer_ui.cpp:54
+#: src/main.cpp:70 src/designer_ui.cpp:83
 msgid "Plainroot Designer"
 msgstr "Plainroot Designer"
 
@@ -54,25 +54,25 @@ msgid "Widget moved."
 msgstr "نُقل عنصر الواجهة."
 
 #: src/designer_drag.cpp:52 src/designer_files.cpp:18 src/designer_files.cpp:34
-#: src/designer_ui.cpp:181 src/designer_ui.cpp:207 src/designer_ui.cpp:224
-#: src/designer_ui.cpp:257
+#: src/designer_ui.cpp:210 src/designer_ui.cpp:236 src/designer_ui.cpp:253
+#: src/designer_ui.cpp:287
 msgid "Could not update the design view."
 msgstr "تعذّر تحديث عرض التصميم."
 
-#: src/designer_drag.cpp:93 src/designer_drag.cpp:132
+#: src/designer_drag.cpp:98 src/designer_drag.cpp:140
 msgid "Drop on the outline or preview."
 msgstr "أفلت في المخطط أو المعاينة."
 
-#: src/designer_drag.cpp:99
+#: src/designer_drag.cpp:104
 msgid "Drop at the end."
 msgstr "أفلت في النهاية."
 
-#: src/designer_drag.cpp:103
+#: src/designer_drag.cpp:108
 #, c-format
 msgid "Drop before %s."
 msgstr "أفلت قبل %s."
 
-#: src/designer_files.cpp:17 src/designer_layout.cpp:68
+#: src/designer_files.cpp:17 src/designer_layout.cpp:77
 msgid "New design"
 msgstr "تصميم جديد"
 
@@ -140,99 +140,115 @@ msgstr "إلغاء"
 msgid "Could not show the unsaved changes dialog."
 msgstr "تعذّر عرض مربع حوار التغييرات غير المحفوظة."
 
-#: src/designer_layout.cpp:51
-msgid "Design"
-msgstr "التصميم"
-
-#: src/designer_layout.cpp:52
-msgid "Preview"
-msgstr "المعاينة"
-
-#: src/designer_layout.cpp:65
+#: src/designer_layout.cpp:74
 msgid "No design open."
 msgstr "لا يوجد تصميم مفتوح."
 
-#: src/designer_layout.cpp:83
+#: src/designer_layout.cpp:93
+msgid "Widgets"
+msgstr "عناصر الواجهة"
+
+#: src/designer_layout.cpp:98
+msgid "Inspector"
+msgstr "الفاحص"
+
+#: src/designer_layout.cpp:103
+msgid "Widget panel"
+msgstr "لوحة عناصر الواجهة"
+
+#: src/designer_layout.cpp:107
 msgid "Add widget"
 msgstr "إضافة عنصر واجهة"
 
-#: src/designer_layout.cpp:85 src/designer_ui.cpp:163
+#: src/designer_layout.cpp:109 src/designer_ui.cpp:192
 msgid "Label"
 msgstr "تسمية"
 
-#: src/designer_layout.cpp:86 src/designer_ui.cpp:164
+#: src/designer_layout.cpp:110 src/designer_ui.cpp:193
 msgid "Text field"
 msgstr "حقل نصي"
 
-#: src/designer_layout.cpp:87 src/designer_ui.cpp:165
+#: src/designer_layout.cpp:111 src/designer_ui.cpp:194
 msgid "Switch"
 msgstr "مفتاح تبديل"
 
-#: src/designer_layout.cpp:88
+#: src/designer_layout.cpp:112
 msgid "Button"
 msgstr "زر"
 
-#: src/designer_layout.cpp:89 src/designer_ui.cpp:173
+#: src/designer_layout.cpp:113 src/designer_ui.cpp:202
 msgid "Markdown"
 msgstr "Markdown"
 
-#: src/designer_layout.cpp:90 src/designer_ui.cpp:90
+#: src/designer_layout.cpp:114 src/designer_ui.cpp:119
 msgid "Outline"
 msgstr "المخطط"
 
-#: src/designer_layout.cpp:100
+#: src/designer_layout.cpp:121
 msgid "Move up"
 msgstr "نقل لأعلى"
 
-#: src/designer_layout.cpp:101
+#: src/designer_layout.cpp:122
 msgid "Move down"
 msgstr "نقل لأسفل"
 
-#: src/designer_layout.cpp:102
+#: src/designer_layout.cpp:123
 msgid "Remove"
 msgstr "إزالة"
 
-#: src/designer_layout.cpp:105
+#: src/designer_layout.cpp:135
+msgid "Inspector panel"
+msgstr "لوحة الفحص"
+
+#: src/designer_layout.cpp:136
+msgid "View settings"
+msgstr "إعدادات العرض"
+
+#: src/designer_layout.cpp:137
+msgid "Widget outlines"
+msgstr "حدود عناصر الواجهة"
+
+#: src/designer_layout.cpp:142
 msgid "Properties"
 msgstr "الخصائص"
 
-#: src/designer_layout.cpp:111
+#: src/designer_layout.cpp:146
 msgid "Widget label"
 msgstr "تسمية العنصر"
 
-#: src/designer_layout.cpp:112
+#: src/designer_layout.cpp:147
 msgid "Initial text"
 msgstr "النص الأولي"
 
-#: src/designer_layout.cpp:113
+#: src/designer_layout.cpp:148
 msgid "Sample Markdown"
 msgstr "مثال Markdown"
 
-#: src/designer_layout.cpp:114
+#: src/designer_layout.cpp:149
 msgid "Action ID"
 msgstr "معرّف الإجراء"
 
-#: src/designer_layout.cpp:117
+#: src/designer_layout.cpp:152
 msgid "Initially on"
 msgstr "مفعّل مبدئيًا"
 
-#: src/designer_layout.cpp:121
+#: src/designer_layout.cpp:156
 msgid "Apply properties"
 msgstr "تطبيق الخصائص"
 
-#: src/designer_layout.cpp:135
+#: src/designer_layout.cpp:165
 msgid "Live preview"
 msgstr "معاينة مباشرة"
 
-#: src/designer_layout.cpp:136
+#: src/designer_layout.cpp:166
 msgid "Generated code"
 msgstr "الكود المولّد"
 
-#: src/designer_layout.cpp:159
+#: src/designer_layout.cpp:189
 msgid "Export selected code…"
 msgstr "تصدير الكود المحدد…"
 
-#: src/designer_menu.cpp:19 src/designer_ui.cpp:55
+#: src/designer_menu.cpp:19 src/designer_ui.cpp:84
 msgid "Untitled design"
 msgstr "تصميم بلا عنوان"
 
@@ -240,27 +256,27 @@ msgstr "تصميم بلا عنوان"
 msgid "File"
 msgstr "ملف"
 
-#: src/designer_menu.cpp:32 src/designer_menu.cpp:139
+#: src/designer_menu.cpp:32 src/designer_menu.cpp:148
 msgid "New"
 msgstr "جديد"
 
-#: src/designer_menu.cpp:33 src/designer_menu.cpp:140
+#: src/designer_menu.cpp:33 src/designer_menu.cpp:149
 msgid "Open…"
 msgstr "فتح…"
 
-#: src/designer_menu.cpp:35 src/designer_menu.cpp:141
+#: src/designer_menu.cpp:35 src/designer_menu.cpp:150
 msgid "Save"
 msgstr "حفظ"
 
-#: src/designer_menu.cpp:36 src/designer_menu.cpp:142
+#: src/designer_menu.cpp:36 src/designer_menu.cpp:151
 msgid "Save As…"
 msgstr "حفظ باسم…"
 
-#: src/designer_menu.cpp:37 src/designer_menu.cpp:143 src/designer_menu.cpp:162
+#: src/designer_menu.cpp:37 src/designer_menu.cpp:152 src/designer_menu.cpp:171
 msgid "Close"
 msgstr "إغلاق"
 
-#: src/designer_menu.cpp:39 src/designer_menu.cpp:144
+#: src/designer_menu.cpp:39 src/designer_menu.cpp:153
 msgid "Exit"
 msgstr "خروج"
 
@@ -268,11 +284,11 @@ msgstr "خروج"
 msgid "Edit"
 msgstr "تحرير"
 
-#: src/designer_menu.cpp:41 src/designer_menu.cpp:145
+#: src/designer_menu.cpp:41 src/designer_menu.cpp:154
 msgid "Undo"
 msgstr "تراجع"
 
-#: src/designer_menu.cpp:42 src/designer_menu.cpp:146
+#: src/designer_menu.cpp:42 src/designer_menu.cpp:155
 msgid "Redo"
 msgstr "إعادة"
 
@@ -280,59 +296,59 @@ msgstr "إعادة"
 msgid "Help"
 msgstr "مساعدة"
 
-#: src/designer_menu.cpp:44 src/designer_menu.cpp:156
+#: src/designer_menu.cpp:44 src/designer_menu.cpp:165
 msgid "About"
 msgstr "حول التطبيق"
 
-#: src/designer_menu.cpp:158
+#: src/designer_menu.cpp:167
 msgid "Version"
 msgstr "الإصدار"
 
-#: src/designer_menu.cpp:160
+#: src/designer_menu.cpp:169
 msgid "Credits"
 msgstr "المساهمون"
 
-#: src/designer_menu.cpp:165
+#: src/designer_menu.cpp:174
 msgid "Could not show the About dialog."
 msgstr "تعذّر عرض مربع حوار «حول التطبيق»."
 
-#: src/designer_ui.cpp:104
+#: src/designer_ui.cpp:133
 msgid "No widgets yet."
 msgstr "لا توجد عناصر واجهة بعد."
 
-#: src/designer_ui.cpp:156
+#: src/designer_ui.cpp:185
 msgid "The design has reached its widget limit."
 msgstr "بلغ التصميم الحد الأقصى لعناصر الواجهة."
 
-#: src/designer_ui.cpp:168
+#: src/designer_ui.cpp:197
 msgid "Apply"
 msgstr "تطبيق"
 
-#: src/designer_ui.cpp:174
+#: src/designer_ui.cpp:203
 msgid "**Sample text**"
 msgstr "**نص تجريبي**"
 
-#: src/designer_ui.cpp:181
+#: src/designer_ui.cpp:210
 msgid "Widget added."
 msgstr "أُضيف عنصر الواجهة."
 
-#: src/designer_ui.cpp:203
+#: src/designer_ui.cpp:232
 msgid "Enter a widget label and a valid action ID where required."
 msgstr "أدخل تسمية للعنصر ومعرّف إجراء صالحًا عند الحاجة."
 
-#: src/designer_ui.cpp:207
+#: src/designer_ui.cpp:236
 msgid "Properties applied."
 msgstr "طُبّقت الخصائص."
 
-#: src/designer_ui.cpp:224
+#: src/designer_ui.cpp:253
 msgid "Outline updated."
 msgstr "حُدّث المخطط."
 
-#: src/designer_ui.cpp:257
+#: src/designer_ui.cpp:287
 msgid "Design updated."
 msgstr "حُدّث التصميم."
 
-#: src/designer_ui.cpp:298
+#: src/designer_ui.cpp:328
 msgid "Could not show generated code."
 msgstr "تعذّر عرض الكود المولّد."
 
@@ -400,6 +416,6 @@ msgstr "أدخل مثال Markdown في لوحة الخصائص."
 msgid "Markdown preview is unavailable."
 msgstr "معاينة Markdown غير متاحة."
 
-#: src/live_preview.cpp:79
+#: src/live_preview.cpp:92
 msgid "Add a widget to preview it here."
 msgstr "أضف عنصر واجهة لمعاينته هنا."

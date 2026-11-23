@@ -28,6 +28,8 @@ class DesignerUi {
     count,
   };
   enum class Chooser { none, open, save, cpp, lua };
+  enum class Panel { none, start, end };
+  enum class WorkWidth { compact, medium, wide };
 
   struct MenuAnchor {
     DesignerUi* owner = nullptr;
@@ -68,13 +70,17 @@ class DesignerUi {
   void update_menu_state();
   plainroot_toolkit_result_v1 register_shortcuts();
   void show_about();
-  bool build_authoring(plainroot_ui_widget* parent);
+  bool build_panel_controls(plainroot_ui_widget* parent);
+  bool build_start_panel(plainroot_ui_widget* parent);
+  bool build_end_panel(plainroot_ui_widget* parent);
   bool build_preview(plainroot_ui_widget* parent);
   bool build_viewport(plainroot_ui_widget* parent);
   bool build_source(plainroot_ui_widget* parent);
   void update_viewport();
   void apply_viewport();
   void update_panes();
+  bool panel_visible(Panel panel) const;
+  bool workspace_visible() const;
   void update_title();
   bool refresh();
   bool refresh_source();
@@ -104,7 +110,8 @@ class DesignerUi {
       const plainroot_ui_event_v1* event, std::uint8_t* handled);
   static void selected(void* data, plainroot_ui_widget* widget);
   static void source_selected(void* data, plainroot_ui_widget* widget);
-  static void pane_selected(void* data, plainroot_ui_widget* widget);
+  static void panel_toggled(void* data, plainroot_ui_widget* widget);
+  static void outlines_changed(void* data, plainroot_ui_widget* widget);
   static void preset_selected(void* data, plainroot_ui_widget* widget);
   static void orientation_selected(void* data, plainroot_ui_widget* widget);
   static plainroot_ui_result_v1 drag_input(void* data, plainroot_ui_widget* widget,
@@ -130,8 +137,11 @@ class DesignerUi {
   plainroot_ui_widget* status_ = nullptr;
   plainroot_ui_widget* work_ = nullptr;
   plainroot_ui_widget* empty_state_ = nullptr;
-  plainroot_ui_widget* pane_selector_ = nullptr;
-  plainroot_ui_widget* authoring_ = nullptr;
+  plainroot_ui_widget* panel_controls_ = nullptr;
+  plainroot_ui_widget* start_toggle_ = nullptr;
+  plainroot_ui_widget* end_toggle_ = nullptr;
+  plainroot_ui_widget* start_panel_ = nullptr;
+  plainroot_ui_widget* end_panel_ = nullptr;
   plainroot_ui_widget* workspace_ = nullptr;
   plainroot_ui_widget* outline_host_ = nullptr;
   plainroot_ui_widget* outline_scroll_ = nullptr;
@@ -167,8 +177,10 @@ class DesignerUi {
   std::int32_t preset_ = 0;
   bool landscape_ = false;
   bool document_open_ = true;
-  bool wide_ = true;
-  bool show_preview_ = false;
+  WorkWidth work_width_ = WorkWidth::wide;
+  Panel narrow_panel_ = Panel::none;
+  bool start_expanded_ = true;
+  bool end_expanded_ = true;
   bool updating_outline_ = false;
   bool show_lua_ = false;
   bool discard_confirmed_ = false;

@@ -5,6 +5,22 @@
 #include <plainroot/ui/content.h>
 
 namespace plainroot::designer {
+namespace {
+
+plainroot_ui_widget* attach_panel(plainroot_ui_context* context, plainroot_ui_widget* parent,
+                                 plainroot_ui_widget*& panel, std::string_view name) {
+  panel = plainroot_ui_vertical_scroll_area_create_v1(context, 304, 0, 0);
+  auto* padding = plainroot_ui_padding_create_v1(context, 12, 12, 12, 12, 0);
+  auto* column = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
+  if (!add_child(parent, panel) || !name_widget(panel, name) || !add_child(panel, padding) ||
+      !add_child(padding, column))
+    return nullptr;
+  (void)plainroot_ui_widget_set_corner_radius_v1(panel, 12);
+  (void)plainroot_ui_widget_set_surface_color_role_v1(panel, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
+  return column;
+}
+
+}  // namespace
 
 DesignerUi::DesignerUi(plainroot_ui_context* context, std::uint32_t text_direction)
     : context_(context), text_direction_(text_direction) {}
@@ -36,6 +52,7 @@ bool DesignerUi::build() {
   constexpr std::string_view styles = R"css(
 .app-menu { color: var(--plainroot-color-on-surface); }
 .preview-page { border-color: var(--plainroot-color-outline-variant); border-width: 1px; }
+.widget-outline { border-color: var(--plainroot-color-outline); border-width: 1px; }
 .drop-target { border-color: var(--plainroot-color-primary); border-width: 2px; }
 )css";
   if (plainroot_ui_context_set_stylesheet_v1(context_, styles.data(), styles.size()) !=
@@ -46,22 +63,14 @@ bool DesignerUi::build() {
 
   auto* body = plainroot_ui_padding_create_v1(context_, 12, 12, 12, 12, 1);
   auto* main = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
-  if (!add_child(root.get(), body) || !add_child(body, main)) return false;
-  pane_selector_ = plainroot_ui_button_group_create_v1(context_, 0, pane_selected, this);
-  const std::string_view design_tab = _("Design");
-  const std::string_view preview_tab = _("Preview");
-  if (!add_child(main, pane_selector_) ||
-      !add_child(pane_selector_, plainroot_ui_button_group_option_create_v1(
-          context_, design_tab.data(), text_length(design_tab), 0, 1)) ||
-      !add_child(pane_selector_, plainroot_ui_button_group_option_create_v1(
-          context_, preview_tab.data(), text_length(preview_tab), 1, 1)))
+  if (!add_child(root.get(), body) || !add_child(body, main) || !build_panel_controls(main))
     return false;
-  (void)plainroot_ui_button_group_set_value_v1(pane_selector_, 0);
 
   work_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 12, 1);
   empty_state_ = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_CENTER,
                                                   PLAINROOT_UI_ALIGN_CENTER, 1);
-  if (!add_child(main, work_) || !build_authoring(work_) || !build_preview(work_) ||
+  if (!add_child(main, work_) || !build_start_panel(work_) || !build_preview(work_) ||
+      !build_end_panel(work_) ||
       !add_child(main, empty_state_) || !add_child(empty_state_, label(context_, _("No design open."))))
     return false;
   auto* footer = plainroot_ui_padding_create_v1(context_, 16, 4, 16, 4, 0);
@@ -74,13 +83,28 @@ bool DesignerUi::build() {
   return true;
 }
 
-bool DesignerUi::build_authoring(plainroot_ui_widget* parent) {
-  authoring_ = plainroot_ui_padding_create_v1(context_, 12, 12, 12, 12, 0);
-  auto* column = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
-  auto* palette = plainroot_ui_adaptive_grid_create_v1(context_, 105, 3, 4, 4, 0);
+bool DesignerUi::build_panel_controls(plainroot_ui_widget* parent) {
+  panel_controls_ = plainroot_ui_centered_row_create_v1(context_, 8, 0);
+  const auto make_toggle = [this](std::string_view name) {
+    return plainroot_ui_chip_create_v2(context_, PLAINROOT_UI_CHIP_FILTER,
+        name.data(), text_length(name), 1, 1, 0, panel_toggled, this);
+  };
+  if (!add_child(parent, panel_controls_)) return false;
+  start_toggle_ = make_toggle(_("Widgets"));
+  if (!add_child(panel_controls_, start_toggle_) ||
+      !add_child(panel_controls_, plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL,
+                                                             0, 0)))
+    return false;
+  end_toggle_ = make_toggle(_("Inspector"));
+  return add_child(panel_controls_, end_toggle_);
+}
+
+bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
+  auto* column = attach_panel(context_, parent, start_panel_, _("Widget panel"));
+  if (!column) return false;
+  auto* palette = plainroot_ui_wrap_create_v1(context_, 4, 4, 0);
   constexpr auto tonal = PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL;
-  if (!add_child(parent, authoring_) || !add_child(authoring_, column) ||
-      !add_child(column, heading(context_, _("Add widget"))) ||
+  if (!add_child(column, heading(context_, _("Add widget"))) ||
       !add_child(column, palette) ||
       !add_child(palette, button(Command::add_label, _("Label"), tonal)) ||
       !add_child(palette, button(Command::add_field, _("Text field"), tonal)) ||
@@ -89,25 +113,39 @@ bool DesignerUi::build_authoring(plainroot_ui_widget* parent) {
       !add_child(palette, button(Command::add_markdown, _("Markdown"), tonal)) ||
       !add_child(column, heading(context_, _("Outline"))))
     return false;
-  (void)plainroot_ui_widget_set_surface_color_role_v1(authoring_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
-  (void)plainroot_ui_widget_set_corner_radius_v1(authoring_, 12);
-
-  outline_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 300, 170, 2);
+  outline_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 270, 170, 1);
   outline_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
-  auto* order = plainroot_ui_adaptive_grid_create_v1(context_, 96, 3, 4, 4, 0);
+  auto* order = plainroot_ui_wrap_create_v1(context_, 4, 4, 0);
   if (!add_child(column, outline_scroll_) || !add_child(outline_scroll_, outline_host_) ||
       !add_child(column, order) ||
       !add_child(order, button(Command::move_up, _("Move up"))) ||
       !add_child(order, button(Command::move_down, _("Move down"))) ||
-      !add_child(order, button(Command::remove, _("Remove"))) ||
+      !add_child(order, button(Command::remove, _("Remove"))))
+    return false;
+  for (const auto command : {Command::add_label, Command::add_field, Command::add_switch,
+                             Command::add_button, Command::add_markdown}) {
+    if (plainroot_ui_widget_set_input_callbacks_v1(buttons_[static_cast<std::size_t>(command)],
+            drag_input, nullptr, nullptr, this) != PLAINROOT_UI_RESULT_OK)
+      return false;
+  }
+  return true;
+}
+
+bool DesignerUi::build_end_panel(plainroot_ui_widget* parent) {
+  auto* column = attach_panel(context_, parent, end_panel_, _("Inspector panel"));
+  if (!column || !add_child(column, heading(context_, _("View settings")))) return false;
+  const std::string_view outlines = _("Widget outlines");
+  auto* option = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_START,
+                                                   PLAINROOT_UI_ALIGN_CENTER, 0);
+  if (!add_child(column, option) || !add_child(option, plainroot_ui_chip_create_v2(
+          context_, PLAINROOT_UI_CHIP_FILTER, outlines.data(), text_length(outlines),
+          0, 1, 0, outlines_changed, this)) ||
       !add_child(column, plainroot_ui_divider_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL,
           PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, 0)) ||
       !add_child(column, heading(context_, _("Properties"))))
     return false;
-
-  auto* inspector_scroll = plainroot_ui_vertical_scroll_area_create_v1(context_, 300, 140, 1);
   properties_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
-  if (!add_child(column, inspector_scroll) || !add_child(inspector_scroll, properties_) ||
+  if (!add_child(column, properties_) ||
       !add_property(properties_, caption_, _("Widget label"), maximum_label_bytes) ||
       !add_property(properties_, sample_, _("Initial text"), maximum_value_bytes) ||
       !add_property(properties_, markdown_, _("Sample Markdown"), maximum_value_bytes, true) ||
@@ -118,15 +156,10 @@ bool DesignerUi::build_authoring(plainroot_ui_widget* parent) {
   checked_ = plainroot_ui_switch_create_v1(context_, checked.data(), text_length(checked),
                                          0, 0, nullptr, nullptr);
   if (!add_child(properties_, checked_) ||
-      !add_child(properties_, button(Command::apply, _("Apply properties"), tonal)))
+      !add_child(properties_, button(Command::apply, _("Apply properties"),
+                                      PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL)))
     return false;
   (void)plainroot_ui_widget_set_flex_v1(buttons_[static_cast<std::size_t>(Command::apply)], 0);
-  for (const auto command : {Command::add_label, Command::add_field, Command::add_switch,
-                             Command::add_button, Command::add_markdown}) {
-    if (plainroot_ui_widget_set_input_callbacks_v1(buttons_[static_cast<std::size_t>(command)],
-            drag_input, nullptr, nullptr, this) != PLAINROOT_UI_RESULT_OK)
-      return false;
-  }
   return true;
 }
 

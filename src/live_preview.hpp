@@ -16,6 +16,8 @@ class LivePreview {
   bool initialize(plainroot_ui_context* context, plainroot_ui_widget* parent,
                   plainroot_ui_widget_input_fn input, void* owner);
   bool update(const Document& design);
+  void set_show_outlines(bool show);
+  void set_drop_indicator(plainroot_ui_widget* widget, bool active) const;
   const std::vector<DesignWidget>& items() const { return items_; }
 
  private:
@@ -26,6 +28,7 @@ class LivePreview {
   plainroot_ui_widget* content_ = nullptr;
   plainroot_ui_widget_input_fn input_ = nullptr;
   void* owner_ = nullptr;
+  bool show_outlines_ = false;
   std::vector<DesignWidget> items_;
 };
 

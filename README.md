@@ -15,8 +15,13 @@ Clicking a preview widget selects it for editing. Choose a phone, tablet,
 laptop, or custom viewport and switch between portrait and landscape. The
 preview uses the selected logical dimensions and scrolls when the page is
 larger than the available workspace. **Generated code** shows the selectable
-C++ and Lua output. At narrow widths, switch between **Design** and **Preview**
-to reach both parts of the workspace.
+C++ and Lua output.
+
+Use **Widgets** and **Inspector** to collapse or reopen the start and end
+panels. Widgets holds the palette and outline. Inspector holds the selected
+widget's properties and a preview-only widget outline option. Wide windows can
+show both panels at once. Medium windows open one panel beside the canvas, and
+compact windows show the open panel in place of the canvas.
 
 The [Designer roadmap](docs/roadmap.md) covers the IDE integration, additional
 widgets, project import, and MCP edits.

@@ -56,10 +56,11 @@ void DesignerUi::move_node(NodeId id, std::size_t position) {
 std::optional<DesignerUi::Drop> DesignerUi::drop_at(float x, float y) const {
   const std::vector<DesignWidget>* items = nullptr;
   plainroot_ui_widget* region = nullptr;
-  if ((wide_ || !show_preview_) && contains(outline_scroll_, x, y)) {
+  if (panel_visible(Panel::start) && contains(start_panel_, x, y) &&
+      contains(outline_scroll_, x, y)) {
     items = &outline_items_;
     region = outline_scroll_;
-  } else if (wide_ || show_preview_) {
+  } else if (workspace_visible()) {
     std::uint32_t page = 0;
     if (plainroot_ui_tabs_get_active_v1(workspace_, &page) == PLAINROOT_UI_RESULT_OK &&
         page == 0 && contains(stage_, x, y) && contains(preview_page_, x, y)) {
@@ -83,6 +84,10 @@ void DesignerUi::set_drop(std::optional<Drop> target) {
       target->indicator == drag_.drop->indicator)
     return;
   const auto set_indicator = [this](plainroot_ui_widget* widget, bool active) {
+    if (node_for(preview_.items(), widget) != 0) {
+      preview_.set_drop_indicator(widget, active);
+      return;
+    }
     const std::string_view classes = widget == preview_page_
         ? (active ? "preview-page drop-target" : "preview-page") : (active ? "drop-target" : "");
     (void)plainroot_ui_widget_set_style_classes_v1(widget, classes.data(), text_length(classes));

@@ -22,31 +22,60 @@ plainroot_toolkit_result_v1 DesignerUi::set_window(plainroot_toolkit_window* win
 }
 
 void DesignerUi::resize(float width) {
-  const bool wide = width >= 840;
-  if (wide_ == wide) return;
-  wide_ = wide;
+  const auto layout = width < 720 ? WorkWidth::compact
+      : width < 1080 ? WorkWidth::medium : WorkWidth::wide;
+  if (work_width_ == layout) return;
+  work_width_ = layout;
   update_panes();
+}
+
+bool DesignerUi::panel_visible(Panel panel) const {
+  if (!document_open_) return false;
+  if (work_width_ != WorkWidth::wide) return narrow_panel_ == panel;
+  return panel == Panel::start ? start_expanded_ : end_expanded_;
+}
+
+bool DesignerUi::workspace_visible() const {
+  return document_open_ && (work_width_ != WorkWidth::compact || narrow_panel_ == Panel::none);
 }
 
 void DesignerUi::update_panes() {
   cancel_drag();
-  (void)plainroot_ui_widget_set_visible_v1(pane_selector_, document_open_ && !wide_);
+  (void)plainroot_ui_widget_set_visible_v1(panel_controls_, document_open_);
   (void)plainroot_ui_widget_set_visible_v1(work_, document_open_);
   (void)plainroot_ui_widget_set_visible_v1(empty_state_, !document_open_);
-  (void)plainroot_ui_widget_set_visible_v1(authoring_, wide_ || !show_preview_);
-  (void)plainroot_ui_widget_set_visible_v1(workspace_, wide_ || show_preview_);
-  (void)plainroot_ui_widget_set_flex_v1(authoring_, wide_ ? 0.0F : 1.0F);
+  const bool start = panel_visible(Panel::start);
+  const bool end = panel_visible(Panel::end);
+  const float panel_flex = work_width_ == WorkWidth::compact ? 1.0F : 0.0F;
+  (void)plainroot_ui_widget_set_visible_v1(start_panel_, start);
+  (void)plainroot_ui_widget_set_visible_v1(end_panel_, end);
+  (void)plainroot_ui_widget_set_flex_v1(start_panel_, panel_flex);
+  (void)plainroot_ui_widget_set_flex_v1(end_panel_, panel_flex);
+  (void)plainroot_ui_widget_set_visible_v1(workspace_, workspace_visible());
+  (void)plainroot_ui_chip_set_selected_v1(start_toggle_, start);
+  (void)plainroot_ui_chip_set_selected_v1(end_toggle_, end);
 }
 
-void DesignerUi::pane_selected(void* data, plainroot_ui_widget* widget) {
+void DesignerUi::panel_toggled(void* data, plainroot_ui_widget* widget) {
   auto& self = *static_cast<DesignerUi*>(data);
-  std::int32_t value = 0;
-  std::uint32_t has_value = 0;
-  if (plainroot_ui_button_group_get_value_v1(widget, &value, &has_value) ==
-      PLAINROOT_UI_RESULT_OK && has_value) {
-    self.show_preview_ = value == 1;
-    if (self.authoring_) self.update_panes();
+  std::uint32_t selected = 0;
+  if (plainroot_ui_chip_get_selected_v1(widget, &selected) != PLAINROOT_UI_RESULT_OK) return;
+  const auto panel = widget == self.start_toggle_ ? Panel::start : Panel::end;
+  if (self.work_width_ == WorkWidth::wide) {
+    auto& expanded = panel == Panel::start ? self.start_expanded_ : self.end_expanded_;
+    expanded = selected != 0;
+  } else {
+    self.narrow_panel_ = selected ? panel : Panel::none;
   }
+  self.update_panes();
+}
+
+void DesignerUi::outlines_changed(void* data, plainroot_ui_widget* widget) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  std::uint32_t selected = 0;
+  if (plainroot_ui_chip_get_selected_v1(widget, &selected) != PLAINROOT_UI_RESULT_OK) return;
+  self.cancel_drag();
+  self.preview_.set_show_outlines(selected != 0);
 }
 
 void DesignerUi::update_title() {

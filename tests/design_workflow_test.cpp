@@ -107,9 +107,9 @@ int main() {
       !act("Switch") || !act("Button") || !act("Markdown") ||
       !act("File", PLAINROOT_UI_WIDGET_BUTTON))
     return 1;
-  // In the default desktop layout, File > Save overlays the palette's Button
+  // In the default desktop layout, File > Save overlays the palette's Label
   // control. A click here must save rather than starting a palette drag.
-  const auto* covered = fixture::named(root, "Button", PLAINROOT_UI_WIDGET_BUTTON);
+  const auto* covered = fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON);
   if (!covered || !drag(context.get(), covered, covered, 0.5F))
     return 1;
 
@@ -180,13 +180,52 @@ int main() {
     std::cerr << "Saving over an externally changed design was not rejected\n";
     return 1;
   }
+  const auto start = [&] { return fixture::named(root, "Widget panel") != nullptr; };
+  const auto end = [&] { return fixture::named(root, "Inspector panel") != nullptr; };
+  const auto canvas = [&] { return fixture::named(root, "Rendered design") != nullptr; };
+  const auto* stage = fixture::named(root, "Preview viewport");
+  const auto canvas_width = widget_bounds(stage).width;
+  const auto* draft = fixture::named(root, "Widget label", PLAINROOT_UI_WIDGET_TEXT_FIELD);
+  if (!draft || plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(draft),
+      "Pending edit", 12) != PLAINROOT_UI_RESULT_OK || !act("Widget outlines", PLAINROOT_UI_WIDGET_CHIP))
+    return 1;
+  if (!start() || !end() || !act("Inspector", PLAINROOT_UI_WIDGET_CHIP) || end() || !start() ||
+      !act("Widgets", PLAINROOT_UI_WIDGET_CHIP) || start() || end() ||
+      widget_bounds(stage).width <= canvas_width || widget_bounds(viewport).width != 600 ||
+      !act("Inspector", PLAINROOT_UI_WIDGET_CHIP) || start() || !end()) {
+    std::cerr << "Independent collapse should grow the canvas and preserve its viewport\n";
+    return 1;
+  }
+  const char* draft_text = nullptr;
+  std::uint32_t draft_size = 0;
+  if (plainroot_ui_text_field_get_text_v1(draft, &draft_text, &draft_size) != PLAINROOT_UI_RESULT_OK ||
+      !draft_text || std::string_view(draft_text, draft_size) != "Pending edit") {
+    std::cerr << "Collapsing the inspector should keep unapplied property edits\n";
+    return 1;
+  }
   ui.resize(390);
-  if (!fixture::layout(context.get(), 390, 844) || fixture::named(root, "Rendered design") ||
-      !fixture::activate(root, "Preview", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
-                        PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
-      !fixture::layout(context.get(), 390, 844) || !fixture::named(root, "Rendered design") ||
+  const auto toggle = [root, &context](std::string_view name, float width, float height) {
+    return fixture::activate(root, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                             PLAINROOT_UI_WIDGET_CHIP) && fixture::layout(context.get(), width, height);
+  };
+  if (!fixture::layout(context.get(), 390, 844) || !canvas() || start() || end() ||
+      !toggle("Widgets", 390, 844) || !start() || end() || canvas() ||
+      !toggle("Inspector", 390, 844) || start() || !end() || canvas() ||
+      !toggle("Inspector", 390, 844) || !canvas() || start() || end() ||
       widget_bounds(viewport).width != 600) {
-    std::cerr << "The compact preview should preserve the chosen viewport while switching panes\n";
+    std::cerr << "Compact panels should replace the canvas while open and restore it on collapse\n";
+    return 1;
+  }
+  ui.resize(768);
+  if (!fixture::layout(context.get(), 768, 1024) || !toggle("Widgets", 768, 1024) ||
+      !start() || end() || !canvas() || !toggle("Inspector", 768, 1024) ||
+      start() || !end() || !canvas()) {
+    std::cerr << "The tablet layout should keep the canvas alongside the active panel\n";
+    return 1;
+  }
+  ui.resize(1366);
+  if (!fixture::layout(context.get(), 1366, 768) || start() || !end() || !canvas()) {
+    std::cerr << "Desktop collapse preferences should survive resizing the window\n";
     return 1;
   }
   if (!menu_command("File", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER}) ||

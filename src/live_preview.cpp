@@ -56,6 +56,18 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   return false;
 }
 
+void LivePreview::set_show_outlines(bool show) {
+  show_outlines_ = show;
+  for (const auto& item : items_) set_drop_indicator(item.widget, false);
+}
+
+void LivePreview::set_drop_indicator(plainroot_ui_widget* widget, bool active) const {
+  const std::string_view classes = show_outlines_
+      ? (active ? "widget-outline drop-target" : "widget-outline")
+      : (active ? "drop-target" : "");
+  (void)plainroot_ui_widget_set_style_classes_v1(widget, classes.data(), text_length(classes));
+}
+
 bool LivePreview::update(const Document& design) {
   auto next = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F));
   if (!next) return false;
@@ -72,6 +84,7 @@ bool LivePreview::update(const Document& design) {
         plainroot_ui_widget_set_input_callbacks_v1(frame.get(), input_, nullptr, nullptr, owner_) !=
             PLAINROOT_UI_RESULT_OK)
       return false;
+    set_drop_indicator(frame.get(), false);
     items.push_back({node.id, frame.get()});
     if (!add_child(next.get(), frame.release())) return false;
   }
