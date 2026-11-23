@@ -33,7 +33,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   (void)plainroot_ui_widget_set_surface_color_role_v1(sheet_surface_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
 
   sheet_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 328, 0, 1);
-  auto* body_pad = plainroot_ui_padding_create_v1(context_, 16, 4, 16, 16, 0);
+  sheet_body_padding_ = plainroot_ui_padding_create_v1(context_, 16, 4, 16, 16, 0);
   auto* body = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
   view_settings_ = plainroot_ui_alignment_create_v1(
       context_, PLAINROOT_UI_ALIGN_START, PLAINROOT_UI_ALIGN_CENTER, 0);
@@ -41,8 +41,8 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   outlines_ = plainroot_ui_chip_create_v2(context_, PLAINROOT_UI_CHIP_FILTER,
       outlines.data(), text_length(outlines), 0, 1, 0, outlines_changed, this);
   properties_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
-  if (!add_child(sheet_surface_, sheet_scroll_) || !add_child(sheet_scroll_, body_pad) ||
-      !add_child(body_pad, body) || !add_child(body, view_settings_) ||
+  if (!add_child(sheet_surface_, sheet_scroll_) || !add_child(sheet_scroll_, sheet_body_padding_) ||
+      !add_child(sheet_body_padding_, body) || !add_child(body, view_settings_) ||
       !add_child(view_settings_, outlines_) || !add_child(body, properties_) ||
       !add_property(properties_, caption_, _("Widget label"), maximum_label_bytes) ||
       !add_property(properties_, sample_, _("Initial text"), maximum_value_bytes) ||
@@ -62,7 +62,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   (void)plainroot_ui_widget_set_flex_v1(apply, 0);
   for (auto* widget : {sheet_surface_, caption_.input, sample_.input, markdown_.input,
                        action_name_.input, checked_, outlines_, apply, close}) {
-    if (plainroot_ui_widget_set_input_callbacks_v1(widget, sheet_input, nullptr, nullptr, this) !=
+    if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK)
       return false;
   }
@@ -70,13 +70,28 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
 }
 
 bool DesignerUi::build_component_actions(plainroot_ui_widget* parent) {
-  component_actions_ = plainroot_ui_alignment_create_v1(
-      context_, PLAINROOT_UI_ALIGN_END, PLAINROOT_UI_ALIGN_CENTER, 0);
+  auto* inset = plainroot_ui_padding_create_v1(context_, 16, 0, 16, 16, 0);
+  auto* anchor = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_END, 0);
+  auto* surface = plainroot_ui_card_create_v1(context_, PLAINROOT_UI_CARD_ELEVATED, 0);
   const std::string_view name = _("Selected widget actions");
-  auto* toolbar = plainroot_ui_toolbar_create_v1(context_, name.data(), text_length(name), 0);
-  return add_child(parent, component_actions_) && add_child(component_actions_, toolbar) &&
-      add_child(toolbar, icon_button(Command::inspect, PLAINROOT_UI_ICON_EDIT, _("Inspect"))) &&
-      add_child(toolbar, icon_button(Command::delete_component, PLAINROOT_UI_ICON_DELETE, _("Delete widget"))) &&
+  component_actions_ = plainroot_ui_toolbar_create_v1(context_, name.data(), text_length(name), 0);
+  if (!add_child(parent, inset) || !add_child(inset, anchor) ||
+      !add_child(anchor, surface) || !add_child(surface, component_actions_) ||
+      !add_child(component_actions_, icon_button(Command::inspect, PLAINROOT_UI_ICON_EDIT, _("Inspect"))) ||
+      !add_child(component_actions_, icon_button(Command::delete_component,
+                                                PLAINROOT_UI_ICON_DELETE, _("Delete widget"))))
+    return false;
+  constexpr std::string_view appearance = "floating-actions";
+  constexpr auto surface_role = PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3;
+  return plainroot_ui_widget_set_style_classes_v1(surface, appearance.data(),
+          text_length(appearance)) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_corner_radius_v1(surface, 24) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_corner_radius_v1(component_actions_, 24) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_surface_color_role_v1(surface, surface_role) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_surface_color_role_v1(component_actions_, surface_role) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_input_callbacks_v1(component_actions_, overlay_input, nullptr, nullptr, this) ==
+          PLAINROOT_UI_RESULT_OK &&
       plainroot_ui_widget_set_visible_v1(component_actions_, 0) == PLAINROOT_UI_RESULT_OK;
 }
 
@@ -109,16 +124,17 @@ void DesignerUi::dismiss_sheet(bool restore_focus) {
   }
 }
 
-plainroot_ui_result_v1 DesignerUi::sheet_input(void* data, plainroot_ui_widget* widget,
+plainroot_ui_result_v1 DesignerUi::overlay_input(void* data, plainroot_ui_widget* widget,
     const plainroot_ui_event_v1* event, std::uint8_t* handled) {
   auto& self = *static_cast<DesignerUi*>(data);
   if (self.menu_open()) return PLAINROOT_UI_RESULT_OK;
-  if (event->type == PLAINROOT_UI_EVENT_KEY_DOWN && event->key == PLAINROOT_UI_KEY_ESCAPE) {
+  if (self.sheet_ != Sheet::closed && event->type == PLAINROOT_UI_EVENT_KEY_DOWN &&
+      event->key == PLAINROOT_UI_KEY_ESCAPE) {
     self.dismiss_sheet();
     *handled = PLAINROOT_UI_EVENT_HANDLED;
-  } else if (widget == self.sheet_surface_ &&
+  } else if ((widget == self.sheet_surface_ || widget == self.component_actions_) &&
       (event->type == PLAINROOT_UI_EVENT_POINTER_DOWN || event->type == PLAINROOT_UI_EVENT_POINTER_UP)) {
-    // The sheet is non-modal. Only its own surface shields the preview.
+    // Consume presses on overlay backgrounds so they do not select the preview underneath.
     *handled = PLAINROOT_UI_EVENT_HANDLED;
   }
   return PLAINROOT_UI_RESULT_OK;

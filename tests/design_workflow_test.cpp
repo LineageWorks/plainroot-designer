@@ -35,7 +35,8 @@ plainroot_ui_rect_v1 visual_bounds(const plainroot_ui_widget* widget) {
 }
 
 bool drag(plainroot_ui_context* context, const plainroot_ui_widget* from,
-          const plainroot_ui_widget* to, float destination_y) {
+          const plainroot_ui_widget* to, float destination_y,
+          float width = 1366, float height = 768) {
   const auto source = visual_bounds(from);
   const auto target = visual_bounds(to);
   const float x = target.x + target.width / 2;
@@ -48,7 +49,7 @@ bool drag(plainroot_ui_context* context, const plainroot_ui_widget* from,
   };
   for (const auto& event : events) {
     if (plainroot_ui_context_handle_event_v1(context, &event) != PLAINROOT_UI_RESULT_OK ||
-        !fixture::layout(context, 1366, 768))
+        !fixture::layout(context, width, height))
       return false;
   }
   return true;
@@ -111,23 +112,35 @@ int main() {
   const auto actions = [&] {
     return fixture::named(root, "Selected widget actions", PLAINROOT_UI_WIDGET_TOOLBAR);
   };
-  const auto click_preview = [&](std::string_view name) {
+  const auto click_preview = [&](std::string_view name, float width = 1366, float height = 768) {
     const auto* widget = fixture::named(fixture::named(root, "Rendered design"),
                                        name, PLAINROOT_UI_WIDGET_CONTAINER);
-    return widget && drag(context.get(), widget, widget, 0.5F);
+    return widget && drag(context.get(), widget, widget, 0.5F, width, height);
+  };
+  const auto click_inspect = [&](float width = 1366, float height = 768) {
+    const auto* inspect = fixture::named(actions(), "Inspect", PLAINROOT_UI_WIDGET_BUTTON);
+    return inspect && drag(context.get(), inspect, inspect, 0.5F, width, height);
   };
   const auto* stage = fixture::named(root, "Preview viewport");
-  const auto canvas_width = widget_bounds(stage).width;
+  const auto canvas_before = widget_bounds(stage);
   if (!act("Label") || actions() || sheet("Properties") ||
       !act("View settings", PLAINROOT_UI_WIDGET_BUTTON) || !sheet("View settings") ||
       !act("Widget outlines", PLAINROOT_UI_WIDGET_CHIP) ||
-      widget_bounds(stage).width != canvas_width ||
+      widget_bounds(stage).width != canvas_before.width ||
       !click_preview("Label") || !actions() || sheet("Properties")) {
     std::cerr << "Settings should use a nonmodal sheet and leave Preview selection available\n";
     return 1;
   }
-  const auto* inspect = fixture::named(actions(), "Inspect", PLAINROOT_UI_WIDGET_BUTTON);
-  if (!inspect || !drag(context.get(), inspect, inspect, 0.5F) ||
+  const auto canvas_after = widget_bounds(stage);
+  const auto floating = widget_bounds(actions());
+  if (canvas_before.x != canvas_after.x || canvas_before.y != canvas_after.y ||
+      canvas_before.width != canvas_after.width || canvas_before.height != canvas_after.height ||
+      floating.y <= canvas_after.y ||
+      floating.y + floating.height >= canvas_after.y + canvas_after.height) {
+    std::cerr << "Selection should float its actions within the existing preview bounds\n";
+    return 1;
+  }
+  if (!click_inspect() ||
       !sheet("Properties") || sheet("View settings") ||
       fixture::named(root, "Widget outlines", PLAINROOT_UI_WIDGET_CHIP)) {
     std::cerr << "Inspect should be clickable above the sheet and switch it to properties\n";
@@ -301,7 +314,7 @@ int main() {
   const auto start = [&] { return fixture::named(root, "Widget panel") != nullptr; };
   const auto canvas = [&] { return fixture::named(root, "Rendered design") != nullptr; };
   if (!start() || !act("Widgets", PLAINROOT_UI_WIDGET_BUTTON) || start() ||
-      widget_bounds(stage).width <= canvas_width || widget_bounds(viewport).width != 600) {
+      widget_bounds(stage).width <= canvas_before.width || widget_bounds(viewport).width != 600) {
     std::cerr << "Collapsing Widgets should grow the canvas and preserve its viewport\n";
     return 1;
   }
@@ -311,8 +324,10 @@ int main() {
                              PLAINROOT_UI_WIDGET_BUTTON) && fixture::layout(context.get(), width, height);
   };
   if (!fixture::layout(context.get(), 390, 844) || !canvas() || start() ||
+      !click_preview("Appearance", 390, 844) || !actions() ||
       !toggle("View settings", 390, 844) || !sheet("View settings") || !canvas() ||
-      !toggle("Widgets", 390, 844) || !start() || canvas() || sheet("View settings") ||
+      !click_inspect(390, 844) || !sheet("Properties") ||
+      !toggle("Widgets", 390, 844) || !start() || canvas() || sheet("Properties") ||
       fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR) ||
       !toggle("Widgets", 390, 844) || !canvas() || start() ||
       widget_bounds(viewport).width != 600) {

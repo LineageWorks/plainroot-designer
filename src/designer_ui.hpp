@@ -130,7 +130,7 @@ class DesignerUi {
   static void source_selected(void* data, plainroot_ui_widget* widget);
   static void panel_toggled(void* data, plainroot_ui_widget* widget);
   static void outlines_changed(void* data, plainroot_ui_widget* widget);
-  static plainroot_ui_result_v1 sheet_input(void* data, plainroot_ui_widget* widget,
+  static plainroot_ui_result_v1 overlay_input(void* data, plainroot_ui_widget* widget,
       const plainroot_ui_event_v1* event, std::uint8_t* handled);
   static void preset_selected(void* data, plainroot_ui_widget* widget);
   static void zoom_selected(void* data, plainroot_ui_widget* widget);
@@ -174,6 +174,7 @@ class DesignerUi {
   plainroot_ui_widget* sheet_surface_ = nullptr;
   plainroot_ui_widget* sheet_title_ = nullptr;
   plainroot_ui_widget* sheet_scroll_ = nullptr;
+  plainroot_ui_widget* sheet_body_padding_ = nullptr;
   plainroot_ui_widget* view_settings_ = nullptr;
   plainroot_ui_widget* outlines_ = nullptr;
   plainroot_ui_widget* properties_ = nullptr;

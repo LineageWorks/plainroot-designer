@@ -7,10 +7,10 @@ Add labels, text fields, switches, action buttons, and Markdown slots to a
 vertical form. Drag a palette item into the outline or onto the preview to insert
 it. Drag an existing widget to change its order, or use **Move up** and
 **Move down** in the outline. Each drop is one undoable edit. Click a widget in
-Preview to reveal **Inspect** and **Delete widget** above the canvas. Inspect
-opens the properties side sheet for editing the widget's label and initial
-values. Delete can be undone. The saved JSON design holds the widget order,
-properties, and stable IDs.
+Preview to reveal **Inspect** and **Delete widget** in a floating toolbar near
+the bottom of the canvas. Inspect opens the properties side sheet for editing
+the widget's label and initial values. Delete can be undone. The saved JSON
+design holds the widget order, properties, and stable IDs.
 
 Use **Preview** and **Code** at the end of the workspace toolbar to switch
 between the rendered layout and the selectable C++ and Lua output. In Preview,

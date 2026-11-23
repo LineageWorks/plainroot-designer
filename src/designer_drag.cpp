@@ -64,6 +64,7 @@ void DesignerUi::move_node(NodeId id, std::size_t position) {
 
 std::optional<DesignerUi::Drop> DesignerUi::drop_at(float x, float y) const {
   if (sheet_ != Sheet::closed && contains(sheet_surface_, x, y)) return std::nullopt;
+  if (action_selection_ && preview_visible() && contains(component_actions_, x, y)) return std::nullopt;
   const std::vector<DesignWidget>* items = nullptr;
   plainroot_ui_widget* region = nullptr;
   if (widgets_visible() && contains(start_panel_, x, y) &&
