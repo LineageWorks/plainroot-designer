@@ -843,3 +843,7 @@ msgstr "Der Text überschreitet die maximale Anzahl an Bytes."
 #: src/designer_sheet.cpp:124
 msgid "Enter a single-line placeholder."
 msgstr "Geben Sie einen einzeiligen Platzhalter ein."
+
+#: src/designer_sheet.cpp:121
+msgid "Use spaces and line breaks in paragraph text."
+msgstr "Verwenden Sie im Absatztext Leerzeichen und Zeilenumbrüche."

@@ -29,12 +29,12 @@ left-to-right and right-to-left layout, the visible label and accessible input
 name, localized message contexts, and a keyboard edit that reaches the UTF-8
 byte limit in both generated hosts.
 
-The installed window review found a remaining bidirectional rendering issue
-with wrapped Latin text in an Arabic or Hebrew Designer window. Open
-[content.json](../tests/content.json) at the 390×844 preview size in either
-locale and inspect the last line of the paragraph. Word spacing and terminal
-punctuation can appear out of logical order. The generated host tests check
-wrapping and measured layout in RTL. Visual reading order remains open.
+Render 0.16.3 qualifies the wrapped bidirectional paragraph case. The Render
+regression test checks word, space, and punctuation order across soft line
+breaks. The installed Designer preview of [content.json](../tests/content.json)
+was also reviewed at 390×844 in Arabic and Hebrew with the corrected library.
+Paragraph input accepts line feeds and reports unsupported characters in the
+inspector before updating the preview.
 
 ## Host slots
 

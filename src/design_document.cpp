@@ -172,6 +172,19 @@ bool valid_label(std::string_view label) {
   return !label.empty() && valid_text(label, maximum_label_bytes, false);
 }
 
+bool valid_paragraph_text(std::string_view text) {
+  if (text.empty() || !valid_text(text, maximum_value_bytes, true) ||
+      text.contains('\t') || text.contains('\x7f') ||
+      text.contains("\xe2\x80\xa8") || text.contains("\xe2\x80\xa9")) return false;
+  // The renderer accepts LF as a line break and rejects control characters.
+  for (size_t offset = text.find('\xc2'); offset != text.npos && offset + 1 < text.size();
+       offset = text.find('\xc2', offset + 1)) {
+    const auto byte = static_cast<unsigned char>(text[offset + 1]);
+    if (byte >= 0x80 && byte <= 0x9f) return false;
+  }
+  return true;
+}
+
 bool valid_action_id(std::string_view action) {
   if (action.empty() || action.size() > maximum_action_bytes) return false;
   return std::ranges::all_of(action, [](unsigned char byte) {
@@ -197,7 +210,7 @@ bool valid_document(const Document& document) {
         (!node.value.empty() && node.kind != Kind::text_field && node.kind != Kind::validated_text &&
          !multiline && node.kind != Kind::slot))
       return false;
-    if (node.kind == Kind::paragraph && node.value.empty()) return false;
+    if (node.kind == Kind::paragraph && !valid_paragraph_text(node.value)) return false;
     if (node.kind == Kind::text_area && node.value.size() > node.max_bytes) return false;
     if (!node.placeholder.empty() && (node.kind != Kind::text_area || !valid_label(node.placeholder)))
       return false;

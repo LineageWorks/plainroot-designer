@@ -810,3 +810,7 @@ msgstr ""
 #: src/designer_sheet.cpp:124
 msgid "Enter a single-line placeholder."
 msgstr ""
+
+#: src/designer_sheet.cpp:121
+msgid "Use spaces and line breaks in paragraph text."
+msgstr ""

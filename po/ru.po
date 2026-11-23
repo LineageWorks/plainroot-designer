@@ -838,3 +838,7 @@ msgstr "Текст превышает ограничение в байтах."
 #: src/designer_sheet.cpp:124
 msgid "Enter a single-line placeholder."
 msgstr "Введите однострочный текст-заполнитель."
+
+#: src/designer_sheet.cpp:121
+msgid "Use spaces and line breaks in paragraph text."
+msgstr "Используйте в тексте абзаца пробелы и переносы строк."

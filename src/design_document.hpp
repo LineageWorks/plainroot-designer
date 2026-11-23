@@ -101,6 +101,7 @@ void remove_subtree(Document& document, NodeId id);
 std::string binding_id(NodeId id);
 std::string slot_id(NodeId id);
 bool valid_label(std::string_view label);
+bool valid_paragraph_text(std::string_view text);
 bool valid_action_id(std::string_view action);
 bool valid_document(const Document& document);
 std::optional<Document> decode_document(std::string_view bytes);

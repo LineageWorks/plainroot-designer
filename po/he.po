@@ -826,3 +826,7 @@ msgstr "הטקסט חורג ממגבלת הבתים."
 #: src/designer_sheet.cpp:124
 msgid "Enter a single-line placeholder."
 msgstr "יש להזין טקסט מציין מקום בשורה אחת."
+
+#: src/designer_sheet.cpp:121
+msgid "Use spaces and line breaks in paragraph text."
+msgstr "יש להשתמש ברווחים ובמעברי שורה בטקסט הפסקה."

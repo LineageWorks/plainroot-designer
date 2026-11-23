@@ -824,3 +824,7 @@ msgstr "يتجاوز النص الحد الأقصى للبايتات."
 #: src/designer_sheet.cpp:124
 msgid "Enter a single-line placeholder."
 msgstr "أدخل نصًا نائبًا من سطر واحد."
+
+#: src/designer_sheet.cpp:121
+msgid "Use spaces and line breaks in paragraph text."
+msgstr "استخدم المسافات وفواصل الأسطر في نص الفقرة."

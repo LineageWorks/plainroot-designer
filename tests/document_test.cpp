@@ -88,6 +88,12 @@ int main() {
   if (!check(content_bytes && decode_document(*content_bytes) == content,
              "Multiline content and bounds must round-trip"))
     return 1;
+  for (const std::string_view invalid : {"A\tB", "A\x7f" "B", "A\xc2\x85" "B", "A\xe2\x80\xa8" "B"}) {
+    auto unsupported = content;
+    unsupported.nodes[0].value = invalid;
+    if (!check(!encode_document(unsupported), "Reject paragraph controls the renderer cannot display"))
+      return 1;
+  }
   field.max_bytes = 3;
   if (!check(!encode_document(content), "Initial text must fit the authored UTF-8 byte limit"))
     return 1;

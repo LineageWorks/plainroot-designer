@@ -494,6 +494,8 @@ int main(int argc, char** argv) {
       !set_property("Placeholder", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Add notes") ||
       !act("Apply properties") || !act("Close side sheet") ||
       !act("Paragraph", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "First line\tSecond line") ||
+      !act("Apply properties") || !fixture::named(root, "Use spaces and line breaks in paragraph text.") ||
       !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "First line\nSecond line") ||
       !act("Apply properties") || !act("Close side sheet") || !save()) {
     std::cerr << "Authoring multiline content must retain valid text and show byte-limit errors\n";
