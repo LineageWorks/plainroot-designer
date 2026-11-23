@@ -36,6 +36,19 @@ plainroot_ui_widget* DesignerUi::button(Command command, std::string_view captio
   return widget.release();
 }
 
+plainroot_ui_widget* DesignerUi::icon_button(Command command, std::uint32_t icon,
+                                           std::string_view name) {
+  const auto index = static_cast<std::size_t>(command);
+  actions_[index] = {this, command};
+  auto widget = own_widget(plainroot_ui_icon_button_create_v1(
+      context_, icon, name.data(), text_length(name), 0, activated, &actions_[index]));
+  if (plainroot_ui_widget_set_tooltip_v1(widget.get(), name.data(), text_length(name)) !=
+      PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  buttons_[index] = widget.get();
+  return widget.release();
+}
+
 bool DesignerUi::add_property(plainroot_ui_widget* parent, Property& property,
                               std::string_view caption, std::uint32_t maximum, bool multiline) {
   auto group = own_widget(plainroot_ui_form_field_create_v1(context_, caption.data(),
@@ -85,17 +98,21 @@ bool DesignerUi::build() {
 
 bool DesignerUi::build_panel_controls(plainroot_ui_widget* parent) {
   panel_controls_ = plainroot_ui_centered_row_create_v1(context_, 8, 0);
-  const auto make_toggle = [this](std::string_view name) {
-    return plainroot_ui_chip_create_v2(context_, PLAINROOT_UI_CHIP_FILTER,
-        name.data(), text_length(name), 1, 1, 0, panel_toggled, this);
+  const auto make_toggle = [this](std::uint32_t icon, std::string_view name) {
+    auto widget = own_widget(plainroot_ui_toggle_icon_button_create_v1(context_, icon,
+        name.data(), text_length(name), 1, 0, panel_toggled, this));
+    if (plainroot_ui_widget_set_tooltip_v1(widget.get(), name.data(), text_length(name)) !=
+        PLAINROOT_UI_RESULT_OK)
+      return static_cast<plainroot_ui_widget*>(nullptr);
+    return widget.release();
   };
   if (!add_child(parent, panel_controls_)) return false;
-  start_toggle_ = make_toggle(_("Widgets"));
+  start_toggle_ = make_toggle(PLAINROOT_UI_ICON_START_PANEL, _("Widgets"));
   if (!add_child(panel_controls_, start_toggle_) ||
       !add_child(panel_controls_, plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL,
                                                              0, 0)))
     return false;
-  end_toggle_ = make_toggle(_("Inspector"));
+  end_toggle_ = make_toggle(PLAINROOT_UI_ICON_END_PANEL, _("Inspector"));
   return add_child(panel_controls_, end_toggle_);
 }
 
@@ -115,12 +132,13 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
     return false;
   outline_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 270, 170, 1);
   outline_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
-  auto* order = plainroot_ui_wrap_create_v1(context_, 4, 4, 0);
+  const std::string_view order_name = _("Widget order");
+  auto* order = plainroot_ui_toolbar_create_v1(context_, order_name.data(), text_length(order_name), 0);
   if (!add_child(column, outline_scroll_) || !add_child(outline_scroll_, outline_host_) ||
       !add_child(column, order) ||
-      !add_child(order, button(Command::move_up, _("Move up"))) ||
-      !add_child(order, button(Command::move_down, _("Move down"))) ||
-      !add_child(order, button(Command::remove, _("Remove"))))
+      !add_child(order, icon_button(Command::move_up, PLAINROOT_UI_ICON_ARROW_UP, _("Move up"))) ||
+      !add_child(order, icon_button(Command::move_down, PLAINROOT_UI_ICON_ARROW_DOWN, _("Move down"))) ||
+      !add_child(order, icon_button(Command::remove, PLAINROOT_UI_ICON_DELETE, _("Remove"))))
     return false;
   for (const auto command : {Command::add_label, Command::add_field, Command::add_switch,
                              Command::add_button, Command::add_markdown}) {

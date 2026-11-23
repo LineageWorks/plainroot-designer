@@ -45,18 +45,26 @@ bool DesignerUi::build_app_bar(plainroot_ui_widget* parent) {
 }
 
 bool DesignerUi::add_menu_anchor(plainroot_ui_widget* parent, MenuAnchor& anchor,
-                                  std::string_view name) {
+                                  std::string_view name, std::uint32_t icon) {
   anchor.owner = this;
-  anchor.button = plainroot_ui_button_create_v1(
-      context_, name.data(), text_length(name), 0, open_menu, &anchor);
+  anchor.button = icon
+      ? plainroot_ui_icon_button_create_v1(context_, icon, name.data(), text_length(name),
+                                            0, open_menu, &anchor)
+      : plainroot_ui_button_create_v1(context_, name.data(), text_length(name), 0, open_menu, &anchor);
   if (!add_child(parent, anchor.button) ||
-      plainroot_ui_button_set_style_v1(anchor.button, PLAINROOT_UI_BUTTON_STYLE_TEXT) !=
-          PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_style_classes_v1(anchor.button, "app-menu", 8) !=
-          PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_input_callbacks_v1(anchor.button, menu_input, nullptr, nullptr,
                                                    &anchor) != PLAINROOT_UI_RESULT_OK)
     return false;
+  if (icon) {
+    if (plainroot_ui_widget_set_tooltip_v1(anchor.button, name.data(), text_length(name)) !=
+        PLAINROOT_UI_RESULT_OK)
+      return false;
+  } else if (plainroot_ui_button_set_style_v1(anchor.button, PLAINROOT_UI_BUTTON_STYLE_TEXT) !=
+                 PLAINROOT_UI_RESULT_OK ||
+             plainroot_ui_widget_set_style_classes_v1(anchor.button, "app-menu", 8) !=
+                 PLAINROOT_UI_RESULT_OK) {
+    return false;
+  }
   anchor.menu = plainroot_ui_menu_create_v1(context_, anchor.button, 0);
   return anchor.menu && name_widget(anchor.menu, name);
 }
@@ -77,7 +85,7 @@ void DesignerUi::open_menu(void* data, plainroot_ui_widget*) {
 }
 
 bool DesignerUi::menu_open() const {
-  for (const auto* anchor : {&file_menu_, &edit_menu_, &help_menu_}) {
+  for (const auto* anchor : {&file_menu_, &edit_menu_, &help_menu_, &viewport_menu_}) {
     std::uint32_t open = 0;
     if (plainroot_ui_menu_get_open_v1(anchor->menu, &open) == PLAINROOT_UI_RESULT_OK && open)
       return true;
@@ -94,7 +102,7 @@ plainroot_ui_result_v1 DesignerUi::menu_input(void* data, plainroot_ui_widget* w
   } else if (event->type == PLAINROOT_UI_EVENT_POINTER_DOWN) {
     anchor.dismissing = false;
     auto& self = *anchor.owner;
-    for (auto* current : {&self.file_menu_, &self.edit_menu_, &self.help_menu_}) {
+    for (auto* current : {&self.file_menu_, &self.edit_menu_, &self.help_menu_, &self.viewport_menu_}) {
       std::uint32_t open = 0;
       if (plainroot_ui_menu_get_open_v1(current->menu, &open) != PLAINROOT_UI_RESULT_OK || !open)
         continue;

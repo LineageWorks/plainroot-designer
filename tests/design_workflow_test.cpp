@@ -125,7 +125,7 @@ int main() {
   const auto* viewport = fixture::named(root, "Rendered design");
   const auto portrait = widget_bounds(viewport);
   if (portrait.width != 390 || portrait.height != 844 ||
-      !act("Landscape", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION))
+      !act("Rotate viewport", PLAINROOT_UI_WIDGET_BUTTON))
     return 1;
   const auto landscape = widget_bounds(viewport);
   const auto* preview_button = fixture::named(root, "Apply", PLAINROOT_UI_WIDGET_BUTTON);
@@ -135,14 +135,20 @@ int main() {
     std::cerr << "The preview must use exact dimensions and leave designed controls inert\n";
     return 1;
   }
-  if (!act("Viewport size", PLAINROOT_UI_WIDGET_DROPDOWN) || !act("Custom")) return 1;
+  if (!menu_command("Viewport size", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_DOWN,
+                                       PLAINROOT_UI_KEY_DOWN, PLAINROOT_UI_KEY_ENTER}) ||
+      widget_bounds(viewport).width != 1366 || widget_bounds(viewport).height != 768 ||
+      !menu_command("Viewport size", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_ENTER}))
+    return 1;
   const auto set_dimension = [root](std::string_view caption, const char* value) {
     const auto* input = fixture::named(root, caption, PLAINROOT_UI_WIDGET_TEXT_FIELD);
     return input && plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(input),
         value, 3) == PLAINROOT_UI_RESULT_OK;
   };
   if (!set_dimension("Width", "600") || !set_dimension("Height", "400") || !act("Resize") ||
-      widget_bounds(viewport).width != 600 || widget_bounds(viewport).height != 400) {
+      widget_bounds(viewport).width != 600 || widget_bounds(viewport).height != 400 ||
+      fixture::named(root, "Width", PLAINROOT_UI_WIDGET_TEXT_FIELD) ||
+      !fixture::named(root, "600 × 400", PLAINROOT_UI_WIDGET_LABEL)) {
     std::cerr << "Custom viewport dimensions did not reach the preview page\n";
     return 1;
   }
@@ -189,10 +195,10 @@ int main() {
   if (!draft || plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(draft),
       "Pending edit", 12) != PLAINROOT_UI_RESULT_OK || !act("Widget outlines", PLAINROOT_UI_WIDGET_CHIP))
     return 1;
-  if (!start() || !end() || !act("Inspector", PLAINROOT_UI_WIDGET_CHIP) || end() || !start() ||
-      !act("Widgets", PLAINROOT_UI_WIDGET_CHIP) || start() || end() ||
+  if (!start() || !end() || !act("Inspector", PLAINROOT_UI_WIDGET_BUTTON) || end() || !start() ||
+      !act("Widgets", PLAINROOT_UI_WIDGET_BUTTON) || start() || end() ||
       widget_bounds(stage).width <= canvas_width || widget_bounds(viewport).width != 600 ||
-      !act("Inspector", PLAINROOT_UI_WIDGET_CHIP) || start() || !end()) {
+      !act("Inspector", PLAINROOT_UI_WIDGET_BUTTON) || start() || !end()) {
     std::cerr << "Independent collapse should grow the canvas and preserve its viewport\n";
     return 1;
   }
@@ -206,7 +212,7 @@ int main() {
   ui.resize(390);
   const auto toggle = [root, &context](std::string_view name, float width, float height) {
     return fixture::activate(root, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
-                             PLAINROOT_UI_WIDGET_CHIP) && fixture::layout(context.get(), width, height);
+                             PLAINROOT_UI_WIDGET_BUTTON) && fixture::layout(context.get(), width, height);
   };
   if (!fixture::layout(context.get(), 390, 844) || !canvas() || start() || end() ||
       !toggle("Widgets", 390, 844) || !start() || end() || canvas() ||
@@ -214,6 +220,12 @@ int main() {
       !toggle("Inspector", 390, 844) || !canvas() || start() || end() ||
       widget_bounds(viewport).width != 600) {
     std::cerr << "Compact panels should replace the canvas while open and restore it on collapse\n";
+    return 1;
+  }
+  const auto toolbar = widget_bounds(fixture::named(
+      root, "Viewport toolbar", PLAINROOT_UI_WIDGET_TOOLBAR));
+  if (toolbar.height <= 0 || toolbar.height > 56) {
+    std::cerr << "The viewport toolbar should fit in one row at phone width\n";
     return 1;
   }
   ui.resize(768);

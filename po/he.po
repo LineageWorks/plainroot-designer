@@ -72,7 +72,7 @@ msgstr "יש לשחרר בסוף."
 msgid "Drop before %s."
 msgstr "יש לשחרר לפני %s."
 
-#: src/designer_files.cpp:17 src/designer_layout.cpp:77
+#: src/designer_files.cpp:17 src/designer_layout.cpp:90
 msgid "New design"
 msgstr "עיצוב חדש"
 
@@ -141,111 +141,115 @@ msgstr "ביטול"
 msgid "Could not show the unsaved changes dialog."
 msgstr "לא ניתן היה להציג את החלון עבור שינויים שלא נשמרו."
 
-#: src/designer_layout.cpp:74
+#: src/designer_layout.cpp:87
 msgid "No design open."
 msgstr "אין עיצוב פתוח."
 
-#: src/designer_layout.cpp:93
+#: src/designer_layout.cpp:110
 msgid "Widgets"
 msgstr "רכיבים"
 
-#: src/designer_layout.cpp:98
+#: src/designer_layout.cpp:115
 msgid "Inspector"
 msgstr "מפקח"
 
-#: src/designer_layout.cpp:103
+#: src/designer_layout.cpp:120
 msgid "Widget panel"
 msgstr "חלונית רכיבים"
 
-#: src/designer_layout.cpp:107
+#: src/designer_layout.cpp:124
 msgid "Add widget"
 msgstr "הוספת רכיב"
 
-#: src/designer_layout.cpp:109 src/designer_ui.cpp:192
+#: src/designer_layout.cpp:126 src/designer_ui.cpp:192
 msgid "Label"
 msgstr "תווית"
 
-#: src/designer_layout.cpp:110 src/designer_ui.cpp:193
+#: src/designer_layout.cpp:127 src/designer_ui.cpp:193
 msgid "Text field"
 msgstr "שדה טקסט"
 
-#: src/designer_layout.cpp:111 src/designer_ui.cpp:194
+#: src/designer_layout.cpp:128 src/designer_ui.cpp:194
 msgid "Switch"
 msgstr "מתג"
 
-#: src/designer_layout.cpp:112
+#: src/designer_layout.cpp:129
 msgid "Button"
 msgstr "לחצן"
 
-#: src/designer_layout.cpp:113 src/designer_ui.cpp:202
+#: src/designer_layout.cpp:130 src/designer_ui.cpp:202
 msgid "Markdown"
 msgstr "Markdown"
 
-#: src/designer_layout.cpp:114 src/designer_ui.cpp:119
+#: src/designer_layout.cpp:131 src/designer_ui.cpp:119
 msgid "Outline"
 msgstr "מבנה"
 
-#: src/designer_layout.cpp:121
+#: src/designer_layout.cpp:135
+msgid "Widget order"
+msgstr "סדר הרכיבים"
+
+#: src/designer_layout.cpp:139
 msgid "Move up"
 msgstr "העברה למעלה"
 
-#: src/designer_layout.cpp:122
+#: src/designer_layout.cpp:140
 msgid "Move down"
 msgstr "העברה למטה"
 
-#: src/designer_layout.cpp:123
+#: src/designer_layout.cpp:141
 msgid "Remove"
 msgstr "הסרה"
 
-#: src/designer_layout.cpp:135
+#: src/designer_layout.cpp:153
 msgid "Inspector panel"
 msgstr "חלונית המפקח"
 
-#: src/designer_layout.cpp:136
+#: src/designer_layout.cpp:154
 msgid "View settings"
 msgstr "הגדרות תצוגה"
 
-#: src/designer_layout.cpp:137
+#: src/designer_layout.cpp:155
 msgid "Widget outlines"
 msgstr "קווי מתאר של רכיבים"
 
-#: src/designer_layout.cpp:142
+#: src/designer_layout.cpp:163
 msgid "Properties"
 msgstr "מאפיינים"
 
-#: src/designer_layout.cpp:146
+#: src/designer_layout.cpp:167
 msgid "Widget label"
 msgstr "תווית הרכיב"
 
-#: src/designer_layout.cpp:147
+#: src/designer_layout.cpp:168
 msgid "Initial text"
 msgstr "טקסט התחלתי"
 
-#: src/designer_layout.cpp:148
+#: src/designer_layout.cpp:169
 msgid "Sample Markdown"
 msgstr "דוגמת Markdown"
 
-#: src/designer_layout.cpp:149
+#: src/designer_layout.cpp:170
 msgid "Action ID"
 msgstr "מזהה פעולה"
 
-#: src/designer_layout.cpp:152
+#: src/designer_layout.cpp:173
 msgid "Initially on"
 msgstr "פעיל בתחילה"
 
-#: src/designer_layout.cpp:156
+#: src/designer_layout.cpp:177
 msgid "Apply properties"
 msgstr "החלת מאפיינים"
 
-#: src/designer_layout.cpp:165
+#: src/designer_layout.cpp:186
 msgid "Live preview"
 msgstr "תצוגה מקדימה חיה"
 
-#: src/designer_layout.cpp:166
+#: src/designer_layout.cpp:187
 msgid "Generated code"
 msgstr "הקוד שנוצר"
 
-#: src/designer_layout.cpp:189
+#: src/designer_layout.cpp:210
 msgid "Export selected code…"
 msgstr "ייצוא הקוד שנבחר…"
 
@@ -257,27 +261,27 @@ msgstr "עיצוב ללא שם"
 msgid "File"
 msgstr "קובץ"
 
-#: src/designer_menu.cpp:32 src/designer_menu.cpp:148
+#: src/designer_menu.cpp:32 src/designer_menu.cpp:156
 msgid "New"
 msgstr "חדש"
 
-#: src/designer_menu.cpp:33 src/designer_menu.cpp:149
+#: src/designer_menu.cpp:33 src/designer_menu.cpp:157
 msgid "Open…"
 msgstr "פתיחה…"
 
-#: src/designer_menu.cpp:35 src/designer_menu.cpp:150
+#: src/designer_menu.cpp:35 src/designer_menu.cpp:158
 msgid "Save"
 msgstr "שמירה"
 
-#: src/designer_menu.cpp:36 src/designer_menu.cpp:151
+#: src/designer_menu.cpp:36 src/designer_menu.cpp:159
 msgid "Save As…"
 msgstr "שמירה בשם…"
 
-#: src/designer_menu.cpp:37 src/designer_menu.cpp:152 src/designer_menu.cpp:171
+#: src/designer_menu.cpp:37 src/designer_menu.cpp:160 src/designer_menu.cpp:179
 msgid "Close"
 msgstr "סגירה"
 
-#: src/designer_menu.cpp:39 src/designer_menu.cpp:153
+#: src/designer_menu.cpp:39 src/designer_menu.cpp:161
 msgid "Exit"
 msgstr "יציאה"
 
@@ -285,11 +289,11 @@ msgstr "יציאה"
 msgid "Edit"
 msgstr "עריכה"
 
-#: src/designer_menu.cpp:41 src/designer_menu.cpp:154
+#: src/designer_menu.cpp:41 src/designer_menu.cpp:162
 msgid "Undo"
 msgstr "ביטול פעולה"
 
-#: src/designer_menu.cpp:42 src/designer_menu.cpp:155
+#: src/designer_menu.cpp:42 src/designer_menu.cpp:163
 msgid "Redo"
 msgstr "ביצוע מחדש"
 
@@ -297,19 +301,19 @@ msgstr "ביצוע מחדש"
 msgid "Help"
 msgstr "עזרה"
 
-#: src/designer_menu.cpp:44 src/designer_menu.cpp:165
+#: src/designer_menu.cpp:44 src/designer_menu.cpp:173
 msgid "About"
 msgstr "אודות"
 
-#: src/designer_menu.cpp:167
+#: src/designer_menu.cpp:175
 msgid "Version"
 msgstr "גרסה"
 
-#: src/designer_menu.cpp:169
+#: src/designer_menu.cpp:177
 msgid "Credits"
 msgstr "קרדיטים"
 
-#: src/designer_menu.cpp:174
+#: src/designer_menu.cpp:182
 msgid "Could not show the About dialog."
 msgstr "לא ניתן להציג את חלון האודות."
 
@@ -349,13 +353,21 @@ msgstr "המבנה עודכן."
 msgid "Design updated."
 msgstr "העיצוב עודכן."
 
-#: src/designer_ui.cpp:328
+#: src/designer_ui.cpp:332
 msgid "Could not show generated code."
 msgstr "לא ניתן היה להציג את הקוד שנוצר."
 
-#: src/designer_viewport.cpp:39
+#: src/designer_viewport.cpp:34
+msgid "Viewport toolbar"
+msgstr "סרגל כלי התצוגה המקדימה"
+
+#: src/designer_viewport.cpp:38
 msgid "Viewport size"
 msgstr "גודל התצוגה המקדימה"
+
+#: src/designer_viewport.cpp:40
+msgid "Rotate viewport"
+msgstr "סיבוב התצוגה המקדימה"
 
 #: src/designer_viewport.cpp:43
 msgid "Phone"
@@ -370,42 +382,30 @@ msgid "Laptop"
 msgstr "מחשב נייד"
 
 #: src/designer_viewport.cpp:43
-msgid "Custom"
-msgstr "מותאם אישית"
+msgid "Custom…"
+msgstr "מותאם אישית…"
 
-#: src/designer_viewport.cpp:53
-msgid "Portrait"
-msgstr "לאורך"
-
-#: src/designer_viewport.cpp:54
-msgid "Landscape"
-msgstr "לרוחב"
-
-#: src/designer_viewport.cpp:56
-msgid "Viewport orientation"
-msgstr "כיוון התצוגה המקדימה"
-
-#: src/designer_viewport.cpp:66
+#: src/designer_viewport.cpp:62
 msgid "Width"
 msgstr "רוחב"
 
-#: src/designer_viewport.cpp:67
+#: src/designer_viewport.cpp:63
 msgid "Height"
 msgstr "גובה"
 
-#: src/designer_viewport.cpp:68
+#: src/designer_viewport.cpp:64
 msgid "Resize"
 msgstr "שינוי גודל"
 
-#: src/designer_viewport.cpp:76
+#: src/designer_viewport.cpp:71
 msgid "Preview viewport"
 msgstr "אזור התצוגה המקדימה"
 
-#: src/designer_viewport.cpp:77
+#: src/designer_viewport.cpp:72
 msgid "Rendered design"
 msgstr "העיצוב המוצג"
 
-#: src/designer_viewport.cpp:111
+#: src/designer_viewport.cpp:106
 msgid "Enter a width and height from 240 to 3840."
 msgstr "יש להזין רוחב וגובה בין 240 ל־3840."
 

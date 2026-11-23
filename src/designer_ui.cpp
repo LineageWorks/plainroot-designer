@@ -52,14 +52,14 @@ void DesignerUi::update_panes() {
   (void)plainroot_ui_widget_set_flex_v1(start_panel_, panel_flex);
   (void)plainroot_ui_widget_set_flex_v1(end_panel_, panel_flex);
   (void)plainroot_ui_widget_set_visible_v1(workspace_, workspace_visible());
-  (void)plainroot_ui_chip_set_selected_v1(start_toggle_, start);
-  (void)plainroot_ui_chip_set_selected_v1(end_toggle_, end);
+  (void)plainroot_ui_icon_button_set_checked_v1(start_toggle_, start);
+  (void)plainroot_ui_icon_button_set_checked_v1(end_toggle_, end);
 }
 
 void DesignerUi::panel_toggled(void* data, plainroot_ui_widget* widget) {
   auto& self = *static_cast<DesignerUi*>(data);
   std::uint32_t selected = 0;
-  if (plainroot_ui_chip_get_selected_v1(widget, &selected) != PLAINROOT_UI_RESULT_OK) return;
+  if (plainroot_ui_icon_button_get_checked_v1(widget, &selected) != PLAINROOT_UI_RESULT_OK) return;
   const auto panel = widget == self.start_toggle_ ? Panel::start : Panel::end;
   if (self.work_width_ == WorkWidth::wide) {
     auto& expanded = panel == Panel::start ? self.start_expanded_ : self.end_expanded_;
@@ -297,6 +297,10 @@ void DesignerUi::run(Command command) {
     case Command::apply: apply(); break;
     case Command::export_source: choose(show_lua_ ? Chooser::lua : Chooser::cpp); break;
     case Command::apply_viewport: apply_viewport(); break;
+    case Command::rotate_viewport:
+      landscape_ = !landscape_;
+      update_viewport();
+      break;
     case Command::count: break;
   }
 }
