@@ -43,7 +43,7 @@ msgstr "Не удалось экспортировать код."
 msgid "Could not initialize the design window."
 msgstr "Не удалось открыть окно дизайнера."
 
-#: src/main.cpp:70 src/designer_ui.cpp:83
+#: src/main.cpp:70 src/designer_ui.cpp:97
 msgid "Plainroot Designer"
 msgstr "Plainroot Designer"
 
@@ -56,20 +56,20 @@ msgid "Widget moved."
 msgstr "Элемент перемещён."
 
 #: src/designer_drag.cpp:52 src/designer_files.cpp:18 src/designer_files.cpp:34
-#: src/designer_ui.cpp:210 src/designer_ui.cpp:236 src/designer_ui.cpp:253
-#: src/designer_ui.cpp:287
+#: src/designer_ui.cpp:224 src/designer_ui.cpp:250 src/designer_ui.cpp:267
+#: src/designer_ui.cpp:301
 msgid "Could not update the design view."
 msgstr "Не удалось обновить представление дизайна."
 
-#: src/designer_drag.cpp:98 src/designer_drag.cpp:140
+#: src/designer_drag.cpp:99 src/designer_drag.cpp:141
 msgid "Drop on the outline or preview."
 msgstr "Перетащите в структуру или область предпросмотра."
 
-#: src/designer_drag.cpp:104
+#: src/designer_drag.cpp:105
 msgid "Drop at the end."
 msgstr "Отпустите, чтобы добавить в конец."
 
-#: src/designer_drag.cpp:108
+#: src/designer_drag.cpp:109
 #, c-format
 msgid "Drop before %s."
 msgstr "Отпустите перед элементом «%s»."
@@ -164,15 +164,15 @@ msgstr "Панель элементов"
 msgid "Add widget"
 msgstr "Добавить элемент"
 
-#: src/designer_layout.cpp:126 src/designer_ui.cpp:192
+#: src/designer_layout.cpp:126 src/designer_ui.cpp:206
 msgid "Label"
 msgstr "Надпись"
 
-#: src/designer_layout.cpp:127 src/designer_ui.cpp:193
+#: src/designer_layout.cpp:127 src/designer_ui.cpp:207
 msgid "Text field"
 msgstr "Текстовое поле"
 
-#: src/designer_layout.cpp:128 src/designer_ui.cpp:194
+#: src/designer_layout.cpp:128 src/designer_ui.cpp:208
 msgid "Switch"
 msgstr "Переключатель"
 
@@ -180,11 +180,11 @@ msgstr "Переключатель"
 msgid "Button"
 msgstr "Кнопка"
 
-#: src/designer_layout.cpp:130 src/designer_ui.cpp:202
+#: src/designer_layout.cpp:130 src/designer_ui.cpp:216
 msgid "Markdown"
 msgstr "Markdown"
 
-#: src/designer_layout.cpp:131 src/designer_ui.cpp:119
+#: src/designer_layout.cpp:131 src/designer_ui.cpp:133
 msgid "Outline"
 msgstr "Структура"
 
@@ -245,18 +245,26 @@ msgid "Apply properties"
 msgstr "Применить свойства"
 
 #: src/designer_layout.cpp:186
-msgid "Live preview"
+msgid "Workspace toolbar"
+msgstr "Панель инструментов рабочей области"
+
+#: src/designer_layout.cpp:190
+msgid "Preview"
 msgstr "Предпросмотр"
 
-#: src/designer_layout.cpp:187
-msgid "Generated code"
-msgstr "Сгенерированный код"
+#: src/designer_layout.cpp:191
+msgid "Code"
+msgstr "Код"
 
-#: src/designer_layout.cpp:210
+#: src/designer_layout.cpp:194
+msgid "Workspace view"
+msgstr "Режим рабочей области"
+
+#: src/designer_layout.cpp:226
 msgid "Export selected code…"
 msgstr "Экспортировать выбранный код…"
 
-#: src/designer_menu.cpp:19 src/designer_ui.cpp:84
+#: src/designer_menu.cpp:19 src/designer_ui.cpp:98
 msgid "Untitled design"
 msgstr "Дизайн без названия"
 
@@ -320,96 +328,92 @@ msgstr "Авторы"
 msgid "Could not show the About dialog."
 msgstr "Не удалось открыть окно «О программе»."
 
-#: src/designer_ui.cpp:133
+#: src/designer_ui.cpp:147
 msgid "No widgets yet."
 msgstr "Элементов пока нет."
 
-#: src/designer_ui.cpp:185
+#: src/designer_ui.cpp:199
 msgid "The design has reached its widget limit."
 msgstr "Достигнуто максимальное число элементов в дизайне."
 
-#: src/designer_ui.cpp:197
+#: src/designer_ui.cpp:211
 msgid "Apply"
 msgstr "Применить"
 
-#: src/designer_ui.cpp:203
+#: src/designer_ui.cpp:217
 msgid "**Sample text**"
 msgstr "**Пример текста**"
 
-#: src/designer_ui.cpp:210
+#: src/designer_ui.cpp:224
 msgid "Widget added."
 msgstr "Элемент добавлен."
 
-#: src/designer_ui.cpp:232
+#: src/designer_ui.cpp:246
 msgid "Enter a widget label and a valid action ID where required."
 msgstr ""
 "Введите подпись элемента и, если нужно, допустимый идентификатор действия."
 
-#: src/designer_ui.cpp:236
+#: src/designer_ui.cpp:250
 msgid "Properties applied."
 msgstr "Свойства применены."
 
-#: src/designer_ui.cpp:253
+#: src/designer_ui.cpp:267
 msgid "Outline updated."
 msgstr "Структура обновлена."
 
-#: src/designer_ui.cpp:287
+#: src/designer_ui.cpp:301
 msgid "Design updated."
 msgstr "Дизайн обновлён."
 
-#: src/designer_ui.cpp:332
+#: src/designer_ui.cpp:346
 msgid "Could not show generated code."
 msgstr "Не удалось показать сгенерированный код."
 
 #: src/designer_viewport.cpp:34
-msgid "Viewport toolbar"
-msgstr "Панель инструментов предпросмотра"
-
-#: src/designer_viewport.cpp:38
 msgid "Viewport size"
 msgstr "Размер предпросмотра"
 
-#: src/designer_viewport.cpp:40
+#: src/designer_viewport.cpp:36
 msgid "Rotate viewport"
 msgstr "Повернуть область предпросмотра"
 
-#: src/designer_viewport.cpp:43
+#: src/designer_viewport.cpp:39
 msgid "Phone"
 msgstr "Телефон"
 
-#: src/designer_viewport.cpp:43
+#: src/designer_viewport.cpp:39
 msgid "Tablet"
 msgstr "Планшет"
 
-#: src/designer_viewport.cpp:43
+#: src/designer_viewport.cpp:39
 msgid "Laptop"
 msgstr "Ноутбук"
 
-#: src/designer_viewport.cpp:43
+#: src/designer_viewport.cpp:39
 msgid "Custom…"
 msgstr "Другой размер…"
 
-#: src/designer_viewport.cpp:62
+#: src/designer_viewport.cpp:59
 msgid "Width"
 msgstr "Ширина"
 
-#: src/designer_viewport.cpp:63
+#: src/designer_viewport.cpp:60
 msgid "Height"
 msgstr "Высота"
 
-#: src/designer_viewport.cpp:64
+#: src/designer_viewport.cpp:61
 msgid "Resize"
 msgstr "Применить размер"
 
-#: src/designer_viewport.cpp:71
+#: src/designer_viewport.cpp:68
 msgid "Preview viewport"
 msgstr "Область предпросмотра"
 
-#: src/designer_viewport.cpp:72
+#: src/designer_viewport.cpp:69
 msgid "Rendered design"
 msgstr "Отображаемый дизайн"
 
-#: src/designer_viewport.cpp:106
+#: src/designer_viewport.cpp:103
 msgid "Enter a width and height from 240 to 3840."
 msgstr "Укажите ширину и высоту от 240 до 3840."
 

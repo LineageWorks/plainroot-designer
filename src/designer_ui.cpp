@@ -78,6 +78,20 @@ void DesignerUi::outlines_changed(void* data, plainroot_ui_widget* widget) {
   self.preview_.set_show_outlines(selected != 0);
 }
 
+void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  std::int32_t selected = 0;
+  std::uint32_t has_value = 0;
+  if (plainroot_ui_button_group_get_value_v1(widget, &selected, &has_value) != PLAINROOT_UI_RESULT_OK ||
+      !has_value || plainroot_ui_view_switcher_set_active_v1(
+          self.workspace_views_, static_cast<std::uint32_t>(selected)) != PLAINROOT_UI_RESULT_OK)
+    return;
+  self.cancel_drag();
+  const bool preview = selected == static_cast<int>(WorkspaceView::preview);
+  if (!preview) (void)plainroot_ui_menu_set_open_v1(self.viewport_menu_.menu, 0);
+  (void)plainroot_ui_widget_set_visible_v1(self.viewport_controls_, preview);
+}
+
 void DesignerUi::update_title() {
   const std::string file = std::filesystem::path(path_).filename().string();
   const std::string_view title = !document_open_ ? _("Plainroot Designer") :

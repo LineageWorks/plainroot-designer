@@ -10,13 +10,14 @@ it. Drag an existing widget to change its order, or use **Move up** and
 and use the inspector to edit its label and initial values. The saved JSON
 design holds the widget order, properties, and stable IDs.
 
-**Live preview** renders the layout with controls in their designed states.
-Clicking a preview widget selects it for editing. The toolbar above the preview
-shows its logical dimensions. Use the **Viewport size** icon to choose Phone,
+Use **Preview** and **Code** at the end of the workspace toolbar to switch
+between the rendered layout and the selectable C++ and Lua output. Clicking a
+preview widget selects it for editing. In Preview, the toolbar shows the layout's
+logical dimensions. Use the **Viewport size** icon to choose Phone,
 Tablet, Laptop, or **Custom…**. Custom opens width and height fields that
 collapse after you apply the size. Use **Rotate viewport** to swap the
 dimensions. The preview scrolls when the page is larger than the available
-workspace. **Generated code** shows the selectable C++ and Lua output.
+workspace.
 
 Use the **Widgets** and **Inspector** icons to collapse or reopen the start and end
 panels. Widgets holds the palette and outline. Inspector holds the selected
@@ -29,7 +30,7 @@ widgets, project import, and MCP edits.
 
 ## Build and run
 
-Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.12 or later, `plainroot-core`,
+Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.13 or later, `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
 also load exported Lua in a native host when `plainroot-toolkit-lua` is installed.

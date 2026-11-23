@@ -30,6 +30,7 @@ class DesignerUi {
   enum class Chooser { none, open, save, cpp, lua };
   enum class Panel { none, start, end };
   enum class WorkWidth { compact, medium, wide };
+  enum class WorkspaceView : std::uint32_t { preview, code };
 
   struct MenuAnchor {
     DesignerUi* owner = nullptr;
@@ -80,7 +81,8 @@ class DesignerUi {
   bool build_panel_controls(plainroot_ui_widget* parent);
   bool build_start_panel(plainroot_ui_widget* parent);
   bool build_end_panel(plainroot_ui_widget* parent);
-  bool build_preview(plainroot_ui_widget* parent);
+  bool build_workspace(plainroot_ui_widget* parent);
+  bool build_viewport_controls(plainroot_ui_widget* toolbar);
   bool build_viewport(plainroot_ui_widget* parent);
   bool build_source(plainroot_ui_widget* parent);
   void update_viewport();
@@ -116,6 +118,7 @@ class DesignerUi {
   static plainroot_ui_result_v1 menu_input(void* data, plainroot_ui_widget* widget,
       const plainroot_ui_event_v1* event, std::uint8_t* handled);
   static void selected(void* data, plainroot_ui_widget* widget);
+  static void view_selected(void* data, plainroot_ui_widget* widget);
   static void source_selected(void* data, plainroot_ui_widget* widget);
   static void panel_toggled(void* data, plainroot_ui_widget* widget);
   static void outlines_changed(void* data, plainroot_ui_widget* widget);
@@ -151,6 +154,8 @@ class DesignerUi {
   plainroot_ui_widget* start_panel_ = nullptr;
   plainroot_ui_widget* end_panel_ = nullptr;
   plainroot_ui_widget* workspace_ = nullptr;
+  plainroot_ui_widget* workspace_views_ = nullptr;
+  plainroot_ui_widget* viewport_controls_ = nullptr;
   plainroot_ui_widget* outline_host_ = nullptr;
   plainroot_ui_widget* outline_scroll_ = nullptr;
   plainroot_ui_widget* outline_ = nullptr;

@@ -152,6 +152,34 @@ int main() {
     std::cerr << "Custom viewport dimensions did not reach the preview page\n";
     return 1;
   }
+  const auto* toolbar = fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR);
+  const auto* preview_mode = fixture::named(toolbar, "Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION);
+  const auto* code_mode = fixture::named(toolbar, "Code", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION);
+  const auto code_edge = widget_bounds(code_mode);
+  const auto toolbar_edge = widget_bounds(toolbar);
+  const plainroot_ui_event_v1 left{sizeof(left), PLAINROOT_UI_EVENT_KEY_DOWN,
+                                   PLAINROOT_UI_KEY_LEFT, 0, 0, 0};
+  if (!preview_mode || !code_mode ||
+      code_edge.x + code_edge.width < toolbar_edge.x + toolbar_edge.width - 16) {
+    std::cerr << "The view selector should be at the end of the workspace toolbar\n";
+    return 1;
+  }
+  if (!drag(context.get(), code_mode, code_mode, 0.5F)) return 1;
+  const auto* export_action = fixture::named(
+      root, "Export selected code…", PLAINROOT_UI_WIDGET_BUTTON);
+  if (!export_action || widget_bounds(export_action).height <= 0 ||
+      widget_bounds(viewport).width > 0 || fixture::named(root, "Rendered design") ||
+      fixture::named(toolbar, "Viewport size", PLAINROOT_UI_WIDGET_BUTTON)) {
+    std::cerr << "Clicking Code should expose only the code view and its controls\n";
+    return 1;
+  }
+  if (plainroot_ui_context_handle_event_v1(context.get(), &left) != PLAINROOT_UI_RESULT_OK ||
+      !fixture::layout(context.get(), 1366, 768) ||
+      !fixture::named(root, "Rendered design") || widget_bounds(viewport).width != 600 ||
+      fixture::named(root, "Export selected code…", PLAINROOT_UI_WIDGET_BUTTON)) {
+    std::cerr << "Keyboard switching should return to Preview and preserve the viewport\n";
+    return 1;
+  }
   const auto* first = fixture::named(root, "Appearance", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
   const auto* second = fixture::named(root, "Text field", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
   if (!drag(context.get(), second, first, 0.25F) || !save()) return 1;
@@ -222,10 +250,9 @@ int main() {
     std::cerr << "Compact panels should replace the canvas while open and restore it on collapse\n";
     return 1;
   }
-  const auto toolbar = widget_bounds(fixture::named(
-      root, "Viewport toolbar", PLAINROOT_UI_WIDGET_TOOLBAR));
-  if (toolbar.height <= 0 || toolbar.height > 56) {
-    std::cerr << "The viewport toolbar should fit in one row at phone width\n";
+  const auto compact_toolbar = widget_bounds(toolbar);
+  if (compact_toolbar.height <= 0 || compact_toolbar.height > 56) {
+    std::cerr << "The workspace toolbar should fit in one row at phone width\n";
     return 1;
   }
   ui.resize(768);

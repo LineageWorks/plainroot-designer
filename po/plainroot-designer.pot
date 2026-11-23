@@ -34,7 +34,7 @@ msgstr ""
 msgid "Could not initialize the design window."
 msgstr ""
 
-#: src/main.cpp:70 src/designer_ui.cpp:83
+#: src/main.cpp:70 src/designer_ui.cpp:97
 msgid "Plainroot Designer"
 msgstr ""
 
@@ -47,20 +47,20 @@ msgid "Widget moved."
 msgstr ""
 
 #: src/designer_drag.cpp:52 src/designer_files.cpp:18 src/designer_files.cpp:34
-#: src/designer_ui.cpp:210 src/designer_ui.cpp:236 src/designer_ui.cpp:253
-#: src/designer_ui.cpp:287
+#: src/designer_ui.cpp:224 src/designer_ui.cpp:250 src/designer_ui.cpp:267
+#: src/designer_ui.cpp:301
 msgid "Could not update the design view."
 msgstr ""
 
-#: src/designer_drag.cpp:98 src/designer_drag.cpp:140
+#: src/designer_drag.cpp:99 src/designer_drag.cpp:141
 msgid "Drop on the outline or preview."
 msgstr ""
 
-#: src/designer_drag.cpp:104
+#: src/designer_drag.cpp:105
 msgid "Drop at the end."
 msgstr ""
 
-#: src/designer_drag.cpp:108
+#: src/designer_drag.cpp:109
 #, c-format
 msgid "Drop before %s."
 msgstr ""
@@ -153,15 +153,15 @@ msgstr ""
 msgid "Add widget"
 msgstr ""
 
-#: src/designer_layout.cpp:126 src/designer_ui.cpp:192
+#: src/designer_layout.cpp:126 src/designer_ui.cpp:206
 msgid "Label"
 msgstr ""
 
-#: src/designer_layout.cpp:127 src/designer_ui.cpp:193
+#: src/designer_layout.cpp:127 src/designer_ui.cpp:207
 msgid "Text field"
 msgstr ""
 
-#: src/designer_layout.cpp:128 src/designer_ui.cpp:194
+#: src/designer_layout.cpp:128 src/designer_ui.cpp:208
 msgid "Switch"
 msgstr ""
 
@@ -169,11 +169,11 @@ msgstr ""
 msgid "Button"
 msgstr ""
 
-#: src/designer_layout.cpp:130 src/designer_ui.cpp:202
+#: src/designer_layout.cpp:130 src/designer_ui.cpp:216
 msgid "Markdown"
 msgstr ""
 
-#: src/designer_layout.cpp:131 src/designer_ui.cpp:119
+#: src/designer_layout.cpp:131 src/designer_ui.cpp:133
 msgid "Outline"
 msgstr ""
 
@@ -234,18 +234,26 @@ msgid "Apply properties"
 msgstr ""
 
 #: src/designer_layout.cpp:186
-msgid "Live preview"
+msgid "Workspace toolbar"
 msgstr ""
 
-#: src/designer_layout.cpp:187
-msgid "Generated code"
+#: src/designer_layout.cpp:190
+msgid "Preview"
 msgstr ""
 
-#: src/designer_layout.cpp:210
+#: src/designer_layout.cpp:191
+msgid "Code"
+msgstr ""
+
+#: src/designer_layout.cpp:194
+msgid "Workspace view"
+msgstr ""
+
+#: src/designer_layout.cpp:226
 msgid "Export selected code…"
 msgstr ""
 
-#: src/designer_menu.cpp:19 src/designer_ui.cpp:84
+#: src/designer_menu.cpp:19 src/designer_ui.cpp:98
 msgid "Untitled design"
 msgstr ""
 
@@ -309,95 +317,91 @@ msgstr ""
 msgid "Could not show the About dialog."
 msgstr ""
 
-#: src/designer_ui.cpp:133
+#: src/designer_ui.cpp:147
 msgid "No widgets yet."
 msgstr ""
 
-#: src/designer_ui.cpp:185
+#: src/designer_ui.cpp:199
 msgid "The design has reached its widget limit."
 msgstr ""
 
-#: src/designer_ui.cpp:197
+#: src/designer_ui.cpp:211
 msgid "Apply"
 msgstr ""
 
-#: src/designer_ui.cpp:203
+#: src/designer_ui.cpp:217
 msgid "**Sample text**"
 msgstr ""
 
-#: src/designer_ui.cpp:210
+#: src/designer_ui.cpp:224
 msgid "Widget added."
 msgstr ""
 
-#: src/designer_ui.cpp:232
+#: src/designer_ui.cpp:246
 msgid "Enter a widget label and a valid action ID where required."
 msgstr ""
 
-#: src/designer_ui.cpp:236
+#: src/designer_ui.cpp:250
 msgid "Properties applied."
 msgstr ""
 
-#: src/designer_ui.cpp:253
+#: src/designer_ui.cpp:267
 msgid "Outline updated."
 msgstr ""
 
-#: src/designer_ui.cpp:287
+#: src/designer_ui.cpp:301
 msgid "Design updated."
 msgstr ""
 
-#: src/designer_ui.cpp:332
+#: src/designer_ui.cpp:346
 msgid "Could not show generated code."
 msgstr ""
 
 #: src/designer_viewport.cpp:34
-msgid "Viewport toolbar"
-msgstr ""
-
-#: src/designer_viewport.cpp:38
 msgid "Viewport size"
 msgstr ""
 
-#: src/designer_viewport.cpp:40
+#: src/designer_viewport.cpp:36
 msgid "Rotate viewport"
 msgstr ""
 
-#: src/designer_viewport.cpp:43
+#: src/designer_viewport.cpp:39
 msgid "Phone"
 msgstr ""
 
-#: src/designer_viewport.cpp:43
+#: src/designer_viewport.cpp:39
 msgid "Tablet"
 msgstr ""
 
-#: src/designer_viewport.cpp:43
+#: src/designer_viewport.cpp:39
 msgid "Laptop"
 msgstr ""
 
-#: src/designer_viewport.cpp:43
+#: src/designer_viewport.cpp:39
 msgid "Custom…"
 msgstr ""
 
-#: src/designer_viewport.cpp:62
+#: src/designer_viewport.cpp:59
 msgid "Width"
 msgstr ""
 
-#: src/designer_viewport.cpp:63
+#: src/designer_viewport.cpp:60
 msgid "Height"
 msgstr ""
 
-#: src/designer_viewport.cpp:64
+#: src/designer_viewport.cpp:61
 msgid "Resize"
 msgstr ""
 
-#: src/designer_viewport.cpp:71
+#: src/designer_viewport.cpp:68
 msgid "Preview viewport"
 msgstr ""
 
-#: src/designer_viewport.cpp:72
+#: src/designer_viewport.cpp:69
 msgid "Rendered design"
 msgstr ""
 
-#: src/designer_viewport.cpp:106
+#: src/designer_viewport.cpp:103
 msgid "Enter a width and height from 240 to 3840."
 msgstr ""
 

@@ -28,15 +28,11 @@ std::optional<unsigned> length_value(plainroot_ui_widget* input) {
 
 }  // namespace
 
-bool DesignerUi::build_viewport(plainroot_ui_widget* parent) {
-  auto* pad = plainroot_ui_padding_create_v1(context_, 8, 12, 8, 0, 1);
-  auto* panel = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
-  const std::string_view toolbar_name = _("Viewport toolbar");
-  auto* toolbar = plainroot_ui_toolbar_create_v1(context_, toolbar_name.data(),
-                                                   text_length(toolbar_name), 0);
-  if (!add_child(parent, pad) || !add_child(pad, panel) || !add_child(panel, toolbar) ||
-      !add_menu_anchor(toolbar, viewport_menu_, _("Viewport size"), PLAINROOT_UI_ICON_DEVICES) ||
-      !add_child(toolbar, icon_button(Command::rotate_viewport,
+bool DesignerUi::build_viewport_controls(plainroot_ui_widget* toolbar) {
+  viewport_controls_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 4, 0);
+  if (!add_child(toolbar, viewport_controls_) ||
+      !add_menu_anchor(viewport_controls_, viewport_menu_, _("Viewport size"), PLAINROOT_UI_ICON_DEVICES) ||
+      !add_child(viewport_controls_, icon_button(Command::rotate_viewport,
                                        PLAINROOT_UI_ICON_SCREEN_ROTATION, _("Rotate viewport"))))
     return false;
 
@@ -53,10 +49,11 @@ bool DesignerUi::build_viewport(plainroot_ui_widget* parent) {
   auto* size_slot = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_START,
                                                       PLAINROOT_UI_ALIGN_CENTER, 0);
   dimensions_ = label(context_, "", PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  if (!add_child(toolbar, size_slot) || !add_child(size_slot, dimensions_) ||
-      plainroot_ui_widget_set_minimum_size_v1(size_slot, 0, 40) != PLAINROOT_UI_RESULT_OK)
-    return false;
+  return add_child(viewport_controls_, size_slot) && add_child(size_slot, dimensions_) &&
+      plainroot_ui_widget_set_minimum_size_v1(size_slot, 0, 40) == PLAINROOT_UI_RESULT_OK;
+}
 
+bool DesignerUi::build_viewport(plainroot_ui_widget* panel) {
   custom_ = plainroot_ui_adaptive_grid_create_v1(context_, 104, 3, 8, 4, 0);
   if (!add_child(panel, custom_) ||
       !add_property(custom_, custom_width_, _("Width"), 4) ||

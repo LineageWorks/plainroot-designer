@@ -62,8 +62,9 @@ std::optional<DesignerUi::Drop> DesignerUi::drop_at(float x, float y) const {
     region = outline_scroll_;
   } else if (workspace_visible()) {
     std::uint32_t page = 0;
-    if (plainroot_ui_tabs_get_active_v1(workspace_, &page) == PLAINROOT_UI_RESULT_OK &&
-        page == 0 && contains(stage_, x, y) && contains(preview_page_, x, y)) {
+    if (plainroot_ui_view_switcher_get_active_v1(workspace_views_, &page) == PLAINROOT_UI_RESULT_OK &&
+        page == static_cast<std::uint32_t>(WorkspaceView::preview) &&
+        contains(stage_, x, y) && contains(preview_page_, x, y)) {
       items = &preview_.items();
       region = preview_page_;
     }
