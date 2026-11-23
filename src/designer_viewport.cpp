@@ -29,11 +29,11 @@ std::optional<unsigned> length_value(plainroot_ui_widget* input) {
 
 }  // namespace
 
-bool DesignerUi::build_viewport_controls(plainroot_ui_widget* toolbar) {
-  viewport_controls_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 4, 0);
-  if (!add_child(toolbar, viewport_controls_) ||
-      !add_menu_anchor(viewport_controls_, viewport_menu_, _("Viewport size"), PLAINROOT_UI_ICON_DEVICES) ||
-      !add_child(viewport_controls_, icon_button(Command::rotate_viewport,
+bool DesignerUi::build_viewport_controls(plainroot_ui_widget* parent) {
+  auto* controls = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 4, 0);
+  if (!add_child(parent, controls) ||
+      !add_menu_anchor(controls, viewport_menu_, _("Viewport size"), PLAINROOT_UI_ICON_DEVICES) ||
+      !add_child(controls, icon_button(Command::rotate_viewport,
                                        PLAINROOT_UI_ICON_SCREEN_ROTATION, _("Rotate viewport"))))
     return false;
 
@@ -46,8 +46,8 @@ bool DesignerUi::build_viewport_controls(plainroot_ui_widget* toolbar) {
             preset_selected, &viewport_presets_[index])))
       return false;
   }
-  if (!add_menu_anchor(viewport_controls_, zoom_menu_, _("Zoom"), PLAINROOT_UI_ICON_ZOOM_IN) ||
-      !add_child(viewport_controls_, icon_button(
+  if (!add_menu_anchor(controls, zoom_menu_, _("Zoom"), PLAINROOT_UI_ICON_ZOOM_IN) ||
+      !add_child(controls, icon_button(
           Command::view_settings, PLAINROOT_UI_ICON_SETTINGS, _("View settings"))))
     return false;
   for (std::size_t index = 0; index < zoom_percentages.size(); ++index) {
@@ -64,7 +64,7 @@ bool DesignerUi::build_viewport_controls(plainroot_ui_widget* toolbar) {
   auto* size_slot = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_START,
                                                       PLAINROOT_UI_ALIGN_CENTER, 0);
   dimensions_ = label(context_, "", PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  return add_child(viewport_controls_, size_slot) && add_child(size_slot, dimensions_) &&
+  return add_child(controls, size_slot) && add_child(size_slot, dimensions_) &&
       plainroot_ui_widget_set_minimum_size_v1(size_slot, 0, 40) == PLAINROOT_UI_RESULT_OK;
 }
 

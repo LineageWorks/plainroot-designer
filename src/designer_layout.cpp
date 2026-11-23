@@ -158,11 +158,14 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
 
 bool DesignerUi::build_workspace(plainroot_ui_widget* parent) {
   workspace_ = plainroot_ui_overlay_create_v1(context_, 1);
+  toolbar_views_ = plainroot_ui_view_switcher_create_v1(context_, 0);
   auto* modes = plainroot_ui_button_group_create_v1(context_, 0, view_selected, this);
   const std::string_view preview = _("Preview");
   const std::string_view code = _("Code");
   if (!add_child(parent, workspace_) ||
-      !build_viewport_controls(workspace_toolbar_) || !add_child(workspace_toolbar_, modes) ||
+      !add_child(workspace_toolbar_, toolbar_views_) ||
+      !build_viewport_controls(toolbar_views_) || !build_source_controls(toolbar_views_) ||
+      !add_child(workspace_toolbar_, modes) ||
       !name_widget(modes, _("Workspace view")) ||
       !add_child(modes, plainroot_ui_button_group_option_create_v2(
           context_, preview.data(), text_length(preview), static_cast<int>(WorkspaceView::preview),
@@ -175,29 +178,31 @@ bool DesignerUi::build_workspace(plainroot_ui_widget* parent) {
 
   workspace_views_ = plainroot_ui_view_switcher_create_v1(context_, 1);
   auto* preview_page = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
-  auto* code_page = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
+  code_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
   return add_child(workspace_, workspace_views_) && add_child(workspace_views_, preview_page) &&
-      build_viewport(preview_page) && add_child(workspace_views_, code_page) && build_source(code_page) &&
+      build_viewport(preview_page) && add_child(workspace_views_, code_host_) &&
       build_side_sheet(workspace_) && build_component_actions(workspace_) &&
       plainroot_ui_button_group_set_value_v1(modes, static_cast<int>(WorkspaceView::preview)) ==
           PLAINROOT_UI_RESULT_OK;
 }
 
-bool DesignerUi::build_source(plainroot_ui_widget* column) {
-  auto* tools = plainroot_ui_adaptive_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL,
-      PLAINROOT_UI_AXIS_HORIZONTAL, 460, 8, 0);
-  auto* format = plainroot_ui_button_group_create_v1(context_, 1, source_selected, this);
-  if (!add_child(column, tools) || !add_child(tools, format))
+bool DesignerUi::build_source_controls(plainroot_ui_widget* parent) {
+  auto* tools = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 4, 0);
+  auto* format = plainroot_ui_button_group_create_v1(context_, 0, source_selected, this);
+  if (!add_child(parent, tools) || !add_child(tools, format) ||
+      !name_widget(format, _("Code language")))
     return false;
   auto* cpp = plainroot_ui_button_group_option_create_v1(context_, "C++", 3, 0, 1);
   if (!add_child(format, cpp) ||
       plainroot_ui_widget_set_text_direction_v1(cpp, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       !add_child(format, plainroot_ui_button_group_option_create_v1(context_, "Lua", 3, 1, 1)))
     return false;
-  (void)plainroot_ui_button_group_set_value_v1(format, 0);
-  code_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
-  return add_child(tools, button(Command::export_source, _("Export selected code…"))) &&
-         add_child(column, code_host_);
+  auto* export_button = button(Command::export_source, _("Export…"));
+  const std::string_view tooltip = _("Export selected code…");
+  return add_child(tools, export_button) &&
+      plainroot_ui_widget_set_tooltip_v1(export_button, tooltip.data(), text_length(tooltip)) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_button_group_set_value_v1(format, 0) == PLAINROOT_UI_RESULT_OK;
 }
 
 }  // namespace plainroot::designer

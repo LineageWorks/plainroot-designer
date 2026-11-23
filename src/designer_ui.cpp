@@ -86,8 +86,11 @@ void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
   std::int32_t selected = 0;
   std::uint32_t has_value = 0;
   if (plainroot_ui_button_group_get_value_v1(widget, &selected, &has_value) != PLAINROOT_UI_RESULT_OK ||
-      !has_value || plainroot_ui_view_switcher_set_active_v1(
-          self.workspace_views_, static_cast<std::uint32_t>(selected)) != PLAINROOT_UI_RESULT_OK)
+      !has_value)
+    return;
+  const auto page = static_cast<std::uint32_t>(selected);
+  if (plainroot_ui_view_switcher_set_active_v1(self.workspace_views_, page) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_view_switcher_set_active_v1(self.toolbar_views_, page) != PLAINROOT_UI_RESULT_OK)
     return;
   self.cancel_drag();
   const bool preview = selected == static_cast<int>(WorkspaceView::preview);
@@ -95,7 +98,6 @@ void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
     self.close_viewport_menus();
     self.dismiss_sheet(false);
   }
-  (void)plainroot_ui_widget_set_visible_v1(self.viewport_controls_, preview);
   self.update_component_actions();
 }
 

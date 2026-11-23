@@ -59,8 +59,8 @@ catalogs. To use catalogs directly from the build tree, set
 
 ## Export
 
-Select the C++ or Lua tab and choose **Export selected code**. The CLI also
-generates both views without a display connection.
+In **Code**, select **C++** or **Lua** and choose **Export…** in the toolbar.
+The CLI also generates both views without a display connection.
 
 ```sh
 plainroot-designer --export-cpp tests/settings.json settings.hpp

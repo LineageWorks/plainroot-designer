@@ -84,9 +84,9 @@ class DesignerUi {
   bool build_side_sheet(plainroot_ui_widget* parent);
   bool build_component_actions(plainroot_ui_widget* parent);
   bool build_workspace(plainroot_ui_widget* parent);
-  bool build_viewport_controls(plainroot_ui_widget* toolbar);
+  bool build_viewport_controls(plainroot_ui_widget* parent);
+  bool build_source_controls(plainroot_ui_widget* parent);
   bool build_viewport(plainroot_ui_widget* parent);
-  bool build_source(plainroot_ui_widget* parent);
   void close_viewport_menus();
   void update_viewport();
   void apply_viewport();
@@ -163,11 +163,11 @@ class DesignerUi {
   plainroot_ui_widget* empty_state_ = nullptr;
   plainroot_ui_widget* panel_controls_ = nullptr;
   plainroot_ui_widget* workspace_toolbar_ = nullptr;
+  plainroot_ui_widget* toolbar_views_ = nullptr;
   plainroot_ui_widget* start_toggle_ = nullptr;
   plainroot_ui_widget* start_panel_ = nullptr;
   plainroot_ui_widget* workspace_ = nullptr;
   plainroot_ui_widget* workspace_views_ = nullptr;
-  plainroot_ui_widget* viewport_controls_ = nullptr;
   plainroot_ui_widget* outline_host_ = nullptr;
   plainroot_ui_widget* outline_scroll_ = nullptr;
   plainroot_ui_widget* outline_ = nullptr;

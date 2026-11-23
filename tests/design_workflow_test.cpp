@@ -233,18 +233,25 @@ int main() {
   }
   if (!drag(context.get(), code_mode, code_mode, 0.5F)) return 1;
   const auto* export_action = fixture::named(
-      root, "Export selected code…", PLAINROOT_UI_WIDGET_BUTTON);
+      toolbar, "Export…", PLAINROOT_UI_WIDGET_BUTTON);
+  const auto* language = fixture::named(toolbar, "Code language", PLAINROOT_UI_WIDGET_BUTTON_GROUP);
+  const auto* lua = fixture::named(language, "Lua", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION);
   if (!export_action || widget_bounds(export_action).height <= 0 ||
+      !fixture::named(language, "C++", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      !lua || !act("Lua", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
       widget_bounds(viewport).width > 0 || fixture::named(root, "Rendered design") ||
       fixture::named(toolbar, "Viewport size", PLAINROOT_UI_WIDGET_BUTTON)) {
-    std::cerr << "Clicking Code should expose only the code view and its controls\n";
+    std::cerr << "Code should expose language selection and Export in the workspace toolbar\n";
     return 1;
   }
-  if (plainroot_ui_context_handle_event_v1(context.get(), &left) != PLAINROOT_UI_RESULT_OK ||
+  if (!fixture::activate(root, "Code", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+                         PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      plainroot_ui_context_handle_event_v1(context.get(), &left) != PLAINROOT_UI_RESULT_OK ||
       !fixture::layout(context.get(), 1366, 768) ||
       !fixture::named(root, "Rendered design") || widget_bounds(viewport).width != 600 ||
       visual_bounds(viewport).width != 300 ||
-      fixture::named(root, "Export selected code…", PLAINROOT_UI_WIDGET_BUTTON)) {
+      fixture::named(toolbar, "Export…", PLAINROOT_UI_WIDGET_BUTTON) ||
+      fixture::named(toolbar, "Code language", PLAINROOT_UI_WIDGET_BUTTON_GROUP)) {
     std::cerr << "Keyboard switching should return to Preview and preserve the viewport\n";
     return 1;
   }
@@ -323,7 +330,18 @@ int main() {
     return fixture::activate(root, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
                              PLAINROOT_UI_WIDGET_BUTTON) && fixture::layout(context.get(), width, height);
   };
-  if (!fixture::layout(context.get(), 390, 844) || !canvas() || start() ||
+  plainroot_ui_accessibility_info_v1 lua_info{};
+  lua_info.struct_size = sizeof(lua_info);
+  if (!fixture::layout(context.get(), 390, 844) ||
+      !drag(context.get(), code_mode, code_mode, 0.5F, 390, 844) ||
+      !fixture::named(toolbar, "Export…", PLAINROOT_UI_WIDGET_BUTTON) ||
+      plainroot_ui_widget_accessibility_v1(lua, &lua_info) != PLAINROOT_UI_RESULT_OK ||
+      !(lua_info.state & PLAINROOT_UI_WIDGET_STATE_SELECTED) ||
+      !drag(context.get(), preview_mode, preview_mode, 0.5F, 390, 844)) {
+    std::cerr << "The narrow Code toolbar should keep its controls and remember the language\n";
+    return 1;
+  }
+  if (!canvas() || start() ||
       !click_preview("Appearance", 390, 844) || !actions() ||
       !toggle("View settings", 390, 844) || !sheet("View settings") || !canvas() ||
       !click_inspect(390, 844) || !sheet("Properties") ||
