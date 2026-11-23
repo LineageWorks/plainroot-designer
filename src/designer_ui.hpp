@@ -39,7 +39,7 @@ class DesignerUi {
     bool dismissing = false;
   };
 
-  struct ViewportPreset {
+  struct MenuChoice {
     DesignerUi* owner = nullptr;
     std::size_t index = 0;
   };
@@ -123,6 +123,7 @@ class DesignerUi {
   static void panel_toggled(void* data, plainroot_ui_widget* widget);
   static void outlines_changed(void* data, plainroot_ui_widget* widget);
   static void preset_selected(void* data, plainroot_ui_widget* widget);
+  static void zoom_selected(void* data, plainroot_ui_widget* widget);
   static plainroot_ui_result_v1 drag_input(void* data, plainroot_ui_widget* widget,
                                            const plainroot_ui_event_v1* event, std::uint8_t* handled);
   static void discard(void* data, plainroot_toolkit_window* window);
@@ -142,7 +143,9 @@ class DesignerUi {
   MenuAnchor edit_menu_;
   MenuAnchor help_menu_;
   MenuAnchor viewport_menu_;
-  std::array<ViewportPreset, 4> viewport_presets_{};
+  MenuAnchor zoom_menu_;
+  std::array<MenuChoice, 4> viewport_presets_{};
+  std::array<MenuChoice, 8> zoom_presets_{};
   std::array<Action, static_cast<std::size_t>(Command::count)> actions_{};
   std::array<plainroot_ui_widget*, static_cast<std::size_t>(Command::count)> buttons_{};
   plainroot_ui_widget* status_ = nullptr;

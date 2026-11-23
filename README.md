@@ -16,8 +16,9 @@ preview widget selects it for editing. In Preview, the toolbar shows the layout'
 logical dimensions. Use the **Viewport size** icon to choose Phone,
 Tablet, Laptop, or **Custom…**. Custom opens width and height fields that
 collapse after you apply the size. Use **Rotate viewport** to swap the
-dimensions. The preview scrolls when the page is larger than the available
-workspace.
+dimensions. The **Zoom** menu offers 25% through 200% and **Fit to window**.
+Scaling the preview preserves the selected logical dimensions and layout.
+The preview scrolls when the page is larger than the available workspace.
 
 Use the **Widgets** and **Inspector** icons to collapse or reopen the start and end
 panels. Widgets holds the palette and outline. Inspector holds the selected
@@ -30,7 +31,7 @@ widgets, project import, and MCP edits.
 
 ## Build and run
 
-Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.13 or later, `plainroot-core`,
+Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.14 or later, `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
 also load exported Lua in a native host when `plainroot-toolkit-lua` is installed.

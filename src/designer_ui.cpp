@@ -88,7 +88,10 @@ void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
     return;
   self.cancel_drag();
   const bool preview = selected == static_cast<int>(WorkspaceView::preview);
-  if (!preview) (void)plainroot_ui_menu_set_open_v1(self.viewport_menu_.menu, 0);
+  if (!preview) {
+    (void)plainroot_ui_menu_set_open_v1(self.viewport_menu_.menu, 0);
+    (void)plainroot_ui_menu_set_open_v1(self.zoom_menu_.menu, 0);
+  }
   (void)plainroot_ui_widget_set_visible_v1(self.viewport_controls_, preview);
 }
 

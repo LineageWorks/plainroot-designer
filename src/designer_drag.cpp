@@ -12,7 +12,7 @@ namespace {
 plainroot_ui_rect_v1 bounds(const plainroot_ui_widget* widget) {
   plainroot_ui_rect_v1 rect{};
   rect.struct_size = sizeof(rect);
-  (void)plainroot_ui_widget_bounds_v1(widget, &rect);
+  (void)plainroot_ui_widget_visual_bounds_v1(widget, &rect);
   return rect;
 }
 

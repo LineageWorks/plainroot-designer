@@ -85,7 +85,7 @@ void DesignerUi::open_menu(void* data, plainroot_ui_widget*) {
 }
 
 bool DesignerUi::menu_open() const {
-  for (const auto* anchor : {&file_menu_, &edit_menu_, &help_menu_, &viewport_menu_}) {
+  for (const auto* anchor : {&file_menu_, &edit_menu_, &help_menu_, &viewport_menu_, &zoom_menu_}) {
     std::uint32_t open = 0;
     if (plainroot_ui_menu_get_open_v1(anchor->menu, &open) == PLAINROOT_UI_RESULT_OK && open)
       return true;
@@ -102,7 +102,8 @@ plainroot_ui_result_v1 DesignerUi::menu_input(void* data, plainroot_ui_widget* w
   } else if (event->type == PLAINROOT_UI_EVENT_POINTER_DOWN) {
     anchor.dismissing = false;
     auto& self = *anchor.owner;
-    for (auto* current : {&self.file_menu_, &self.edit_menu_, &self.help_menu_, &self.viewport_menu_}) {
+    for (auto* current : {&self.file_menu_, &self.edit_menu_, &self.help_menu_,
+                          &self.viewport_menu_, &self.zoom_menu_}) {
       std::uint32_t open = 0;
       if (plainroot_ui_menu_get_open_v1(current->menu, &open) != PLAINROOT_UI_RESULT_OK || !open)
         continue;

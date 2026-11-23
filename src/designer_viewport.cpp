@@ -14,6 +14,7 @@ constexpr std::array<std::pair<unsigned, unsigned>, 3> sizes{{
     {390, 844}, {768, 1024}, {768, 1366},
 }};
 constexpr std::size_t custom_preset = sizes.size();
+constexpr std::array zoom_percentages{0, 25, 50, 75, 100, 125, 150, 200};
 
 std::optional<unsigned> length_value(plainroot_ui_widget* input) {
   const auto text = field_text(input);
@@ -43,6 +44,18 @@ bool DesignerUi::build_viewport_controls(plainroot_ui_widget* toolbar) {
     if (!add_child(viewport_menu_.menu, plainroot_ui_menu_radio_item_create_v1(
             context_, name.data(), text_length(name), index == preset_, 0,
             preset_selected, &viewport_presets_[index])))
+      return false;
+  }
+  if (!add_menu_anchor(viewport_controls_, zoom_menu_, _("Zoom"), PLAINROOT_UI_ICON_ZOOM_IN))
+    return false;
+  for (std::size_t index = 0; index < zoom_percentages.size(); ++index) {
+    const int percentage = zoom_percentages[index];
+    const std::string name = percentage == 0 ? _("Fit to window")
+        : std::to_string(percentage) + "%";
+    zoom_presets_[index] = {this, index};
+    if (!add_child(zoom_menu_.menu, plainroot_ui_menu_radio_item_create_v1(
+            context_, name.data(), text_length(name), percentage == 100, 0,
+            zoom_selected, &zoom_presets_[index])))
       return false;
   }
 
@@ -111,12 +124,20 @@ void DesignerUi::apply_viewport() {
 }
 
 void DesignerUi::preset_selected(void* data, plainroot_ui_widget*) {
-  const auto& choice = *static_cast<ViewportPreset*>(data);
+  const auto& choice = *static_cast<MenuChoice*>(data);
   auto& self = *choice.owner;
   self.preset_ = choice.index;
   self.editing_viewport_ = choice.index == custom_preset;
   if (!self.editing_viewport_) self.landscape_ = choice.index == 2;
   self.update_viewport();
+}
+
+void DesignerUi::zoom_selected(void* data, plainroot_ui_widget*) {
+  const auto& choice = *static_cast<MenuChoice*>(data);
+  auto& self = *choice.owner;
+  self.cancel_drag();
+  (void)plainroot_ui_scroll_area_set_content_scale_v1(
+      self.stage_, static_cast<float>(zoom_percentages[choice.index]) / 100.0F);
 }
 
 }  // namespace plainroot::designer

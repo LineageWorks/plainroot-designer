@@ -27,10 +27,17 @@ plainroot_ui_rect_v1 widget_bounds(const plainroot_ui_widget* widget) {
   return result;
 }
 
+plainroot_ui_rect_v1 visual_bounds(const plainroot_ui_widget* widget) {
+  plainroot_ui_rect_v1 result{};
+  result.struct_size = sizeof(result);
+  (void)plainroot_ui_widget_visual_bounds_v1(widget, &result);
+  return result;
+}
+
 bool drag(plainroot_ui_context* context, const plainroot_ui_widget* from,
           const plainroot_ui_widget* to, float destination_y) {
-  const auto source = widget_bounds(from);
-  const auto target = widget_bounds(to);
+  const auto source = visual_bounds(from);
+  const auto target = visual_bounds(to);
   const float x = target.x + target.width / 2;
   const float y = target.y + target.height * destination_y;
   const plainroot_ui_event_v1 events[]{
@@ -152,6 +159,14 @@ int main() {
     std::cerr << "Custom viewport dimensions did not reach the preview page\n";
     return 1;
   }
+  if (!menu_command("Zoom", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_DOWN,
+                               PLAINROOT_UI_KEY_DOWN, PLAINROOT_UI_KEY_ENTER}) ||
+      visual_bounds(viewport).width != 300 || visual_bounds(viewport).height != 200 ||
+      widget_bounds(viewport).width != 600 || widget_bounds(viewport).height != 400 ||
+      !fixture::named(root, "600 × 400", PLAINROOT_UI_WIDGET_LABEL)) {
+    std::cerr << "Zoom should scale the preview without changing its logical size\n";
+    return 1;
+  }
   const auto* toolbar = fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR);
   const auto* preview_mode = fixture::named(toolbar, "Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION);
   const auto* code_mode = fixture::named(toolbar, "Code", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION);
@@ -176,6 +191,7 @@ int main() {
   if (plainroot_ui_context_handle_event_v1(context.get(), &left) != PLAINROOT_UI_RESULT_OK ||
       !fixture::layout(context.get(), 1366, 768) ||
       !fixture::named(root, "Rendered design") || widget_bounds(viewport).width != 600 ||
+      visual_bounds(viewport).width != 300 ||
       fixture::named(root, "Export selected code…", PLAINROOT_UI_WIDGET_BUTTON)) {
     std::cerr << "Keyboard switching should return to Preview and preserve the viewport\n";
     return 1;
@@ -251,8 +267,9 @@ int main() {
     return 1;
   }
   const auto compact_toolbar = widget_bounds(toolbar);
-  if (compact_toolbar.height <= 0 || compact_toolbar.height > 56) {
-    std::cerr << "The workspace toolbar should fit in one row at phone width\n";
+  if (compact_toolbar.height <= 0 || compact_toolbar.height > 104 ||
+      !fixture::named(toolbar, "Zoom", PLAINROOT_UI_WIDGET_BUTTON)) {
+    std::cerr << "The workspace toolbar should keep Zoom reachable at phone width\n";
     return 1;
   }
   ui.resize(768);
