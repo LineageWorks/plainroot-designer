@@ -79,11 +79,11 @@ class DesignerUi {
   void update_menu_state();
   plainroot_toolkit_result_v1 register_shortcuts();
   void show_about();
-  bool build_panel_controls(plainroot_ui_widget* parent);
   bool build_start_panel(plainroot_ui_widget* parent);
   bool build_side_sheet(plainroot_ui_widget* parent);
   bool build_component_actions(plainroot_ui_widget* parent);
   bool build_workspace(plainroot_ui_widget* parent);
+  bool build_workspace_toolbar(plainroot_ui_widget* parent);
   bool build_viewport_controls(plainroot_ui_widget* parent);
   bool build_source_controls(plainroot_ui_widget* parent);
   bool build_viewport(plainroot_ui_widget* parent);
@@ -161,9 +161,9 @@ class DesignerUi {
   plainroot_ui_widget* status_ = nullptr;
   plainroot_ui_widget* work_ = nullptr;
   plainroot_ui_widget* empty_state_ = nullptr;
-  plainroot_ui_widget* panel_controls_ = nullptr;
-  plainroot_ui_widget* workspace_toolbar_ = nullptr;
+  plainroot_ui_widget* workspace_column_ = nullptr;
   plainroot_ui_widget* toolbar_views_ = nullptr;
+  plainroot_ui_widget* view_modes_ = nullptr;
   plainroot_ui_widget* start_toggle_ = nullptr;
   plainroot_ui_widget* start_panel_ = nullptr;
   plainroot_ui_widget* workspace_ = nullptr;

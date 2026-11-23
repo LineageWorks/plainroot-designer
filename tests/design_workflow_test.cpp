@@ -155,9 +155,9 @@ int main() {
       !act("Switch") || !act("Button") || !act("Markdown") ||
       !act("File", PLAINROOT_UI_WIDGET_BUTTON))
     return 1;
-  // In the default desktop layout, File > Save overlays the palette's Label
+  // In the default desktop layout, File > Save overlays the palette's Switch
   // control. A click here must save rather than starting a palette drag.
-  const auto* covered = fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON);
+  const auto* covered = fixture::named(root, "Switch", PLAINROOT_UI_WIDGET_BUTTON);
   if (!covered || !drag(context.get(), covered, covered, 0.5F))
     return 1;
 
@@ -209,15 +209,24 @@ int main() {
     return 1;
   }
   const auto* toolbar = fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR);
-  const auto* widgets_toggle = fixture::named(root, "Widgets", PLAINROOT_UI_WIDGET_BUTTON);
-  const auto toolbar_beside_widgets = [&] {
+  const auto* widgets_toggle = fixture::named(toolbar, "Widgets", PLAINROOT_UI_WIDGET_BUTTON);
+  const auto toggle_inside_toolbar = [&] {
     const auto bar = widget_bounds(toolbar);
     const auto widgets = widget_bounds(widgets_toggle);
-    return bar.width > 0 && widgets.width >= 40 && widgets.x + widgets.width <= bar.x &&
+    return widgets.width >= 40 && widgets.x >= bar.x &&
+        widgets.x + widgets.width <= bar.x + bar.width &&
         widgets.y >= bar.y && widgets.y + widgets.height <= bar.y + bar.height;
   };
-  if (!toolbar_beside_widgets()) {
-    std::cerr << "The workspace toolbar should share a header with the Widgets toggle\n";
+  const auto panel_fills_workspace = [&] {
+    const auto panel = widget_bounds(fixture::named(root, "Widget panel"));
+    const auto bar = widget_bounds(toolbar);
+    const auto body = widget_bounds(stage);
+    return panel.height > bar.height && panel.y == bar.y &&
+        panel.y + panel.height == body.y + body.height && panel.x + panel.width <= bar.x &&
+        bar.x == body.x && bar.width == body.width;
+  };
+  if (!toggle_inside_toolbar() || !panel_fills_workspace()) {
+    std::cerr << "The Widgets toggle should be in the toolbar beside the full-height panel\n";
     return 1;
   }
   const auto* preview_mode = fixture::named(toolbar, "Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION);
@@ -320,9 +329,10 @@ int main() {
   }
   const auto start = [&] { return fixture::named(root, "Widget panel") != nullptr; };
   const auto canvas = [&] { return fixture::named(root, "Rendered design") != nullptr; };
-  if (!start() || !act("Widgets", PLAINROOT_UI_WIDGET_BUTTON) || start() ||
+  if (!start() || !drag(context.get(), widgets_toggle, widgets_toggle, 0.5F) || start() ||
+      widget_bounds(toolbar).width <= toolbar_edge.width || !toggle_inside_toolbar() ||
       widget_bounds(stage).width <= canvas_before.width || widget_bounds(viewport).width != 600) {
-    std::cerr << "Collapsing Widgets should grow the canvas and preserve its viewport\n";
+    std::cerr << "Collapsing Widgets should widen the toolbar and canvas and preserve the viewport\n";
     return 1;
   }
   ui.resize(390);
@@ -341,26 +351,37 @@ int main() {
     std::cerr << "The narrow Code toolbar should keep its controls and remember the language\n";
     return 1;
   }
+  const auto compact_toolbar = widget_bounds(toolbar);
+  const auto compact_canvas = widget_bounds(stage);
   if (!canvas() || start() ||
       !click_preview("Appearance", 390, 844) || !actions() ||
       !toggle("View settings", 390, 844) || !sheet("View settings") || !canvas() ||
       !click_inspect(390, 844) || !sheet("Properties") ||
-      !toggle("Widgets", 390, 844) || !start() || canvas() || sheet("Properties") ||
-      fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR) ||
-      !toggle("Widgets", 390, 844) || !canvas() || start() ||
-      widget_bounds(viewport).width != 600) {
-    std::cerr << "Compact panels should replace the canvas while open and restore it on collapse\n";
+      !toggle("Widgets", 390, 844) || !start() || canvas() || sheet("Properties")) {
+    std::cerr << "Widgets should replace the canvas and dismiss its sheet at phone width\n";
     return 1;
   }
-  const auto compact_toolbar = widget_bounds(toolbar);
-  if (compact_toolbar.height > 104 || !toolbar_beside_widgets() ||
+  const auto compact_panel = widget_bounds(fixture::named(root, "Widget panel"));
+  if (compact_panel.y != compact_toolbar.y ||
+      compact_panel.y + compact_panel.height != compact_canvas.y + compact_canvas.height ||
+      !toggle_inside_toolbar() || widget_bounds(toolbar).width >= compact_toolbar.width ||
+      fixture::named(toolbar, "Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      fixture::named(toolbar, "Zoom", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !drag(context.get(), widgets_toggle, widgets_toggle, 0.5F, 390, 844) || !canvas() || start() ||
+      widget_bounds(viewport).width != 600) {
+    std::cerr << "The full-height phone panel should leave a compact toolbar for returning to the canvas\n";
+    return 1;
+  }
+  if (compact_toolbar.height > 104 || !toggle_inside_toolbar() ||
       !fixture::named(toolbar, "Zoom", PLAINROOT_UI_WIDGET_BUTTON)) {
     std::cerr << "The workspace toolbar should keep Zoom reachable at phone width\n";
     return 1;
   }
   ui.resize(768);
-  if (!fixture::layout(context.get(), 768, 1024) || !toggle("Widgets", 768, 1024) ||
-      !start() || !canvas()) {
+  if (!fixture::layout(context.get(), 768, 1024)) return 1;
+  const auto tablet_toolbar = widget_bounds(toolbar);
+  if (!toggle("Widgets", 768, 1024) || !start() || !canvas() || !panel_fills_workspace() ||
+      !toggle_inside_toolbar() || widget_bounds(toolbar).width >= tablet_toolbar.width) {
     std::cerr << "The tablet layout should keep the canvas alongside Widgets\n";
     return 1;
   }
@@ -370,7 +391,8 @@ int main() {
     return 1;
   }
   if (!menu_command("File", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER}) ||
-      !fixture::named(root, "No design open.") || fixture::named(root, "Rendered design") ||
+      !fixture::named(root, "No design open.") || canvas() ||
+      fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR) ||
       !menu_command("File", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_ENTER}) ||
       fixture::named(root, "No design open.") || !fixture::named(root, "Untitled design")) {
     std::cerr << "File > Close should leave Designer open, and File > New should restore authoring\n";

@@ -46,7 +46,6 @@ bool DesignerUi::preview_visible() const {
 
 void DesignerUi::update_panes() {
   cancel_drag();
-  (void)plainroot_ui_widget_set_visible_v1(panel_controls_, document_open_);
   (void)plainroot_ui_widget_set_visible_v1(work_, document_open_);
   (void)plainroot_ui_widget_set_visible_v1(empty_state_, !document_open_);
   const bool start = widgets_visible();
@@ -58,7 +57,9 @@ void DesignerUi::update_panes() {
     close_viewport_menus();
     dismiss_sheet(false);
   }
-  (void)plainroot_ui_widget_set_visible_v1(workspace_toolbar_, show_workspace);
+  (void)plainroot_ui_widget_set_flex_v1(workspace_column_, show_workspace ? 1.0F : 0.0F);
+  (void)plainroot_ui_widget_set_visible_v1(toolbar_views_, show_workspace);
+  (void)plainroot_ui_widget_set_visible_v1(view_modes_, show_workspace);
   (void)plainroot_ui_widget_set_visible_v1(workspace_, show_workspace);
   update_component_actions();
   (void)plainroot_ui_icon_button_set_checked_v1(start_toggle_, start);
