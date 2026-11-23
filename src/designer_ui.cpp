@@ -175,6 +175,8 @@ bool DesignerUi::refresh_source() {
 
 bool DesignerUi::refresh() {
   cancel_drag();
+  sync_agent_document();
+  if (sheet_ == Sheet::proposal) dismiss_sheet(false);
   NodeId focused_row = 0;
   for (const auto& item : outline_items_) {
     plainroot_ui_accessibility_info_v1 info{};
@@ -305,7 +307,8 @@ void DesignerUi::update_component_actions() {
   if (action_selection_ != selection_ || !selected_node()) action_selection_ = 0;
   if (!action_selection_ && sheet_ == Sheet::properties) dismiss_sheet(false);
   preview_.set_selection(selection_);
-  const bool visible = action_selection_ && preview_visible() && sheet_ != Sheet::import_report;
+  const bool visible = action_selection_ && preview_visible() && sheet_ != Sheet::import_report &&
+      sheet_ != Sheet::proposal;
   const std::string_view clearance = visible ? "sheet-toolbar-clearance" : "";
   (void)plainroot_ui_widget_set_style_classes_v1(sheet_body_padding_, clearance.data(), text_length(clearance));
   (void)plainroot_ui_widget_set_visible_v1(component_actions_, visible);
@@ -393,7 +396,7 @@ void DesignerUi::apply() {
   auto document = history_.document();
   const auto node = std::ranges::find(document.nodes, selection_, &Node::id);
   if (node == document.nodes.end()) return;
-  node->label = field_text(caption_.input);
+  const bool valid_caption = rename_node(document, node->id, field_text(caption_.input));
   switch (node->kind) {
     case Kind::text_field:
     case Kind::validated_text: node->value = field_text(sample_.input); break;
@@ -413,7 +416,7 @@ void DesignerUi::apply() {
     }
     default: break;
   }
-  const std::string_view label_error = valid_label(node->label) ? "" : _("Enter a widget label.");
+  const std::string_view label_error = valid_caption ? "" : _("Enter a widget label.");
   const std::string_view action_error = node->kind != Kind::button || valid_action_id(node->action)
       ? "" : _("Use lowercase letters, digits, dots, underscores, or hyphens.");
   (void)plainroot_ui_form_field_set_error_v1(caption_.group, label_error.data(), text_length(label_error));
@@ -457,6 +460,9 @@ void DesignerUi::edit_order(Command command) {
 }
 
 void DesignerUi::run(Command command) {
+  if (sheet_ == Sheet::proposal && command != Command::accept_proposal &&
+      command != Command::reject_proposal && command != Command::close_sheet)
+    dismiss_sheet(false);
   switch (command) {
     case Command::new_document:
       if (dirty()) confirm_discard(command);
@@ -481,6 +487,9 @@ void DesignerUi::run(Command command) {
     case Command::view_import_source: show_import_source(true); break;
     case Command::back_to_import_report: show_import_source(false); break;
     case Command::save_import_copy: if (imported_) choose(Chooser::import_copy); break;
+    case Command::review_proposal: review_proposal(); break;
+    case Command::accept_proposal: decide_proposal(true); break;
+    case Command::reject_proposal: decide_proposal(false); break;
     case Command::save:
       if (!document_open_) break;
       if (path_.empty()) choose(Chooser::save);

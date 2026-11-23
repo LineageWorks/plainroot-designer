@@ -19,6 +19,7 @@ void DesignerUi::reset_document(bool open) {
   saved_bytes_.clear();
   path_.clear();
   selection_ = 0;
+  sync_agent_document(true);
   status(refresh() ? (open ? _("New design") : _("Design closed."))
                    : _("Could not update the design view."));
 }
@@ -44,6 +45,7 @@ void DesignerUi::open(std::string path) {
     saved_nodes_ = design->nodes;
     history_.reset(std::move(*design));
   }
+  sync_agent_document(true);
   status(refresh() ? _("Design opened.") : _("Could not update the design view."));
 }
 

@@ -36,6 +36,8 @@ design_library = static_library(
     'src/design_document.cpp',
     'src/lua_import.cpp',
     'src/lua_literals.cpp',
+    'src/mcp.cpp',
+    'src/proposals.cpp',
     'src/source_import.cpp',
     'src/view_export.cpp',
   ] + cpp_import_sources,
@@ -49,6 +51,10 @@ document_test = executable('designer-document-test', 'tests/document_test.cpp',
   dependencies: design_dep,
 )
 test('designer document and deterministic exports', document_test)
+proposal_test = executable('designer-proposal-test', 'tests/proposals_test.cpp',
+  dependencies: [design_dep, json_dep],
+)
+test('designer MCP proposal transactions', proposal_test)
 
 designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, i18n_dep, icu_dep]
 designer_args = []
@@ -66,10 +72,12 @@ designer_ui = static_library('designer-ui', [
   'src/designer_layout.cpp',
   'src/designer_menu.cpp',
   'src/designer_project.cpp',
+  'src/designer_proposals.cpp',
   'src/designer_sheet.cpp',
   'src/designer_ui.cpp',
   'src/designer_viewport.cpp',
   'src/live_preview.cpp',
+  'src/mcp_local.cpp',
 ], dependencies: designer_deps, cpp_args: designer_args)
 designer_ui_dep = declare_dependency(link_with: designer_ui, dependencies: designer_deps)
 designer = executable('plainroot-designer', 'src/main.cpp',

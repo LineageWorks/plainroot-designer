@@ -100,6 +100,7 @@ bool DesignerUi::build_viewport(plainroot_ui_widget* panel) {
 
 void DesignerUi::update_viewport() {
   if (!stage_ || !preview_page_) return;
+  if (sheet_ == Sheet::proposal) dismiss_sheet(false);
   const bool custom = preset_ == custom_preset;
   auto [width, height] = custom ? std::pair{custom_short_, custom_long_} : sizes[preset_];
   if (landscape_) std::swap(width, height);

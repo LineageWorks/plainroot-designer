@@ -121,6 +121,7 @@ bool DesignerUi::import_source(const std::string& project, const std::string& re
       static_cast<std::size_t>(first - nodes.begin());
   selection_ = result < nodes.size() ? nodes[result].id : imported->design.nodes.front().id;
   history_.reset(std::move(imported->design));
+  sync_agent_document(true);
   imported_ = ImportSession{std::move(imported->report), std::move(*source), result, false};
   if (!refresh()) {
     status(_("Could not update the design view."));

@@ -1166,3 +1166,90 @@ msgstr "Найдено несколько представлений C++. Ука
 #: src/designer_sheet.cpp:71
 msgid "Flex weight"
 msgstr "Вес растяжения"
+
+#: src/main.cpp:25
+msgid ""
+"       plainroot-designer --agent-socket SOCKET [DESIGN]\n"
+"       plainroot-designer --mcp-stdio SOCKET"
+msgstr "       plainroot-designer --agent-socket СОКЕТ [МАКЕТ]\n       plainroot-designer --mcp-stdio СОКЕТ"
+
+#: src/main.cpp:174
+msgid ""
+"Could not start the Designer agent socket. Choose a new path in a private "
+"directory."
+msgstr "Не удалось открыть сокет агента Designer. Выберите новый путь в закрытом каталоге."
+
+#: src/designer_menu.cpp:42
+msgid "Review proposed edits…"
+msgstr "Проверить предложенные изменения…"
+
+#: src/designer_proposals.cpp:18
+msgid "Root layout"
+msgstr "Корневой макет"
+
+#: src/designer_proposals.cpp:23
+#, c-format
+msgid "At the end of %s"
+msgstr "В конце %s"
+
+#: src/designer_proposals.cpp:25
+#, c-format
+msgid "In %s, before %s"
+msgstr "В %s, перед %s"
+
+#: src/designer_proposals.cpp:35
+#, c-format
+msgid "Rename widget %d from “%s” to “%s”."
+msgstr "Переименовать виджет %d с «%s» на «%s»."
+
+#: src/designer_proposals.cpp:40
+#, c-format
+msgid ""
+"Move “%s” (widget %d)\n"
+"Before — %s\n"
+"After — %s"
+msgstr "Переместить «%s» (виджет %d)\nДо — %s\nПосле — %s"
+
+#: src/designer_proposals.cpp:89
+msgid "Proposed edits are ready for review in the File menu."
+msgstr "Предложенные изменения можно проверить в меню «Файл»."
+
+#: src/designer_proposals.cpp:95 src/designer_proposals.cpp:146
+msgid "Proposed layout preview"
+msgstr "Просмотр предложенного макета"
+
+#: src/designer_proposals.cpp:97
+msgid "Reject edits"
+msgstr "Отклонить изменения"
+
+#: src/designer_proposals.cpp:98
+msgid "Accept edits"
+msgstr "Принять изменения"
+
+#: src/designer_proposals.cpp:116 src/designer_proposals.cpp:126
+msgid "This proposal can no longer be previewed."
+msgstr "Предпросмотр этого предложения больше недоступен."
+
+#: src/designer_proposals.cpp:144
+msgid "The proposed layout does not fit the current preview."
+msgstr "Предложенный макет не помещается в текущей области просмотра."
+
+#: src/designer_proposals.cpp:146
+msgid "Current layout"
+msgstr "Текущий макет"
+
+#: src/designer_proposals.cpp:176
+msgid "The proposal is no longer current."
+msgstr "Предложение больше не актуально."
+
+#: src/designer_proposals.cpp:177
+msgid "Proposed edits accepted."
+msgstr "Предложенные изменения приняты."
+
+#: src/designer_proposals.cpp:177
+msgid "Proposed edits rejected."
+msgstr "Предложенные изменения отклонены."
+
+#: src/designer_sheet.cpp:340
+msgid "Review proposed edits"
+msgstr "Проверка предложенных изменений"

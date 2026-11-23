@@ -3,6 +3,7 @@
 #include "design_document.hpp"
 #include "application_design.hpp"
 #include "live_preview.hpp"
+#include "proposals.hpp"
 #include "source_import.hpp"
 #include "view_export.hpp"
 
@@ -21,6 +22,8 @@ class DesignerUi {
   plainroot_toolkit_result_v1 set_window(plainroot_toolkit_window* window);
   void resize(float width);
   void open(std::string path);
+  void enable_agent();
+  std::string agent_message(std::string_view message);
   bool import_source(const std::string& project, const std::string& relative_view, ImportLanguage language);
   static int close_requested(void* data, plainroot_toolkit_window* window);
 
@@ -38,12 +41,13 @@ class DesignerUi {
     add_option, update_option, remove_option, move_option_up, move_option_down,
     import_lua_view, import_cpp_view, show_import_report, previous_import_result, next_import_result,
     view_import_source, back_to_import_report, save_import_copy,
+    review_proposal, accept_proposal, reject_proposal,
     count,
   };
   enum class Chooser { none, open, save, cpp, lua, application, import_project, import_view, import_copy };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, code };
-  enum class Sheet { closed, view_settings, properties, application, import_report };
+  enum class Sheet { closed, view_settings, properties, application, import_report, proposal };
 
   struct MenuAnchor {
     DesignerUi* owner = nullptr;
@@ -139,6 +143,12 @@ class DesignerUi {
   bool build_start_panel(plainroot_ui_widget* parent);
   bool build_side_sheet(plainroot_ui_widget* parent);
   bool build_import_report(plainroot_ui_widget* parent);
+  bool build_proposal_review(plainroot_ui_widget* parent);
+  void sync_agent_document(bool opened = false);
+  std::optional<Document> render_proposal(const Document& document) const;
+  void review_proposal();
+  void decide_proposal(bool accept);
+  void restore_proposal_preview();
   void show_import_report();
   void refresh_import_report();
   void follow_import_selection(NodeId id);
@@ -269,6 +279,10 @@ class DesignerUi {
   plainroot_ui_widget* import_source_host_ = nullptr;
   plainroot_ui_widget* import_excerpt_ = nullptr;
   plainroot_ui_widget* import_excerpt_limit_ = nullptr;
+  plainroot_ui_widget* proposal_review_ = nullptr;
+  plainroot_ui_widget* proposal_preview_title_ = nullptr;
+  plainroot_ui_widget* proposal_diff_host_ = nullptr;
+  plainroot_ui_widget* proposal_diff_ = nullptr;
   plainroot_ui_widget* outlines_ = nullptr;
   plainroot_ui_widget* properties_ = nullptr;
   plainroot_ui_widget* component_actions_ = nullptr;
@@ -304,6 +318,12 @@ class DesignerUi {
   Property custom_height_;
 
   History history_;
+  Proposals proposals_;
+  std::string review_request_;
+  std::string agent_view_;
+  bool agent_enabled_ = false;
+  bool agent_changed_ = false;
+  bool proposal_preview_ready_ = false;
   std::optional<ProjectSession> project_;
   std::optional<ImportSession> imported_;
   LivePreview preview_;

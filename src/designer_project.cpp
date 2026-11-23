@@ -179,6 +179,7 @@ bool DesignerUi::commit_project(ApplicationDesign next) {
   push_project(project_->undo, project_->design);
   project_->redo.clear();
   project_->design = std::move(next);
+  agent_changed_ = true;
   project_->next_id = std::max(project_->next_id, project_next_id(project_->design));
   history_.reset(project_->design.views[project_->current_view].document);
   return true;
@@ -198,6 +199,7 @@ bool DesignerUi::restore_project(bool undo) {
   const auto id = project_->design.views[project_->current_view].id;
   push_project(destination, project_->design);
   project_->design = std::move(source.back());
+  agent_changed_ = true;
   source.pop_back();
   const auto current = std::ranges::find(project_->design.views, id, &ApplicationView::id);
   const bool removed = current == project_->design.views.end();

@@ -1154,3 +1154,90 @@ msgstr "נמצאו כמה תצוגות C++. יש לבחור פונקציה בא�
 #: src/designer_sheet.cpp:71
 msgid "Flex weight"
 msgstr "משקל גמישות"
+
+#: src/main.cpp:25
+msgid ""
+"       plainroot-designer --agent-socket SOCKET [DESIGN]\n"
+"       plainroot-designer --mcp-stdio SOCKET"
+msgstr "       plainroot-designer --agent-socket שקע [עיצוב]\n       plainroot-designer --mcp-stdio שקע"
+
+#: src/main.cpp:174
+msgid ""
+"Could not start the Designer agent socket. Choose a new path in a private "
+"directory."
+msgstr "לא ניתן לפתוח את שקע הסוכן של Designer. יש לבחור נתיב חדש בתיקייה פרטית."
+
+#: src/designer_menu.cpp:42
+msgid "Review proposed edits…"
+msgstr "סקירת עריכות מוצעות…"
+
+#: src/designer_proposals.cpp:18
+msgid "Root layout"
+msgstr "פריסת שורש"
+
+#: src/designer_proposals.cpp:23
+#, c-format
+msgid "At the end of %s"
+msgstr "בסוף %s"
+
+#: src/designer_proposals.cpp:25
+#, c-format
+msgid "In %s, before %s"
+msgstr "ב-%s, לפני %s"
+
+#: src/designer_proposals.cpp:35
+#, c-format
+msgid "Rename widget %d from “%s” to “%s”."
+msgstr "שינוי שם רכיב %d מ־„%s” ל־„%s”."
+
+#: src/designer_proposals.cpp:40
+#, c-format
+msgid ""
+"Move “%s” (widget %d)\n"
+"Before — %s\n"
+"After — %s"
+msgstr "העברת „%s” (רכיב %d)\nלפני — %s\nאחרי — %s"
+
+#: src/designer_proposals.cpp:89
+msgid "Proposed edits are ready for review in the File menu."
+msgstr "העריכות המוצעות מוכנות לסקירה בתפריט „קובץ”."
+
+#: src/designer_proposals.cpp:95 src/designer_proposals.cpp:146
+msgid "Proposed layout preview"
+msgstr "תצוגה מקדימה של הפריסה המוצעת"
+
+#: src/designer_proposals.cpp:97
+msgid "Reject edits"
+msgstr "דחיית עריכות"
+
+#: src/designer_proposals.cpp:98
+msgid "Accept edits"
+msgstr "קבלת עריכות"
+
+#: src/designer_proposals.cpp:116 src/designer_proposals.cpp:126
+msgid "This proposal can no longer be previewed."
+msgstr "התצוגה המקדימה של ההצעה הזו אינה זמינה עוד."
+
+#: src/designer_proposals.cpp:144
+msgid "The proposed layout does not fit the current preview."
+msgstr "הפריסה המוצעת אינה מתאימה לתצוגה המקדימה הנוכחית."
+
+#: src/designer_proposals.cpp:146
+msgid "Current layout"
+msgstr "פריסה נוכחית"
+
+#: src/designer_proposals.cpp:176
+msgid "The proposal is no longer current."
+msgstr "ההצעה כבר אינה עדכנית."
+
+#: src/designer_proposals.cpp:177
+msgid "Proposed edits accepted."
+msgstr "העריכות המוצעות התקבלו."
+
+#: src/designer_proposals.cpp:177
+msgid "Proposed edits rejected."
+msgstr "העריכות המוצעות נדחו."
+
+#: src/designer_sheet.cpp:340
+msgid "Review proposed edits"
+msgstr "סקירת עריכות מוצעות"

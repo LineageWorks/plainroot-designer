@@ -39,6 +39,7 @@ bool DesignerUi::build_app_bar(plainroot_ui_widget* parent) {
       add_menu_item(file_menu_, Command::import_cpp_view, _("Import C++ view…")) &&
       add_menu_item(file_menu_, Command::import_lua_view, _("Import Lua view…")) &&
       add_menu_item(file_menu_, Command::show_import_report, _("Import report")) &&
+      add_menu_item(file_menu_, Command::review_proposal, _("Review proposed edits…")) &&
       add_menu_item(file_menu_, Command::close_document, _("Close")) &&
       add_child(file_menu_.menu, plainroot_ui_menu_separator_create_v1(context_, 0)) &&
       add_menu_item(file_menu_, Command::exit, _("Exit")) &&
@@ -142,6 +143,7 @@ void DesignerUi::update_menu_state() {
   enable(Command::close_document, document_open_);
   enable(Command::export_application, project_.has_value());
   enable(Command::show_import_report, imported_.has_value());
+  enable(Command::review_proposal, agent_enabled_ && proposals_.next_pending());
   const bool can_undo = project_ ? !project_->undo.empty() : history_.can_undo();
   const bool can_redo = project_ ? !project_->redo.empty() : history_.can_redo();
   enable(Command::undo, can_undo);

@@ -181,6 +181,39 @@ Meson enables this importer when pkg-config finds Tree-sitter 0.25 or newer
 and the C++ grammar 0.23 or newer. Use `-Dcxx_view_import=enabled` to require
 both at configure time.
 
+## Review agent edits
+
+Start Designer with a private local socket and open the design to share.
+Configure your MCP client to run the stdio command with the same socket.
+
+```sh
+session=$(mktemp -d "${XDG_RUNTIME_DIR}/designer.XXXXXX")
+plainroot-designer --agent-socket "$session/agent.sock" tests/settings.json &
+```
+
+```sh
+plainroot-designer --mcp-stdio "$session/agent.sock"
+```
+
+- `designer_read` reads a page of up to eight widgets from the current view.
+  It supplies the document ID, revision, widget IDs, and sibling positions.
+- `designer_propose` stages up to 16 typed rename and move operations in one
+  group. Use the document ID and base revision from the read. A move uses
+  `parentId: 0` for the root and `beforeId: 0` to append after the last sibling.
+- `designer_proposal_status` reads the recorded outcome by request ID.
+
+Open **File → Review proposed edits…** to see the proposed layout and before
+and after values. **Accept edits** applies the group in one undo step.
+**Reject edits** leaves the document as it was. Normal Save persists accepted
+changes. A document edit or view switch invalidates pending proposals from
+the earlier revision or view. Reusing a request ID with identical content
+returns its recorded outcome. The window remembers up to 128 proposals
+until it closes.
+
+For the acceptance fixture, open a copy of `tests/settings.json` and run
+the [SDK probe](tests/mcp_sdk_probe.py) with MCP Python SDK 1.25.0. Follow its
+prompts in Designer to reject, preview, accept, save, and undo the changes.
+
 ## License
 
 GNU General Public License version 3 or later. See [LICENSE](LICENSE).

@@ -118,6 +118,7 @@ bool valid_numeric_key(std::string_view key);
 std::string numeric_binding(const Node& node);
 std::size_t child_limit(Kind kind);
 const Node* find_node(const Document& document, NodeId id);
+bool rename_node(Document& document, NodeId id, std::string_view label);
 std::vector<const Node*> children_of(const Document& document, NodeId parent);
 bool move_node(Document& document, NodeId id, NodeId parent, NodeId before);
 void remove_subtree(Document& document, NodeId id);

@@ -360,6 +360,13 @@ std::optional<std::string> encode_document(const Document& document) {
   return std::nullopt;
 }
 
+bool rename_node(Document& document, NodeId id, std::string_view label) {
+  const auto node = std::ranges::find(document.nodes, id, &Node::id);
+  if (node == document.nodes.end() || !valid_label(label)) return false;
+  node->label = label;
+  return true;
+}
+
 bool move_node(Document& document, NodeId id, NodeId parent, NodeId before) {
   const auto* source = find_node(document, id);
   const auto* target = find_node(document, before);

@@ -1152,3 +1152,90 @@ msgstr "عُثر على عدة عروض C++. حدّد دالة باستخدام 
 #: src/designer_sheet.cpp:71
 msgid "Flex weight"
 msgstr "وزن التمدد"
+
+#: src/main.cpp:25
+msgid ""
+"       plainroot-designer --agent-socket SOCKET [DESIGN]\n"
+"       plainroot-designer --mcp-stdio SOCKET"
+msgstr "       plainroot-designer --agent-socket المقبس [التصميم]\n       plainroot-designer --mcp-stdio المقبس"
+
+#: src/main.cpp:174
+msgid ""
+"Could not start the Designer agent socket. Choose a new path in a private "
+"directory."
+msgstr "تعذر بدء مقبس وكيل Designer. اختر مسارًا جديدًا داخل مجلد خاص."
+
+#: src/designer_menu.cpp:42
+msgid "Review proposed edits…"
+msgstr "راجع التعديلات المقترحة…"
+
+#: src/designer_proposals.cpp:18
+msgid "Root layout"
+msgstr "التخطيط الجذري"
+
+#: src/designer_proposals.cpp:23
+#, c-format
+msgid "At the end of %s"
+msgstr "في نهاية %s"
+
+#: src/designer_proposals.cpp:25
+#, c-format
+msgid "In %s, before %s"
+msgstr "في %s، قبل %s"
+
+#: src/designer_proposals.cpp:35
+#, c-format
+msgid "Rename widget %d from “%s” to “%s”."
+msgstr "غيّر اسم العنصر %d من «%s» إلى «%s»."
+
+#: src/designer_proposals.cpp:40
+#, c-format
+msgid ""
+"Move “%s” (widget %d)\n"
+"Before — %s\n"
+"After — %s"
+msgstr "انقل «%s» (العنصر %d)\nقبل التعديل — %s\nبعد التعديل — %s"
+
+#: src/designer_proposals.cpp:89
+msgid "Proposed edits are ready for review in the File menu."
+msgstr "التعديلات المقترحة جاهزة للمراجعة في قائمة «ملف»."
+
+#: src/designer_proposals.cpp:95 src/designer_proposals.cpp:146
+msgid "Proposed layout preview"
+msgstr "معاينة التخطيط المقترح"
+
+#: src/designer_proposals.cpp:97
+msgid "Reject edits"
+msgstr "ارفض التعديلات"
+
+#: src/designer_proposals.cpp:98
+msgid "Accept edits"
+msgstr "اقبل التعديلات"
+
+#: src/designer_proposals.cpp:116 src/designer_proposals.cpp:126
+msgid "This proposal can no longer be previewed."
+msgstr "لم تعد معاينة هذا الاقتراح متاحة."
+
+#: src/designer_proposals.cpp:144
+msgid "The proposed layout does not fit the current preview."
+msgstr "التخطيط المقترح لا يلائم المعاينة الحالية."
+
+#: src/designer_proposals.cpp:146
+msgid "Current layout"
+msgstr "التخطيط الحالي"
+
+#: src/designer_proposals.cpp:176
+msgid "The proposal is no longer current."
+msgstr "لم يعد الاقتراح محدّثًا."
+
+#: src/designer_proposals.cpp:177
+msgid "Proposed edits accepted."
+msgstr "تم قبول التعديلات المقترحة."
+
+#: src/designer_proposals.cpp:177
+msgid "Proposed edits rejected."
+msgstr "تم رفض التعديلات المقترحة."
+
+#: src/designer_sheet.cpp:340
+msgid "Review proposed edits"
+msgstr "مراجعة التعديلات المقترحة"

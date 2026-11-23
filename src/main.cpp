@@ -2,6 +2,7 @@
 #include "designer_ui.hpp"
 #include "designer_ui_helpers.hpp"
 #include "lua_import.hpp"
+#include "mcp_local.hpp"
 #include "native_context.hpp"
 
 #include <plainroot/core/log.hpp>
@@ -21,6 +22,8 @@ void usage(FILE* stream) {
              "       plainroot-designer --export-application-file PROJECT FILE OUTPUT\n", stream);
   std::fprintf(stream, "%s\n", _("       plainroot-designer --import-lua PROJECT RELATIVE_VIEW NEW_DIRECTORY"));
   std::fprintf(stream, "%s\n", _("       plainroot-designer --import-cpp PROJECT RELATIVE_VIEW [FUNCTION] NEW_DIRECTORY"));
+  std::fprintf(stream, "%s\n", _("       plainroot-designer --agent-socket SOCKET [DESIGN]\n"
+                                  "       plainroot-designer --mcp-stdio SOCKET"));
 }
 
 int import_cpp(const char* project, const char* relative_view, const char* output,
@@ -103,7 +106,7 @@ int export_view(std::string_view target, std::string_view source, std::string_vi
   return 1;
 }
 
-int run_designer(const char* path) {
+int run_designer(const char* path, const char* socket_path = nullptr) {
   const char* language = plainroot_i18n_language_tag_v1();
   const auto direction = plainroot_i18n_get_layout_direction_for_tag_v1(language) ==
       PLAINROOT_I18N_LAYOUT_DIRECTION_RTL ? PLAINROOT_UI_TEXT_RTL : PLAINROOT_UI_TEXT_LTR;
@@ -163,8 +166,20 @@ int run_designer(const char* path) {
     std::fprintf(stderr, "%s\n", _("Could not initialize the design window."));
     return 1;
   }
+  std::unique_ptr<LocalMcp> agent;
+  if (socket_path) {
+    agent = std::make_unique<LocalMcp>(socket_path, application.get(),
+        [&ui](std::string_view request) { return ui.agent_message(request); });
+    if (!agent->ready()) {
+      std::fprintf(stderr, "%s\n", _("Could not start the Designer agent socket. Choose a new path in a private directory."));
+      (void)plainroot_toolkit_window_destroy(window);
+      return 1;
+    }
+    ui.enable_agent();
+  }
   if (path) ui.open(path);
   const auto result = plainroot_toolkit_application_run_v1(application.get(), error.data(), error.size());
+  agent.reset();
   if (result != PLAINROOT_TOOLKIT_RESULT_OK) std::fprintf(stderr, "%s\n", error.data());
   (void)plainroot_toolkit_window_destroy(window);
   return result == PLAINROOT_TOOLKIT_RESULT_OK ? 0 : 1;
@@ -192,6 +207,9 @@ int main(int argc, char** argv) {
   }
 
   const std::string_view command = argc > 1 ? argv[1] : "";
+  if (argc == 3 && command == "--mcp-stdio") return mcp_stdio(argv[2]);
+  if ((argc == 3 || argc == 4) && command == "--agent-socket")
+    return run_designer(argc == 4 ? argv[3] : nullptr, argv[2]);
   if (argc == 2 && (command == "--help" || command == "-h")) {
     usage(stdout);
     return 0;

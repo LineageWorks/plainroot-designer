@@ -280,6 +280,19 @@ stale revisions and ensure retries cannot apply an approved edit twice. Cover
 accept, reject, stale revision, invalid reference, and duplicate delivery in
 tests. [MCP tools specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
 
+The installed Designer exercised this workflow with the MCP Python SDK 1.25.0
+over stdio and a private same-user Unix socket. The scoped settings fixture
+queued a new label and moved the Dark theme switch ahead of the Display name
+field. A 1366×768 Wayland window presented the live candidate at a 390×844
+preview size with the before and after values. The SDK read the unchanged
+document and revision while the review was open. The owner accepted the
+group, saved it, and restored both edits with one Undo. A fresh window
+reopened the saved acceptance with both edits. The same run verified
+explicit rejection, an invalid mixed batch, a stale proposal after Undo, and
+duplicate delivery both before and after Undo. The transaction test also
+checks a failed commit, request ID conflicts, and the published tool boundary.
+[SDK probe](../tests/mcp_sdk_probe.py) · [Transaction test](../tests/proposals_test.cpp)
+
 Designer owns its document, authoring commands, diagnostics, code generators,
 and import reports. Toolkit and UI libraries own reusable native controls,
 lifecycle, rendering, focus, and accessibility. Let the Designer and IDE exercise
