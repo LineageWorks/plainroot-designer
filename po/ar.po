@@ -972,3 +972,125 @@ msgstr "لا يحتوي الملف على عرض Lua حرفي مدعوم."
 #: src/main.cpp:38
 msgid "Could not write the import. Choose a new directory."
 msgstr "تعذرت كتابة نتيجة الاستيراد. اختر مجلدًا جديدًا."
+
+#: src/designer_files.cpp:91
+msgid "Plainroot Lua views"
+msgstr "عروض Plainroot Lua"
+
+#: src/designer_files.cpp:97
+msgid "Choose the source project folder"
+msgstr "اختر مجلد المشروع المصدر"
+
+#: src/designer_files.cpp:97
+msgid "Choose an import export folder"
+msgstr "اختر مجلدًا لتصدير نسخة الاستيراد"
+
+#: src/designer_files.cpp:100
+msgid "Choose a Lua view to import"
+msgstr "اختر عرض Lua لاستيراده"
+
+#: src/designer_import.cpp:18
+msgid "Recovered"
+msgstr "مستعاد"
+
+#: src/designer_import.cpp:19
+msgid "Needs review"
+msgstr "يحتاج إلى مراجعة"
+
+#: src/designer_import.cpp:28
+#, c-format
+msgid "View field %s was skipped."
+msgstr "تم تخطّي حقل العرض %s."
+
+#: src/designer_import.cpp:29
+#, c-format
+msgid "Text metadata %s was skipped."
+msgstr "تم تخطّي بيانات النص الوصفية %s."
+
+#: src/designer_import.cpp:30
+msgid "This widget has unsupported property values."
+msgstr "يحتوي هذا العنصر على قيم خصائص غير مدعومة."
+
+#: src/designer_import.cpp:31
+msgid "This widget type is outside the import subset."
+msgstr "استيراد هذا النوع من العناصر غير مدعوم."
+
+#: src/designer_import.cpp:32
+#, c-format
+msgid "Designer uses a lower limit for %s."
+msgstr "يستخدم Designer حدًا أقل لـ %s."
+
+#: src/designer_import.cpp:33
+msgid "The slot uses Designer’s default flex."
+msgstr "تستخدم فتحة المكوّن وزن التمدد الافتراضي في Designer."
+
+#: src/designer_import.cpp:34
+#, c-format
+msgid "Widget property %s was skipped."
+msgstr "تم تخطّي خاصية العنصر %s."
+
+#: src/designer_import.cpp:111
+msgid "Lua view imported into a new design."
+msgstr "تم استيراد عرض Lua إلى تصميم جديد."
+
+#: src/designer_import.cpp:125
+msgid "Source range shortened."
+msgstr "تم اختصار نطاق المصدر."
+
+#: src/designer_import.cpp:127
+msgid "Previous result"
+msgstr "النتيجة السابقة"
+
+#: src/designer_import.cpp:128
+msgid "Next result"
+msgstr "النتيجة التالية"
+
+#: src/designer_import.cpp:129
+msgid "View source"
+msgstr "عرض المصدر"
+
+#: src/designer_import.cpp:130
+msgid "Back to import report"
+msgstr "العودة إلى تقرير الاستيراد"
+
+#: src/designer_import.cpp:131
+msgid "Export import copy…"
+msgstr "تصدير نسخة الاستيراد…"
+
+#: src/designer_import.cpp:159
+msgid "View definition"
+msgstr "تعريف العرض"
+
+#: src/designer_import.cpp:163
+#, c-format
+msgid "Result %zu of %zu"
+msgstr "النتيجة %zu من %zu"
+
+#: src/designer_import.cpp:169
+msgid "See the exported report for additional issues."
+msgstr "راجع التقرير المُصدّر للاطّلاع على المشكلات الإضافية."
+
+#: src/designer_import.cpp:228
+#, c-format
+msgid "Line %zu, column %zu"
+msgstr "السطر %zu، العمود %zu"
+
+#: src/designer_import.cpp:237
+msgid "Source excerpt"
+msgstr "مقتطف من المصدر"
+
+#: src/designer_import.cpp:239
+msgid "Could not show the source excerpt."
+msgstr "تعذر إظهار مقتطف المصدر."
+
+#: src/designer_import.cpp:257
+msgid "Import copy exported to the imported-view folder."
+msgstr "تم تصدير نسخة الاستيراد إلى المجلد imported-view."
+
+#: src/designer_menu.cpp:39
+msgid "Import Lua view…"
+msgstr "استيراد عرض Lua…"
+
+#: src/designer_menu.cpp:40 src/designer_sheet.cpp:338
+msgid "Import report"
+msgstr "تقرير الاستيراد"

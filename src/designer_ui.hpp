@@ -3,6 +3,7 @@
 #include "design_document.hpp"
 #include "application_design.hpp"
 #include "live_preview.hpp"
+#include "source_import.hpp"
 #include "view_export.hpp"
 
 #include <plainroot/toolkit/toolkit.h>
@@ -20,6 +21,7 @@ class DesignerUi {
   plainroot_toolkit_result_v1 set_window(plainroot_toolkit_window* window);
   void resize(float width);
   void open(std::string path);
+  bool import_lua(const std::string& project, const std::string& relative_view);
   static int close_requested(void* data, plainroot_toolkit_window* window);
 
  private:
@@ -34,12 +36,14 @@ class DesignerUi {
     apply_application, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
     insert_partial, assign_shortcut,
     add_option, update_option, remove_option, move_option_up, move_option_down,
+    import_lua_view, show_import_report, previous_import_result, next_import_result,
+    view_import_source, back_to_import_report, save_import_copy,
     count,
   };
-  enum class Chooser { none, open, save, cpp, lua, application };
+  enum class Chooser { none, open, save, cpp, lua, application, import_project, import_view, import_copy };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, code };
-  enum class Sheet { closed, view_settings, properties, application };
+  enum class Sheet { closed, view_settings, properties, application, import_report };
 
   struct MenuAnchor {
     DesignerUi* owner = nullptr;
@@ -86,6 +90,12 @@ class DesignerUi {
     std::vector<ApplicationDesign> redo;
     NodeId next_id = 1;
   };
+  struct ImportSession {
+    ImportReport report;
+    std::string source;
+    std::size_t result = 0;
+    bool viewing_source = false;
+  };
 
   plainroot_ui_widget* button(Command command, std::string_view caption,
                             std::uint32_t style = PLAINROOT_UI_BUTTON_STYLE_TEXT);
@@ -128,6 +138,13 @@ class DesignerUi {
   void show_about();
   bool build_start_panel(plainroot_ui_widget* parent);
   bool build_side_sheet(plainroot_ui_widget* parent);
+  bool build_import_report(plainroot_ui_widget* parent);
+  void show_import_report();
+  void refresh_import_report();
+  void follow_import_selection(NodeId id);
+  void step_import_result(bool next);
+  void show_import_source(bool visible);
+  void write_import_copy(std::string_view parent);
   bool build_component_actions(plainroot_ui_widget* parent);
   bool build_workspace(plainroot_ui_widget* parent);
   bool build_workspace_toolbar(plainroot_ui_widget* parent);
@@ -141,6 +158,7 @@ class DesignerUi {
   bool widgets_visible() const;
   bool workspace_visible() const;
   bool preview_visible() const;
+  bool switch_to_preview();
   void open_palette();
   void set_widgets_visible(bool visible);
   void inspect_outline();
@@ -239,6 +257,17 @@ class DesignerUi {
   plainroot_ui_widget* sheet_scroll_ = nullptr;
   plainroot_ui_widget* sheet_body_padding_ = nullptr;
   plainroot_ui_widget* view_settings_ = nullptr;
+  plainroot_ui_widget* import_panel_ = nullptr;
+  plainroot_ui_widget* import_details_ = nullptr;
+  plainroot_ui_widget* import_identity_ = nullptr;
+  plainroot_ui_widget* import_reasons_host_ = nullptr;
+  plainroot_ui_widget* import_reasons_ = nullptr;
+  plainroot_ui_widget* import_source_panel_ = nullptr;
+  plainroot_ui_widget* import_source_path_ = nullptr;
+  plainroot_ui_widget* import_source_title_ = nullptr;
+  plainroot_ui_widget* import_source_host_ = nullptr;
+  plainroot_ui_widget* import_excerpt_ = nullptr;
+  plainroot_ui_widget* import_excerpt_limit_ = nullptr;
   plainroot_ui_widget* outlines_ = nullptr;
   plainroot_ui_widget* properties_ = nullptr;
   plainroot_ui_widget* component_actions_ = nullptr;
@@ -275,6 +304,7 @@ class DesignerUi {
 
   History history_;
   std::optional<ProjectSession> project_;
+  std::optional<ImportSession> imported_;
   LivePreview preview_;
   std::vector<DesignWidget> outline_items_;
   Drag drag_;
@@ -301,6 +331,7 @@ class DesignerUi {
   bool discard_confirmed_ = false;
   Command after_discard_ = Command::count;
   Chooser chooser_ = Chooser::none;
+  std::string chosen_import_project_;
 };
 
 }  // namespace plainroot::designer

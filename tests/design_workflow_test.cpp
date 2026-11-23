@@ -619,4 +619,55 @@ int main(int argc, char** argv) {
   }
   ui.open(project_path);
   if (!fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "Workspace settings")) return 1;
+
+  constexpr std::string_view source_view = R"lua(return {
+  api_version = 1,
+  root = {
+    type = "column", children = {
+      { type = "label", text = "Imported title" },
+      { type = "tab_bar", title = "Original tabs" },
+    },
+  },
+})lua";
+  const auto lua_path = (temporary.path / "sample.ui.lua").string();
+  const auto report_visible = [&](std::string_view name) {
+    const auto* report = fixture::named(root, "Import report");
+    return report && fixture::named(report, name);
+  };
+  ui.resize(390);
+  if (write_design_file(lua_path, source_view) != PLAINROOT_CORE_FS_OK ||
+      !fixture::layout(context.get(), 390, 844) ||
+      !ui.import_lua(temporary.path.string(), "sample.ui.lua") ||
+      !fixture::layout(context.get(), 390, 844) ||
+      !report_visible("Result 3 of 3") ||
+      !report_visible("[tab_bar]\nPlaceholder\nThis widget type is outside the import subset.") ||
+      !fixture::named(root, "Imported title", PLAINROOT_UI_WIDGET_LABEL) ||
+      read_design_file(lua_path) != source_view) {
+    std::cerr << "A scoped import should open the placeholder report and retain the source file\n";
+    return 1;
+  }
+  if (write_design_file(lua_path, "-- External edits after import\n") != PLAINROOT_CORE_FS_OK ||
+      !key(PLAINROOT_UI_KEY_ENTER, 390, 844) ||
+      !report_visible("Line 6, column 7") || !report_visible("sample.ui.lua") ||
+      !report_visible("{ type = \"tab_bar\", title = \"Original tabs\" }") ||
+      !key(PLAINROOT_UI_KEY_ENTER, 390, 844) || !report_visible("View source") ||
+      !key(PLAINROOT_UI_KEY_ESCAPE, 390, 844) || report_visible("View source")) {
+    std::cerr << "Source review must jump to the captured range and support keyboard return and dismissal\n";
+    return 1;
+  }
+  ui.resize(1366);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !menu_command("File", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP,
+                              PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER}) ||
+      !act("Previous result") || !report_visible("Result 2 of 3") ||
+      !act("View source") || !report_visible("Line 5, column 7")) {
+    std::cerr << "The report must reopen from File and navigate to another source result\n";
+    return 1;
+  }
+  if (ui.import_lua(temporary.path.string(), "../sample.ui.lua") ||
+      !report_visible("Line 5, column 7") ||
+      !fixture::named(root, "Choose a readable .ui.lua view inside the selected project.")) {
+    std::cerr << "A rejected import must leave the active design and report available\n";
+    return 1;
+  }
 }

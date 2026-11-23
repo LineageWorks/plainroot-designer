@@ -958,3 +958,125 @@ msgstr ""
 #: src/main.cpp:38
 msgid "Could not write the import. Choose a new directory."
 msgstr ""
+
+#: src/designer_files.cpp:91
+msgid "Plainroot Lua views"
+msgstr ""
+
+#: src/designer_files.cpp:97
+msgid "Choose the source project folder"
+msgstr ""
+
+#: src/designer_files.cpp:97
+msgid "Choose an import export folder"
+msgstr ""
+
+#: src/designer_files.cpp:100
+msgid "Choose a Lua view to import"
+msgstr ""
+
+#: src/designer_import.cpp:18
+msgid "Recovered"
+msgstr ""
+
+#: src/designer_import.cpp:19
+msgid "Needs review"
+msgstr ""
+
+#: src/designer_import.cpp:28
+#, c-format
+msgid "View field %s was skipped."
+msgstr ""
+
+#: src/designer_import.cpp:29
+#, c-format
+msgid "Text metadata %s was skipped."
+msgstr ""
+
+#: src/designer_import.cpp:30
+msgid "This widget has unsupported property values."
+msgstr ""
+
+#: src/designer_import.cpp:31
+msgid "This widget type is outside the import subset."
+msgstr ""
+
+#: src/designer_import.cpp:32
+#, c-format
+msgid "Designer uses a lower limit for %s."
+msgstr ""
+
+#: src/designer_import.cpp:33
+msgid "The slot uses Designer’s default flex."
+msgstr ""
+
+#: src/designer_import.cpp:34
+#, c-format
+msgid "Widget property %s was skipped."
+msgstr ""
+
+#: src/designer_import.cpp:111
+msgid "Lua view imported into a new design."
+msgstr ""
+
+#: src/designer_import.cpp:125
+msgid "Source range shortened."
+msgstr ""
+
+#: src/designer_import.cpp:127
+msgid "Previous result"
+msgstr ""
+
+#: src/designer_import.cpp:128
+msgid "Next result"
+msgstr ""
+
+#: src/designer_import.cpp:129
+msgid "View source"
+msgstr ""
+
+#: src/designer_import.cpp:130
+msgid "Back to import report"
+msgstr ""
+
+#: src/designer_import.cpp:131
+msgid "Export import copy…"
+msgstr ""
+
+#: src/designer_import.cpp:159
+msgid "View definition"
+msgstr ""
+
+#: src/designer_import.cpp:163
+#, c-format
+msgid "Result %zu of %zu"
+msgstr ""
+
+#: src/designer_import.cpp:169
+msgid "See the exported report for additional issues."
+msgstr ""
+
+#: src/designer_import.cpp:228
+#, c-format
+msgid "Line %zu, column %zu"
+msgstr ""
+
+#: src/designer_import.cpp:237
+msgid "Source excerpt"
+msgstr ""
+
+#: src/designer_import.cpp:239
+msgid "Could not show the source excerpt."
+msgstr ""
+
+#: src/designer_import.cpp:257
+msgid "Import copy exported to the imported-view folder."
+msgstr ""
+
+#: src/designer_menu.cpp:39
+msgid "Import Lua view…"
+msgstr ""
+
+#: src/designer_menu.cpp:40 src/designer_sheet.cpp:338
+msgid "Import report"
+msgstr ""

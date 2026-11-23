@@ -124,9 +124,17 @@ The consumer builds its own runtime host and catalogs.
 
 ## Import a Lua view
 
-Pass the project directory, the project-relative path to an `.ui.lua` view,
-and a fresh output directory. These commands run from a Plainroot Toolkit
-checkout.
+Choose **File → Import Lua view…**, select the source project folder, then
+choose an `.ui.lua` file inside it. The recovered design opens in Preview
+with the import report beside it. Use the report arrows to inspect each
+result and **View source** to jump to the captured source excerpt at its
+original line and column. **Export import copy…** writes the current design
+and the original recovery report to a new `imported-view` folder inside the
+selected destination. Use **File → Import report** to return to the report
+while the imported design is open.
+
+The CLI takes the project directory, a project-relative view path, and a
+fresh output directory. These commands run from a Plainroot Toolkit checkout.
 
 ```sh
 plainroot-designer --import-lua examples/lua_todos task_editor.ui.lua imported-task-editor

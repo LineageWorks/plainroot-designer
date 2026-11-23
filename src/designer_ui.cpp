@@ -88,14 +88,17 @@ void DesignerUi::open_palette() {
       palette_search_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
 }
 
-void DesignerUi::inspect_outline() {
-  if (!selected_node()) return;
+bool DesignerUi::switch_to_preview() {
   if (work_width_ == WorkWidth::compact) set_widgets_visible(false);
-  if (!preview_visible()) {
-    if (plainroot_ui_button_group_set_value_v1(view_modes_, static_cast<int>(WorkspaceView::preview)) !=
-        PLAINROOT_UI_RESULT_OK) return;
-    view_selected(this, view_modes_);
-  }
+  if (preview_visible()) return true;
+  if (plainroot_ui_button_group_set_value_v1(view_modes_, static_cast<int>(WorkspaceView::preview)) !=
+      PLAINROOT_UI_RESULT_OK) return false;
+  view_selected(this, view_modes_);
+  return preview_visible();
+}
+
+void DesignerUi::inspect_outline() {
+  if (!selected_node() || !switch_to_preview()) return;
   action_selection_ = selection_;
   inspect_origin_ = selection_;
   update_component_actions();
@@ -302,7 +305,7 @@ void DesignerUi::update_component_actions() {
   if (action_selection_ != selection_ || !selected_node()) action_selection_ = 0;
   if (!action_selection_ && sheet_ == Sheet::properties) dismiss_sheet(false);
   preview_.set_selection(selection_);
-  const bool visible = action_selection_ && preview_visible();
+  const bool visible = action_selection_ && preview_visible() && sheet_ != Sheet::import_report;
   const std::string_view clearance = visible ? "sheet-toolbar-clearance" : "";
   (void)plainroot_ui_widget_set_style_classes_v1(sheet_body_padding_, clearance.data(), text_length(clearance));
   (void)plainroot_ui_widget_set_visible_v1(component_actions_, visible);
@@ -463,6 +466,16 @@ void DesignerUi::run(Command command) {
       if (dirty()) confirm_discard(command);
       else choose(Chooser::open);
       break;
+    case Command::import_lua_view:
+      if (dirty()) confirm_discard(command);
+      else choose(Chooser::import_project);
+      break;
+    case Command::show_import_report: show_import_report(); break;
+    case Command::previous_import_result: step_import_result(false); break;
+    case Command::next_import_result: step_import_result(true); break;
+    case Command::view_import_source: show_import_source(true); break;
+    case Command::back_to_import_report: show_import_source(false); break;
+    case Command::save_import_copy: if (imported_) choose(Chooser::import_copy); break;
     case Command::save:
       if (!document_open_) break;
       if (path_.empty()) choose(Chooser::save);
@@ -486,11 +499,7 @@ void DesignerUi::run(Command command) {
       else new_application();
       break;
     case Command::application_settings:
-      if (project_) {
-        if (work_width_ == WorkWidth::compact) set_widgets_visible(false);
-        if (!preview_visible() && plainroot_ui_button_group_set_value_v1(
-            view_modes_, static_cast<int>(WorkspaceView::preview)) == PLAINROOT_UI_RESULT_OK)
-          view_selected(this, view_modes_);
+      if (project_ && switch_to_preview()) {
         refresh_project_fields();
         show_sheet(Sheet::application);
       }

@@ -1,0 +1,50 @@
+#pragma once
+
+#include "application_design.hpp"
+
+namespace plainroot::designer {
+
+// Half-open UTF-8 byte offsets in the immutable import snapshot.
+struct SourceRange {
+  std::size_t start = 0;
+  std::size_t end = 0;
+};
+
+enum class Recovery { complete, partial, opaque };
+
+enum class ImportIssueKind {
+  unsupported_view_field, unmapped_text_metadata, invalid_properties,
+  unsupported_widget, reduced_limit, slot_flex, unsupported_property,
+};
+
+struct ImportIssue {
+  ImportIssueKind kind;
+  SourceRange range;
+  std::string field;
+};
+
+struct ImportedNode {
+  NodeId id;
+  Recovery recovery;
+  SourceRange range;
+  std::string label;
+  std::string fingerprint;
+  std::vector<ImportIssue> issues;
+};
+
+struct ImportReport {
+  std::string path;
+  std::string fingerprint;
+  std::vector<ImportedNode> nodes;
+  std::vector<ImportIssue> issues;
+};
+
+struct ImportedView {
+  Document design;
+  ImportReport report;
+};
+
+std::string source_fingerprint(std::string_view bytes);
+std::optional<ApplicationBundle> import_bundle(const ImportedView& view);
+
+}  // namespace plainroot::designer

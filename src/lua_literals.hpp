@@ -1,5 +1,7 @@
 #pragma once
 
+#include "source_import.hpp"
+
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -7,11 +9,6 @@
 #include <vector>
 
 namespace plainroot::designer {
-
-struct SourceRange {
-  std::size_t start = 0;
-  std::size_t end = 0;
-};
 
 // The key is empty for an array entry. Ranges use zero-based UTF-8 byte
 // offsets and exclude the end byte.

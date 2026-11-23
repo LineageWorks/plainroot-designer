@@ -36,6 +36,7 @@ void DesignerUi::select_node(NodeId id) {
   (void)plainroot_ui_list_box_set_value_v1(outline_, id);
   updating_outline_ = false;
   refresh_inspector();
+  follow_import_selection(id);
 }
 
 void DesignerUi::select_preview_node(NodeId id, bool focus_actions) {

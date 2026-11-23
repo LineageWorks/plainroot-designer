@@ -266,7 +266,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   if (!add_child(sheet_surface_, sheet_scroll_) || !add_child(sheet_scroll_, sheet_body_padding_) ||
       !add_child(sheet_body_padding_, body) || !add_child(body, view_settings_) ||
       !add_child(view_settings_, outlines_) || !add_child(body, properties_) ||
-      !build_project_settings(body) ||
+      !build_project_settings(body) || !build_import_report(body) ||
       !add_property(properties_, caption_, _("Widget label"), maximum_label_bytes) ||
       !add_property(properties_, sample_, _("Initial text"), maximum_value_bytes) ||
       !add_property(properties_, multiline_, _("Text"), maximum_value_bytes, true) ||
@@ -333,26 +333,32 @@ void DesignerUi::show_sheet(Sheet page) {
   cancel_drag();
   const bool properties = page == Sheet::properties;
   const bool application = page == Sheet::application;
+  const bool imported = page == Sheet::import_report;
   const std::string_view title = properties ? _("Properties")
-      : application ? _("Application settings") : _("View settings");
+      : application ? _("Application settings") : imported ? _("Import report") : _("View settings");
   replace_text(sheet_title_, title);
   (void)name_widget(sheet_surface_, title);
   (void)plainroot_ui_widget_set_visible_v1(view_settings_, page == Sheet::view_settings);
   (void)plainroot_ui_widget_set_visible_v1(properties_, properties);
   (void)plainroot_ui_widget_set_visible_v1(project_settings_, application);
+  (void)plainroot_ui_widget_set_visible_v1(import_panel_, imported);
   if (sheet_ != page) (void)plainroot_ui_scroll_area_set_offset_v1(sheet_scroll_, 0, 0);
   sheet_ = page;
+  update_component_actions();
   (void)plainroot_ui_widget_set_visible_transition_v1(sheet_surface_, 1, &sheet_motion);
   (void)plainroot_ui_widget_accessibility_perform_action_v1(
-      properties ? caption_.input : application ? app_name_.input : outlines_,
+      properties ? caption_.input : application ? app_name_.input :
+      imported ? buttons_[static_cast<std::size_t>(Command::view_import_source)] : outlines_,
       PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
 }
 
 void DesignerUi::dismiss_sheet(bool restore_focus) {
   if (sheet_ == Sheet::closed) return;
+  const bool imported = sheet_ == Sheet::import_report;
   const auto trigger = sheet_ == Sheet::properties ? Command::inspect
       : sheet_ == Sheet::application ? Command::application_settings : Command::view_settings;
   sheet_ = Sheet::closed;
+  if (imported) update_component_actions();
   if (restore_focus) {
     (void)plainroot_ui_widget_set_visible_transition_v1(sheet_surface_, 0, &sheet_motion);
     if (trigger == Command::inspect && inspect_origin_) {
@@ -360,7 +366,8 @@ void DesignerUi::dismiss_sheet(bool restore_focus) {
       return;
     }
     (void)plainroot_ui_widget_accessibility_perform_action_v1(
-        buttons_[static_cast<std::size_t>(trigger)], PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+        imported ? file_menu_.button : buttons_[static_cast<std::size_t>(trigger)],
+        PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
   } else {
     (void)plainroot_ui_widget_set_visible_v1(sheet_surface_, 0);
   }

@@ -29,7 +29,8 @@ int import_view(const char* project, const char* relative_view, const char* outp
     std::fprintf(stderr, "%s\n", _("Choose a readable .ui.lua view inside the selected project."));
     return 1;
   }
-  const auto bundle = import_lua_view(*bytes, relative_view);
+  const auto imported = import_lua_view(*bytes, relative_view);
+  const auto bundle = imported ? import_bundle(*imported) : std::nullopt;
   if (!bundle) {
     std::fprintf(stderr, "%s\n", _("The file does not contain a supported literal Lua view."));
     return 1;

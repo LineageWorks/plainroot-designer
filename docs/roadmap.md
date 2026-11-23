@@ -215,8 +215,20 @@ opened this copy at 1366×768 in a private Wayland session, and its CLI exported
 both targets. SHA-256 verification confirmed all files in the source project
 were unchanged. The source range on each opaque entry locates its constructor
 table. The CLI test exercises repeated imports, both exporters, scoped reads,
-and malformed or executable input. The GUI report, source jump, and C++ import
-remain open.
+and malformed or executable input.
+
+The installed Designer's **File → Import Lua view…** opened the same To Do
+view through Toolkit’s folder and file choosers with a portal fixture.
+The workflow ran in Wayland at 1366×768 in English and 390×844 in Arabic.
+The report opened on the first opaque node, and **View source** jumped to
+`task_editor.ui.lua`, line 23, column 11. The report exported the design and
+source ranges to a new directory. Both locales produced identical files, and
+SHA-256 verification confirmed the original project files retained their
+bytes. The Designer workflow test also covers the report and keyboard source
+jump at 390×844, including stable excerpts after the source file changes,
+report reopening, and preservation of the current report when a scoped read
+is rejected.
+C++ import and broader source recovery remain open.
 
 ## 5. Extend the IDE after the shell
 

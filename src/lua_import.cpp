@@ -3,8 +3,6 @@
 #include "component_appearance.hpp"
 #include "lua_literals.hpp"
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
 #include <charconv>
 #include <set>
@@ -12,24 +10,8 @@
 namespace plainroot::designer {
 namespace {
 
-using Json = nlohmann::ordered_json;
 using Type = LuaLiteral::Type;
-
-Json location(SourceRange range) {
-  return {{"start_byte", range.start}, {"end_byte", range.end}};
-}
-
-std::string fingerprint(std::string_view bytes) {
-  std::uint64_t hash = 14695981039346656037ULL;
-  for (const auto byte : bytes) {
-    hash ^= static_cast<unsigned char>(byte);
-    hash *= 1099511628211ULL;
-  }
-  std::array<char, 16> hex{};
-  const auto result = std::to_chars(hex.data(), hex.data() + hex.size(), hash, 16);
-  const std::string_view digits(hex.data(), result.ptr);
-  return std::string(hex.size() - digits.size(), '0') + std::string(digits);
-}
+using Issue = ImportIssueKind;
 
 std::string_view scalar(const LuaLiteral* literal, Type type) {
   return literal && literal->type == type ? literal->text : std::string_view{};
@@ -55,37 +37,30 @@ std::optional<Kind> import_kind(std::string_view type) {
 class ViewReader {
  public:
   ViewReader(std::string_view source, std::string_view path)
-      : source_(source), report_{{"version", 1}, {"source", path},
-          {"source_fingerprint", fingerprint(source)}, {"fingerprint_algorithm", "fnv1a-64"},
-          {"nodes", Json::array()}, {"issues", Json::array()}} {}
+      : source_(source), report_{std::string(path), source_fingerprint(source), {}, {}} {}
 
-  std::optional<ApplicationBundle> read(const LuaLiteral& table) {
+  std::optional<ImportedView> read(const LuaLiteral& table) {
     const auto* root = table.field("root");
     if (unsigned_number(table.field("api_version")) != 1 || !root || root->type != Type::table)
       return std::nullopt;
     for (const auto& field : table.fields)
       if (field.key != "api_version" && field.key != "root")
-        issue(report_["issues"], "unsupported_view_field", field.range, field.key);
-    if (!recover(*root, 0, 1)) return std::nullopt;
-    const auto design = encode_document(document_);
-    if (!design) return std::nullopt;
-    return ApplicationBundle{{"view.json", *design}, {"import-report.json", report_.dump(2) + '\n'}};
+        issue(report_.issues, Issue::unsupported_view_field, field.range, field.key);
+    if (!recover(*root, 0, 1) || !encode_document(document_)) return std::nullopt;
+    return ImportedView{std::move(document_), std::move(report_)};
   }
 
  private:
-  static void issue(Json& issues, std::string_view code, SourceRange range,
+  static void issue(std::vector<ImportIssue>& issues, Issue kind, SourceRange range,
                     std::string_view field = {}) {
-    auto entry = location(range);
-    entry["code"] = code;
-    if (!field.empty()) entry["field"] = field;
-    issues.push_back(std::move(entry));
+    issues.push_back({kind, range, std::string(field)});
   }
 
-  static std::string_view message(const LuaLiteral* field, Json& issues) {
+  static std::string_view message(const LuaLiteral* field, std::vector<ImportIssue>& issues) {
     if (!field || field->type != Type::table) return scalar(field, Type::string);
     for (const auto& member : field->fields)
       if (member.key != "message")
-        issue(issues, "unmapped_text_metadata", member.range, member.key);
+        issue(issues, Issue::unmapped_text_metadata, member.range, member.key);
     return scalar(field->field("message"), Type::string);
   }
 
@@ -97,7 +72,7 @@ class ViewReader {
     const Node fallback{.id = document_.next_id++, .label = valid_label(placeholder) ? placeholder : "[?]",
                          .value = {}, .action = {}, .parent = parent};
     Node node = fallback;
-    auto issues = Json::array();
+    std::vector<ImportIssue> issues;
     const auto* children = literal.field("children");
     bool opaque = !kind;
     if (kind) {
@@ -107,19 +82,17 @@ class ViewReader {
           (is_layout(node.kind) && children &&
            (children->type != Type::table || children->fields.size() > child_limit(node.kind) ||
             std::ranges::any_of(children->fields, [](const auto& child) { return !child.key.empty(); })))) {
-        issue(issues, "invalid_or_unrepresentable_properties", literal.range);
+        issue(issues, Issue::invalid_properties, literal.range);
         opaque = true;
       }
     } else {
-      issue(issues, "unsupported_widget", literal.range, type);
+      issue(issues, Issue::unsupported_widget, literal.range, type);
     }
     if (opaque) node = fallback;
-    auto entry = location(literal.range);
-    entry["node_id"] = node.id;
-    entry["status"] = opaque ? "opaque" : issues.empty() ? "complete" : "partial";
-    entry["fingerprint"] = fingerprint(source_.substr(literal.range.start, literal.range.end - literal.range.start));
-    entry["issues"] = std::move(issues);
-    report_["nodes"].push_back(std::move(entry));
+    const auto recovery = opaque ? Recovery::opaque : issues.empty() ? Recovery::complete : Recovery::partial;
+    const auto bytes = source_.substr(literal.range.start, literal.range.end - literal.range.start);
+    report_.nodes.push_back({node.id, recovery, literal.range, node.label,
+        source_fingerprint(bytes), std::move(issues)});
     document_.nodes.push_back(std::move(node));
     if (!opaque && is_layout(*kind) && children) {
       const auto id = document_.nodes.back().id;
@@ -129,7 +102,7 @@ class ViewReader {
     return true;
   }
 
-  bool recover_properties(const LuaLiteral& literal, Node& node, Json& issues) {
+  bool recover_properties(const LuaLiteral& literal, Node& node, std::vector<ImportIssue>& issues) {
     std::set<std::string_view> handled{"type"};
     const auto get = [&](std::string_view name) {
       handled.insert(name);
@@ -149,7 +122,7 @@ class ViewReader {
       } else if (property.value == &Node::padding) {
         return false;
       } else if (property.value == &Node::max_bytes) {
-        issue(issues, "default_limit_reduced", literal.range, property.key);
+        issue(issues, Issue::reduced_limit, literal.range, property.key);
       }
     }
     switch (node.kind) {
@@ -207,29 +180,25 @@ class ViewReader {
     if (node.kind == Kind::slot) {
       const auto* flex = get("flex");
       if (unsigned_number(flex) != 1)
-        issue(issues, "slot_flex_adjusted", flex ? flex->range : literal.range, "flex");
+        issue(issues, Issue::slot_flex, flex ? flex->range : literal.range, "flex");
     }
     for (const auto& field : literal.fields)
-      if (!handled.contains(field.key)) issue(issues, "unsupported_widget_field", field.range, field.key);
+      if (!handled.contains(field.key)) issue(issues, Issue::unsupported_property, field.range, field.key);
     return true;
   }
 
   std::string_view source_;
-  Json report_;
+  ImportReport report_;
   Document document_;
   std::set<std::string, std::less<>> slots_;
 };
 
 }  // namespace
 
-std::optional<ApplicationBundle> import_lua_view(std::string_view source, std::string_view path) {
+std::optional<ImportedView> import_lua_view(std::string_view source, std::string_view path) {
   const auto parsed = parse_lua_literals(source);
   if (!parsed) return std::nullopt;
-  try {
-    return ViewReader(source, path).read(*parsed);
-  } catch (const Json::exception&) {
-    return std::nullopt;
-  }
+  return ViewReader(source, path).read(*parsed);
 }
 
 }  // namespace plainroot::designer

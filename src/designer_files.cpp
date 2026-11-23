@@ -13,6 +13,7 @@ void DesignerUi::reset_document(bool open) {
   action_selection_ = 0;
   document_open_ = open;
   project_.reset();
+  imported_.reset();
   history_.reset({});
   saved_nodes_.clear();
   saved_bytes_.clear();
@@ -32,6 +33,7 @@ void DesignerUi::open(std::string path) {
   }
   dismiss_sheet(false);
   action_selection_ = 0;
+  imported_.reset();
   saved_bytes_ = *bytes;
   path_ = std::move(path);
   document_open_ = true;
@@ -85,12 +87,23 @@ void DesignerUi::choose(Chooser action) {
   if (!window_ || chooser_ != Chooser::none) return;
   plainroot_toolkit_file_chooser_options_v1 options{};
   options.struct_size = sizeof(options);
-  if (action == Chooser::application) {
+  const char* lua_patterns[]{"*.ui.lua"};
+  const std::string_view lua_filter = _("Plainroot Lua views");
+  const plainroot_toolkit_file_chooser_filter_v1 filter{
+      sizeof(filter), lua_filter.data(), text_length(lua_filter), lua_patterns, std::size(lua_patterns)};
+  if (action == Chooser::application || action == Chooser::import_project || action == Chooser::import_copy) {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER;
-    options.title_utf8 = _("Choose an application export folder");
-  } else if (action == Chooser::open) {
+    options.title_utf8 = action == Chooser::application ? _("Choose an application export folder") :
+        action == Chooser::import_project ? _("Choose the source project folder") : _("Choose an import export folder");
+  } else if (action == Chooser::open || action == Chooser::import_view) {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
-    options.title_utf8 = _("Open design");
+    options.title_utf8 = action == Chooser::open ? _("Open design") : _("Choose a Lua view to import");
+    if (action == Chooser::import_view) {
+      options.initial_folder_bytes = chosen_import_project_.data();
+      options.initial_folder_length = text_length(chosen_import_project_);
+      options.filters = &filter;
+      options.filter_count = 1;
+    }
   } else {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE;
     options.title_utf8 = action == Chooser::save ? _("Save design") : _("Export generated code");
@@ -112,6 +125,8 @@ void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
     const plainroot_toolkit_file_selection_v1* choices, std::uint32_t count, const char*) {
   auto& self = *static_cast<DesignerUi*>(data);
   const auto action = std::exchange(self.chooser_, Chooser::none);
+  const auto project = action == Chooser::import_view ?
+      std::exchange(self.chosen_import_project_, {}) : std::string{};
   if (result == PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED) return;
   if (result != PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED || !choices || count != 1 ||
       !choices[0].local_path_bytes || choices[0].local_path_length == 0) {
@@ -122,6 +137,17 @@ void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
   switch (action) {
     case Chooser::open: self.open(std::move(path)); break;
     case Chooser::save: self.save_to(std::move(path), false); break;
+    case Chooser::import_project:
+      self.chosen_import_project_ = std::move(path);
+      self.choose(Chooser::import_view);
+      if (self.chooser_ == Chooser::none) self.chosen_import_project_.clear();
+      break;
+    case Chooser::import_view: {
+      const auto relative = std::filesystem::path(path).lexically_relative(project).string();
+      self.import_lua(project, relative);
+      break;
+    }
+    case Chooser::import_copy: self.write_import_copy(path); break;
     case Chooser::cpp:
     case Chooser::lua: self.export_to(path, action); break;
     case Chooser::application: {
@@ -175,6 +201,7 @@ void DesignerUi::dialog_closed(void* data, plainroot_toolkit_window* window,
     case Command::new_document: self.reset_document(true); break;
     case Command::new_application: self.new_application(); break;
     case Command::open: self.choose(Chooser::open); break;
+    case Command::import_lua_view: self.choose(Chooser::import_project); break;
     case Command::close_document: self.reset_document(false); break;
     case Command::exit:
       (void)plainroot_toolkit_window_request_close(window);

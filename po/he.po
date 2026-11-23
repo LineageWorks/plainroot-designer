@@ -974,3 +974,125 @@ msgstr "הקובץ אינו מכיל תצוגת Lua נתמכת שמוגדרת ב
 #: src/main.cpp:38
 msgid "Could not write the import. Choose a new directory."
 msgstr "שמירת תוצאת הייבוא נכשלה. יש לבחור תיקייה חדשה."
+
+#: src/designer_files.cpp:91
+msgid "Plainroot Lua views"
+msgstr "תצוגות Plainroot Lua"
+
+#: src/designer_files.cpp:97
+msgid "Choose the source project folder"
+msgstr "בחירת תיקיית פרויקט המקור"
+
+#: src/designer_files.cpp:97
+msgid "Choose an import export folder"
+msgstr "בחירת תיקייה לייצוא עותק הייבוא"
+
+#: src/designer_files.cpp:100
+msgid "Choose a Lua view to import"
+msgstr "בחירת תצוגת Lua לייבוא"
+
+#: src/designer_import.cpp:18
+msgid "Recovered"
+msgstr "שוחזר"
+
+#: src/designer_import.cpp:19
+msgid "Needs review"
+msgstr "נדרשת בדיקה"
+
+#: src/designer_import.cpp:28
+#, c-format
+msgid "View field %s was skipped."
+msgstr "שדה התצוגה %s דולג."
+
+#: src/designer_import.cpp:29
+#, c-format
+msgid "Text metadata %s was skipped."
+msgstr "נתוני הטקסט %s דולגו."
+
+#: src/designer_import.cpp:30
+msgid "This widget has unsupported property values."
+msgstr "לרכיב הזה יש ערכי מאפיינים שאינם נתמכים."
+
+#: src/designer_import.cpp:31
+msgid "This widget type is outside the import subset."
+msgstr "ייבוא רכיבים מסוג זה אינו נתמך."
+
+#: src/designer_import.cpp:32
+#, c-format
+msgid "Designer uses a lower limit for %s."
+msgstr "Designer משתמש במגבלה נמוכה יותר עבור %s."
+
+#: src/designer_import.cpp:33
+msgid "The slot uses Designer’s default flex."
+msgstr "התושבת משתמשת במשקל הגמישות המוגדר כברירת מחדל ב-Designer."
+
+#: src/designer_import.cpp:34
+#, c-format
+msgid "Widget property %s was skipped."
+msgstr "מאפיין הרכיב %s דולג."
+
+#: src/designer_import.cpp:111
+msgid "Lua view imported into a new design."
+msgstr "תצוגת Lua יובאה לעיצוב חדש."
+
+#: src/designer_import.cpp:125
+msgid "Source range shortened."
+msgstr "טווח המקור קוצר."
+
+#: src/designer_import.cpp:127
+msgid "Previous result"
+msgstr "התוצאה הקודמת"
+
+#: src/designer_import.cpp:128
+msgid "Next result"
+msgstr "התוצאה הבאה"
+
+#: src/designer_import.cpp:129
+msgid "View source"
+msgstr "הצגת המקור"
+
+#: src/designer_import.cpp:130
+msgid "Back to import report"
+msgstr "חזרה לדוח הייבוא"
+
+#: src/designer_import.cpp:131
+msgid "Export import copy…"
+msgstr "ייצוא עותק הייבוא…"
+
+#: src/designer_import.cpp:159
+msgid "View definition"
+msgstr "הגדרת התצוגה"
+
+#: src/designer_import.cpp:163
+#, c-format
+msgid "Result %zu of %zu"
+msgstr "תוצאה %zu מתוך %zu"
+
+#: src/designer_import.cpp:169
+msgid "See the exported report for additional issues."
+msgstr "בעיות נוספות מופיעות בדוח המיוצא."
+
+#: src/designer_import.cpp:228
+#, c-format
+msgid "Line %zu, column %zu"
+msgstr "שורה %zu, עמודה %zu"
+
+#: src/designer_import.cpp:237
+msgid "Source excerpt"
+msgstr "קטע מקור"
+
+#: src/designer_import.cpp:239
+msgid "Could not show the source excerpt."
+msgstr "לא ניתן להציג את קטע המקור."
+
+#: src/designer_import.cpp:257
+msgid "Import copy exported to the imported-view folder."
+msgstr "עותק הייבוא יוצא לתיקייה imported-view."
+
+#: src/designer_menu.cpp:39
+msgid "Import Lua view…"
+msgstr "ייבוא תצוגת Lua…"
+
+#: src/designer_menu.cpp:40 src/designer_sheet.cpp:338
+msgid "Import report"
+msgstr "דוח ייבוא"
