@@ -1,0 +1,192 @@
+# Plainroot Designer roadmap
+
+Build the Plainroot Designer first. It will author, preview, save, and generate
+views for the Plainroot Toolkit. Plainroot IDE is the first application to use a
+generated view on startup. Both apps remain independently
+installable in the optional Dev Tools workspace.
+
+## 1. Ship one editable native form
+
+Build a Designer window with a component palette, document outline, property
+inspector, native preview, and read-only generated source tabs. Start with a
+settings form containing a column, label, bound text field, switch, and named
+Apply action. Implement insert, select, reorder, property editing, undo, redo,
+save, and reopen. Preview the design with real Toolkit widgets. Give authors an
+editing mode for selecting controls and an interaction mode for testing keyboard
+focus and actions. Bind Apply to an in-memory sample model and show the dispatched
+action and current values.
+
+Keep the versioned, data-only design schema in Designer. Store each design with
+its consumer. Use deterministic JSON as the first format candidate. Give every
+node a persistent ID. Record ordered children, typed properties, message IDs,
+English defaults, named actions, typed bindings, and slot contracts. Separate
+sample data from application defaults. Validate schema versions, resource
+limits, duplicate IDs, unsupported values, incompatible bindings, and broken
+references before replacing the preview. Save atomically and retain the original
+when upgrading a document. Keep undo history in the application.
+
+**Acceptance.** Author the form from an empty document using the keyboard. Edit
+and undo a label, save, reopen, and verify the order, IDs, values, focus behavior,
+and preview. A rejected edit keeps the last valid preview visible and identifies
+the affected node and property.
+
+## 2. Qualify two code generators and live preview
+
+Generate both targets from the same validated design. Emit C++ source and a
+header using the installed public Toolkit and UI APIs. Emit declarative Lua for
+the optional `plainroot-toolkit-lua` adapter. For each target, publish the named
+actions, bindings, and extension slots the host must provide. Handwritten host
+files own commands, models, service access, window lifecycle, and translations.
+Build the generated C++ through Meson and load the Lua through the installed
+adapter in a small test host. [Toolkit Lua application roadmap](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-toolkit-lua-apps-roadmap.md)
+
+Show full, selectable C++ and Lua output in the source tabs. Map generated
+ranges back to design node IDs so users can select a widget and jump to its
+source. Refresh the code and diagnostics after each valid edit. Start with the
+existing read-only code block. Add shared syntax highlighting when it is
+available. Save the generated output to files through a separate Export action.
+
+| Feature | C++ target | Lua target | Qualification |
+| --- | --- | --- | --- |
+| Form controls, layout, localized text | Native widget constructors | Supported declarative nodes | Compare roles, order, keyboard traversal, values, and actions |
+| Host-owned actions and state | Named dispatch and typed host bindings | Registered actions and adapter bindings | Replay identical input and compare host events |
+| Responsive layout | Implement documented size rules using public APIs | Supported responsive views and layouts | Exercise each breakpoint and verify focus after switching |
+| Native extensions | Publish named attachment points | Declare slots and resolve them through the adapter | Mount, detach, reload, and reattach each fixture |
+| Components, repeat, tables, advanced controls | Qualify individually | Qualify individually against the installed adapter | Enable each authoring feature only after a passing target fixture |
+
+Record support per property and target, including the required adapter version
+and host integration. Fail normal export with node-level diagnostics for
+unsupported behavior. An explicitly selected partial export can produce typed
+placeholders and a machine-readable loss report. Write outputs to a dedicated
+generated directory. Compare output hashes with the last export before replacing
+files, and show externally edited outputs for review. Add a noninteractive export
+check so CI can compare generated files with the committed design. Consumers build
+the committed output with their selected Toolkit packages.
+
+Render validated changes using normal native widgets in a controlled sample host.
+Coalesce preview updates and retain the last valid result. Preview and project
+import run only Designer-owned parsers and sample components. Scope source
+reads to the selected project and keep preview actions in the sample host.
+Compiling and running generated C++ belongs to the trusted fixture or consumer
+build. Review Designer and preview layouts at 390×844, 768×1024, and 1366×768
+logical units, in that order. Use a single reachable work area at narrow widths
+and side-by-side preview and code when space permits. Base reflow on available
+space, preserve focus on resize, and use shared Material 3 theme tokens.
+[Material 3 components](https://m3.material.io/components) ·
+[Adaptive window guidance](https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes)
+
+**Acceptance.** Both generated versions run the same settings form. Replay the
+same keyboard and Apply actions against the sample state and compare the layout
+branches, widget roles, focus order, and host events. Verify that regenerating
+from the same input gives identical files and that the displayed code matches
+the exported bytes.
+
+## Independent widgets
+
+Give the component palette a small catalog of built-in descriptors for add-on
+widgets. A descriptor declares its package, typed properties, accessible name,
+preview adapter, and host attachment contract. Keep each widget's parsing,
+drawing, and lifecycle in the owning component. Use an explicit placeholder
+with a diagnostic if a dependency or preview adapter is unavailable. Qualify
+these first four attachment cases before designing a public extension API.
+
+| Component | Live preview | Generated host attachment |
+| --- | --- | --- |
+| Workspace tree | Small in-memory hierarchy with a lazy-load fixture | Native Tree widget and host-owned workspace enumeration |
+| Editor pane | Sample text and a focusable preview | IDE-owned editor widget and document lifecycle |
+| Markdown viewer | Short UTF-8 Markdown fixture rendered through `plainroot-ui-mdviewer` | Native widget with host-provided Markdown and link handling |
+| Canvas | Small Canvas2D fixture drawn with the Toolkit custom-render path | Host-provided native widget and named draw behavior |
+
+C++ exposes named attachment points. Lua declares `slot` nodes and the host
+resolves them through `plainroot_toolkit_lua_view_get_slot_v1`. Put long-lived
+native slots outside responsive branches when possible. Lua requires unique slot
+IDs across a view and excludes them from repeat templates. Release owning
+extension handles before the old view is replaced or destroyed and reacquire
+borrowed slots after reload. Exercise attach, detach, responsive changes, and
+reload in both hosts. [Canvas2D roadmap](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-cpp-canvas-roadmap.md) ·
+[Markdown viewer API](https://github.com/LineageWorks/plainroot-ui-mdviewer#readme)
+
+## 3. Make the IDE shell the first external acceptance test
+
+Once both form targets pass, use Designer to author the IDE shell. Commit the
+editable design and its generated C++ view in `plainroot-ide`. Use that C++ view
+on the normal startup path and run the Lua version in a test host that uses the
+same action and slot contract. Regenerate shell layout from the IDE design.
+
+Design a project-open action, project tree pane, document region, and status
+line. Mount the independent widgets through named slots. The IDE owns actual
+filesystem enumeration, open documents, routing, dirty state, and Canvas data.
+Populate directories on expansion and mount document-specific widgets on demand.
+
+**Acceptance.** Start the installed IDE, open a project using the Toolkit
+chooser, expand a nested folder, and open, edit, and save a text file using the
+keyboard. Inspect its Git diff. Open Markdown and Canvas sample tabs, switch
+between them, and verify focus and teardown. Change a pane label and layout in
+Designer, regenerate, and rebuild. Check that the same handwritten host commands
+still operate in the generated shell. Repeat shell smoke tests in the Lua fixture.
+
+## 4. Add bounded project import
+
+First reopen Designer-owned projects using their design document, schema version,
+and generated-file hashes. Then let users select a Plainroot project directory
+and choose a view from the recognized sources. Import the literal table subset
+of declarative Lua with a static, bounded reader. Qualify it on a real Toolkit
+Lua example. For C++, recover a documented subset of native widget
+construction and attachment patterns. Start with generated fixtures, then
+demonstrate a handwritten Plainroot view. Evaluate Clang tooling for the
+handwritten path if source-level recovery needs AST resolution. Use an existing
+compilation database only after validating paths and arguments. [Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html)
+
+Import into a new design document and preserve the selected project's source
+files. Track the source path, range, and fingerprint per recovered node. Report
+complete, partial, and opaque results. Give unresolved loops, helper functions,
+external references, callbacks, and custom widgets visible placeholders with
+links back to source. Test missing dependencies, malformed input, and dynamic
+branches. Treat arbitrary C++ or Lua round-trip editing as a later design decision.
+
+**Acceptance.** Import a chosen view from a real Plainroot project, inspect the
+recovery report, open the result in live preview, and jump from an unresolved
+element to its source. Export a new copy and verify the original project files
+are byte-for-byte intact.
+
+## 5. Extend the IDE after the shell
+
+1. Complete the lazy workspace tree and document registry. Handle selection,
+   refresh, inaccessible directories, and stale results.
+2. Integrate editing, undo, save, external changes, and closing a dirty document.
+   Inspect the editor's existing integration points before extracting reusable
+   behavior from `plainroot-editor`.
+3. Finish Markdown and Canvas integration, including scrolling, tab state, empty
+   and error states, and accessible keyboard equivalents for supported actions.
+4. Add language identification and shared UTF-8 highlight spans. Start with C++
+   and then Lua. Preserve plain-text viewing for unsupported languages. Add LSP
+   diagnostics and navigation after document identity and edit versioning work.
+5. Add user-invoked build and run workflows, diagnostics navigation, and
+   cancellation. Follow the existing IDE agent and workspace-policy milestones.
+   Keep Agent Memory optional. [IDE roadmap](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-ide-roadmap.md)
+
+## 6. Extend Designer after the core is proven
+
+Expose scoped read access and typed MCP proposals over the same document
+commands as the inspector. Require document ID, base revision, stable node IDs,
+and typed operations. Validate the entire proposal, show its diff and preview,
+and let the user accept it as one undoable transaction or reject it. Reject
+stale revisions and ensure retries cannot apply an approved edit twice. Cover
+accept, reject, stale revision, invalid reference, and duplicate delivery in
+tests. [MCP tools specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+
+Designer owns its document, authoring commands, diagnostics, code generators,
+and import reports. Toolkit and UI libraries own reusable native controls,
+lifecycle, rendering, focus, and accessibility. Let the Designer and IDE exercise
+new boundaries before extracting a shared API. Evaluate third-party adapters
+after the built-in attachment cases work.
+
+At each release, install into a clean prefix and build both hosts against
+published dependencies. Compare generated and handwritten fixtures under the
+same renderer, viewport, theme, and workload for frame time, idle wakeups,
+memory, and reload latency. Record baselines before setting regression targets.
+Exercise keyboard-only interaction, accessible names, scaling, and RTL layout.
+Ship English source messages and complete German, Russian, Arabic, and Hebrew
+catalogs in each app. Check catalog completeness and preview each locale in
+the form and IDE shell. Keep versioned document fixtures, migration tests,
+expected export output, and runtime parity checks in their owning repositories.
