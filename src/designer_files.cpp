@@ -7,13 +7,15 @@
 
 namespace plainroot::designer {
 
-void DesignerUi::new_document() {
+void DesignerUi::reset_document(bool open) {
+  document_open_ = open;
   history_.reset({});
   saved_nodes_.clear();
   saved_bytes_.clear();
   path_.clear();
   selection_ = 0;
-  status(refresh() ? _("New design") : _("Could not update the design view."));
+  status(refresh() ? (open ? _("New design") : _("Design closed."))
+                   : _("Could not update the design view."));
 }
 
 void DesignerUi::open(std::string path) {
@@ -26,6 +28,7 @@ void DesignerUi::open(std::string path) {
   saved_bytes_ = *bytes;
   saved_nodes_ = design->nodes;
   path_ = std::move(path);
+  document_open_ = true;
   history_.reset(std::move(*design));
   selection_ = 0;
   status(refresh() ? _("Design opened.") : _("Could not update the design view."));
@@ -146,10 +149,10 @@ void DesignerUi::dialog_closed(void* data, plainroot_toolkit_window* window,
   const auto action = std::exchange(self.after_discard_, Command::count);
   if (!std::exchange(self.discard_confirmed_, false)) return;
   switch (action) {
-    case Command::new_document: self.new_document(); break;
+    case Command::new_document: self.reset_document(true); break;
     case Command::open: self.choose(Chooser::open); break;
-    case Command::close:
-      self.allow_close_ = true;
+    case Command::close_document: self.reset_document(false); break;
+    case Command::exit:
       (void)plainroot_toolkit_window_request_close(window);
       break;
     default: break;
@@ -158,8 +161,8 @@ void DesignerUi::dialog_closed(void* data, plainroot_toolkit_window* window,
 
 int DesignerUi::close_requested(void* data, plainroot_toolkit_window*) {
   auto& self = *static_cast<DesignerUi*>(data);
-  if (self.allow_close_ || !self.dirty()) return 1;
-  self.confirm_discard(Command::close);
+  if (!self.dirty()) return 1;
+  self.confirm_discard(Command::exit);
   return 0;
 }
 

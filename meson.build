@@ -40,6 +40,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_drag.cpp',
   'src/designer_files.cpp',
   'src/designer_layout.cpp',
+  'src/designer_menu.cpp',
   'src/designer_ui.cpp',
   'src/designer_viewport.cpp',
   'src/live_preview.cpp',
@@ -47,6 +48,7 @@ designer_ui = static_library('designer-ui', [
 designer_ui_dep = declare_dependency(link_with: designer_ui, dependencies: designer_deps)
 designer = executable('plainroot-designer', 'src/main.cpp',
   dependencies: designer_ui_dep, install: true,
+  cpp_args: ['-DPLAINROOT_DESIGNER_VERSION="@0@"'.format(meson.project_version())],
 )
 install_data('data/org.plainroot.designer.desktop',
   install_dir: get_option('datadir') / 'applications',

@@ -13,11 +13,12 @@ namespace plainroot::designer {
 
 plainroot_toolkit_result_v1 DesignerUi::set_window(plainroot_toolkit_window* window) {
   window_ = window;
-  return plainroot_toolkit_window_set_resize_callback_v1(window,
+  const auto result = plainroot_toolkit_window_set_resize_callback_v1(window,
       [](void* data, plainroot_toolkit_window*, const plainroot_toolkit_window_state_v1*,
          const plainroot_ui_rect_v1* bounds) {
         static_cast<DesignerUi*>(data)->resize(bounds->width);
       }, this);
+  return result == PLAINROOT_TOOLKIT_RESULT_OK ? register_shortcuts() : result;
 }
 
 void DesignerUi::resize(float width) {
@@ -29,7 +30,9 @@ void DesignerUi::resize(float width) {
 
 void DesignerUi::update_panes() {
   cancel_drag();
-  (void)plainroot_ui_widget_set_visible_v1(pane_selector_, !wide_);
+  (void)plainroot_ui_widget_set_visible_v1(pane_selector_, document_open_ && !wide_);
+  (void)plainroot_ui_widget_set_visible_v1(work_, document_open_);
+  (void)plainroot_ui_widget_set_visible_v1(empty_state_, !document_open_);
   (void)plainroot_ui_widget_set_visible_v1(authoring_, wide_ || !show_preview_);
   (void)plainroot_ui_widget_set_visible_v1(workspace_, wide_ || show_preview_);
   (void)plainroot_ui_widget_set_flex_v1(authoring_, wide_ ? 0.0F : 1.0F);
@@ -48,7 +51,9 @@ void DesignerUi::pane_selected(void* data, plainroot_ui_widget* widget) {
 
 void DesignerUi::update_title() {
   const std::string file = std::filesystem::path(path_).filename().string();
-  replace_text(title_, file.empty() ? _("Untitled design") : file);
+  const std::string_view title = !document_open_ ? _("Plainroot Designer") :
+      file.empty() ? std::string_view(_("Untitled design")) : std::string_view(file);
+  (void)plainroot_toolkit_app_bar_set_title_v1(app_bar_.get(), title.data(), text_length(title));
 }
 
 const Node* DesignerUi::selected_node() const {
@@ -111,12 +116,10 @@ bool DesignerUi::refresh() {
   if (!preview_.update(doc)) return false;
   sources_ = std::move(*sources);
   if (!refresh_source()) return false;
+  update_panes();
   update_title();
   refresh_inspector();
-  (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::undo)],
-                                         history_.can_undo());
-  (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::redo)],
-                                         history_.can_redo());
+  update_menu_state();
   return true;
 }
 
@@ -225,17 +228,30 @@ void DesignerUi::run(Command command) {
   switch (command) {
     case Command::new_document:
       if (dirty()) confirm_discard(command);
-      else new_document();
+      else reset_document(true);
       break;
     case Command::open:
       if (dirty()) confirm_discard(command);
       else choose(Chooser::open);
       break;
     case Command::save:
+      if (!document_open_) break;
       if (path_.empty()) choose(Chooser::save);
       else save_to(path_, true);
       break;
-    case Command::save_as: choose(Chooser::save); break;
+    case Command::save_as:
+      if (document_open_) choose(Chooser::save);
+      break;
+    case Command::close_document:
+      if (!document_open_) break;
+      if (dirty()) confirm_discard(command);
+      else reset_document(false);
+      break;
+    case Command::exit:
+      if (window_ && close_requested(this, window_))
+        (void)plainroot_toolkit_window_request_close(window_);
+      break;
+    case Command::about: show_about(); break;
     case Command::undo:
     case Command::redo:
       if (command == Command::undo ? history_.undo() : history_.redo())
@@ -252,7 +268,6 @@ void DesignerUi::run(Command command) {
     case Command::apply: apply(); break;
     case Command::export_source: choose(show_lua_ ? Chooser::lua : Chooser::cpp); break;
     case Command::apply_viewport: apply_viewport(); break;
-    case Command::close:
     case Command::count: break;
   }
 }

@@ -68,6 +68,19 @@ int run_designer(const char* path) {
   plainroot_toolkit_window_options_v1 options{};
   options.struct_size = sizeof(options);
   options.title = _("Plainroot Designer");
+  plainroot_toolkit_about_info_v1 about{};
+  about.struct_size = sizeof(about);
+  about.application_name_utf8 = options.title;
+  about.application_name_length = text_length(about.application_name_utf8);
+  about.version_utf8 = PLAINROOT_DESIGNER_VERSION;
+  about.version_length = text_length(about.version_utf8);
+  about.summary_utf8 = _("Design and preview native Plainroot Toolkit layouts.");
+  about.summary_length = text_length(about.summary_utf8);
+  if (plainroot_toolkit_application_set_about_info_v1(application.get(), &about,
+        error.data(), error.size()) != PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "%s\n", error.data());
+    return 1;
+  }
   options.app_id = "org.plainroot.designer";
   options.initial_width = 1200;
   options.initial_height = 780;

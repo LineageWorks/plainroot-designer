@@ -4,6 +4,7 @@
 
 #include <cstdlib>
 #include <filesystem>
+#include <initializer_list>
 #include <iostream>
 
 namespace {
@@ -74,13 +75,42 @@ int main() {
     std::cerr << "Could not activate " << name << '\n';
     return false;
   };
+  const auto menu_command = [&act, &context](std::string_view name,
+      std::initializer_list<std::uint32_t> keys) {
+    if (!act(name, PLAINROOT_UI_WIDGET_BUTTON)) return false;
+    for (const auto key : keys) {
+      for (const std::uint32_t type : {PLAINROOT_UI_EVENT_KEY_DOWN, PLAINROOT_UI_EVENT_KEY_UP}) {
+        const plainroot_ui_event_v1 event{sizeof(event), type, key, 0, 0, 0};
+        if (plainroot_ui_context_handle_event_v1(context.get(), &event) != PLAINROOT_UI_RESULT_OK ||
+            !fixture::layout(context.get(), 1366, 768))
+          return false;
+      }
+    }
+    return true;
+  };
+  const auto save = [&menu_command] {
+    return menu_command("File", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_DOWN,
+                                 PLAINROOT_UI_KEY_DOWN, PLAINROOT_UI_KEY_ENTER});
+  };
+  const auto undo = [&menu_command] {
+    return menu_command("Edit", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_ENTER});
+  };
+  const auto redo = [&menu_command] {
+    return menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_ENTER});
+  };
   if (!act("Label")) return 1;
   const auto* caption = fixture::named(root, "Widget label", PLAINROOT_UI_WIDGET_TEXT_FIELD);
   if (!caption || plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(caption),
       "Appearance", 10) != PLAINROOT_UI_RESULT_OK)
     return 1;
-  if (!act("Apply properties") || !act("Undo") || !act("Redo") || !act("Text field") ||
-      !act("Switch") || !act("Button") || !act("Markdown") || !act("Save"))
+  if (!act("Apply properties") || !undo() || !redo() || !act("Text field") ||
+      !act("Switch") || !act("Button") || !act("Markdown") ||
+      !act("File", PLAINROOT_UI_WIDGET_BUTTON))
+    return 1;
+  // In the default desktop layout, File > Save overlays the palette's Button
+  // control. A click here must save rather than starting a palette drag.
+  const auto* covered = fixture::named(root, "Button", PLAINROOT_UI_WIDGET_BUTTON);
+  if (!covered || !drag(context.get(), covered, covered, 0.5F))
     return 1;
 
   const auto saved = read_design_file(path);
@@ -118,17 +148,17 @@ int main() {
   }
   const auto* first = fixture::named(root, "Appearance", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
   const auto* second = fixture::named(root, "Text field", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
-  if (!drag(context.get(), second, first, 0.25F) || !act("Save")) return 1;
+  if (!drag(context.get(), second, first, 0.25F) || !save()) return 1;
   auto reordered = read_design_file(path);
   auto moved = reordered ? decode_document(*reordered) : std::nullopt;
   if (!moved || moved->nodes[0].id != design->nodes[1].id ||
-      moved->nodes[1].id != design->nodes[0].id || !act("Undo")) {
+      moved->nodes[1].id != design->nodes[0].id || !undo()) {
     std::cerr << "Dragging an outline row must reorder the existing nodes\n";
     return 1;
   }
   first = fixture::named(root, "Appearance", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
   const auto* palette_button = fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON);
-  if (!drag(context.get(), palette_button, first, 0.25F) || !act("Save")) return 1;
+  if (!drag(context.get(), palette_button, first, 0.25F) || !save()) return 1;
   reordered = read_design_file(path);
   moved = reordered ? decode_document(*reordered) : std::nullopt;
   if (!moved || moved->nodes.size() != 6 || moved->nodes[0].label != "Label" ||
@@ -138,14 +168,14 @@ int main() {
   }
   const auto* preview_label = fixture::named(viewport, "Label", PLAINROOT_UI_WIDGET_CONTAINER);
   const auto* preview_appearance = fixture::named(viewport, "Appearance", PLAINROOT_UI_WIDGET_CONTAINER);
-  if (!drag(context.get(), preview_appearance, preview_label, 0.25F) || !act("Save")) return 1;
+  if (!drag(context.get(), preview_appearance, preview_label, 0.25F) || !save()) return 1;
   reordered = read_design_file(path);
   moved = reordered ? decode_document(*reordered) : std::nullopt;
   if (!moved || moved->nodes[0].id != design->nodes[0].id || moved->nodes[1].label != "Label") {
     std::cerr << "Dragging a widget on the preview must reorder the same document\n";
     return 1;
   }
-  if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK || !act("Save") ||
+  if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK || !save() ||
       read_design_file(path) != empty) {
     std::cerr << "Saving over an externally changed design was not rejected\n";
     return 1;
@@ -157,6 +187,13 @@ int main() {
       !fixture::layout(context.get(), 390, 844) || !fixture::named(root, "Rendered design") ||
       widget_bounds(viewport).width != 600) {
     std::cerr << "The compact preview should preserve the chosen viewport while switching panes\n";
+    return 1;
+  }
+  if (!menu_command("File", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER}) ||
+      !fixture::named(root, "No design open.") || fixture::named(root, "Rendered design") ||
+      !menu_command("File", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_ENTER}) ||
+      fixture::named(root, "No design open.") || !fixture::named(root, "Untitled design")) {
+    std::cerr << "File > Close should leave Designer open, and File > New should restore authoring\n";
     return 1;
   }
 }

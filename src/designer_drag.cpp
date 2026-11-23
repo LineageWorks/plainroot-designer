@@ -114,6 +114,9 @@ void DesignerUi::cancel_drag() {
 plainroot_ui_result_v1 DesignerUi::drag_input(void* data, plainroot_ui_widget* widget,
     const plainroot_ui_event_v1* event, std::uint8_t* handled) {
   auto& self = *static_cast<DesignerUi*>(data);
+  // The native menu handles pointer events above the Designer's custom
+  // controls. A popup click must never start or finish a drag behind it.
+  if (self.menu_open()) return PLAINROOT_UI_RESULT_OK;
   auto& drag = self.drag_;
   const NodeId preview_id = node_for(self.preview_.items(), widget);
   switch (event->type) {

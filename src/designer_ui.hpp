@@ -7,6 +7,7 @@
 #include <plainroot/toolkit/toolkit.h>
 
 #include <array>
+#include <memory>
 
 namespace plainroot::designer {
 
@@ -23,10 +24,17 @@ class DesignerUi {
   enum class Command {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
     add_button, add_markdown, move_up, move_down, remove, apply, export_source,
-    apply_viewport, close,
+    apply_viewport, close_document, exit, about,
     count,
   };
   enum class Chooser { none, open, save, cpp, lua };
+
+  struct MenuAnchor {
+    DesignerUi* owner = nullptr;
+    plainroot_ui_widget* button = nullptr;
+    plainroot_ui_widget* menu = nullptr;
+    bool dismissing = false;
+  };
 
   struct Action {
     DesignerUi* self;
@@ -53,6 +61,13 @@ class DesignerUi {
                             std::uint32_t style = PLAINROOT_UI_BUTTON_STYLE_TEXT);
   bool add_property(plainroot_ui_widget* parent, Property& property, std::string_view caption,
                     std::uint32_t maximum, bool multiline = false);
+  bool build_app_bar(plainroot_ui_widget* parent);
+  bool add_menu_anchor(plainroot_ui_widget* parent, MenuAnchor& anchor, std::string_view name);
+  bool add_menu_item(MenuAnchor& anchor, Command command, std::string_view name);
+  bool menu_open() const;
+  void update_menu_state();
+  plainroot_toolkit_result_v1 register_shortcuts();
+  void show_about();
   bool build_authoring(plainroot_ui_widget* parent);
   bool build_preview(plainroot_ui_widget* parent);
   bool build_viewport(plainroot_ui_widget* parent);
@@ -77,13 +92,16 @@ class DesignerUi {
   const Node* selected_node() const;
 
   bool dirty() const { return saved_nodes_ != history_.document().nodes; }
-  void new_document();
+  void reset_document(bool open);
   void confirm_discard(Command continuation);
   void choose(Chooser action);
   void save_to(std::string path, bool compare_saved);
   void export_to(std::string_view path, Chooser target);
 
   static void activated(void* data, plainroot_ui_widget* widget);
+  static void open_menu(void* data, plainroot_ui_widget* widget);
+  static plainroot_ui_result_v1 menu_input(void* data, plainroot_ui_widget* widget,
+      const plainroot_ui_event_v1* event, std::uint8_t* handled);
   static void selected(void* data, plainroot_ui_widget* widget);
   static void source_selected(void* data, plainroot_ui_widget* widget);
   static void pane_selected(void* data, plainroot_ui_widget* widget);
@@ -102,10 +120,16 @@ class DesignerUi {
   plainroot_ui_context* context_;
   std::uint32_t text_direction_;
   plainroot_toolkit_window* window_ = nullptr;
+  std::unique_ptr<plainroot_toolkit_app_bar, decltype(&plainroot_toolkit_app_bar_destroy)>
+      app_bar_{nullptr, plainroot_toolkit_app_bar_destroy};
+  MenuAnchor file_menu_;
+  MenuAnchor edit_menu_;
+  MenuAnchor help_menu_;
   std::array<Action, static_cast<std::size_t>(Command::count)> actions_{};
   std::array<plainroot_ui_widget*, static_cast<std::size_t>(Command::count)> buttons_{};
   plainroot_ui_widget* status_ = nullptr;
-  plainroot_ui_widget* title_ = nullptr;
+  plainroot_ui_widget* work_ = nullptr;
+  plainroot_ui_widget* empty_state_ = nullptr;
   plainroot_ui_widget* pane_selector_ = nullptr;
   plainroot_ui_widget* authoring_ = nullptr;
   plainroot_ui_widget* workspace_ = nullptr;
@@ -142,12 +166,12 @@ class DesignerUi {
   std::uint32_t custom_long_ = 800;
   std::int32_t preset_ = 0;
   bool landscape_ = false;
+  bool document_open_ = true;
   bool wide_ = true;
   bool show_preview_ = false;
   bool updating_outline_ = false;
   bool show_lua_ = false;
   bool discard_confirmed_ = false;
-  bool allow_close_ = false;
   Command after_discard_ = Command::count;
   Chooser chooser_ = Chooser::none;
 };

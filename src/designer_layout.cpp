@@ -34,6 +34,7 @@ bool DesignerUi::add_property(plainroot_ui_widget* parent, Property& property,
 
 bool DesignerUi::build() {
   constexpr std::string_view styles = R"css(
+.app-menu { color: var(--plainroot-color-on-surface); }
 .preview-page { border-color: var(--plainroot-color-outline-variant); border-width: 1px; }
 .drop-target { border-color: var(--plainroot-color-primary); border-width: 2px; }
 )css";
@@ -41,22 +42,7 @@ bool DesignerUi::build() {
       PLAINROOT_UI_RESULT_OK)
     return false;
   auto root = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 1.0F));
-  auto* header = plainroot_ui_padding_create_v1(context_, 16, 10, 16, 10, 0);
-  auto* toolbar = plainroot_ui_adaptive_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL,
-      PLAINROOT_UI_AXIS_HORIZONTAL, 900, 8, 0);
-  auto* files = plainroot_ui_adaptive_grid_create_v1(context_, 92.0F, 6, 4.0F, 4.0F, 1.0F);
-  title_ = heading(context_, _("Untitled design"), PLAINROOT_UI_LABEL_TITLE_MEDIUM);
-  if (!add_child(root.get(), header) || !add_child(header, toolbar) ||
-      !add_child(toolbar, title_) ||
-      !add_child(toolbar, files) ||
-      !add_child(files, button(Command::new_document, _("New"))) ||
-      !add_child(files, button(Command::open, _("Open…"))) ||
-      !add_child(files, button(Command::save, _("Save"), PLAINROOT_UI_BUTTON_STYLE_FILLED)) ||
-      !add_child(files, button(Command::save_as, _("Save As…"))) ||
-      !add_child(files, button(Command::undo, _("Undo"))) ||
-      !add_child(files, button(Command::redo, _("Redo"))))
-    return false;
-  (void)plainroot_ui_widget_set_surface_color_role_v1(header, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
+  if (!build_app_bar(root.get())) return false;
 
   auto* body = plainroot_ui_padding_create_v1(context_, 12, 12, 12, 12, 1);
   auto* main = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
@@ -72,9 +58,12 @@ bool DesignerUi::build() {
     return false;
   (void)plainroot_ui_button_group_set_value_v1(pane_selector_, 0);
 
-  auto* work = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 12, 1);
-  if (!add_child(main, work) || !build_authoring(work) || !build_preview(work)) return false;
-  update_panes();
+  work_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 12, 1);
+  empty_state_ = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_CENTER,
+                                                  PLAINROOT_UI_ALIGN_CENTER, 1);
+  if (!add_child(main, work_) || !build_authoring(work_) || !build_preview(work_) ||
+      !add_child(main, empty_state_) || !add_child(empty_state_, label(context_, _("No design open."))))
+    return false;
   auto* footer = plainroot_ui_padding_create_v1(context_, 16, 4, 16, 4, 0);
   status_text_ = _("New design");
   status_ = label(context_, status_text_, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);

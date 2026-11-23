@@ -35,8 +35,15 @@ meson test -C build --print-errorlogs
 ./build/plainroot-designer tests/settings.json
 ```
 
-Use **Save As** to edit a copy of the settings sample, or **New** to author an
-empty form. The installed app includes German, Russian, Arabic, and Hebrew
+Use **File → Save As** to edit a copy of the settings sample, or **File → New**
+to author an empty form. **File → Close** closes the design. **File → Exit**
+quits Designer. Both ask before discarding unsaved changes. **Edit** provides
+Undo and Redo, and **Help → About** shows the installed version.
+
+Use Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S, Ctrl+W, and Ctrl+Q for file commands.
+Use Ctrl+Z and Ctrl+Shift+Z to undo and redo.
+
+The installed app includes German, Russian, Arabic, and Hebrew
 catalogs. To use catalogs directly from the build tree, set
 `PLAINROOT_I18N_LOCALE_DIR` to the absolute path of `build/po`.
 
