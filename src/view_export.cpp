@@ -1,5 +1,6 @@
 #include "view_export.hpp"
 
+#include <algorithm>
 #include <sstream>
 
 namespace plainroot::designer {
@@ -54,7 +55,9 @@ inline std::uint32_t length(std::string_view text) {
 
 // The caller owns the resulting root and may attach it to its view hierarchy.
 inline plainroot_ui_widget* create(plainroot_ui_context* context, Host& host) {
-  auto* root = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 1.0F);
+)cpp";
+
+constexpr std::string_view cpp_helpers = R"cpp(
   if (!root) return nullptr;
   [[maybe_unused]] const auto append = [root](plainroot_ui_widget* child,
                                              plainroot_ui_widget* parent = nullptr) {
@@ -69,25 +72,100 @@ inline plainroot_ui_widget* create(plainroot_ui_context* context, Host& host) {
   };
 )cpp";
 
-void write_cpp_node(std::ostringstream& output, const Node& node) {
-  output << "\n  {  // Widget " << node.id << "\n"
-         << "    const auto label = translate(" << literal(node.label) << ", "
+void write_cpp_node(std::ostringstream& output, const Document& document, const Node& node,
+                    std::string_view parent);
+
+void write_cpp_layout(std::ostringstream& output, const Document& document, const Node& node,
+                      std::string_view parent) {
+  const std::string name = "layout_" + std::to_string(node.id);
+  output << "    auto* " << name << " = ";
+  switch (node.kind) {
+    case Kind::row:
+    case Kind::column:
+      output << "plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_"
+             << (node.kind == Kind::row ? "HORIZONTAL" : "VERTICAL") << ", "
+             << node.spacing << ".0F, 0.0F)";
+      break;
+    case Kind::padding:
+      output << "plainroot_ui_padding_create_v1(context";
+      for (unsigned edge = 0; edge < 4; ++edge) output << ", " << node.padding << ".0F";
+      output << ", 0.0F)";
+      break;
+    case Kind::scroll:
+      output << "plainroot_ui_vertical_scroll_area_create_v1(context, 0.0F, 0.0F, 1.0F)";
+      break;
+    case Kind::adaptive_grid:
+      output << "plainroot_ui_adaptive_grid_create_v1(context, " << node.minimum_width
+             << ".0F, " << node.columns << ", " << node.spacing << ".0F, " << node.spacing
+             << ".0F, 0.0F)";
+      break;
+    case Kind::responsive:
+      output << "plainroot_ui_responsive_view_create_v1(context, 0.0F)";
+      break;
+    default: return;
+  }
+  output << ";\n    if (!append(" << name << ", " << parent << ")) return nullptr;\n";
+  const auto children = children_of(document, node.id);
+  if (node.kind == Kind::responsive) {
+    for (std::size_t index = 0; index < std::max<std::size_t>(children.size(), 1); ++index) {
+      const auto slot = name + "_branch_" + std::to_string(index);
+      output << "    auto* " << slot
+             << " = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);\n"
+             << "    if (!append(" << slot << ", " << name << ")) return nullptr;\n";
+      if (!children.empty()) write_cpp_node(output, document, *children[index], slot);
+      if (children.size() == 2 && index == 0) {
+        output << "    const plainroot_ui_responsive_rule_v1 compact{sizeof(compact), 0, 0, "
+               << "PLAINROOT_UI_RESPONSIVE_MAX_WIDTH, 0, " << node.breakpoint << ".0F, 0, 0};\n"
+               << "    if (plainroot_ui_responsive_view_add_rule_v1(" << name << ", " << slot
+               << ", &compact) != PLAINROOT_UI_RESULT_OK) {\n"
+               << "      plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
+      } else {
+        output << "    if (plainroot_ui_responsive_view_set_default_v1(" << name << ", " << slot
+               << ") != PLAINROOT_UI_RESULT_OK) {\n"
+               << "      plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
+      }
+    }
+    return;
+  }
+  if (children.empty() && (node.kind == Kind::padding || node.kind == Kind::scroll))
+    output << "    if (!append(plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 0), "
+           << name << ")) return nullptr;\n";
+  for (const auto* child : children) write_cpp_node(output, document, *child, name);
+}
+
+void write_cpp_node(std::ostringstream& output, const Document& document, const Node& node,
+                    std::string_view parent) {
+  output << "\n  {  // Widget " << node.id << "\n";
+  if (is_layout(node.kind)) {
+    write_cpp_layout(output, document, node, parent);
+    output << "  }\n";
+    return;
+  }
+  output << "    const auto label = translate(" << literal(node.label) << ", "
          << literal(message_context(node.id)) << ");\n";
   switch (node.kind) {
     case Kind::label:
-    case Kind::markdown:
       output << "    if (!append(plainroot_ui_label_create_v1(context, label.data(), length(label),\n"
-             << "            PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F))) return nullptr;\n";
-      if (node.kind == Kind::markdown) {
-        output << "    auto* slot = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);\n"
-               << "    if (!append(slot)) return nullptr;\n"
-               << "    if (host.slot) host.slot(host.data, " << literal(slot_id(node.id)) << ", slot);\n";
-      }
+             << "            PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F), " << parent
+             << ")) return nullptr;\n";
       break;
+    case Kind::markdown: {
+      const auto group = parent == "root" ? "root" : "markdown_group";
+      if (parent != "root")
+        output << "    auto* markdown_group = plainroot_ui_box_create_v1(\n"
+               << "        context, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F);\n"
+               << "    if (!append(markdown_group, " << parent << ")) return nullptr;\n";
+      output << "    if (!append(plainroot_ui_label_create_v1(context, label.data(), length(label),\n"
+             << "            PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F), " << group << ")) return nullptr;\n"
+             << "    auto* slot = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);\n"
+             << "    if (!append(slot, " << group << ")) return nullptr;\n"
+             << "    if (host.slot) host.slot(host.data, " << literal(slot_id(node.id)) << ", slot);\n";
+      break;
+    }
     case Kind::text_field:
       output << "    constexpr std::string_view initial = " << literal(node.value) << ";\n"
              << "    auto* group = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 4.0F, 0.0F);\n"
-             << "    if (!append(group)) return nullptr;\n"
+             << "    if (!append(group, " << parent << ")) return nullptr;\n"
              << "    if (!append(plainroot_ui_label_create_v1(context, label.data(), length(label),\n"
              << "            PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F), group)) return nullptr;\n"
              << "    auto* field = plainroot_ui_text_field_create_v1(context, initial.data(), length(initial),\n"
@@ -114,47 +192,90 @@ void write_cpp_node(std::ostringstream& output, const Node& node) {
              << "              plainroot_ui_switch_get_checked_v1(widget, &checked) == PLAINROOT_UI_RESULT_OK)\n"
              << "            owner.toggle_changed(owner.data, " << literal(binding_id(node.id))
              << ", checked != 0);\n"
-             << "        }, &host))) return nullptr;\n";
+             << "        }, &host), " << parent << ")) return nullptr;\n";
       break;
     case Kind::button:
       output << "    if (!append(plainroot_ui_button_create_v1(context, label.data(), length(label), 0.0F,\n"
              << "        [](void* data, plainroot_ui_widget*) {\n"
              << "          auto& owner = *static_cast<Host*>(data);\n"
              << "          if (owner.action) owner.action(owner.data, " << literal(node.action) << ");\n"
-             << "        }, &host))) return nullptr;\n";
+             << "        }, &host), " << parent << ")) return nullptr;\n";
       break;
+    default: break;
   }
   output << "  }\n";
 }
 
-void write_lua_node(std::ostringstream& output, const Node& node) {
+void write_lua_node(std::ostringstream& output, const Document& document, const Node& node,
+                    bool top_level = false);
+
+void write_lua_layout(std::ostringstream& output, const Document& document, const Node& node) {
+  const auto children = children_of(document, node.id);
+  output << "{ type = " << literal(kind_name(node.kind));
+  if (node.kind == Kind::responsive) {
+    output << ", default = ";
+    if (children.empty()) output << "{ type = \"column\" }";
+    else write_lua_node(output, document, *children.back());
+    if (children.size() == 2) {
+      output << ", rules = { { when = { max_width = " << node.breakpoint << " }, view = ";
+      write_lua_node(output, document, *children.front());
+      output << " } }";
+    }
+    output << " }";
+    return;
+  }
+  if (node.kind == Kind::row || node.kind == Kind::column || node.kind == Kind::adaptive_grid)
+    output << ", spacing = " << node.spacing;
+  if (node.kind == Kind::padding) output << ", padding = " << node.padding;
+  if (node.kind == Kind::scroll) output << ", flex = 1";
+  if (node.kind == Kind::adaptive_grid)
+    output << ", min_column_width = " << node.minimum_width << ", max_columns = " << node.columns;
+  output << ", children = {";
+  if (children.empty() && (node.kind == Kind::padding || node.kind == Kind::scroll))
+    output << " { type = \"column\" }";
+  for (const auto* child : children) {
+    output << " ";
+    write_lua_node(output, document, *child);
+    output << ",";
+  }
+  output << " } }";
+}
+
+void write_lua_node(std::ostringstream& output, const Document& document, const Node& node,
+                    bool top_level) {
+  if (is_layout(node.kind)) {
+    write_lua_layout(output, document, node);
+    return;
+  }
   const auto label = "{ message = " + literal(node.label) + ", context = " +
       literal(message_context(node.id)) + " }";
-  output << "      -- Widget " << node.id << '\n';
   switch (node.kind) {
     case Kind::label:
+      output << "{ type = \"label\", text = " << label << " }";
+      break;
     case Kind::markdown:
-      output << "      { type = \"label\", text = " << label << " },\n";
-      if (node.kind == Kind::markdown)
-        output << "      { type = \"slot\", id = " << literal(slot_id(node.id)) << " },\n";
+      if (!top_level) output << "{ type = \"column\", spacing = 12, children = { ";
+      output << "{ type = \"label\", text = " << label << " }, "
+             << "{ type = \"slot\", id = " << literal(slot_id(node.id)) << " }";
+      if (!top_level) output << " } }";
       break;
     case Kind::text_field:
-      output << "      { type = \"column\", spacing = 4, children = {\n"
-             << "        { type = \"label\", text = " << label << " },\n"
-             << "        { type = \"text_field\", binding = " << literal(binding_id(node.id))
-             << ", value = " << literal(node.value) << ",\n"
-             << "          accessible_name = " << label << " },\n"
-             << "      } },\n";
+      output << "{ type = \"column\", spacing = 4, children = {"
+             << " { type = \"label\", text = " << label << " },"
+             << " { type = \"text_field\", binding = " << literal(binding_id(node.id))
+             << ", value = " << literal(node.value)
+             << ", accessible_name = " << label << " } } }";
       break;
     case Kind::toggle:
-      output << "      { type = \"switch\", text = " << label << ", binding = "
+      output << "{ type = \"switch\", text = " << label << ", binding = "
              << literal(binding_id(node.id)) << ", checked = "
-             << (node.checked ? "true" : "false") << " },\n";
+             << (node.checked ? "true" : "false") << " }";
       break;
     case Kind::button:
-      output << "      { type = \"button\", text = " << label << ", action = "
-             << literal(node.action) << " },\n";
+      output << "{ type = \"button\", text = " << label << ", action = "
+             << literal(node.action) << " }";
       break;
+    default: break;
   }
 }
 
@@ -164,13 +285,17 @@ std::optional<ViewSources> generate_views(const Document& document) {
   if (!encode_document(document)) return std::nullopt;
   std::ostringstream cpp;
   std::ostringstream lua;
-  cpp << cpp_header;
+  cpp << cpp_header << "  auto* root = plainroot_ui_box_create_v1(context, "
+      << "PLAINROOT_UI_AXIS_VERTICAL, " << document.root_spacing << ".0F, 1.0F);\n"
+      << cpp_helpers;
   lua << "-- Generated by Plainroot Designer. Edit the design document to regenerate.\n"
       << "return {\n  api_version = 1,\n  root = {\n"
-      << "    type = \"column\", spacing = 12,\n    children = {\n";
-  for (const auto& node : document.nodes) {
-    write_cpp_node(cpp, node);
-    write_lua_node(lua, node);
+      << "    type = \"column\", spacing = " << document.root_spacing << ",\n    children = {\n";
+  for (const auto* node : children_of(document, 0)) {
+    write_cpp_node(cpp, document, *node, "root");
+    lua << "      -- Widget " << node->id << "\n      ";
+    write_lua_node(lua, document, *node, true);
+    lua << ",\n";
   }
   cpp << "  return root;\n}\n\n}  // namespace PLAINROOT_GENERATED_VIEW_NAMESPACE\n\n"
       << "#ifdef PLAINROOT_GENERATED_VIEW_DEFAULT_NAMESPACE\n"

@@ -85,3 +85,20 @@ generated_test = executable('designer-generated-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated view hosts', generated_test, args: host_args)
+
+nested_cpp = custom_target('nested C++ test view',
+  input: 'tests/nested.json', output: 'nested_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+nested_args = []
+if lua_dep.found()
+  nested_args += custom_target('nested Lua test view',
+    input: 'tests/nested.json', output: 'nested_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+  )
+endif
+nested_test = executable('designer-nested-view-test',
+  ['tests/nested_view_test.cpp', nested_cpp], dependencies: host_deps,
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated responsive layouts', nested_test, args: nested_args)

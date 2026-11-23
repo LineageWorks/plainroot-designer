@@ -44,4 +44,37 @@ int main() {
                  history.redo() && history.document() == design && !history.redo(),
              "Expected undo and redo to retain the next stable identifier"))
     return 1;
+
+  const auto legacy = decode_document(R"json({"version":1,"next_id":4,"nodes":[
+    {"id":2,"kind":"markdown","label":"Help","value":"Sample","action":"","checked":false},
+    {"id":3,"kind":"button","label":"Apply","value":"","action":"form.apply","checked":false}
+  ]})json");
+  const auto migrated = legacy ? encode_document(*legacy) : std::nullopt;
+  const auto migrated_sources = legacy ? generate_views(*legacy) : std::nullopt;
+  if (!check(legacy && migrated && decode_document(*migrated) == legacy &&
+                 legacy->nodes.front().id == 2 && legacy->nodes.back().id == 3 &&
+                 migrated_sources && migrated_sources->cpp.contains("markdown_2") &&
+                 migrated_sources->lua.contains("Designer widget 3") &&
+                 migrated_sources->lua.contains("form.apply"),
+             "Legacy order, IDs, actions and message contexts must survive migration"))
+    return 1;
+
+  auto tree = design;
+  tree.nodes.push_back({6, Kind::column, "Group", {}, {}, false});
+  tree.nodes.push_back({7, Kind::padding, "Inset", {}, {}, false, 6});
+  tree.next_id = 8;
+  if (!check(move_node(tree, 1, 7, 0) && children_of(tree, 7).front()->id == 1 &&
+                 !move_node(tree, 2, 7, 0) && !move_node(tree, 6, 7, 0) && !move_node(tree, 3, 2, 0),
+             "Nested moves must validate child counts, leaf parents and cycles"))
+    return 1;
+  const auto nested = encode_document(tree);
+  if (!check(nested && decode_document(*nested) == tree && history.commit(tree),
+             "The nested tree must round-trip with its layout properties"))
+    return 1;
+  remove_subtree(tree, 6);
+  if (!check(!find_node(tree, 6) && !find_node(tree, 7) && !find_node(tree, 1) &&
+                 find_node(tree, 2) && history.commit(tree) && history.undo() &&
+                 find_node(history.document(), 1),
+             "Deleting a whole subtree must be one undoable change"))
+    return 1;
 }

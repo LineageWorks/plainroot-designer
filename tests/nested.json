@@ -1,0 +1,142 @@
+{
+  "version": 2,
+  "next_id": 13,
+  "root": {
+    "kind": "column",
+    "spacing": 12
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "kind": "responsive_view",
+      "label": "Responsive settings",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {
+        "breakpoint": 600
+      }
+    },
+    {
+      "id": 2,
+      "kind": "column",
+      "label": "Compact settings",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 1,
+      "properties": {
+        "spacing": 8
+      }
+    },
+    {
+      "id": 3,
+      "kind": "label",
+      "label": "Compact heading",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 2,
+      "properties": {}
+    },
+    {
+      "id": 4,
+      "kind": "row",
+      "label": "Wide settings",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 1,
+      "properties": {
+        "spacing": 24
+      }
+    },
+    {
+      "id": 5,
+      "kind": "label",
+      "label": "Wide heading",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 4,
+      "properties": {}
+    },
+    {
+      "id": 6,
+      "kind": "label",
+      "label": "Wide details",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 4,
+      "properties": {}
+    },
+    {
+      "id": 7,
+      "kind": "padding",
+      "label": "Form inset",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {
+        "padding": 16
+      }
+    },
+    {
+      "id": 8,
+      "kind": "adaptive_grid",
+      "label": "Form grid",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 7,
+      "properties": {
+        "spacing": 8,
+        "columns": 2,
+        "minimum_width": 160
+      }
+    },
+    {
+      "id": 9,
+      "kind": "label",
+      "label": "Name",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 8,
+      "properties": {}
+    },
+    {
+      "id": 10,
+      "kind": "label",
+      "label": "Preferences",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 8,
+      "properties": {}
+    },
+    {
+      "id": 11,
+      "kind": "scroll",
+      "label": "Notes scroll",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {}
+    },
+    {
+      "id": 12,
+      "kind": "label",
+      "label": "Scrollable note",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 11,
+      "properties": {}
+    }
+  ]
+}

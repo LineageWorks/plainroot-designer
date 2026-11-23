@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <ranges>
 
 namespace plainroot::designer {
 namespace {
@@ -47,17 +48,10 @@ void DesignerUi::select_preview_node(NodeId id, bool focus_actions) {
         buttons_[static_cast<std::size_t>(Command::inspect)], PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
 }
 
-void DesignerUi::move_node(NodeId id, std::size_t position) {
+void DesignerUi::move_node(NodeId id, Insertion position) {
   auto document = history_.document();
-  const auto source = std::ranges::find(document.nodes, id, &Node::id);
-  if (source == document.nodes.end()) return;
-  const auto index = static_cast<std::size_t>(source - document.nodes.begin());
-  if (position > index) --position;
-  if (position == index) return;
-  auto node = std::move(*source);
-  document.nodes.erase(source);
-  document.nodes.insert(document.nodes.begin() + position, std::move(node));
-  if (history_.commit(std::move(document))) {
+  if (plainroot::designer::move_node(document, id, position.parent, position.before) &&
+      history_.commit(std::move(document))) {
     selection_ = id;
     status(refresh() ? _("Widget moved.") : _("Could not update the design view."));
   }
@@ -68,8 +62,9 @@ std::optional<DesignerUi::Drop> DesignerUi::drop_at(float x, float y) const {
   if (action_selection_ && preview_visible() && contains(component_actions_, x, y)) return std::nullopt;
   const std::vector<DesignWidget>* items = nullptr;
   plainroot_ui_widget* region = nullptr;
-  if (widgets_visible() && contains(start_panel_, x, y) &&
-      contains(outline_scroll_, x, y)) {
+  const bool in_outline = widgets_visible() && contains(start_panel_, x, y) &&
+      contains(outline_scroll_, x, y);
+  if (in_outline) {
     items = &outline_items_;
     region = outline_scroll_;
   } else if (preview_visible() && contains(stage_, x, y) && contains(preview_page_, x, y)) {
@@ -78,12 +73,46 @@ std::optional<DesignerUi::Drop> DesignerUi::drop_at(float x, float y) const {
   }
   if (!items) return std::nullopt;
 
-  for (std::size_t index = 0; index < items->size(); ++index) {
-    const auto item = bounds((*items)[index].widget);
-    if (y < item.y + item.height * 0.5F)
-      return Drop{index, (*items)[index].widget};
+  const auto& document = history_.document();
+  for (const auto& item : *items | std::views::reverse) {
+    if (!contains(item.widget, x, y)) continue;
+    const auto* node = find_node(document, item.id);
+    if (!node) continue;
+    const auto rectangle = bounds(item.widget);
+    const auto* parent = find_node(document, node->parent);
+    const auto* source = find_node(document, drag_.node);
+    const bool horizontal = !in_outline && parent && parent->kind == Kind::row;
+    const auto rtl = text_direction_ == PLAINROOT_UI_TEXT_RTL;
+    const auto fraction = horizontal ? (rtl ? rectangle.x + rectangle.width - x : x - rectangle.x) /
+                                           rectangle.width
+                                     : (y - rectangle.y) / rectangle.height;
+    Insertion placement{node->parent, node->id};
+    if (is_layout(node->kind) && fraction >= 0.25F && fraction <= 0.75F &&
+        (children_of(document, node->id).size() < child_limit(node->kind) ||
+         (source && source->parent == node->id))) {
+      placement = {node->id, 0};
+    } else if (fraction > 0.5F) {
+      const auto siblings = children_of(document, node->parent);
+      const auto next = std::ranges::find(siblings, node) + 1;
+      placement.before = next == siblings.end() ? 0 : (*next)->id;
+    }
+    if (drag_.node) {
+      auto candidate = document;
+      if (!plainroot::designer::move_node(candidate, drag_.node, placement.parent, placement.before))
+        return std::nullopt;
+    } else if (const auto* container = find_node(document, placement.parent);
+               container && children_of(document, placement.parent).size() >= child_limit(container->kind)) {
+      return std::nullopt;
+    }
+    return Drop{placement, item.widget};
   }
-  return Drop{items->size(), items->empty() ? region : items->back().widget};
+  const auto top = children_of(document, 0);
+  auto* last = region;
+  if (!top.empty() && !items->empty()) {
+    const auto item = std::ranges::find(*items, top.back()->id, &DesignWidget::id);
+    if (item != items->end()) last = item->widget;
+  }
+  return Drop{{}, last};
 }
 
 void DesignerUi::set_drop(std::optional<Drop> target) {
@@ -107,13 +136,16 @@ void DesignerUi::set_drop(std::optional<Drop> target) {
     return;
   }
   set_indicator(target->indicator, true);
-  const auto& nodes = history_.document().nodes;
-  if (target->position == nodes.size()) {
+  const auto& document = history_.document();
+  const auto* before = find_node(document, target->position.before);
+  const auto* parent = find_node(document, target->position.parent);
+  if (!before && !parent) {
     replace_text(status_, _("Drop at the end."));
     return;
   }
   std::array<char, 384> message{};
-  std::snprintf(message.data(), message.size(), _("Drop before %s."), nodes[target->position].label.c_str());
+  std::snprintf(message.data(), message.size(), before ? _("Drop before %s.") : _("Drop inside %s."),
+                (before ? before : parent)->label.c_str());
   replace_text(status_, message.data());
 }
 

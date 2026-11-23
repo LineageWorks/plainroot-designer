@@ -49,28 +49,33 @@ msgstr "Plainroot Designer"
 msgid "Design and preview native Plainroot Toolkit layouts."
 msgstr "עיצוב ותצוגה מקדימה של פריסות מקוריות ל־Plainroot Toolkit."
 
-#: src/designer_drag.cpp:62
+#: src/designer_drag.cpp:56
 msgid "Widget moved."
 msgstr "הרכיב הועבר."
 
-#: src/designer_drag.cpp:62 src/designer_files.cpp:20 src/designer_files.cpp:38
-#: src/designer_ui.cpp:285 src/designer_ui.cpp:322 src/designer_ui.cpp:339
-#: src/designer_ui.cpp:373
+#: src/designer_drag.cpp:56 src/designer_files.cpp:20 src/designer_files.cpp:38
+#: src/designer_ui.cpp:313 src/designer_ui.cpp:351 src/designer_ui.cpp:373
+#: src/designer_ui.cpp:407
 msgid "Could not update the design view."
 msgstr "לא ניתן היה לעדכן את תצוגת העיצוב."
 
-#: src/designer_drag.cpp:106 src/designer_drag.cpp:148
+#: src/designer_drag.cpp:135 src/designer_drag.cpp:180
 msgid "Drop on the outline or preview."
 msgstr "יש לשחרר במבנה או בתצוגה המקדימה."
 
-#: src/designer_drag.cpp:112
+#: src/designer_drag.cpp:143
 msgid "Drop at the end."
 msgstr "יש לשחרר בסוף."
 
-#: src/designer_drag.cpp:116
+#: src/designer_drag.cpp:147
 #, c-format
 msgid "Drop before %s."
 msgstr "יש לשחרר לפני %s."
+
+#: src/designer_drag.cpp:147
+#, c-format
+msgid "Drop inside %s."
+msgstr "יש לשחרר בתוך %s."
 
 #: src/designer_files.cpp:19 src/designer_layout.cpp:100
 msgid "New design"
@@ -149,87 +154,111 @@ msgstr "אין עיצוב פתוח."
 msgid "Widget panel"
 msgstr "חלונית רכיבים"
 
-#: src/designer_layout.cpp:114
+#: src/designer_layout.cpp:113
 msgid "Search widgets"
 msgstr "חיפוש רכיבים"
 
-#: src/designer_layout.cpp:117
+#: src/designer_layout.cpp:116
 msgid "No matching widgets."
 msgstr "לא נמצאו רכיבים תואמים."
 
-#: src/designer_layout.cpp:120 src/designer_ui.cpp:267
+#: src/designer_layout.cpp:119 src/designer_ui.cpp:285
 msgid "Label"
 msgstr "תווית"
 
-#: src/designer_layout.cpp:121 src/designer_ui.cpp:268
+#: src/designer_layout.cpp:120 src/designer_ui.cpp:286
 msgid "Text field"
 msgstr "שדה טקסט"
 
-#: src/designer_layout.cpp:122 src/designer_ui.cpp:269
+#: src/designer_layout.cpp:121 src/designer_ui.cpp:287
 msgid "Switch"
 msgstr "מתג"
 
-#: src/designer_layout.cpp:123
+#: src/designer_layout.cpp:122
 msgid "Button"
 msgstr "לחצן"
 
-#: src/designer_layout.cpp:124 src/designer_ui.cpp:277
+#: src/designer_layout.cpp:123 src/designer_ui.cpp:295
 msgid "Markdown"
 msgstr "Markdown"
 
-#: src/designer_layout.cpp:127 src/designer_ui.cpp:180
+#: src/designer_layout.cpp:124 src/designer_ui.cpp:298
+msgid "Row"
+msgstr "שורה"
+
+#: src/designer_layout.cpp:125 src/designer_ui.cpp:299
+msgid "Column"
+msgstr "עמודה"
+
+#: src/designer_layout.cpp:126 src/designer_ui.cpp:300
+msgid "Padding"
+msgstr "ריווח פנימי"
+
+#: src/designer_layout.cpp:127 src/designer_ui.cpp:301
+msgid "Scroll area"
+msgstr "אזור גלילה"
+
+#: src/designer_layout.cpp:128 src/designer_ui.cpp:302
+msgid "Adaptive grid"
+msgstr "רשת מסתגלת"
+
+#: src/designer_layout.cpp:129 src/designer_ui.cpp:303
+msgid "Responsive view"
+msgstr "תצוגה מסתגלת"
+
+#: src/designer_layout.cpp:132 src/designer_ui.cpp:178
 msgid "Outline"
 msgstr "מבנה"
 
-#: src/designer_layout.cpp:131
+#: src/designer_layout.cpp:136
 msgid "Widget order"
 msgstr "סדר הרכיבים"
 
-#: src/designer_layout.cpp:135
+#: src/designer_layout.cpp:140
 msgid "Move up"
 msgstr "העברה למעלה"
 
-#: src/designer_layout.cpp:136
+#: src/designer_layout.cpp:141
 msgid "Move down"
 msgstr "העברה למטה"
 
-#: src/designer_layout.cpp:137
+#: src/designer_layout.cpp:142
 msgid "Inspect selection"
 msgstr "בדיקת הבחירה"
 
-#: src/designer_layout.cpp:138
+#: src/designer_layout.cpp:143
 msgid "Remove"
 msgstr "הסרה"
 
-#: src/designer_layout.cpp:184
+#: src/designer_layout.cpp:189
 msgid "Workspace toolbar"
 msgstr "סרגל הכלים של סביבת העבודה"
 
-#: src/designer_layout.cpp:187
+#: src/designer_layout.cpp:192
 msgid "Widgets"
 msgstr "רכיבים"
 
-#: src/designer_layout.cpp:192
+#: src/designer_layout.cpp:197
 msgid "Preview"
 msgstr "תצוגה מקדימה"
 
-#: src/designer_layout.cpp:193
+#: src/designer_layout.cpp:198
 msgid "Code"
 msgstr "קוד"
 
-#: src/designer_layout.cpp:199
+#: src/designer_layout.cpp:204
 msgid "Workspace view"
 msgstr "תצוגת סביבת העבודה"
 
-#: src/designer_layout.cpp:213
+#: src/designer_layout.cpp:218
 msgid "Code language"
 msgstr "שפת תכנות"
 
-#: src/designer_layout.cpp:220
+#: src/designer_layout.cpp:225
 msgid "Export…"
 msgstr "ייצוא…"
 
-#: src/designer_layout.cpp:221
+#: src/designer_layout.cpp:226
 msgid "Export selected code…"
 msgstr "ייצוא הקוד שנבחר…"
 
@@ -297,104 +326,136 @@ msgstr "קרדיטים"
 msgid "Could not show the About dialog."
 msgstr "לא ניתן להציג את חלון האודות."
 
-#: src/designer_sheet.cpp:25 src/designer_sheet.cpp:102
+#: src/designer_sheet.cpp:22
+msgid "Spacing"
+msgstr "מרווח"
+
+#: src/designer_sheet.cpp:22
+msgid "Padding size"
+msgstr "גודל הריווח הפנימי"
+
+#: src/designer_sheet.cpp:22
+msgid "Maximum columns"
+msgstr "מספר עמודות מרבי"
+
+#: src/designer_sheet.cpp:22
+msgid "Minimum column width"
+msgstr "רוחב עמודה מזערי"
+
+#: src/designer_sheet.cpp:23
+msgid "Compact breakpoint"
+msgstr "סף רוחב לתצוגה קומפקטית"
+
+#: src/designer_sheet.cpp:58
+#, c-format
+msgid "Enter a whole number from %u to %u."
+msgstr "יש להזין מספר שלם בין %u ל־%u."
+
+#: src/designer_sheet.cpp:80 src/designer_sheet.cpp:161
 #: src/designer_viewport.cpp:51
 msgid "View settings"
 msgstr "הגדרות תצוגה"
 
-#: src/designer_sheet.cpp:29
+#: src/designer_sheet.cpp:84
 msgid "Close side sheet"
 msgstr "סגירת חלונית הצד"
 
-#: src/designer_sheet.cpp:40
+#: src/designer_sheet.cpp:95
 msgid "Widget outlines"
 msgstr "קווי מתאר של רכיבים"
 
-#: src/designer_sheet.cpp:47
+#: src/designer_sheet.cpp:102
 msgid "Widget label"
 msgstr "תווית הרכיב"
 
-#: src/designer_sheet.cpp:48
+#: src/designer_sheet.cpp:103
 msgid "Initial text"
 msgstr "טקסט התחלתי"
 
-#: src/designer_sheet.cpp:49
+#: src/designer_sheet.cpp:104
 msgid "Sample Markdown"
 msgstr "דוגמת Markdown"
 
-#: src/designer_sheet.cpp:50
+#: src/designer_sheet.cpp:105
 msgid "Action ID"
 msgstr "מזהה פעולה"
 
-#: src/designer_sheet.cpp:53
+#: src/designer_sheet.cpp:109
 msgid "Initially on"
 msgstr "פעיל בתחילה"
 
-#: src/designer_sheet.cpp:57
+#: src/designer_sheet.cpp:113
 msgid "Apply properties"
 msgstr "החלת מאפיינים"
 
-#: src/designer_sheet.cpp:77
+#: src/designer_sheet.cpp:136
 msgid "Selected widget actions"
 msgstr "פעולות לרכיב שנבחר"
 
-#: src/designer_sheet.cpp:81
+#: src/designer_sheet.cpp:140
 msgid "Inspect"
 msgstr "פתיחת מאפיינים"
 
-#: src/designer_sheet.cpp:83
+#: src/designer_sheet.cpp:142
 msgid "Delete widget"
 msgstr "מחיקת רכיב"
 
-#: src/designer_sheet.cpp:102
+#: src/designer_sheet.cpp:161
 msgid "Properties"
 msgstr "מאפיינים"
 
-#: src/designer_ui.cpp:194
+#: src/designer_ui.cpp:199
 msgid "No widgets yet."
 msgstr "אין רכיבים עדיין."
 
-#: src/designer_ui.cpp:260
+#: src/designer_ui.cpp:277
 msgid "The design has reached its widget limit."
 msgstr "העיצוב הגיע למספר הרכיבים המרבי."
 
-#: src/designer_ui.cpp:272
+#: src/designer_ui.cpp:290
 msgid "Apply"
 msgstr "החלה"
 
-#: src/designer_ui.cpp:278
+#: src/designer_ui.cpp:296
 msgid "**Sample text**"
 msgstr "**טקסט לדוגמה**"
 
-#: src/designer_ui.cpp:285
+#: src/designer_ui.cpp:309
+msgid ""
+"This layout cannot contain another widget. Choose a different insertion "
+"point."
+msgstr "פריסה זו אינה יכולה להכיל רכיב נוסף. יש לבחור נקודת הוספה אחרת."
+
+#: src/designer_ui.cpp:313
 msgid "Widget added."
 msgstr "הרכיב נוסף."
 
-#: src/designer_ui.cpp:306
+#: src/designer_ui.cpp:334
 msgid "Enter a widget label."
 msgstr "יש להזין תווית לרכיב."
 
-#: src/designer_ui.cpp:308
+#: src/designer_ui.cpp:336
 msgid "Use lowercase letters, digits, dots, underscores, or hyphens."
-msgstr "יש להשתמש באותיות לטיניות קטנות, ספרות, נקודות, קווים תחתונים או מקפים."
+msgstr ""
+"יש להשתמש באותיות לטיניות קטנות, ספרות, נקודות, קווים תחתונים או מקפים."
 
-#: src/designer_ui.cpp:318
+#: src/designer_ui.cpp:347
 msgid "Enter a widget label and a valid action ID where required."
 msgstr "יש להזין תווית לרכיב ומזהה פעולה תקין לפי הצורך."
 
-#: src/designer_ui.cpp:322
+#: src/designer_ui.cpp:351
 msgid "Properties applied."
 msgstr "המאפיינים הוחלו."
 
-#: src/designer_ui.cpp:339
+#: src/designer_ui.cpp:373
 msgid "Outline updated."
 msgstr "המבנה עודכן."
 
-#: src/designer_ui.cpp:373
+#: src/designer_ui.cpp:407
 msgid "Design updated."
 msgstr "העיצוב עודכן."
 
-#: src/designer_ui.cpp:427
+#: src/designer_ui.cpp:467
 msgid "Could not show generated code."
 msgstr "לא ניתן היה להציג את הקוד שנוצר."
 
@@ -454,18 +515,22 @@ msgstr "אזור התצוגה המקדימה"
 msgid "Rendered design"
 msgstr "העיצוב המוצג"
 
-#: src/designer_viewport.cpp:122
+#: src/designer_viewport.cpp:123
 msgid "Enter a width and height from 240 to 3840."
 msgstr "יש להזין רוחב וגובה בין 240 ל־3840."
 
-#: src/live_preview.cpp:54
+#: src/live_preview.cpp:77
 msgid "Enter sample Markdown in the inspector."
 msgstr "יש להזין דוגמת Markdown בחלונית המאפיינים."
 
-#: src/live_preview.cpp:56
+#: src/live_preview.cpp:79
 msgid "Markdown preview is unavailable."
 msgstr "תצוגה מקדימה של Markdown אינה זמינה."
 
-#: src/live_preview.cpp:107
+#: src/live_preview.cpp:132
+msgid "Empty layout"
+msgstr "פריסה ריקה"
+
+#: src/live_preview.cpp:156
 msgid "Add a widget to preview it here."
 msgstr "אפשר להוסיף רכיב כדי לראות אותו כאן."

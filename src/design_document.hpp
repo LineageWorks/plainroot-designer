@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -10,6 +11,7 @@
 namespace plainroot::designer {
 
 inline constexpr std::size_t maximum_nodes = 32;
+inline constexpr std::size_t maximum_layout_depth = 12;
 inline constexpr std::size_t maximum_label_bytes = 160;
 inline constexpr std::size_t maximum_value_bytes = 2048;
 inline constexpr std::size_t maximum_action_bytes = 64;
@@ -17,7 +19,7 @@ inline constexpr std::size_t maximum_document_bytes = 256 * 1024;
 
 using NodeId = std::int32_t;
 
-enum class Kind { label, text_field, toggle, button, markdown };
+enum class Kind { label, text_field, toggle, button, markdown, row, column, padding, scroll, adaptive_grid, responsive };
 
 struct Node {
   NodeId id = 0;
@@ -26,18 +28,52 @@ struct Node {
   std::string value;
   std::string action;
   bool checked = false;
+  NodeId parent = 0;
+  unsigned spacing = 12;
+  unsigned padding = 12;
+  unsigned columns = 3;
+  unsigned minimum_width = 160;
+  unsigned breakpoint = 600;
 
   bool operator==(const Node&) const = default;
 };
 
+struct LayoutProperty {
+  std::string_view key;
+  unsigned Node::*value;
+  unsigned minimum;
+  unsigned maximum;
+  unsigned kinds;
+};
+
+constexpr unsigned kind_mask(Kind kind) { return 1u << static_cast<unsigned>(kind); }
+
+inline constexpr std::array layout_properties{
+    LayoutProperty{"spacing", &Node::spacing, 0, 256,
+        kind_mask(Kind::row) | kind_mask(Kind::column) | kind_mask(Kind::adaptive_grid)},
+    LayoutProperty{"padding", &Node::padding, 0, 256, kind_mask(Kind::padding)},
+    LayoutProperty{"columns", &Node::columns, 1, 12, kind_mask(Kind::adaptive_grid)},
+    LayoutProperty{"minimum_width", &Node::minimum_width, 80, 4096, kind_mask(Kind::adaptive_grid)},
+    LayoutProperty{"breakpoint", &Node::breakpoint, 240, 3840, kind_mask(Kind::responsive)},
+};
+
+bool layout_property_applies(const LayoutProperty& property, Kind kind);
+
 struct Document {
   std::vector<Node> nodes;
   NodeId next_id = 1;
+  unsigned root_spacing = 12;
 
   bool operator==(const Document&) const = default;
 };
 
 std::string_view kind_name(Kind kind);
+bool is_layout(Kind kind);
+std::size_t child_limit(Kind kind);
+const Node* find_node(const Document& document, NodeId id);
+std::vector<const Node*> children_of(const Document& document, NodeId parent);
+bool move_node(Document& document, NodeId id, NodeId parent, NodeId before);
+void remove_subtree(Document& document, NodeId id);
 std::string binding_id(NodeId id);
 std::string slot_id(NodeId id);
 bool valid_label(std::string_view label);

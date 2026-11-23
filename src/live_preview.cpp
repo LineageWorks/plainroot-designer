@@ -10,6 +10,29 @@
 #endif
 
 namespace plainroot::designer {
+namespace {
+
+plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& node) {
+  switch (node.kind) {
+    case Kind::row:
+    case Kind::column:
+      return plainroot_ui_box_create_v1(context, node.kind == Kind::row ? PLAINROOT_UI_AXIS_HORIZONTAL
+                                                                      : PLAINROOT_UI_AXIS_VERTICAL,
+                                        node.spacing, 1);
+    case Kind::padding:
+      return plainroot_ui_padding_create_v1(context, node.padding, node.padding, node.padding, node.padding, 1);
+    case Kind::scroll:
+      return plainroot_ui_vertical_scroll_area_create_v1(context, 0, 0, 1);
+    case Kind::adaptive_grid:
+      return plainroot_ui_adaptive_grid_create_v1(context, node.minimum_width, node.columns,
+                                                  node.spacing, node.spacing, 1);
+    case Kind::responsive:
+      return plainroot_ui_view_switcher_create_v1(context, 1);
+    default: return nullptr;
+  }
+}
+
+}  // namespace
 
 bool LivePreview::initialize(plainroot_ui_context* context, plainroot_ui_widget* parent,
                              plainroot_ui_widget_input_fn input, void* owner) {
@@ -55,8 +78,14 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
 #else
       return add_child(root, label(context_, _("Markdown preview is unavailable.")));
 #endif
+    default: return false;
   }
-  return false;
+}
+
+void LivePreview::set_viewport_width(unsigned width) {
+  viewport_width_ = width;
+  for (const auto& branch : branches_)
+    (void)plainroot_ui_view_switcher_set_active_v1(branch.widget, width < branch.breakpoint ? 0 : 1);
 }
 
 void LivePreview::set_show_outlines(bool show) {
@@ -83,31 +112,52 @@ void LivePreview::style_frame(const DesignWidget& item, bool dropping) const {
   (void)plainroot_ui_widget_set_style_classes_v1(item.widget, classes.data(), text_length(classes));
 }
 
-bool LivePreview::update(const Document& design) {
-  auto next = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F));
-  if (!next) return false;
-  std::vector<DesignWidget> items;
-  items.reserve(design.nodes.size());
-  for (const auto& node : design.nodes) {
-    auto frame = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0));
-    auto* body = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
-    // Keep the preview's native control styling while routing input to the
-    // frame, whose only actions select or move the design widget.
-    if (!add_child(frame.get(), body) ||
-        plainroot_ui_widget_set_enabled_v1(body, 0) != PLAINROOT_UI_RESULT_OK ||
-        !append_node(body, node) || !name_widget(frame.get(), node.label) ||
+bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& document, NodeId parent_id,
+                               std::vector<DesignWidget>& items,
+                               std::vector<ResponsiveBranch>& branches) {
+  for (const Node* node : children_of(document, parent_id)) {
+    const bool layout = is_layout(node->kind);
+    auto frame = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0,
+                                                      node->kind == Kind::scroll ? 1 : 0));
+    auto* body = layout ? preview_layout(context_, *node)
+        : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
+    if (!add_child(frame.get(), body) || !name_widget(frame.get(), node->label) ||
         plainroot_ui_widget_set_input_callbacks_v1(frame.get(), input_, nullptr, nullptr, owner_) !=
             PLAINROOT_UI_RESULT_OK)
       return false;
-    items.push_back({node.id, frame.get()});
+    items.push_back({node->id, frame.get()});
     style_frame(items.back(), false);
-    if (!add_child(next.get(), frame.release())) return false;
+    if (layout) {
+      const auto children = children_of(document, node->id);
+      if (children.empty() && !add_child(body, label(context_, _("Empty layout")))) return false;
+      if (!append_nodes(body, document, node->id, items, branches)) return false;
+      if (node->kind == Kind::responsive && children.size() == 2) {
+        branches.push_back({body, node->breakpoint});
+        if (plainroot_ui_view_switcher_set_active_v1(body, viewport_width_ < node->breakpoint ? 0 : 1) !=
+            PLAINROOT_UI_RESULT_OK) return false;
+      }
+    } else if (plainroot_ui_widget_set_enabled_v1(body, 0) != PLAINROOT_UI_RESULT_OK ||
+               !append_node(body, *node)) {
+      return false;
+    }
+    if (!add_child(parent, frame.release())) return false;
   }
+  return true;
+}
+
+bool LivePreview::update(const Document& design) {
+  auto next = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, design.root_spacing, 0));
+  if (!next) return false;
+  std::vector<DesignWidget> items;
+  std::vector<ResponsiveBranch> branches;
+  items.reserve(design.nodes.size());
+  if (!append_nodes(next.get(), design, 0, items, branches)) return false;
   if (design.nodes.empty() &&
       !add_child(next.get(), label(context_, _("Add a widget to preview it here."))))
     return false;
   if (!replace_child(host_, content_, next.release())) return false;
   items_ = std::move(items);
+  branches_ = std::move(branches);
   return true;
 }
 

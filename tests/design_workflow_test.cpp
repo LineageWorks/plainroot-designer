@@ -424,4 +424,34 @@ int main() {
     std::cerr << "File > Close should leave Designer open, and File > New should restore authoring\n";
     return 1;
   }
+  const auto nested_path = (temporary.path / "nested.json").string();
+  if (write_design_file(nested_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(nested_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !act("Add widget", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Row", PLAINROOT_UI_WIDGET_BUTTON) || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Switch", PLAINROOT_UI_WIDGET_BUTTON) || !click_preview("Label") || !save()) {
+    std::cerr << "The palette must insert relative to a selected layout or widget\n";
+    return 1;
+  }
+  const auto nested_bytes = read_design_file(nested_path);
+  const auto nested = nested_bytes ? decode_document(*nested_bytes) : std::nullopt;
+  if (!nested || nested->nodes.size() != 3 || nested->nodes.front().kind != Kind::row ||
+      children_of(*nested, nested->nodes.front().id).size() != 2) {
+    std::cerr << "The saved row must contain its two authored children\n";
+    return 1;
+  }
+  if (!act("Row", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) || !act("Inspect selection") ||
+      !fixture::named(root, "Spacing", PLAINROOT_UI_WIDGET_TEXT_FIELD) ||
+      !set_dimension("Spacing", "257") || !act("Apply properties") ||
+      !fixture::named(root, "Enter a whole number from 0 to 256.") ||
+      !set_dimension("Spacing", "024") || !act("Apply properties") || !save()) {
+    std::cerr << "The layout inspector must reject invalid spacing before applying a valid change\n";
+    return 1;
+  }
+  const auto updated_bytes = read_design_file(nested_path);
+  const auto updated = updated_bytes ? decode_document(*updated_bytes) : std::nullopt;
+  if (!updated || updated->nodes.front().spacing != 24 || !undo() || !save()) return 1;
+  const auto undo_bytes = read_design_file(nested_path);
+  if (!undo_bytes || decode_document(*undo_bytes) != nested) return 1;
 }

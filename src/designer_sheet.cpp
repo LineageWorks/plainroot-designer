@@ -4,6 +4,9 @@
 
 #include <plainroot/ui/motion.h>
 
+#include <charconv>
+#include <cstdio>
+
 namespace plainroot::designer {
 namespace {
 
@@ -13,6 +16,58 @@ constexpr plainroot_ui_transition_options_v1 sheet_motion{
     PLAINROOT_UI_TRANSITION_EASING_STANDARD, 0};
 
 }  // namespace
+
+bool DesignerUi::add_layout_fields(plainroot_ui_widget* parent) {
+  const std::array<std::string_view, layout_properties.size()> captions{
+      _("Spacing"), _("Padding size"), _("Maximum columns"), _("Minimum column width"),
+      _("Compact breakpoint")};
+  for (std::size_t index = 0; index < captions.size(); ++index) {
+    auto& field = layout_fields_[index];
+    if (!add_property(parent, field, captions[index], 4) ||
+        plainroot_ui_widget_set_text_direction_v1(field.input, PLAINROOT_UI_TEXT_LTR) !=
+            PLAINROOT_UI_RESULT_OK) return false;
+  }
+  return true;
+}
+
+void DesignerUi::refresh_layout_fields(const Node& node) {
+  for (std::size_t index = 0; index < layout_properties.size(); ++index) {
+    const auto& descriptor = layout_properties[index];
+    const auto& field = layout_fields_[index];
+    const bool visible = layout_property_applies(descriptor, node.kind);
+    (void)plainroot_ui_widget_set_visible_v1(field.group, visible);
+    if (visible) {
+      replace_text(field.input, std::to_string(node.*descriptor.value));
+      (void)plainroot_ui_form_field_set_error_v1(field.group, "", 0);
+    }
+  }
+}
+
+bool DesignerUi::read_layout_fields(Node& node) {
+  for (std::size_t index = 0; index < layout_properties.size(); ++index) {
+    const auto& descriptor = layout_properties[index];
+    if (!layout_property_applies(descriptor, node.kind)) continue;
+    const auto& field = layout_fields_[index];
+    const auto text = field_text(field.input);
+    unsigned amount = 0;
+    const auto parsed = text.empty() ? std::from_chars_result{} :
+        std::from_chars(text.data(), text.data() + text.size(), amount);
+    if (text.empty() || parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size() ||
+        amount < descriptor.minimum || amount > descriptor.maximum) {
+      std::array<char, 256> message{};
+      std::snprintf(message.data(), message.size(), _("Enter a whole number from %u to %u."),
+                    descriptor.minimum, descriptor.maximum);
+      (void)plainroot_ui_form_field_set_error_v1(field.group, message.data(), text_length(message.data()));
+      (void)plainroot_ui_widget_accessibility_perform_action_v1(field.input,
+          PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+      status(message.data());
+      return false;
+    }
+    node.*descriptor.value = amount;
+    (void)plainroot_ui_form_field_set_error_v1(field.group, "", 0);
+  }
+  return true;
+}
 
 bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   auto* edge = plainroot_ui_alignment_create_v1(
@@ -47,7 +102,8 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !add_property(properties_, caption_, _("Widget label"), maximum_label_bytes) ||
       !add_property(properties_, sample_, _("Initial text"), maximum_value_bytes) ||
       !add_property(properties_, markdown_, _("Sample Markdown"), maximum_value_bytes, true) ||
-      !add_property(properties_, action_name_, _("Action ID"), maximum_action_bytes))
+      !add_property(properties_, action_name_, _("Action ID"), maximum_action_bytes) ||
+      !add_layout_fields(properties_))
     return false;
   (void)plainroot_ui_widget_set_text_direction_v1(action_name_.input, PLAINROOT_UI_TEXT_LTR);
   const std::string_view checked = _("Initially on");
@@ -66,6 +122,9 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
         PLAINROOT_UI_RESULT_OK)
       return false;
   }
+  for (const auto& field : layout_fields_)
+    if (plainroot_ui_widget_set_input_callbacks_v1(field.input, overlay_input, nullptr, nullptr, this) !=
+        PLAINROOT_UI_RESULT_OK) return false;
   return plainroot_ui_widget_set_visible_v1(sheet_surface_, 0) == PLAINROOT_UI_RESULT_OK;
 }
 

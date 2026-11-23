@@ -23,7 +23,8 @@ class DesignerUi {
  private:
   enum class Command {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
-    add_button, add_markdown, move_up, move_down, remove, apply, export_source,
+    add_button, add_markdown, add_row, add_column, add_padding, add_scroll, add_grid, add_responsive,
+    move_up, move_down, remove, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,
     close_document, exit, about,
@@ -54,8 +55,13 @@ class DesignerUi {
     plainroot_ui_widget* group = nullptr;
     plainroot_ui_widget* input = nullptr;
   };
+  struct Insertion {
+    NodeId parent = 0;
+    NodeId before = 0;
+    bool operator==(const Insertion&) const = default;
+  };
   struct Drop {
-    std::size_t position;
+    Insertion position;
     plainroot_ui_widget* indicator;
   };
   struct Drag {
@@ -72,6 +78,10 @@ class DesignerUi {
   plainroot_ui_widget* icon_button(Command command, std::uint32_t icon, std::string_view name);
   bool add_property(plainroot_ui_widget* parent, Property& property, std::string_view caption,
                     std::uint32_t maximum, bool multiline = false);
+  bool add_layout_fields(plainroot_ui_widget* parent);
+  bool read_layout_fields(Node& node);
+  void refresh_layout_fields(const Node& node);
+  bool build_palette_button(plainroot_ui_widget* parent, Command command, std::string_view caption);
   bool build_app_bar(plainroot_ui_widget* parent);
   bool add_menu_anchor(plainroot_ui_widget* parent, MenuAnchor& anchor, std::string_view name,
                        std::uint32_t icon = 0);
@@ -108,10 +118,11 @@ class DesignerUi {
   void refresh_inspector();
   void status(std::string_view message);
   void run(Command command);
-  void add_widget(Command command, std::size_t position);
+  Insertion insertion_for_selection() const;
+  void add_widget(Command command, Insertion position);
   void select_node(NodeId id);
   void select_preview_node(NodeId id, bool focus_actions = false);
-  void move_node(NodeId id, std::size_t position);
+  void move_node(NodeId id, Insertion position);
   std::optional<Drop> drop_at(float x, float y) const;
   void set_drop(std::optional<Drop> target);
   void cancel_drag();
@@ -192,6 +203,7 @@ class DesignerUi {
   Property sample_;
   Property markdown_;
   Property action_name_;
+  std::array<Property, layout_properties.size()> layout_fields_{};
   plainroot_ui_widget* checked_ = nullptr;
   plainroot_ui_widget* code_host_ = nullptr;
   plainroot_ui_widget* code_ = nullptr;

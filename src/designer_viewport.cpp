@@ -103,6 +103,7 @@ void DesignerUi::update_viewport() {
   const bool custom = preset_ == custom_preset;
   auto [width, height] = custom ? std::pair{custom_short_, custom_long_} : sizes[preset_];
   if (landscape_) std::swap(width, height);
+  preview_.set_viewport_width(width);
 
   (void)plainroot_ui_widget_set_visible_v1(custom_, editing_viewport_);
   if (editing_viewport_) {

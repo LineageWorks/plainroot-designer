@@ -3,14 +3,17 @@
 Plainroot Designer is a UI and interaction design application in the optional
 [Plainroot Dev Tools workspace](https://github.com/LineageWorks/plainroot-devtools).
 
-Add labels, text fields, switches, action buttons, and Markdown slots to a
-vertical form. Drag a palette item into the outline or onto the preview to insert
-it. Drag an existing widget to change its order, or use **Move up** and
-**Move down** in the outline. Each drop is one undoable edit. Click a widget in
-Preview to reveal **Inspect** and **Delete widget** in a floating toolbar near
-the bottom of the canvas. Inspect opens the properties side sheet for editing
-the widget's label and initial values. Delete can be undone. The saved JSON
-design holds the widget order, properties, and stable IDs.
+Use **Add widget** or the toolbar menu to open the searchable palette. Compose
+labels, text fields, switches, buttons, and Markdown slots with rows, columns,
+padding, vertical scroll areas, adaptive grids, and responsive branches. Select
+a layout to add a child, or drag between the outline and preview to move a
+widget before or into another item. **Move up** and **Move down** reorder
+siblings. Each drop is one undoable edit.
+
+Select a widget in Preview to reveal **Inspect** and **Delete widget** in a
+floating toolbar. Press Enter on an outline row to open the inspector with
+the keyboard. The saved JSON holds the hierarchy, order, properties, and
+stable IDs. Older flat designs open under a column and save in version 2.
 
 Use **Preview** and **Code** at the end of the workspace toolbar to switch
 between the rendered layout and the selectable C++ and Lua output. In Preview,

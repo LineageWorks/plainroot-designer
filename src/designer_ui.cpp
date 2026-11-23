@@ -147,9 +147,7 @@ void DesignerUi::update_title() {
 }
 
 const Node* DesignerUi::selected_node() const {
-  const auto& nodes = history_.document().nodes;
-  const auto found = std::ranges::find(nodes, selection_, &Node::id);
-  return found == nodes.end() ? nullptr : &*found;
+  return find_node(history_.document(), selection_);
 }
 
 void DesignerUi::status(std::string_view message) {
@@ -182,21 +180,28 @@ bool DesignerUi::refresh() {
       list.get(), accessible_name.data(), text_length(accessible_name));
   std::vector<DesignWidget> items;
   items.reserve(doc.nodes.size());
-  for (const auto& node : doc.nodes) {
-    auto* row = plainroot_ui_list_box_option_create_v1(context_, node.label.data(),
-        text_length(node.label), node.id, 0);
-    if (!add_child(list.get(), row) || plainroot_ui_widget_set_input_callbacks_v1(
-            row, drag_input, nullptr, nullptr, this) != PLAINROOT_UI_RESULT_OK)
-      return false;
-    items.push_back({node.id, row});
-  }
+  const auto append_rows = [&](auto&& self, NodeId parent, const std::string& indent) -> bool {
+    for (const auto* node : children_of(doc, parent)) {
+      const auto caption = indent + node->label;
+      auto* row = plainroot_ui_list_box_option_create_v1(context_, caption.data(),
+          text_length(caption), node->id, 0);
+      if (!add_child(list.get(), row) || !name_widget(row, node->label) ||
+          plainroot_ui_widget_set_input_callbacks_v1(
+              row, drag_input, nullptr, nullptr, this) != PLAINROOT_UI_RESULT_OK)
+        return false;
+      items.push_back({node->id, row});
+      if (is_layout(node->kind) && !self(self, node->id, indent + " ")) return false;
+    }
+    return true;
+  };
+  if (!append_rows(append_rows, 0, {})) return false;
   if (doc.nodes.empty()) {
     if (!replace_child(outline_host_, outline_, label(context_, _("No widgets yet."))))
       return false;
     selection_ = 0;
   } else {
     if (!replace_child(outline_host_, outline_, list.release())) return false;
-    if (!selected_node()) selection_ = doc.nodes.front().id;
+    if (!selected_node()) selection_ = items.front().id;
     updating_outline_ = true;
     (void)plainroot_ui_list_box_set_value_v1(outline_, selection_);
     updating_outline_ = false;
@@ -220,9 +225,9 @@ void DesignerUi::refresh_inspector() {
   const auto enable = [this](Command command, bool enabled) {
     (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(command)], enabled);
   };
-  const auto& nodes = history_.document().nodes;
-  enable(Command::move_up, node && node->id != nodes.front().id);
-  enable(Command::move_down, node && node->id != nodes.back().id);
+  const auto siblings = node ? children_of(history_.document(), node->parent) : std::vector<const Node*>{};
+  enable(Command::move_up, node && node != siblings.front());
+  enable(Command::move_down, node && node != siblings.back());
   enable(Command::remove, node != nullptr);
   enable(Command::inspect_outline, node != nullptr);
   if (!node) return;
@@ -239,8 +244,9 @@ void DesignerUi::refresh_inspector() {
     case Kind::markdown: replace_text(markdown_.input, node->value); break;
     case Kind::button: replace_text(action_name_.input, node->action); break;
     case Kind::toggle: (void)plainroot_ui_switch_set_checked_v1(checked_, node->checked); break;
-    case Kind::label: break;
+    default: break;
   }
+  refresh_layout_fields(*node);
 }
 
 void DesignerUi::update_component_actions() {
@@ -253,7 +259,18 @@ void DesignerUi::update_component_actions() {
   (void)plainroot_ui_widget_set_visible_v1(component_actions_, visible);
 }
 
-void DesignerUi::add_widget(Command command, std::size_t position) {
+DesignerUi::Insertion DesignerUi::insertion_for_selection() const {
+  const auto* node = selected_node();
+  if (!node) return {};
+  const auto& document = history_.document();
+  if (is_layout(node->kind) && children_of(document, node->id).size() < child_limit(node->kind))
+    return {node->id, 0};
+  const auto siblings = children_of(document, node->parent);
+  const auto next = std::ranges::find(siblings, node) + 1;
+  return {node->parent, next == siblings.end() ? 0 : (*next)->id};
+}
+
+void DesignerUi::add_widget(Command command, Insertion position) {
   auto document = history_.document();
   if (document.nodes.size() == maximum_nodes ||
       document.next_id == std::numeric_limits<NodeId>::max()) {
@@ -263,6 +280,7 @@ void DesignerUi::add_widget(Command command, std::size_t position) {
   const NodeId id = document.next_id++;
   Node node;
   node.id = id;
+  node.parent = position.parent;
   switch (command) {
     case Command::add_label: node.kind = Kind::label; node.label = _("Label"); break;
     case Command::add_field: node.kind = Kind::text_field; node.label = _("Text field"); break;
@@ -277,10 +295,20 @@ void DesignerUi::add_widget(Command command, std::size_t position) {
       node.label = _("Markdown");
       node.value = _("**Sample text**");
       break;
+    case Command::add_row: node.kind = Kind::row; node.label = _("Row"); break;
+    case Command::add_column: node.kind = Kind::column; node.label = _("Column"); break;
+    case Command::add_padding: node.kind = Kind::padding; node.label = _("Padding"); break;
+    case Command::add_scroll: node.kind = Kind::scroll; node.label = _("Scroll area"); break;
+    case Command::add_grid: node.kind = Kind::adaptive_grid; node.label = _("Adaptive grid"); break;
+    case Command::add_responsive: node.kind = Kind::responsive; node.label = _("Responsive view"); break;
     default: return;
   }
-  document.nodes.insert(document.nodes.begin() + position, std::move(node));
-  if (!history_.commit(std::move(document))) return;
+  const auto before = std::ranges::find(document.nodes, position.before, &Node::id);
+  document.nodes.insert(before, std::move(node));
+  if (!history_.commit(std::move(document))) {
+    status(_("This layout cannot contain another widget. Choose a different insertion point."));
+    return;
+  }
   selection_ = id;
   status(refresh() ? _("Widget added.") : _("Could not update the design view."));
 }
@@ -301,7 +329,7 @@ void DesignerUi::apply() {
       node->checked = checked != 0;
       break;
     }
-    case Kind::label: break;
+    default: break;
   }
   const std::string_view label_error = valid_label(node->label) ? "" : _("Enter a widget label.");
   const std::string_view action_error = node->kind != Kind::button || valid_action_id(node->action)
@@ -314,6 +342,7 @@ void DesignerUi::apply() {
     status(label_error.empty() ? action_error : label_error);
     return;
   }
+  if (!read_layout_fields(*node)) return;
   if (!encode_document(document)) {
     status(_("Enter a widget label and a valid action ID where required."));
     return;
@@ -324,14 +353,19 @@ void DesignerUi::apply() {
 
 void DesignerUi::edit_order(Command command) {
   auto document = history_.document();
-  auto node = std::ranges::find(document.nodes, selection_, &Node::id);
-  if (node == document.nodes.end()) return;
+  const auto* node = find_node(document, selection_);
+  if (!node) return;
+  const auto siblings = children_of(document, node->parent);
+  const auto position = std::ranges::find(siblings, node);
   if (command == Command::remove) {
-    document.nodes.erase(node);
-  } else if (command == Command::move_up && node != document.nodes.begin()) {
-    std::iter_swap(node - 1, node);
-  } else if (command == Command::move_down && node + 1 != document.nodes.end()) {
-    std::iter_swap(node, node + 1);
+    remove_subtree(document, node->id);
+  } else if (command == Command::move_up && position != siblings.begin()) {
+    if (!plainroot::designer::move_node(document, node->id, node->parent, (*(position - 1))->id))
+      return;
+  } else if (command == Command::move_down && position + 1 != siblings.end()) {
+    const auto before = position + 2;
+    if (!plainroot::designer::move_node(document, node->id, node->parent,
+        before == siblings.end() ? 0 : (*before)->id)) return;
   } else {
     return;
   }
@@ -376,7 +410,13 @@ void DesignerUi::run(Command command) {
     case Command::add_field:
     case Command::add_switch:
     case Command::add_button:
-    case Command::add_markdown: add_widget(command, history_.document().nodes.size()); break;
+    case Command::add_markdown:
+    case Command::add_row:
+    case Command::add_column:
+    case Command::add_padding:
+    case Command::add_scroll:
+    case Command::add_grid:
+    case Command::add_responsive: add_widget(command, insertion_for_selection()); break;
     case Command::move_up:
     case Command::move_down:
     case Command::remove: edit_order(command); break;
