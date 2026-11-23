@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "next_id": 6,
+  "nodes": [
+    {"id": 1, "kind": "label", "label": "Appearance", "value": "", "action": "", "checked": false},
+    {"id": 2, "kind": "text_field", "label": "Display name", "value": "Plainroot", "action": "", "checked": false},
+    {"id": 3, "kind": "switch", "label": "Dark theme", "value": "", "action": "", "checked": false},
+    {"id": 4, "kind": "button", "label": "Apply", "value": "", "action": "form.apply", "checked": false},
+    {"id": 5, "kind": "markdown", "label": "Help", "value": "**Preview notes**\n\nUpdates use sample state.", "action": "", "checked": false}
+  ]
+}

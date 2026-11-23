@@ -1,0 +1,165 @@
+#include "designer_ui.hpp"
+
+#include "design_files.hpp"
+#include "designer_ui_helpers.hpp"
+
+#include <utility>
+
+namespace plainroot::designer {
+
+void DesignerUi::new_document() {
+  history_.reset({});
+  saved_nodes_.clear();
+  saved_bytes_.clear();
+  path_.clear();
+  selection_ = 0;
+  status(refresh() ? _("New design") : _("Could not update the design view."));
+}
+
+void DesignerUi::open(std::string path) {
+  const auto bytes = read_design_file(path);
+  auto design = bytes ? decode_document(*bytes) : std::nullopt;
+  if (!design) {
+    status(_("Could not open a valid design document."));
+    return;
+  }
+  saved_bytes_ = *bytes;
+  saved_nodes_ = design->nodes;
+  path_ = std::move(path);
+  history_.reset(std::move(*design));
+  selection_ = 0;
+  status(refresh() ? _("Design opened.") : _("Could not update the design view."));
+}
+
+void DesignerUi::save_to(std::string path, bool compare_saved) {
+  if (compare_saved) {
+    const auto current = read_design_file(path);
+    if (!current || *current != saved_bytes_) {
+      status(_("Design changed on disk. Use Save As to keep your edits."));
+      return;
+    }
+  }
+  const auto bytes = encode_document(history_.document());
+  const auto result = bytes ? write_design_file(path, *bytes) : PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+  if (result != PLAINROOT_CORE_FS_OK && result != PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE) {
+    status(_("Could not save the design."));
+    return;
+  }
+  saved_nodes_ = history_.document().nodes;
+  saved_bytes_ = *bytes;
+  path_ = std::move(path);
+  status(result == PLAINROOT_CORE_FS_OK ? _("Design saved.")
+      : _("File written. Disk durability could not be confirmed."));
+}
+
+void DesignerUi::export_to(std::string_view path, Chooser target) {
+  if (same_file(path_, path)) {
+    status(_("Choose a different file for generated code."));
+    return;
+  }
+  const auto& code = target == Chooser::lua ? sources_.lua : sources_.cpp;
+  const auto result = write_design_file(path, code);
+  if (result == PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE)
+    status(_("File written. Disk durability could not be confirmed."));
+  else
+    status(result == PLAINROOT_CORE_FS_OK ? _("Code exported.") : _("Could not export code."));
+}
+
+void DesignerUi::choose(Chooser action) {
+  if (!window_ || chooser_ != Chooser::none) return;
+  plainroot_toolkit_file_chooser_options_v1 options{};
+  options.struct_size = sizeof(options);
+  if (action == Chooser::open) {
+    options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
+    options.title_utf8 = _("Open design");
+  } else {
+    options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE;
+    options.title_utf8 = action == Chooser::save ? _("Save design") : _("Export generated code");
+    options.suggested_name_utf8 = action == Chooser::save ? "design.json"
+                                 : action == Chooser::lua ? "view.ui.lua" : "view.hpp";
+    options.suggested_name_length = text_length(options.suggested_name_utf8);
+  }
+  options.title_length = text_length(options.title_utf8);
+  chooser_ = action;
+  if (plainroot_toolkit_window_show_file_chooser_v1(window_, &options, chooser_closed, this) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    chooser_ = Chooser::none;
+    status(_("Could not open the file chooser."));
+  }
+}
+
+void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
+    plainroot_toolkit_file_chooser_result_v1 result,
+    const plainroot_toolkit_file_selection_v1* choices, std::uint32_t count, const char*) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  const auto action = std::exchange(self.chooser_, Chooser::none);
+  if (result == PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED) return;
+  if (result != PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED || !choices || count != 1 ||
+      !choices[0].local_path_bytes || choices[0].local_path_length == 0) {
+    self.status(_("The file chooser could not provide a local path."));
+    return;
+  }
+  std::string path(choices[0].local_path_bytes, choices[0].local_path_length);
+  switch (action) {
+    case Chooser::open: self.open(std::move(path)); break;
+    case Chooser::save: self.save_to(std::move(path), false); break;
+    case Chooser::cpp:
+    case Chooser::lua: self.export_to(path, action); break;
+    case Chooser::none: break;
+  }
+}
+
+void DesignerUi::confirm_discard(Command continuation) {
+  if (!window_ || after_discard_ != Command::count) return;
+  plainroot_toolkit_dialog_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.title_utf8 = _("Discard unsaved changes?");
+  options.title_length = text_length(options.title_utf8);
+  options.message_utf8 = _("Save the design to keep your changes.");
+  options.message_length = text_length(options.message_utf8);
+  options.primary_action_utf8 = _("Discard");
+  options.primary_action_length = text_length(options.primary_action_utf8);
+  options.secondary_action_utf8 = _("Cancel");
+  options.secondary_action_length = text_length(options.secondary_action_utf8);
+  options.text_direction = text_direction_;
+  options.dismiss_on_escape = 1;
+  options.primary_action = discard;
+  options.dismissed = dialog_closed;
+  options.user_data = this;
+  discard_confirmed_ = false;
+  after_discard_ = continuation;
+  if (plainroot_toolkit_window_show_confirmation_dialog_v1(window_, &options) !=
+      PLAINROOT_TOOLKIT_RESULT_OK) {
+    after_discard_ = Command::count;
+    status(_("Could not show the unsaved changes dialog."));
+  }
+}
+
+void DesignerUi::discard(void* data, plainroot_toolkit_window*) {
+  static_cast<DesignerUi*>(data)->discard_confirmed_ = true;
+}
+
+void DesignerUi::dialog_closed(void* data, plainroot_toolkit_window* window,
+                               plainroot_toolkit_dialog_dismiss_reason_v1) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  const auto action = std::exchange(self.after_discard_, Command::count);
+  if (!std::exchange(self.discard_confirmed_, false)) return;
+  switch (action) {
+    case Command::new_document: self.new_document(); break;
+    case Command::open: self.choose(Chooser::open); break;
+    case Command::close:
+      self.allow_close_ = true;
+      (void)plainroot_toolkit_window_request_close(window);
+      break;
+    default: break;
+  }
+}
+
+int DesignerUi::close_requested(void* data, plainroot_toolkit_window*) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  if (self.allow_close_ || !self.dirty()) return 1;
+  self.confirm_discard(Command::close);
+  return 0;
+}
+
+}  // namespace plainroot::designer

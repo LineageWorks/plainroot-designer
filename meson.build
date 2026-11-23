@@ -8,4 +8,74 @@ project(
   default_options: ['cpp_std=c++23', 'warning_level=3'],
 )
 
-dependency('plainroot-toolkit', method: 'pkg-config')
+toolkit_dep = dependency('plainroot-toolkit', method: 'pkg-config')
+ui_dep = dependency('plainroot-ui', method: 'pkg-config')
+core_dep = dependency('plainroot-core', method: 'pkg-config')
+i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
+json_dep = dependency('nlohmann_json', method: 'pkg-config')
+markdown_dep = dependency('plainroot-ui-mdviewer', method: 'pkg-config', required: false)
+
+designer_include = include_directories('src')
+design_library = static_library(
+  'designer-document',
+  ['src/design_document.cpp', 'src/view_export.cpp'],
+  dependencies: json_dep,
+)
+design_dep = declare_dependency(link_with: design_library, include_directories: designer_include)
+
+document_test = executable('designer-document-test', 'tests/document_test.cpp',
+  dependencies: design_dep,
+)
+test('designer document and deterministic exports', document_test)
+
+designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, i18n_dep]
+designer_args = []
+if markdown_dep.found()
+  designer_deps += markdown_dep
+  designer_args += '-DDESIGNER_WITH_MARKDOWN'
+endif
+
+designer_ui = static_library('designer-ui', [
+  'src/design_files.cpp',
+  'src/designer_files.cpp',
+  'src/designer_layout.cpp',
+  'src/designer_ui.cpp',
+  'src/live_preview.cpp',
+], dependencies: designer_deps, cpp_args: designer_args)
+designer_ui_dep = declare_dependency(link_with: designer_ui, dependencies: designer_deps)
+designer = executable('plainroot-designer', 'src/main.cpp',
+  dependencies: designer_ui_dep, install: true,
+)
+install_data('data/org.plainroot.designer.desktop',
+  install_dir: get_option('datadir') / 'applications',
+)
+workflow_test = executable('designer-workflow-test', 'tests/design_workflow_test.cpp',
+  dependencies: designer_ui_dep,
+)
+test('designer author preview save and reopen', workflow_test)
+
+subdir('po')
+
+generated_cpp = custom_target('generated C++ test view',
+  input: 'tests/settings.json', output: 'generated_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+generated_lua = custom_target('generated Lua test view',
+  input: 'tests/settings.json', output: 'generated_view.ui.lua',
+  command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+  build_by_default: true,
+)
+lua_dep = dependency('plainroot-toolkit-lua', method: 'pkg-config', required: false)
+host_deps = [toolkit_dep, ui_dep]
+host_flags = []
+host_args = []
+if lua_dep.found()
+  host_deps += lua_dep
+  host_flags += '-DTEST_LUA_EXPORT'
+  host_args += generated_lua
+endif
+generated_test = executable('designer-generated-view-test',
+  ['tests/generated_view_test.cpp', generated_cpp], dependencies: host_deps,
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated view hosts', generated_test, args: host_args)

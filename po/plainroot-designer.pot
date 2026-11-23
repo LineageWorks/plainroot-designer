@@ -1,0 +1,273 @@
+# Plainroot Designer messages.
+# SPDX-License-Identifier: GPL-3.0-or-later
+msgid ""
+msgstr ""
+"Project-Id-Version: plainroot-designer 0.1.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/main.cpp:16
+msgid ""
+"Usage: plainroot-designer [DESIGN]\n"
+"       plainroot-designer --export-cpp DESIGN OUTPUT\n"
+"       plainroot-designer --export-lua DESIGN OUTPUT"
+msgstr ""
+
+#: src/main.cpp:23 src/designer_files.cpp:57
+msgid "Choose a different file for generated code."
+msgstr ""
+
+#: src/main.cpp:29 src/designer_files.cpp:23
+msgid "Could not open a valid design document."
+msgstr ""
+
+#: src/main.cpp:37 src/designer_files.cpp:52 src/designer_files.cpp:63
+msgid "File written. Disk durability could not be confirmed."
+msgstr ""
+
+#: src/main.cpp:37 src/designer_files.cpp:65
+msgid "Could not export code."
+msgstr ""
+
+#: src/main.cpp:48 src/main.cpp:53
+msgid "Could not initialize the design window."
+msgstr ""
+
+#: src/main.cpp:70
+msgid "Plainroot Designer"
+msgstr ""
+
+#: src/designer_files.cpp:16 src/designer_layout.cpp:53
+msgid "New design"
+msgstr ""
+
+#: src/designer_files.cpp:16 src/designer_files.cpp:31 src/designer_ui.cpp:105
+#: src/designer_ui.cpp:131 src/designer_ui.cpp:148 src/designer_ui.cpp:169
+msgid "Could not update the design view."
+msgstr ""
+
+#: src/designer_files.cpp:31
+msgid "Design opened."
+msgstr ""
+
+#: src/designer_files.cpp:38
+msgid "Design changed on disk. Use Save As to keep your edits."
+msgstr ""
+
+#: src/designer_files.cpp:45
+msgid "Could not save the design."
+msgstr ""
+
+#: src/designer_files.cpp:51
+msgid "Design saved."
+msgstr ""
+
+#: src/designer_files.cpp:65
+msgid "Code exported."
+msgstr ""
+
+#: src/designer_files.cpp:74
+msgid "Open design"
+msgstr ""
+
+#: src/designer_files.cpp:77
+msgid "Save design"
+msgstr ""
+
+#: src/designer_files.cpp:77
+msgid "Export generated code"
+msgstr ""
+
+#: src/designer_files.cpp:87
+msgid "Could not open the file chooser."
+msgstr ""
+
+#: src/designer_files.cpp:99
+msgid "The file chooser could not provide a local path."
+msgstr ""
+
+#: src/designer_files.cpp:116
+msgid "Discard unsaved changes?"
+msgstr ""
+
+#: src/designer_files.cpp:118
+msgid "Save the design to keep your changes."
+msgstr ""
+
+#: src/designer_files.cpp:120
+msgid "Discard"
+msgstr ""
+
+#: src/designer_files.cpp:122
+msgid "Cancel"
+msgstr ""
+
+#: src/designer_files.cpp:134
+msgid "Could not show the unsaved changes dialog."
+msgstr ""
+
+#: src/designer_layout.cpp:43
+msgid "New"
+msgstr ""
+
+#: src/designer_layout.cpp:44
+msgid "Open…"
+msgstr ""
+
+#: src/designer_layout.cpp:45
+msgid "Save"
+msgstr ""
+
+#: src/designer_layout.cpp:46
+msgid "Save As…"
+msgstr ""
+
+#: src/designer_layout.cpp:47
+msgid "Undo"
+msgstr ""
+
+#: src/designer_layout.cpp:48
+msgid "Redo"
+msgstr ""
+
+#: src/designer_layout.cpp:64
+msgid "Add widget"
+msgstr ""
+
+#: src/designer_layout.cpp:66 src/designer_ui.cpp:171
+msgid "Label"
+msgstr ""
+
+#: src/designer_layout.cpp:67 src/designer_ui.cpp:172
+msgid "Text field"
+msgstr ""
+
+#: src/designer_layout.cpp:68 src/designer_ui.cpp:173
+msgid "Switch"
+msgstr ""
+
+#: src/designer_layout.cpp:69
+msgid "Button"
+msgstr ""
+
+#: src/designer_layout.cpp:70 src/designer_ui.cpp:175
+msgid "Markdown"
+msgstr ""
+
+#: src/designer_layout.cpp:71 src/designer_ui.cpp:37
+msgid "Outline"
+msgstr ""
+
+#: src/designer_layout.cpp:78
+msgid "Move up"
+msgstr ""
+
+#: src/designer_layout.cpp:79
+msgid "Move down"
+msgstr ""
+
+#: src/designer_layout.cpp:80
+msgid "Remove"
+msgstr ""
+
+#: src/designer_layout.cpp:85
+msgid "Properties"
+msgstr ""
+
+#: src/designer_layout.cpp:87
+msgid "Widget label"
+msgstr ""
+
+#: src/designer_layout.cpp:89
+msgid "Initial text"
+msgstr ""
+
+#: src/designer_layout.cpp:91
+msgid "Sample Markdown"
+msgstr ""
+
+#: src/designer_layout.cpp:93
+msgid "Action ID"
+msgstr ""
+
+#: src/designer_layout.cpp:95
+msgid "Initially on"
+msgstr ""
+
+#: src/designer_layout.cpp:99
+msgid "Apply properties"
+msgstr ""
+
+#: src/designer_layout.cpp:105
+msgid "Live preview"
+msgstr ""
+
+#: src/designer_layout.cpp:107
+msgid "Generated code"
+msgstr ""
+
+#: src/designer_layout.cpp:118
+msgid "Export selected code…"
+msgstr ""
+
+#: src/designer_ui.cpp:46
+msgid "No widgets yet."
+msgstr ""
+
+#: src/designer_ui.cpp:98
+msgid "The design has reached its widget limit."
+msgstr ""
+
+#: src/designer_ui.cpp:105
+msgid "Widget added."
+msgstr ""
+
+#: src/designer_ui.cpp:127
+msgid "Enter a widget label and a valid action ID where required."
+msgstr ""
+
+#: src/designer_ui.cpp:131
+msgid "Properties applied."
+msgstr ""
+
+#: src/designer_ui.cpp:148
+msgid "Outline updated."
+msgstr ""
+
+#: src/designer_ui.cpp:169
+msgid "Design updated."
+msgstr ""
+
+#: src/designer_ui.cpp:174
+msgid "Apply"
+msgstr ""
+
+#: src/designer_ui.cpp:175
+msgid "**Sample text**"
+msgstr ""
+
+#: src/designer_ui.cpp:210
+msgid "Could not show generated code."
+msgstr ""
+
+#: src/live_preview.cpp:19 src/live_preview.cpp:84
+msgid "No preview action yet."
+msgstr ""
+
+#: src/live_preview.cpp:28
+#, c-format
+msgid "Preview action: %s"
+msgstr ""
+
+#: src/live_preview.cpp:65
+msgid "Enter sample Markdown in the inspector."
+msgstr ""
+
+#: src/live_preview.cpp:67
+msgid "Markdown preview is unavailable."
+msgstr ""
+
+#: src/live_preview.cpp:80
+msgid "Add a widget to preview it here."
+msgstr ""

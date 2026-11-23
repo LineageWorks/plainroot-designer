@@ -3,17 +3,51 @@
 Plainroot Designer is a UI and interaction design application in the optional
 [Plainroot Dev Tools workspace](https://github.com/LineageWorks/plainroot-devtools).
 
-The first milestone composes and saves an editable Plainroot settings form,
-reopens it, and previews the result at different widths with native Toolkit
-widgets. The Designer will generate C++ and declarative Lua views, with the IDE
-as the first application to use a generated shell. The
-[Designer roadmap](docs/roadmap.md) covers the live preview, generated code view,
-independent widgets, project import, and MCP edits.
+Add labels, text fields, switches, action buttons, and Markdown slots to a
+vertical form. The outline changes their order, and the inspector edits labels
+and initial values. Apply property changes to update the live Toolkit preview
+and the selectable C++ and Lua source tabs. Preview controls use sample state.
+The saved JSON design holds the widget order, properties, and stable IDs.
 
-## Configure
+The [Designer roadmap](docs/roadmap.md) covers the IDE integration, additional
+widgets, project import, and MCP edits.
 
-Run `meson setup build` with `plainroot-toolkit` available through `pkg-config`.
-The initial checkout contains the Meson project and dependency check.
+## Build and run
+
+Configure with `plainroot-toolkit`, `plainroot-ui`, `plainroot-core`,
+`plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
+`plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
+also load exported Lua in a native host when `plainroot-toolkit-lua` is installed.
+
+```sh
+meson setup build
+meson compile -C build
+meson test -C build --print-errorlogs
+./build/plainroot-designer tests/settings.json
+```
+
+Use **Save As** to edit a copy of the settings sample, or **New** to author an
+empty form. The installed app includes German, Russian, Arabic, and Hebrew
+catalogs. To use catalogs directly from the build tree, set
+`PLAINROOT_I18N_LOCALE_DIR` to the absolute path of `build/po`.
+
+## Export
+
+Select the C++ or Lua tab and choose **Export selected code**. The CLI also
+generates both views without a display connection.
+
+```sh
+plainroot-designer --export-cpp tests/settings.json settings.hpp
+plainroot-designer --export-lua tests/settings.json settings.ui.lua
+```
+
+C++ output is an includable header. Its `Host` supplies action, binding, and
+slot callbacks and outlives the generated widget tree. Define
+`PLAINROOT_GENERATED_VIEW_NAMESPACE` before including a generated header to
+give it an application-specific namespace. Lua output is a declarative view
+for the Toolkit Lua adapter. In both targets, the host mounts a native widget
+when it resolves a named Markdown slot. See the
+[generator host test](tests/generated_view_test.cpp) for both integration paths.
 
 ## License
 

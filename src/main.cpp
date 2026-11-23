@@ -1,0 +1,123 @@
+#include "design_files.hpp"
+#include "designer_ui.hpp"
+#include "designer_ui_helpers.hpp"
+#include "native_context.hpp"
+
+#include <plainroot/core/log.hpp>
+
+#include <array>
+#include <cstdio>
+
+namespace {
+
+using namespace plainroot::designer;
+
+void usage(FILE* stream) {
+  std::fprintf(stream, "%s\n", _("Usage: plainroot-designer [DESIGN]\n"
+      "       plainroot-designer --export-cpp DESIGN OUTPUT\n"
+      "       plainroot-designer --export-lua DESIGN OUTPUT"));
+}
+
+int export_view(std::string_view target, std::string_view source, std::string_view output) {
+  if (same_file(source, output)) {
+    std::fprintf(stderr, "%s\n", _("Choose a different file for generated code."));
+    return 1;
+  }
+  const auto bytes = read_design_file(source);
+  const auto document = bytes ? decode_document(*bytes) : std::nullopt;
+  if (!document) {
+    std::fprintf(stderr, "%s\n", _("Could not open a valid design document."));
+    return 1;
+  }
+  const auto sources = generate_views(*document);
+  const auto result = sources ? write_design_file(output,
+      target == "--export-lua" ? sources->lua : sources->cpp) : PLAINROOT_CORE_FS_INVALID_ARGUMENT;
+  if (result == PLAINROOT_CORE_FS_OK) return 0;
+  std::fprintf(stderr, "%s\n", result == PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE
+      ? _("File written. Disk durability could not be confirmed.") : _("Could not export code."));
+  return 1;
+}
+
+int run_designer(const char* path) {
+  const char* language = plainroot_i18n_language_tag_v1();
+  const auto direction = plainroot_i18n_get_layout_direction_for_tag_v1(language) ==
+      PLAINROOT_I18N_LAYOUT_DIRECTION_RTL ? PLAINROOT_UI_TEXT_RTL : PLAINROOT_UI_TEXT_LTR;
+  const std::unique_ptr<plainroot_ui_context, decltype(&plainroot_ui_context_destroy)> context(
+      create_context(language, direction), plainroot_ui_context_destroy);
+  if (!context) {
+    std::fprintf(stderr, "%s\n", _("Could not initialize the design window."));
+    return 1;
+  }
+  DesignerUi ui(context.get(), direction);
+  if (!ui.build()) {
+    std::fprintf(stderr, "%s\n", _("Could not initialize the design window."));
+    return 1;
+  }
+
+  std::array<char, 512> error{};
+  plainroot_toolkit_application_options_v1 app_options{};
+  app_options.struct_size = sizeof(app_options);
+  const std::unique_ptr<plainroot_toolkit_application, decltype(&plainroot_toolkit_application_destroy)>
+      application(plainroot_toolkit_application_create_v1(&app_options, error.data(), error.size()),
+                  plainroot_toolkit_application_destroy);
+  if (!application) {
+    std::fprintf(stderr, "%s\n", error.data());
+    return 1;
+  }
+
+  plainroot_toolkit_window_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.title = _("Plainroot Designer");
+  options.app_id = "org.plainroot.designer";
+  options.initial_width = 1200;
+  options.initial_height = 780;
+  options.minimum_width = 320;
+  options.minimum_height = 420;
+  options.ui_context = context.get();
+  plainroot_toolkit_window* window = nullptr;
+  if (plainroot_toolkit_window_create_v1(application.get(), &options, DesignerUi::close_requested,
+      &ui, &window, error.data(), error.size()) != PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "%s\n", error.data());
+    return 1;
+  }
+  ui.set_window(window);
+  if (path) ui.open(path);
+  const auto result = plainroot_toolkit_application_run_v1(application.get(), error.data(), error.size());
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK) std::fprintf(stderr, "%s\n", error.data());
+  (void)plainroot_toolkit_window_destroy(window);
+  return result == PLAINROOT_TOOLKIT_RESULT_OK ? 0 : 1;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  std::string error;
+  if (plainroot::core::logging::configure({"plainroot-designer", PLAINROOT_LOG_LEVEL_INFO},
+      &error) != PLAINROOT_LOG_RESULT_OK) {
+    std::fprintf(stderr, "%s\n", error.c_str());
+    return 1;
+  }
+  struct Logging { ~Logging() { plainroot::core::logging::shutdown(); } } logging;
+  std::array<char, 512> i18n_error{};
+  plainroot_i18n_options_v1 options{};
+  options.struct_size = sizeof(options);
+  if (plainroot_i18n_initialize_v1(&options, i18n_error.data(), i18n_error.size()) !=
+          PLAINROOT_I18N_RESULT_OK ||
+      plainroot_i18n_bind_domain_v1("plainroot-designer", nullptr, i18n_error.data(),
+          i18n_error.size()) != PLAINROOT_I18N_RESULT_OK) {
+    std::fprintf(stderr, "%s\n", i18n_error.data());
+    return 1;
+  }
+
+  const std::string_view command = argc > 1 ? argv[1] : "";
+  if (argc == 2 && (command == "--help" || command == "-h")) {
+    usage(stdout);
+    return 0;
+  }
+  if (argc == 4 && (command == "--export-cpp" || command == "--export-lua"))
+    return export_view(command, argv[2], argv[3]);
+  if (argc == 1 || (argc == 2 && !command.starts_with('-')))
+    return run_designer(argc == 2 ? argv[1] : nullptr);
+  usage(stderr);
+  return 2;
+}
