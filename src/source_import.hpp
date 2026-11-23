@@ -11,10 +11,12 @@ struct SourceRange {
 };
 
 enum class Recovery { complete, partial, opaque };
+enum class ImportLanguage { lua, cpp };
 
 enum class ImportIssueKind {
   unsupported_view_field, unmapped_text_metadata, invalid_properties,
   unsupported_widget, reduced_limit, slot_flex, unsupported_property,
+  unresolved_cpp, dynamic_cpp, host_callback,
 };
 
 struct ImportIssue {

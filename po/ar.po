@@ -1094,3 +1094,61 @@ msgstr "استيراد عرض Lua…"
 #: src/designer_menu.cpp:40 src/designer_sheet.cpp:338
 msgid "Import report"
 msgstr "تقرير الاستيراد"
+
+#: src/main.cpp:23
+msgid ""
+"       plainroot-designer --import-cpp PROJECT RELATIVE_VIEW [FUNCTION] "
+"NEW_DIRECTORY"
+msgstr "       plainroot-designer --import-cpp المشروع مسار_العرض_النسبي [الدالة] المجلد_الجديد"
+
+#: src/main.cpp:34 src/designer_import.cpp:90
+msgid "Choose a readable C++ view inside the selected project."
+msgstr "اختر عرض C++ قابلًا للقراءة داخل المشروع المحدد."
+
+#: src/designer_files.cpp:101
+msgid "C++ source and headers"
+msgstr "ملفات مصدر C++ وترويساته"
+
+#: src/designer_files.cpp:112
+msgid "Choose a C++ view to import"
+msgstr "اختر عرض C++ لاستيراده"
+
+#: src/designer_import.cpp:35
+msgid "Designer could not resolve this C++ reference."
+msgstr "تعذر على Designer تحديد وجهة مرجع C++ هذا."
+
+#: src/designer_import.cpp:36
+msgid "This C++ branch or loop needs manual recovery."
+msgstr "يتطلب فرع C++ أو حلقته الاستعادة اليدوية."
+
+#: src/designer_import.cpp:37
+msgid "The application host must supply this behavior."
+msgstr "يجب أن يوفّر التطبيق المضيف هذا السلوك."
+
+#: src/designer_import.cpp:128
+msgid "C++ view imported into a new design."
+msgstr "تم استيراد عرض C++ إلى تصميم جديد."
+
+#: src/designer_menu.cpp:39
+msgid "Import C++ view…"
+msgstr "استيراد عرض C++…"
+
+#: src/designer_ui_helpers.hpp:19
+msgid "C++ import requires Tree-sitter and the C++ grammar."
+msgstr "يتطلب استيراد C++ برنامج Tree-sitter وقواعد C++."
+
+#: src/designer_ui_helpers.hpp:21
+msgid "The file could not be parsed as bounded C++ source."
+msgstr "تعذر تحليل الملف ضمن حدود استيراد مصدر C++."
+
+#: src/designer_ui_helpers.hpp:23
+msgid "No supported C++ view was found in the selected source."
+msgstr "لم يُعثر على عرض C++ مدعوم في المصدر المحدد."
+
+#: src/designer_ui_helpers.hpp:25
+msgid "Multiple C++ views were found. Select a function with --import-cpp."
+msgstr "عُثر على عدة عروض C++. حدّد دالة باستخدام --import-cpp."
+
+#: src/designer_sheet.cpp:71
+msgid "Flex weight"
+msgstr "وزن التمدد"

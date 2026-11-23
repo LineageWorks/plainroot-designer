@@ -1080,3 +1080,61 @@ msgstr ""
 #: src/designer_menu.cpp:40 src/designer_sheet.cpp:338
 msgid "Import report"
 msgstr ""
+
+#: src/main.cpp:23
+msgid ""
+"       plainroot-designer --import-cpp PROJECT RELATIVE_VIEW [FUNCTION] "
+"NEW_DIRECTORY"
+msgstr ""
+
+#: src/main.cpp:34 src/designer_import.cpp:90
+msgid "Choose a readable C++ view inside the selected project."
+msgstr ""
+
+#: src/designer_files.cpp:101
+msgid "C++ source and headers"
+msgstr ""
+
+#: src/designer_files.cpp:112
+msgid "Choose a C++ view to import"
+msgstr ""
+
+#: src/designer_import.cpp:35
+msgid "Designer could not resolve this C++ reference."
+msgstr ""
+
+#: src/designer_import.cpp:36
+msgid "This C++ branch or loop needs manual recovery."
+msgstr ""
+
+#: src/designer_import.cpp:37
+msgid "The application host must supply this behavior."
+msgstr ""
+
+#: src/designer_import.cpp:128
+msgid "C++ view imported into a new design."
+msgstr ""
+
+#: src/designer_menu.cpp:39
+msgid "Import C++ view…"
+msgstr ""
+
+#: src/designer_ui_helpers.hpp:19
+msgid "C++ import requires Tree-sitter and the C++ grammar."
+msgstr ""
+
+#: src/designer_ui_helpers.hpp:21
+msgid "The file could not be parsed as bounded C++ source."
+msgstr ""
+
+#: src/designer_ui_helpers.hpp:23
+msgid "No supported C++ view was found in the selected source."
+msgstr ""
+
+#: src/designer_ui_helpers.hpp:25
+msgid "Multiple C++ views were found. Select a function with --import-cpp."
+msgstr ""
+
+#: src/designer_sheet.cpp:71
+msgid "Flex weight"
+msgstr ""

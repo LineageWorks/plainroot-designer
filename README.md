@@ -157,6 +157,30 @@ A partial node retains its recovered properties and lists fields that need
 review, such as translation contexts and host binding names. An opaque node
 appears as a named placeholder. Designer keeps the source project intact.
 
+## Import a C++ view
+
+Use **File → Import C++ view…**, then select the project folder and a C++
+source file or header containing one recoverable view. With multiple views
+in a file, pass the function name on the command line. This example runs
+from a Plainroot Toolkit checkout.
+
+```sh
+plainroot-designer --import-cpp examples/canvas_demo main.cpp build_ui imported-canvas
+```
+
+The C++ importer reads a single file through the same scoped reader as Lua.
+It recognizes direct native widget construction and child attachment,
+Designer’s generated append helper, and simple `add_child` wrappers.
+It recovers rows, columns, padding, vertical scrolling, adaptive grids,
+labels, plain paragraphs, buttons, switches, text inputs, and generated
+host slots. Its report links unsupported widgets, unresolved references,
+and dynamic construction to the captured source. The syntax reader skips
+headers, compilation databases, and project build scripts.
+
+Meson enables this importer when pkg-config finds Tree-sitter 0.25 or newer
+and the C++ grammar 0.23 or newer. Use `-Dcxx_view_import=enabled` to require
+both at configure time.
+
 ## License
 
 GNU General Public License version 3 or later. See [LICENSE](LICENSE).

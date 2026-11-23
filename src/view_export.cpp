@@ -193,12 +193,12 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
     case Kind::column:
       output << "plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_"
              << (node.kind == Kind::row ? "HORIZONTAL" : "VERTICAL") << ", "
-             << node.spacing << ".0F, 0.0F)";
+             << node.spacing << ".0F, " << node.flex << ".0F)";
       break;
     case Kind::padding:
       output << "plainroot_ui_padding_create_v1(context";
       for (unsigned edge = 0; edge < 4; ++edge) output << ", " << node.padding << ".0F";
-      output << ", 0.0F)";
+      output << ", " << node.flex << ".0F)";
       break;
     case Kind::scroll:
       output << "plainroot_ui_vertical_scroll_area_create_v1(context, 0.0F, 0.0F, 1.0F)";
@@ -258,7 +258,7 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
     case Kind::label:
       output << (appearance ? "    auto* widget = " : "    if (!append(")
              << "plainroot_ui_label_create_v1(context, label.data(), length(label),\n"
-             << "            PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F)";
+             << "            PLAINROOT_UI_COLOR_ON_SURFACE_V3, " << node.flex << ".0F)";
       if (appearance) output << ";\n    if (!append(widget";
       output << ", " << parent << ")) return nullptr;\n";
       if (appearance) write_cpp_appearance(output, "plainroot_ui_label_set_typography_v1", *appearance);
@@ -403,7 +403,7 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
       break;
     case Kind::button:
       output << (appearance ? "    auto* widget = " : "    if (!append(")
-             << "plainroot_ui_button_create_v1(context, label.data(), length(label), 0.0F,\n"
+             << "plainroot_ui_button_create_v1(context, label.data(), length(label), " << node.flex << ".0F,\n"
              << "        [](void* data, plainroot_ui_widget*) {\n"
              << "          auto& owner = *static_cast<Host*>(data);\n"
              << "          if (owner.action) owner.action(owner.data, " << literal(node.action) << ");\n"
@@ -439,6 +439,7 @@ void write_lua_layout(std::ostringstream& output, const Document& document, cons
     output << ", spacing = " << node.spacing;
   if (node.kind == Kind::padding) output << ", padding = " << node.padding;
   if (node.kind == Kind::scroll) output << ", flex = 1";
+  if (node.flex != 0) output << ", flex = " << node.flex;
   if (node.kind == Kind::adaptive_grid)
     output << ", min_column_width = " << node.minimum_width << ", max_columns = " << node.columns;
   output << ", children = {";
@@ -464,6 +465,7 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
     case Kind::label:
       output << "{ type = \"label\", text = " << label;
       if (!node.appearance.empty()) output << ", typography = " << literal(node.appearance);
+      if (node.flex != 0) output << ", flex = " << node.flex;
       output << " }";
       break;
     case Kind::paragraph:
@@ -534,6 +536,7 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
       output << "{ type = \"button\", text = " << label << ", action = "
              << literal(node.action);
       if (!node.appearance.empty()) output << ", style = " << literal(node.appearance);
+      if (node.flex != 0) output << ", flex = " << node.flex;
       output << " }";
       break;
     default: break;

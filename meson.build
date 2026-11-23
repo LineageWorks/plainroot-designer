@@ -15,22 +15,35 @@ i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
 icu_dep = dependency('icu-uc', method: 'pkg-config')
 markdown_dep = dependency('plainroot-ui-mdviewer', method: 'pkg-config', required: false)
+cpp_import = get_option('cxx_view_import')
+tree_sitter = dependency('tree-sitter', version: '>= 0.25', method: 'pkg-config', required: cpp_import)
+cpp_grammar = dependency('tree-sitter-cpp', version: '>= 0.23', method: 'pkg-config', required: cpp_import)
+cpp_import_deps = []
+cpp_import_flags = []
+cpp_import_sources = []
+if tree_sitter.found() and cpp_grammar.found()
+  cpp_import_deps = [tree_sitter, cpp_grammar]
+  cpp_import_flags = ['-DDESIGNER_WITH_CPP_IMPORT']
+  cpp_import_sources = ['src/cpp_widget_recovery.cpp']
+endif
 
 designer_include = include_directories('src')
 design_library = static_library(
   'designer-document',
   [
     'src/application_design.cpp',
+    'src/cpp_import.cpp',
     'src/design_document.cpp',
     'src/lua_import.cpp',
     'src/lua_literals.cpp',
     'src/source_import.cpp',
     'src/view_export.cpp',
-  ],
-  dependencies: [json_dep, toolkit_dep, ui_dep],
+  ] + cpp_import_sources,
+  dependencies: [json_dep, toolkit_dep, ui_dep] + cpp_import_deps,
+  cpp_args: cpp_import_flags,
 )
 design_dep = declare_dependency(link_with: design_library, include_directories: designer_include,
-  dependencies: toolkit_dep)
+  dependencies: [toolkit_dep] + cpp_import_deps)
 
 document_test = executable('designer-document-test', 'tests/document_test.cpp',
   dependencies: design_dep,
@@ -72,6 +85,9 @@ workflow_test = executable('designer-workflow-test', 'tests/design_workflow_test
 test('designer author preview save and reopen', workflow_test, args: files('tests/application.json'))
 python = import('python').find_installation()
 test('designer static Lua source import', python, args: [files('tests/import_lua_test.py'), designer])
+cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
+test('designer static C++ source import', python,
+  args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode, files('tests/settings.json')])
 
 subdir('po')
 

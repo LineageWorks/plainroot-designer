@@ -163,7 +163,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
   for (const Node* node : children_of(document, parent_id)) {
     const bool layout = is_layout(node->kind);
     auto frame = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0,
-                                                      node->kind == Kind::scroll ? 1 : 0));
+                                                      node->kind == Kind::scroll ? 1 : node->flex));
     auto* body = layout ? preview_layout(context_, *node)
         : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
     if (!add_child(frame.get(), body) || !name_widget(frame.get(), node->label) ||

@@ -1,0 +1,134 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+DESIGNER = Path(sys.argv[1]).resolve()
+MODE = sys.argv[2]
+SETTINGS = Path(sys.argv[3]).resolve()
+VIEW = """
+#include "absent-header.hpp"
+bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
+  return parent != nullptr && child != nullptr &&
+         plainroot_ui_widget_add_child_v1(parent, child) == PLAINROOT_UI_RESULT_OK;
+}
+plainroot_ui_widget* settings(plainroot_ui_context* context, bool show_help) {
+  auto* root = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
+  auto* heading = plainroot_ui_label_create_v1(context, "Café", 5, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 100);
+  if (plainroot_ui_label_set_typography_v1(heading, PLAINROOT_UI_LABEL_TITLE_SMALL) != PLAINROOT_UI_RESULT_OK ||
+      !add_child(root, heading)) return nullptr;
+  auto* apply = plainroot_ui_button_create_v1(context, "Apply", 5, 0, handle_apply, context);
+  plainroot_ui_button_set_style_v1(apply, PLAINROOT_UI_BUTTON_STYLE_OUTLINED);
+  plainroot_ui_widget_add_child_v1(root, apply);
+  if (show_help) {
+    add_child(root, plainroot_ui_card_create_v1(context, PLAINROOT_UI_CARD_ELEVATED, 0));
+  }
+  for (auto item : items) {
+    add_child(root, make_item(context, item));
+  }
+  add_child(root, make_footer(context));
+  add_child(root, external_widget);
+  return root;
+}
+"""
+
+
+def run(*arguments, expected=0):
+    result = subprocess.run([DESIGNER, *arguments], capture_output=True, text=True, timeout=10)
+    if result.returncode != expected:
+        raise RuntimeError(result.stderr or f"Unexpected exit status {result.returncode}")
+    return result.stderr
+
+
+def bundle(path):
+    return (
+        json.loads((path / "view.json").read_bytes())["nodes"],
+        json.loads((path / "import-report.json").read_bytes()),
+    )
+
+
+def test_handwritten(project):
+    source = project / "draft.cpp"
+    source.write_text(VIEW)
+    original = source.read_bytes()
+    output = project / "copy"
+    run("--import-cpp", project, source.name, output)
+    nodes, report = bundle(output)
+    assert [node["kind"] for node in nodes] == [
+        "column", "label", "button", "label", "label", "label", "label",
+    ]
+    assert nodes[0]["properties"] == {"spacing": 8}
+    assert nodes[1]["label"] == "Café"
+    assert nodes[1]["properties"] == {"typography": "title_small", "flex": 100}
+    assert nodes[2]["label"] == "Apply" and nodes[2]["action"] == "handle_apply"
+    assert nodes[2]["properties"] == {"style": "outlined"}
+    assert [entry["status"] for entry in report["nodes"]] == [
+        "complete", "complete", "partial", "opaque", "opaque", "opaque", "opaque",
+    ]
+    opaque = report["nodes"][3:]
+    assert [entry["issues"][0]["code"] for entry in opaque] == [
+        "unresolved_cpp_reference", "unresolved_cpp_reference",
+        "dynamic_cpp_construction", "dynamic_cpp_construction",
+    ]
+    assert original[opaque[0]["start_byte"]:opaque[0]["end_byte"]] == b"make_footer(context)"
+    assert original[opaque[2]["start_byte"]:opaque[2]["end_byte"]].startswith(b"if (show_help)")
+    run("--export-cpp", output / "view.json", project / "copy.hpp")
+    run("--export-lua", output / "view.json", project / "copy.ui.lua")
+    assert b"PLAINROOT_UI_COLOR_ON_SURFACE_V3, 100.0F" in (project / "copy.hpp").read_bytes()
+    assert b'flex = 100' in (project / "copy.ui.lua").read_bytes()
+    run("--import-cpp", project, source.name, output, expected=1)
+    assert source.read_bytes() == original
+
+
+def test_selection(project):
+    source = project / "multiple.cpp"
+    source.write_text(VIEW + """
+plainroot_ui_widget* other(plainroot_ui_context* context) {
+  return plainroot_ui_label_create_v1(context, "Other", 5, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+}
+""")
+    output = project / "selected"
+    assert "Multiple C++ views" in run("--import-cpp", project, source.name, output, expected=1)
+    assert "No supported C++ view" in run("--import-cpp", project, source.name, "missing", output, expected=1)
+    assert not output.exists()
+    run("--import-cpp", project, source.name, "other", output)
+    nodes, _ = bundle(output)
+    assert len(nodes) == 1 and nodes[0]["label"] == "Other"
+    broken = project / "broken.hpp"
+    broken.write_text("plainroot_ui_widget* create( {")
+    assert "could not be parsed" in run("--import-cpp", project, broken.name, project / "broken", expected=1)
+    assert not (project / "broken").exists()
+    alias = project / "alias.cpp"
+    alias.symlink_to(source)
+    assert "inside the selected project" in run("--import-cpp", project, alias.name, output, expected=1)
+
+
+def test_generated(project):
+    source = project / "generated.hpp"
+    run("--export-cpp", SETTINGS, source)
+    previous = source.read_bytes()
+    output = project / "generated"
+    run("--import-cpp", project, source.name, output)
+    nodes, report = bundle(output)
+    assert [(node["kind"], node["label"]) for node in nodes if node["kind"] != "column"] == [
+        ("label", "Appearance"), ("label", "Display name"), ("text_field", "Display name"),
+        ("switch", "Dark theme"), ("button", "Apply"), ("label", "Help"), ("slot", "markdown_5"),
+    ]
+    apply = next(node for node in nodes if node["kind"] == "button")
+    assert apply["action"] == "form.apply"
+    assert all(entry["status"] != "opaque" for entry in report["nodes"])
+    assert source.read_bytes() == previous
+
+
+with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
+    project = Path(directory)
+    if MODE == "enabled":
+        test_handwritten(project)
+        test_selection(project)
+        test_generated(project)
+    else:
+        output = project / "copy"
+        assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)
+        assert not output.exists()

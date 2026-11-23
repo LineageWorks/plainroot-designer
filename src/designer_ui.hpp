@@ -21,7 +21,7 @@ class DesignerUi {
   plainroot_toolkit_result_v1 set_window(plainroot_toolkit_window* window);
   void resize(float width);
   void open(std::string path);
-  bool import_lua(const std::string& project, const std::string& relative_view);
+  bool import_source(const std::string& project, const std::string& relative_view, ImportLanguage language);
   static int close_requested(void* data, plainroot_toolkit_window* window);
 
  private:
@@ -36,7 +36,7 @@ class DesignerUi {
     apply_application, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
     insert_partial, assign_shortcut,
     add_option, update_option, remove_option, move_option_up, move_option_down,
-    import_lua_view, show_import_report, previous_import_result, next_import_result,
+    import_lua_view, import_cpp_view, show_import_report, previous_import_result, next_import_result,
     view_import_source, back_to_import_report, save_import_copy,
     count,
   };
@@ -187,6 +187,7 @@ class DesignerUi {
   bool dirty() const;
   void reset_document(bool open);
   void confirm_discard(Command continuation);
+  void choose_import(ImportLanguage language);
   void choose(Chooser action);
   void save_to(std::string path, bool compare_saved);
   void export_to(std::string_view path, Chooser target);
@@ -331,6 +332,7 @@ class DesignerUi {
   bool discard_confirmed_ = false;
   Command after_discard_ = Command::count;
   Chooser chooser_ = Chooser::none;
+  ImportLanguage import_language_ = ImportLanguage::lua;
   std::string chosen_import_project_;
 };
 

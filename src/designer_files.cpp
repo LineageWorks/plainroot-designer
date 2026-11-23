@@ -83,25 +83,37 @@ void DesignerUi::export_to(std::string_view path, Chooser target) {
     status(result == PLAINROOT_CORE_FS_OK ? _("Code exported.") : _("Could not export code."));
 }
 
+void DesignerUi::choose_import(ImportLanguage language) {
+  if (chooser_ != Chooser::none) return;
+  import_language_ = language;
+  choose(Chooser::import_project);
+}
+
 void DesignerUi::choose(Chooser action) {
   if (!window_ || chooser_ != Chooser::none) return;
   plainroot_toolkit_file_chooser_options_v1 options{};
   options.struct_size = sizeof(options);
   const char* lua_patterns[]{"*.ui.lua"};
   const std::string_view lua_filter = _("Plainroot Lua views");
-  const plainroot_toolkit_file_chooser_filter_v1 filter{
-      sizeof(filter), lua_filter.data(), text_length(lua_filter), lua_patterns, std::size(lua_patterns)};
+  const plainroot_toolkit_file_chooser_filter_v1 lua{
+      sizeof(lua), lua_filter.data(), text_length(lua_filter), lua_patterns, std::size(lua_patterns)};
+  const char* cpp_patterns[]{"*.cpp", "*.cc", "*.cxx", "*.hpp", "*.h"};
+  const std::string_view cpp_filter = _("C++ source and headers");
+  const plainroot_toolkit_file_chooser_filter_v1 cpp{
+      sizeof(cpp), cpp_filter.data(), text_length(cpp_filter), cpp_patterns, std::size(cpp_patterns)};
   if (action == Chooser::application || action == Chooser::import_project || action == Chooser::import_copy) {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER;
     options.title_utf8 = action == Chooser::application ? _("Choose an application export folder") :
         action == Chooser::import_project ? _("Choose the source project folder") : _("Choose an import export folder");
   } else if (action == Chooser::open || action == Chooser::import_view) {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
-    options.title_utf8 = action == Chooser::open ? _("Open design") : _("Choose a Lua view to import");
+    const bool import_cpp = import_language_ == ImportLanguage::cpp;
+    options.title_utf8 = action == Chooser::open ? _("Open design") :
+        import_cpp ? _("Choose a C++ view to import") : _("Choose a Lua view to import");
     if (action == Chooser::import_view) {
       options.initial_folder_bytes = chosen_import_project_.data();
       options.initial_folder_length = text_length(chosen_import_project_);
-      options.filters = &filter;
+      options.filters = import_cpp ? &cpp : &lua;
       options.filter_count = 1;
     }
   } else {
@@ -144,7 +156,7 @@ void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
       break;
     case Chooser::import_view: {
       const auto relative = std::filesystem::path(path).lexically_relative(project).string();
-      self.import_lua(project, relative);
+      self.import_source(project, relative, self.import_language_);
       break;
     }
     case Chooser::import_copy: self.write_import_copy(path); break;
@@ -201,7 +213,8 @@ void DesignerUi::dialog_closed(void* data, plainroot_toolkit_window* window,
     case Command::new_document: self.reset_document(true); break;
     case Command::new_application: self.new_application(); break;
     case Command::open: self.choose(Chooser::open); break;
-    case Command::import_lua_view: self.choose(Chooser::import_project); break;
+    case Command::import_lua_view: self.choose_import(ImportLanguage::lua); break;
+    case Command::import_cpp_view: self.choose_import(ImportLanguage::cpp); break;
     case Command::close_document: self.reset_document(false); break;
     case Command::exit:
       (void)plainroot_toolkit_window_request_close(window);

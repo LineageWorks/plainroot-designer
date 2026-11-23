@@ -1113,3 +1113,61 @@ msgstr "Lua-Ansicht importieren…"
 #: src/designer_menu.cpp:40 src/designer_sheet.cpp:338
 msgid "Import report"
 msgstr "Importbericht"
+
+#: src/main.cpp:23
+msgid ""
+"       plainroot-designer --import-cpp PROJECT RELATIVE_VIEW [FUNCTION] "
+"NEW_DIRECTORY"
+msgstr "       plainroot-designer --import-cpp PROJEKT RELATIVER_ANSICHTSPFAD [FUNKTION] NEUER_ORDNER"
+
+#: src/main.cpp:34 src/designer_import.cpp:90
+msgid "Choose a readable C++ view inside the selected project."
+msgstr "Wählen Sie eine lesbare C++-Ansicht im ausgewählten Projekt."
+
+#: src/designer_files.cpp:101
+msgid "C++ source and headers"
+msgstr "C++-Quell- und Headerdateien"
+
+#: src/designer_files.cpp:112
+msgid "Choose a C++ view to import"
+msgstr "Eine C++-Ansicht zum Importieren wählen"
+
+#: src/designer_import.cpp:35
+msgid "Designer could not resolve this C++ reference."
+msgstr "Designer konnte diesen C++-Verweis nicht auflösen."
+
+#: src/designer_import.cpp:36
+msgid "This C++ branch or loop needs manual recovery."
+msgstr "Dieser C++-Zweig oder diese Schleife muss manuell übernommen werden."
+
+#: src/designer_import.cpp:37
+msgid "The application host must supply this behavior."
+msgstr "Der Anwendungshost muss dieses Verhalten bereitstellen."
+
+#: src/designer_import.cpp:128
+msgid "C++ view imported into a new design."
+msgstr "Die C++-Ansicht wurde in einen neuen Entwurf importiert."
+
+#: src/designer_menu.cpp:39
+msgid "Import C++ view…"
+msgstr "C++-Ansicht importieren…"
+
+#: src/designer_ui_helpers.hpp:19
+msgid "C++ import requires Tree-sitter and the C++ grammar."
+msgstr "Der C++-Import benötigt Tree-sitter und die C++-Grammatik."
+
+#: src/designer_ui_helpers.hpp:21
+msgid "The file could not be parsed as bounded C++ source."
+msgstr "Die Datei konnte im unterstützten C++-Umfang nicht analysiert werden."
+
+#: src/designer_ui_helpers.hpp:23
+msgid "No supported C++ view was found in the selected source."
+msgstr "Im ausgewählten Quelltext wurde keine unterstützte C++-Ansicht gefunden."
+
+#: src/designer_ui_helpers.hpp:25
+msgid "Multiple C++ views were found. Select a function with --import-cpp."
+msgstr "Es wurden mehrere C++-Ansichten gefunden. Wählen Sie mit --import-cpp eine Funktion."
+
+#: src/designer_sheet.cpp:71
+msgid "Flex weight"
+msgstr "Flexgewicht"

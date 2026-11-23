@@ -1,3 +1,4 @@
+#include "cpp_import.hpp"
 #include "design_files.hpp"
 #include "designer_ui.hpp"
 #include "ui_fixture.hpp"
@@ -637,7 +638,7 @@ int main(int argc, char** argv) {
   ui.resize(390);
   if (write_design_file(lua_path, source_view) != PLAINROOT_CORE_FS_OK ||
       !fixture::layout(context.get(), 390, 844) ||
-      !ui.import_lua(temporary.path.string(), "sample.ui.lua") ||
+      !ui.import_source(temporary.path.string(), "sample.ui.lua", ImportLanguage::lua) ||
       !fixture::layout(context.get(), 390, 844) ||
       !report_visible("Result 3 of 3") ||
       !report_visible("[tab_bar]\nPlaceholder\nThis widget type is outside the import subset.") ||
@@ -664,10 +665,34 @@ int main(int argc, char** argv) {
     std::cerr << "The report must reopen from File and navigate to another source result\n";
     return 1;
   }
-  if (ui.import_lua(temporary.path.string(), "../sample.ui.lua") ||
+  if (ui.import_source(temporary.path.string(), "../sample.ui.lua", ImportLanguage::lua) ||
       !report_visible("Line 5, column 7") ||
       !fixture::named(root, "Choose a readable .ui.lua view inside the selected project.")) {
     std::cerr << "A rejected import must leave the active design and report available\n";
     return 1;
+  }
+
+  if (cpp_import_available()) {
+    constexpr std::string_view native_view = R"cpp(plainroot_ui_widget* create(plainroot_ui_context* context) {
+  auto* root = plainroot_ui_padding_create_v1(context, 16, 16, 16, 16, 0);
+  auto* row = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_HORIZONTAL, 12, 0);
+  auto* label = plainroot_ui_label_create_v1(context, "Static drawing and a time-driven view", 37,
+                                            PLAINROOT_UI_COLOR_ON_SURFACE_V3, 1);
+  auto* button = plainroot_ui_button_create_v1(context, "Pause animation", 15, 0, pause, nullptr);
+  plainroot_ui_widget_add_child_v1(root, row);
+  plainroot_ui_widget_add_child_v1(row, label);
+  plainroot_ui_widget_add_child_v1(row, button);
+  return root;
+})cpp";
+    auto native_context = fixture::create_context();
+    if (!native_context) return 1;
+    DesignerUi native_designer(native_context.get(), PLAINROOT_UI_TEXT_LTR);
+    if (write_design_file((temporary.path / "sample.cpp").string(), native_view) != PLAINROOT_CORE_FS_OK ||
+        !native_designer.build() ||
+        !native_designer.import_source(temporary.path.string(), "sample.cpp", ImportLanguage::cpp) ||
+        !fixture::layout(native_context.get(), 1366, 768)) {
+      std::cerr << "A recovered flex weight must keep the phone-width preview usable\n";
+      return 1;
+    }
   }
 }

@@ -69,6 +69,7 @@ struct Node {
   std::string placeholder{};
   DropdownProperties dropdown{};
   std::string appearance{};
+  unsigned flex = 0;
 
   bool operator==(const Node&) const = default;
 };
@@ -83,6 +84,10 @@ struct IntegerProperty {
 
 constexpr unsigned kind_mask(Kind kind) { return 1u << static_cast<unsigned>(kind); }
 
+inline constexpr unsigned maximum_flex_weight = 100;
+inline constexpr unsigned flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column) |
+    kind_mask(Kind::padding) | kind_mask(Kind::label) | kind_mask(Kind::button);
+
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
         kind_mask(Kind::row) | kind_mask(Kind::column) | kind_mask(Kind::adaptive_grid)},
@@ -92,6 +97,7 @@ inline constexpr std::array integer_properties{
     IntegerProperty{"breakpoint", &Node::breakpoint, 240, 3840, kind_mask(Kind::responsive)},
     IntegerProperty{"visible_lines", &Node::visible_lines, 1, 100, kind_mask(Kind::text_area)},
     IntegerProperty{"max_bytes", &Node::max_bytes, 1, maximum_value_bytes, kind_mask(Kind::text_area)},
+    IntegerProperty{"flex", &Node::flex, 0, maximum_flex_weight, flex_kinds},
 };
 
 bool integer_property_applies(const IntegerProperty& property, Kind kind);

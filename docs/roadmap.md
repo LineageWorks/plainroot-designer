@@ -228,7 +228,31 @@ bytes. The Designer workflow test also covers the report and keyboard source
 jump at 390×844, including stable excerpts after the source file changes,
 report reopening, and preservation of the current report when a scoped read
 is rejected.
-C++ import and broader source recovery remain open.
+
+The C++ import fixture recovers Designer’s generated settings form and a
+handwritten view with direct attachments, simple checked wrappers, runtime
+branches, a loop, and unresolved helper and external references. The
+installed CLI also recovered the six workspace slots from the IDE’s
+generated `create_workspace` factory. An install without the parser
+dependencies returned the documented C++ import diagnostic.
+
+The installed Designer imported the handwritten Toolkit Canvas example
+`examples/canvas_demo/main.cpp` at Toolkit `0b1b4b4`. This run used
+Tree-sitter 0.26.3, C++ grammar 0.23.4, UI 0.34.14, Toolkit 0.22.15, and
+Toolkit Lua 0.9.0. The report classified three nodes as complete, three as
+partial, and one as opaque. **View source** jumped from the adaptive box
+placeholder to line 222, column 17. The 1366×768 Wayland run used a 390×844
+preview and both Toolkit choosers through a portal fixture. Its exported
+copy matched the CLI bundle and SHA-256 confirmed the original project
+files retained their bytes. The C++ output compiled and the Lua output
+loaded through the installed adapter. Both rendered the recovered heading
+and animation button.
+
+The GUI imports a file with one recoverable function. The CLI accepts an
+explicit function name for multi-view source. Arbitrary helper code, runtime
+branches, and custom widgets remain source-linked placeholders. The static
+import reads the selected file without following its includes or reading
+the compilation database.
 
 ## 5. Extend the IDE after the shell
 

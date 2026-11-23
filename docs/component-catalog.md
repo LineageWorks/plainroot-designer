@@ -41,6 +41,14 @@ window at 390×844 in Arabic, 768×1024 in Hebrew, and 1366×768 in English.
 The installed exporter reproduced the C++ and Lua fixture bytes and the
 committed IDE shell bundle.
 
+Rows, columns, padding, labels, and buttons accept a whole-number flex weight
+from 0 to 100 in the inspector. In a linear parent, positive weights let
+children share excess space and shrink when the available extent decreases.
+Zero preserves the fixed-size default. The C++ import fixture preserves the
+weight in both exports, and the Designer workflow checks the recovered
+horizontal layout at the phone preview width.
+[C++ import fixture](../tests/import_cpp_test.py) · [Authoring workflow](../tests/design_workflow_test.cpp)
+
 Render 0.16.3 qualifies the wrapped bidirectional paragraph case. The Render
 regression test checks word, space, and punctuation order across soft line
 breaks. The installed Designer preview of [content.json](../tests/content.json)

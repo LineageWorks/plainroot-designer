@@ -1,0 +1,260 @@
+#include "cpp_view_reader.hpp"
+
+#include "component_appearance.hpp"
+
+#include <charconv>
+#include <cmath>
+
+namespace plainroot::designer::cpp {
+namespace {
+
+std::optional<std::string> string_literal(std::string_view token) {
+  if (token.size() < 2 || token.front() != '"' || token.back() != '"') return std::nullopt;
+  std::string result;
+  for (std::size_t index = 1; index + 1 < token.size(); ++index) {
+    if (token[index] != '\\') {
+      result += token[index];
+      continue;
+    }
+    if (++index + 1 >= token.size()) return std::nullopt;
+    switch (const auto escape = token[index]) {
+      case 'n': result += '\n'; break;
+      case 't': result += '\t'; break;
+      case 'r': result += '\r'; break;
+      case '\\': case '"': result += escape; break;
+      default: return std::nullopt;
+    }
+  }
+  return result;
+}
+
+}  // namespace
+
+std::optional<Text> Reader::literal(TSNode expression) const {
+  if (is(expression, "string_literal")) {
+    if (auto value = string_literal(bytes(expression))) return Text{std::move(*value), false};
+  }
+  if (is(expression, "concatenated_string")) {
+    Text value;
+    for (const auto part : children(expression)) {
+      const auto word = string_literal(bytes(part));
+      if (!word) return std::nullopt;
+      value.value += *word;
+    }
+    return value;
+  }
+  if (generated_append_ && call(expression) == "translate") {
+    const auto args = children(field(expression, "arguments"));
+    if (args.size() == 2 && is(args.front(), "string_literal")) {
+      if (auto value = string_literal(bytes(args.front()))) return Text{std::move(*value), true};
+    }
+  }
+  if (is(expression, "call_expression") && call(expression).ends_with(".data") &&
+      children(field(expression, "arguments")).empty()) {
+    const auto object = field(field(expression, "function"), "argument");
+    return binding(ref(object)).text;
+  }
+  return binding(ref(expression)).text;
+}
+
+std::optional<double> Reader::number(TSNode expression) const {
+  auto token = bytes(expression);
+  if (token == "true") return 1;
+  if (token == "false") return 0;
+  if (!is(expression, "number_literal") || token.empty()) return std::nullopt;
+  if (token.back() == 'f' || token.back() == 'F' || token.back() == 'u' || token.back() == 'U')
+    token.remove_suffix(1);
+  double value = 0;
+  const auto [end, error] = std::from_chars(token.data(), token.data() + token.size(), value);
+  return error == std::errc{} && end == token.data() + token.size() && std::isfinite(value)
+      ? std::optional(value) : std::nullopt;
+}
+
+bool Reader::integer(TSNode expression, unsigned& target, unsigned min, unsigned max) const {
+  const auto value = number(expression);
+  if (!value || *value < min || *value > max || std::trunc(*value) != *value) return false;
+  target = static_cast<unsigned>(*value);
+  return true;
+}
+
+std::optional<Text> Reader::counted_text(TSNode pointer, TSNode size) const {
+  const auto value = literal(pointer);
+  if (!value) return std::nullopt;
+  if (number(size) == static_cast<double>(value->value.size())) return value;
+  if (!generated_append_ || call(size) != "length" || !call(pointer).ends_with(".data")) return std::nullopt;
+  const auto args = children(field(size, "arguments"));
+  return args.size() == 1 && ref(args.front()) == ref(field(field(pointer, "function"), "argument"))
+      ? value : std::nullopt;
+}
+
+bool Reader::caption(Widget& widget, TSNode pointer, TSNode size) const {
+  const auto value = counted_text(pointer, size);
+  if (!value || !valid_label(value->value)) return false;
+  widget.node.label = value->value;
+  if (value->translated) issue(widget, Issue::unmapped_text_metadata, range(pointer), "context");
+  return true;
+}
+
+void Reader::flex(Widget& widget, TSNode argument, double expected) const {
+  if ((flex_kinds & kind_mask(widget.node.kind)) != 0 &&
+      integer(argument, widget.node.flex, 0, maximum_flex_weight)) return;
+  if (number(argument) != expected) issue(widget, Issue::unsupported_property, range(argument), "flex");
+}
+
+std::string Reader::action(TSNode callback) const {
+  const auto name = ref(callback);
+  if (valid_action_id(name)) return name;
+  if (!generated_append_ || !is(callback, "lambda_expression")) return {};
+  std::vector<TSNode> pending{field(callback, "body")};
+  std::string result;
+  while (!pending.empty()) {
+    const auto current = pending.back();
+    pending.pop_back();
+    if (call(current) == "owner.action") {
+      const auto args = children(field(current, "arguments"));
+      if (args.size() != 2 || !result.empty()) return {};
+      const auto candidate = literal(args.back());
+      if (!candidate || !valid_action_id(candidate->value)) return {};
+      result = candidate->value;
+    } else {
+      for (const auto child : children(current)) pending.push_back(child);
+    }
+  }
+  return result;
+}
+
+bool Reader::known_widget(Widget& widget, std::string_view name, const std::vector<TSNode>& args) {
+  auto& node = widget.node;
+  if (name == "plainroot_ui_box_create_v1" && args.size() == 4) {
+    const auto axis = bytes(args[1]);
+    if (axis != "PLAINROOT_UI_AXIS_HORIZONTAL" && axis != "PLAINROOT_UI_AXIS_VERTICAL") return false;
+    node.kind = axis == "PLAINROOT_UI_AXIS_HORIZONTAL" ? Kind::row : Kind::column;
+    flex(widget, args[3]);
+    return integer(args[2], node.spacing);
+  }
+  if (name == "plainroot_ui_padding_create_v1" && args.size() == 6) {
+    node.kind = Kind::padding;
+    if (!integer(args[1], node.padding)) return false;
+    for (std::size_t index = 2; index <= 4; ++index)
+      if (number(args[index]) != node.padding) return false;
+    flex(widget, args[5]);
+    return true;
+  }
+  if (name == "plainroot_ui_vertical_scroll_area_create_v1" && args.size() == 4) {
+    node.kind = Kind::scroll;
+    for (std::size_t index = 1; index <= 2; ++index)
+      if (number(args[index]) != 0) issue(widget, Issue::unsupported_property, range(args[index]), "extent");
+    flex(widget, args[3], 1);
+    return true;
+  }
+  if (name == "plainroot_ui_adaptive_grid_create_v1" && args.size() == 6) {
+    node.kind = Kind::adaptive_grid;
+    flex(widget, args[5]);
+    return integer(args[1], node.minimum_width, 80, 4096) && integer(args[2], node.columns, 1, 12) &&
+        integer(args[3], node.spacing) && number(args[4]) == node.spacing;
+  }
+  if (name == "plainroot_ui_label_create_v1" && args.size() == 5) {
+    node.kind = Kind::label;
+    if (bytes(args[3]) != "PLAINROOT_UI_COLOR_ON_SURFACE_V3")
+      issue(widget, Issue::unsupported_property, range(args[3]), "color");
+    flex(widget, args[4]);
+    return caption(widget, args[1], args[2]);
+  }
+  if (name == "plainroot_ui_button_create_v1" && args.size() == 6) {
+    node.kind = Kind::button;
+    node.action = action(args[4]);
+    if (node.action.empty()) node.action = "imported.activate";
+    issue(widget, Issue::host_callback, range(args[4]), "action");
+    flex(widget, args[3]);
+    return caption(widget, args[1], args[2]);
+  }
+  if (name == "plainroot_ui_switch_create_v1" && args.size() == 7) {
+    node.kind = Kind::toggle;
+    const auto checked = number(args[3]);
+    if (checked != 0 && checked != 1) return false;
+    node.checked = checked == 1;
+    if (bytes(args[5]) != "nullptr") issue(widget, Issue::host_callback, range(args[5]), "binding");
+    flex(widget, args[4]);
+    return caption(widget, args[1], args[2]);
+  }
+  if ((name == "plainroot_ui_text_field_create_v1" && args.size() == 9) ||
+      (name == "plainroot_ui_text_area_create_v1" && args.size() == 10)) {
+    const bool multiline = args.size() == 10;
+    node.kind = multiline ? Kind::text_area : Kind::text_field;
+    const auto initial = counted_text(args[1], args[2]);
+    const auto hint = counted_text(args[3], args[4]);
+    if (!initial || initial->value.size() > maximum_value_bytes || !hint) return false;
+    node.value = initial->value;
+    if (multiline) {
+      if ((!hint->value.empty() && !valid_label(hint->value)) ||
+          !integer(args[5], node.max_bytes, 1, maximum_value_bytes) ||
+          node.value.size() > node.max_bytes || !integer(args[6], node.visible_lines, 1, 100)) return false;
+      node.placeholder = hint->value;
+    } else if (number(args[5]) != maximum_value_bytes || !hint->value.empty()) {
+      issue(widget, Issue::unsupported_property, range(args[3]), "text field bounds");
+    }
+    if (hint->translated) issue(widget, Issue::unmapped_text_metadata, range(args[3]), "context");
+    const std::size_t weight = multiline ? 7 : 6;
+    flex(widget, args[weight]);
+    if (bytes(args[weight + 1]) != "nullptr")
+      issue(widget, Issue::host_callback, range(args[weight + 1]), "binding");
+    return true;
+  }
+  if (name == "plainroot_ui_rich_text_create_v1" && args.size() == 3) {
+    node.kind = Kind::paragraph;
+    if (number(args[1]) != 0) issue(widget, Issue::unsupported_property, range(args[1]), "width");
+    flex(widget, args[2]);
+    return true;
+  }
+  return false;
+}
+
+void Reader::mount_slot(std::size_t target, TSNode id, TSNode at) {
+  if (target == no_widget || widgets_[target].opaque) return;
+  auto& item = widgets_[target];
+  const auto token = literal(id);
+  if (!token || token->value.empty() || !valid_numeric_key(token->value) ||
+      !is_layout(item.node.kind) || !item.children.empty()) {
+    issue(item, Issue::host_callback, range(at), "slot");
+    return;
+  }
+  if (item.node.flex != 1) issue(item, Issue::slot_flex, range(at), "flex");
+  item.node = {};
+  item.node.kind = Kind::slot;
+  item.node.label = item.node.value = token->value;
+  issue(item, Issue::host_callback, range(at), "slot");
+}
+
+void Reader::property(std::string_view name, std::size_t target, const std::vector<TSNode>& args, TSNode at) {
+  if (target == no_widget) return;
+  auto& item = widgets_[target];
+  const auto options = appearance_options(item.node.kind);
+  if ((name == "plainroot_ui_label_set_typography_v1" && item.node.kind == Kind::label) ||
+      (name == "plainroot_ui_button_set_style_v1" && item.node.kind == Kind::button)) {
+    if (args.size() == 2) {
+      const auto value = std::ranges::find(options, bytes(args[1]), &AppearanceOption::cpp_constant);
+      if (value != options.end()) {
+        item.node.appearance = value->token;
+        return;
+      }
+    }
+  } else if (name == "plainroot_ui_rich_text_append_v1" && item.node.kind == Kind::paragraph &&
+             args.size() == 8 && bytes(args[3]) == "PLAINROOT_UI_COLOR_ON_SURFACE_V3" &&
+             number(args[4]) == 0 && bytes(args[5]) == "nullptr" && number(args[6]) == 0 &&
+             bytes(args[7]) == "nullptr") {
+    if (const auto text = counted_text(args[1], args[2])) {
+      item.node.value += text->value;
+      if (text->translated) issue(item, Issue::unmapped_text_metadata, range(args[1]), "context");
+      return;
+    }
+  } else if (name == "plainroot_ui_widget_set_accessible_name_v1" &&
+             (item.node.kind == Kind::text_field || item.node.kind == Kind::text_area) &&
+             args.size() == 3 && caption(item, args[1], args[2])) {
+    return;
+  } else if (name == "plainroot_ui_widget_destroy_subtree_v1") {
+    return;
+  }
+  issue(item, Issue::unsupported_property, range(at), name);
+}
+
+}  // namespace plainroot::designer::cpp

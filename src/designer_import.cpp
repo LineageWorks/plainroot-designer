@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
+#include <set>
 
 namespace plainroot::designer {
 namespace {
@@ -32,6 +33,9 @@ std::string issue_text(const ImportIssue& issue) {
     case ImportIssueKind::reduced_limit: message = _("Designer uses a lower limit for %s."); break;
     case ImportIssueKind::slot_flex: return _("The slot uses Designer’s default flex.");
     case ImportIssueKind::unsupported_property: message = _("Widget property %s was skipped."); break;
+    case ImportIssueKind::unresolved_cpp: return _("Designer could not resolve this C++ reference.");
+    case ImportIssueKind::dynamic_cpp: return _("This C++ branch or loop needs manual recovery.");
+    case ImportIssueKind::host_callback: return _("The application host must supply this behavior.");
   }
   if (!message) return {};
   const auto* field = issue.field.empty() ? "?" : issue.field.c_str();
@@ -77,17 +81,31 @@ std::string format_excerpt(std::string_view bytes) {
 
 }  // namespace
 
-bool DesignerUi::import_lua(const std::string& project, const std::string& relative_view) {
-  auto source = relative_view.ends_with(".ui.lua")
+bool DesignerUi::import_source(const std::string& project, const std::string& relative_view,
+                               ImportLanguage language) {
+  const bool cpp = language == ImportLanguage::cpp;
+  const bool accepted_path = cpp ? is_cpp_view_path(relative_view) : relative_view.ends_with(".ui.lua");
+  auto source = accepted_path
       ? read_project_view(project.c_str(), relative_view.c_str()) : std::nullopt;
   if (!source) {
-    status(_("Choose a readable .ui.lua view inside the selected project."));
+    status(cpp ? _("Choose a readable C++ view inside the selected project.") :
+        _("Choose a readable .ui.lua view inside the selected project."));
     return false;
   }
-  auto imported = import_lua_view(*source, relative_view);
-  if (!imported) {
-    status(_("The file does not contain a supported literal Lua view."));
-    return false;
+  std::optional<ImportedView> imported;
+  if (cpp) {
+    auto result = plainroot::designer::import_cpp_view(*source, relative_view);
+    if (!result.view) {
+      status(cpp_import_error(result.error));
+      return false;
+    }
+    imported = std::move(result.view);
+  } else {
+    imported = import_lua_view(*source, relative_view);
+    if (!imported) {
+      status(_("The file does not contain a supported literal Lua view."));
+      return false;
+    }
   }
   dismiss_sheet(false);
   project_.reset();
@@ -108,7 +126,7 @@ bool DesignerUi::import_lua(const std::string& project, const std::string& relat
     status(_("Could not update the design view."));
     return false;
   }
-  status(_("Lua view imported into a new design."));
+  status(cpp ? _("C++ view imported into a new design.") : _("Lua view imported into a new design."));
   show_import_report();
   return true;
 }
@@ -168,14 +186,17 @@ void DesignerUi::refresh_import_report() {
   std::snprintf(position.data(), position.size(), _("Result %zu of %zu"), session.result + 1, total);
   replace_text(import_identity_, position.data());
   std::string details = label + '\n' + std::string(state);
+  std::set<std::string> shown;
   for (const auto& issue : issues) {
+    auto line = issue_text(issue);
+    if (!shown.insert(line).second) continue;
     if (details.size() > 4096) {
       details += '\n';
       details += _("See the exported report for additional issues.");
       break;
     }
     details += '\n';
-    details += issue_text(issue);
+    details += line;
   }
   auto text = own_widget(plainroot_ui_rich_text_create_v1(context_, 260, 0));
   if (text && plainroot_ui_rich_text_append_v1(text.get(), details.data(), text_length(details),

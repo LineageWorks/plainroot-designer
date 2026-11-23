@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cpp_import.hpp"
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/ui/style.h>
 #include <plainroot/ui/widgets.h>
@@ -11,6 +12,21 @@
 namespace plainroot::designer {
 
 #define _(message) plainroot_i18n_gettext_v1("plainroot-designer", message)
+
+inline const char* cpp_import_error(CppImportError error) {
+  switch (error) {
+    case CppImportError::unavailable:
+      return _("C++ import requires Tree-sitter and the C++ grammar.");
+    case CppImportError::invalid_source:
+      return _("The file could not be parsed as bounded C++ source.");
+    case CppImportError::no_view:
+      return _("No supported C++ view was found in the selected source.");
+    case CppImportError::ambiguous_view:
+      return _("Multiple C++ views were found. Select a function with --import-cpp.");
+    case CppImportError::none: return "";
+  }
+  return "";
+}
 
 inline std::uint32_t text_length(std::string_view text) {
   return static_cast<std::uint32_t>(text.size());

@@ -36,6 +36,7 @@ bool DesignerUi::build_app_bar(plainroot_ui_widget* parent) {
       add_menu_item(file_menu_, Command::save_as, _("Save As…")) &&
       add_menu_item(file_menu_, Command::new_application, _("New application")) &&
       add_menu_item(file_menu_, Command::export_application, _("Export application…")) &&
+      add_menu_item(file_menu_, Command::import_cpp_view, _("Import C++ view…")) &&
       add_menu_item(file_menu_, Command::import_lua_view, _("Import Lua view…")) &&
       add_menu_item(file_menu_, Command::show_import_report, _("Import report")) &&
       add_menu_item(file_menu_, Command::close_document, _("Close")) &&

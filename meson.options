@@ -1,0 +1,2 @@
+option('cxx_view_import', type: 'feature', value: 'auto',
+  description: 'Static C++ view import through Tree-sitter')

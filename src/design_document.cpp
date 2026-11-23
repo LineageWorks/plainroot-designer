@@ -84,7 +84,8 @@ Json encode_properties(const Node& node) {
   if (node.kind == Kind::text_area && !node.placeholder.empty())
     properties["placeholder"] = node.placeholder;
   for (const auto& property : integer_properties)
-    if (applies(property, node.kind)) properties[property.key] = node.*property.value;
+    if (applies(property, node.kind) && (property.value != &Node::flex || node.flex != 0))
+      properties[property.key] = node.*property.value;
   return properties;
 }
 

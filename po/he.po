@@ -1096,3 +1096,61 @@ msgstr "ייבוא תצוגת Lua…"
 #: src/designer_menu.cpp:40 src/designer_sheet.cpp:338
 msgid "Import report"
 msgstr "דוח ייבוא"
+
+#: src/main.cpp:23
+msgid ""
+"       plainroot-designer --import-cpp PROJECT RELATIVE_VIEW [FUNCTION] "
+"NEW_DIRECTORY"
+msgstr "       plainroot-designer --import-cpp פרויקט נתיב_תצוגה_יחסי [פונקציה] תיקייה_חדשה"
+
+#: src/main.cpp:34 src/designer_import.cpp:90
+msgid "Choose a readable C++ view inside the selected project."
+msgstr "יש לבחור תצוגת C++ קריאה בתוך הפרויקט שנבחר."
+
+#: src/designer_files.cpp:101
+msgid "C++ source and headers"
+msgstr "קובצי מקור וכותרת של C++"
+
+#: src/designer_files.cpp:112
+msgid "Choose a C++ view to import"
+msgstr "בחירת תצוגת C++ לייבוא"
+
+#: src/designer_import.cpp:35
+msgid "Designer could not resolve this C++ reference."
+msgstr "Designer לא הצליח לפתור את הפניית ה-C++ הזו."
+
+#: src/designer_import.cpp:36
+msgid "This C++ branch or loop needs manual recovery."
+msgstr "יש לשחזר ידנית את הענף או הלולאה האלה ב-C++."
+
+#: src/designer_import.cpp:37
+msgid "The application host must supply this behavior."
+msgstr "היישום המארח צריך לספק את ההתנהגות הזאת."
+
+#: src/designer_import.cpp:128
+msgid "C++ view imported into a new design."
+msgstr "תצוגת C++ יובאה לעיצוב חדש."
+
+#: src/designer_menu.cpp:39
+msgid "Import C++ view…"
+msgstr "ייבוא תצוגת C++…"
+
+#: src/designer_ui_helpers.hpp:19
+msgid "C++ import requires Tree-sitter and the C++ grammar."
+msgstr "ייבוא C++ דורש את Tree-sitter ואת דקדוק C++."
+
+#: src/designer_ui_helpers.hpp:21
+msgid "The file could not be parsed as bounded C++ source."
+msgstr "ניתוח הקובץ במסגרת תמיכת הייבוא ב-C++ נכשל."
+
+#: src/designer_ui_helpers.hpp:23
+msgid "No supported C++ view was found in the selected source."
+msgstr "בקוד המקור שנבחר לא נמצאה תצוגת C++ נתמכת."
+
+#: src/designer_ui_helpers.hpp:25
+msgid "Multiple C++ views were found. Select a function with --import-cpp."
+msgstr "נמצאו כמה תצוגות C++. יש לבחור פונקציה באמצעות --import-cpp."
+
+#: src/designer_sheet.cpp:71
+msgid "Flex weight"
+msgstr "משקל גמישות"

@@ -20,6 +20,29 @@ void usage(FILE* stream) {
   std::fputs("       plainroot-designer --export-application PROJECT NEW_DIRECTORY\n"
              "       plainroot-designer --export-application-file PROJECT FILE OUTPUT\n", stream);
   std::fprintf(stream, "%s\n", _("       plainroot-designer --import-lua PROJECT RELATIVE_VIEW NEW_DIRECTORY"));
+  std::fprintf(stream, "%s\n", _("       plainroot-designer --import-cpp PROJECT RELATIVE_VIEW [FUNCTION] NEW_DIRECTORY"));
+}
+
+int import_cpp(const char* project, const char* relative_view, const char* output,
+               std::string_view function = {}) {
+  if (!cpp_import_available()) {
+    std::fprintf(stderr, "%s\n", cpp_import_error(CppImportError::unavailable));
+    return 1;
+  }
+  const auto bytes = is_cpp_view_path(relative_view) ? read_project_view(project, relative_view) : std::nullopt;
+  if (!bytes) {
+    std::fprintf(stderr, "%s\n", _("Choose a readable C++ view inside the selected project."));
+    return 1;
+  }
+  const auto result = import_cpp_view(*bytes, relative_view, function);
+  if (!result.view) {
+    std::fprintf(stderr, "%s\n", cpp_import_error(result.error));
+    return 1;
+  }
+  const auto bundle = import_bundle(*result.view);
+  if (bundle && write_application_bundle(output, *bundle)) return 0;
+  std::fprintf(stderr, "%s\n", _("Could not write the import. Choose a new directory."));
+  return 1;
 }
 
 int import_view(const char* project, const char* relative_view, const char* output) {
@@ -181,6 +204,10 @@ int main(int argc, char** argv) {
     return export_application(argv[2], argv[4], argv[3]);
   if (argc == 5 && command == "--import-lua")
     return import_view(argv[2], argv[3], argv[4]);
+  if (argc == 5 && command == "--import-cpp")
+    return import_cpp(argv[2], argv[3], argv[4]);
+  if (argc == 6 && command == "--import-cpp" && argv[4][0])
+    return import_cpp(argv[2], argv[3], argv[5], argv[4]);
   if (argc == 1 || (argc == 2 && !command.starts_with('-')))
     return run_designer(argc == 2 ? argv[1] : nullptr);
   usage(stderr);

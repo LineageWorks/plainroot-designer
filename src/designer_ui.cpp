@@ -468,7 +468,12 @@ void DesignerUi::run(Command command) {
       break;
     case Command::import_lua_view:
       if (dirty()) confirm_discard(command);
-      else choose(Chooser::import_project);
+      else choose_import(ImportLanguage::lua);
+      break;
+    case Command::import_cpp_view:
+      if (!cpp_import_available()) status(cpp_import_error(CppImportError::unavailable));
+      else if (dirty()) confirm_discard(command);
+      else choose_import(ImportLanguage::cpp);
       break;
     case Command::show_import_report: show_import_report(); break;
     case Command::previous_import_result: step_import_result(false); break;

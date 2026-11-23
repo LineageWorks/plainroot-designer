@@ -18,6 +18,9 @@ std::string_view issue_code(ImportIssueKind issue) {
     case ImportIssueKind::reduced_limit: return "default_limit_reduced";
     case ImportIssueKind::slot_flex: return "slot_flex_adjusted";
     case ImportIssueKind::unsupported_property: return "unsupported_widget_field";
+    case ImportIssueKind::unresolved_cpp: return "unresolved_cpp_reference";
+    case ImportIssueKind::dynamic_cpp: return "dynamic_cpp_construction";
+    case ImportIssueKind::host_callback: return "host_callback_requires_review";
   }
   return {};
 }

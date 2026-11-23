@@ -1108,3 +1108,61 @@ msgstr "Импортировать представление Lua…"
 #: src/designer_menu.cpp:40 src/designer_sheet.cpp:338
 msgid "Import report"
 msgstr "Отчёт об импорте"
+
+#: src/main.cpp:23
+msgid ""
+"       plainroot-designer --import-cpp PROJECT RELATIVE_VIEW [FUNCTION] "
+"NEW_DIRECTORY"
+msgstr "       plainroot-designer --import-cpp ПРОЕКТ ОТНОСИТЕЛЬНЫЙ_ПУТЬ [ФУНКЦИЯ] НОВЫЙ_КАТАЛОГ"
+
+#: src/main.cpp:34 src/designer_import.cpp:90
+msgid "Choose a readable C++ view inside the selected project."
+msgstr "Выберите доступное для чтения представление C++ внутри выбранного проекта."
+
+#: src/designer_files.cpp:101
+msgid "C++ source and headers"
+msgstr "Исходные и заголовочные файлы C++"
+
+#: src/designer_files.cpp:112
+msgid "Choose a C++ view to import"
+msgstr "Выберите представление C++ для импорта"
+
+#: src/designer_import.cpp:35
+msgid "Designer could not resolve this C++ reference."
+msgstr "Designer не удалось разрешить эту ссылку C++."
+
+#: src/designer_import.cpp:36
+msgid "This C++ branch or loop needs manual recovery."
+msgstr "Эту ветвь или цикл C++ нужно восстановить вручную."
+
+#: src/designer_import.cpp:37
+msgid "The application host must supply this behavior."
+msgstr "Такое поведение должно быть реализовано в приложении."
+
+#: src/designer_import.cpp:128
+msgid "C++ view imported into a new design."
+msgstr "Представление C++ импортировано в новый макет."
+
+#: src/designer_menu.cpp:39
+msgid "Import C++ view…"
+msgstr "Импортировать представление C++…"
+
+#: src/designer_ui_helpers.hpp:19
+msgid "C++ import requires Tree-sitter and the C++ grammar."
+msgstr "Для импорта C++ необходимы Tree-sitter и грамматика C++."
+
+#: src/designer_ui_helpers.hpp:21
+msgid "The file could not be parsed as bounded C++ source."
+msgstr "Не удалось разобрать файл в пределах поддерживаемого подмножества C++."
+
+#: src/designer_ui_helpers.hpp:23
+msgid "No supported C++ view was found in the selected source."
+msgstr "В выбранном исходном коде не найдено поддерживаемое представление C++."
+
+#: src/designer_ui_helpers.hpp:25
+msgid "Multiple C++ views were found. Select a function with --import-cpp."
+msgstr "Найдено несколько представлений C++. Укажите функцию с помощью --import-cpp."
+
+#: src/designer_sheet.cpp:71
+msgid "Flex weight"
+msgstr "Вес растяжения"

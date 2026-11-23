@@ -68,7 +68,7 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
       !add_appearance_field(parent, button_style_, _("Button style"), styles)) return false;
   const std::array<std::string_view, integer_properties.size()> captions{
       _("Spacing"), _("Padding size"), _("Maximum columns"), _("Minimum column width"),
-      _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes")};
+      _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight")};
   for (std::size_t index = 0; index < captions.size(); ++index) {
     auto& field = integer_fields_[index];
     if (!add_property(parent, field, captions[index], 4) ||
