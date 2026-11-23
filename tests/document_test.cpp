@@ -103,5 +103,34 @@ int main() {
     return 1;
   field.visible_lines = 4;
   field.placeholder = "Add\nnotes";
-  return check(!encode_document(content), "Placeholder text must be a single line") ? 0 : 1;
+  if (!check(!encode_document(content), "Placeholder text must be a single line")) return 1;
+
+  Document choices{{{1, Kind::dropdown, "Project source", {}, {}, false}}, 2};
+  auto& dropdown = choices.nodes.front().dropdown;
+  dropdown = {{{7, "Local"}, {-2147483647 - 1, "Remote"}, {2147483647, "Sample"}}, 7};
+  const auto choice_bytes = encode_document(choices);
+  if (!check(choice_bytes && decode_document(*choice_bytes) == choices,
+             "Dropdown options preserve authored order and the signed integer range")) return 1;
+  auto overflow = *choice_bytes;
+  constexpr std::string_view largest = "2147483647";
+  const auto position = overflow.find(largest);
+  if (position == std::string::npos) return 1;
+  overflow.replace(position, largest.size(), "18446744073709551615");
+  if (!check(!decode_document(overflow), "Dropdown options reject unsigned overflow")) return 1;
+  dropdown.initial = 12;
+  if (!check(!encode_document(choices), "A dropdown needs an initial value present in its options")) return 1;
+  dropdown.initial = 7;
+  dropdown.options.back().value = 7;
+  if (!check(!encode_document(choices), "Dropdown option values must be unique")) return 1;
+  dropdown.options.clear();
+  for (std::int32_t value = 1; value <= static_cast<std::int32_t>(maximum_dropdown_options); ++value)
+    dropdown.options.push_back({value, std::string(maximum_label_bytes, 'a')});
+  Document oversized_choices;
+  for (NodeId id = 1; id <= static_cast<NodeId>(maximum_nodes); ++id) {
+    oversized_choices.nodes.push_back(choices.nodes.front());
+    oversized_choices.nodes.back().id = id;
+  }
+  oversized_choices.next_id = static_cast<NodeId>(maximum_nodes) + 1;
+  return check(valid_document(oversized_choices) && !encode_document(oversized_choices),
+               "The saved design must fit its byte limit before it can be written") ? 0 : 1;
 }

@@ -675,8 +675,8 @@ msgstr ""
 msgid "Use lowercase letters, digits, dots, underscores, or hyphens."
 msgstr ""
 
-#: src/designer_ui.cpp:400
-msgid "Enter a widget label and a valid action ID where required."
+#: src/designer_ui.cpp:426
+msgid "The design exceeds the saved file size limit."
 msgstr ""
 
 #: src/designer_ui.cpp:404
@@ -813,4 +813,72 @@ msgstr ""
 
 #: src/designer_sheet.cpp:121
 msgid "Use spaces and line breaks in paragraph text."
+msgstr ""
+
+#: src/designer_layout.cpp:133 src/designer_ui.cpp:345
+msgid "Dropdown"
+msgstr ""
+
+#: src/designer_ui.cpp:346
+msgid "First option"
+msgstr ""
+
+#: src/designer_ui.cpp:346
+msgid "Second option"
+msgstr ""
+
+#: src/designer_dropdown.cpp:16
+msgid "Dropdown options"
+msgstr ""
+
+#: src/designer_dropdown.cpp:19 src/designer_dropdown.cpp:68
+msgid "Initial option"
+msgstr ""
+
+#: src/designer_dropdown.cpp:19 src/designer_dropdown.cpp:69
+msgid "Option to edit"
+msgstr ""
+
+#: src/designer_dropdown.cpp:20
+msgid "Add option"
+msgstr ""
+
+#: src/designer_dropdown.cpp:21
+msgid "Remove option"
+msgstr ""
+
+#: src/designer_dropdown.cpp:22
+msgid "Move option up"
+msgstr ""
+
+#: src/designer_dropdown.cpp:23
+msgid "Move option down"
+msgstr ""
+
+#: src/designer_dropdown.cpp:25
+msgid "Option label"
+msgstr ""
+
+#: src/designer_dropdown.cpp:26
+msgid "Option value"
+msgstr ""
+
+#: src/designer_dropdown.cpp:27
+msgid "Update option"
+msgstr ""
+
+#: src/designer_dropdown.cpp:111
+msgid "Enter an option label."
+msgstr ""
+
+#: src/designer_dropdown.cpp:114 src/designer_dropdown.cpp:117
+msgid "Enter a 32-bit whole number."
+msgstr ""
+
+#: src/designer_dropdown.cpp:119
+msgid "Each option needs a unique value."
+msgstr ""
+
+#: src/designer_dropdown.cpp:141
+msgid "New option"
 msgstr ""

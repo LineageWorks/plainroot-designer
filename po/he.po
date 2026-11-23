@@ -691,9 +691,9 @@ msgid "Use lowercase letters, digits, dots, underscores, or hyphens."
 msgstr ""
 "יש להשתמש באותיות לטיניות קטנות, ספרות, נקודות, קווים תחתונים או מקפים."
 
-#: src/designer_ui.cpp:400
-msgid "Enter a widget label and a valid action ID where required."
-msgstr "יש להזין תווית לרכיב ומזהה פעולה תקין לפי הצורך."
+#: src/designer_ui.cpp:426
+msgid "The design exceeds the saved file size limit."
+msgstr "העיצוב חורג ממגבלת גודל הקובץ לשמירה."
 
 #: src/designer_ui.cpp:404
 msgid "Properties applied."
@@ -830,3 +830,71 @@ msgstr "יש להזין טקסט מציין מקום בשורה אחת."
 #: src/designer_sheet.cpp:121
 msgid "Use spaces and line breaks in paragraph text."
 msgstr "יש להשתמש ברווחים ובמעברי שורה בטקסט הפסקה."
+
+#: src/designer_layout.cpp:133 src/designer_ui.cpp:345
+msgid "Dropdown"
+msgstr "רשימה נפתחת"
+
+#: src/designer_ui.cpp:346
+msgid "First option"
+msgstr "אפשרות ראשונה"
+
+#: src/designer_ui.cpp:346
+msgid "Second option"
+msgstr "אפשרות שנייה"
+
+#: src/designer_dropdown.cpp:16
+msgid "Dropdown options"
+msgstr "אפשרויות הרשימה הנפתחת"
+
+#: src/designer_dropdown.cpp:19 src/designer_dropdown.cpp:68
+msgid "Initial option"
+msgstr "אפשרות התחלתית"
+
+#: src/designer_dropdown.cpp:19 src/designer_dropdown.cpp:69
+msgid "Option to edit"
+msgstr "אפשרות לעריכה"
+
+#: src/designer_dropdown.cpp:20
+msgid "Add option"
+msgstr "הוספת אפשרות"
+
+#: src/designer_dropdown.cpp:21
+msgid "Remove option"
+msgstr "הסרת אפשרות"
+
+#: src/designer_dropdown.cpp:22
+msgid "Move option up"
+msgstr "העברת האפשרות למעלה"
+
+#: src/designer_dropdown.cpp:23
+msgid "Move option down"
+msgstr "העברת האפשרות למטה"
+
+#: src/designer_dropdown.cpp:25
+msgid "Option label"
+msgstr "תווית האפשרות"
+
+#: src/designer_dropdown.cpp:26
+msgid "Option value"
+msgstr "ערך האפשרות"
+
+#: src/designer_dropdown.cpp:27
+msgid "Update option"
+msgstr "עדכון האפשרות"
+
+#: src/designer_dropdown.cpp:111
+msgid "Enter an option label."
+msgstr "יש להזין תווית לאפשרות."
+
+#: src/designer_dropdown.cpp:114 src/designer_dropdown.cpp:117
+msgid "Enter a 32-bit whole number."
+msgstr "יש להזין מספר שלם בן 32 סיביות."
+
+#: src/designer_dropdown.cpp:119
+msgid "Each option needs a unique value."
+msgstr "לכל אפשרות נדרש ערך ייחודי."
+
+#: src/designer_dropdown.cpp:141
+msgid "New option"
+msgstr "אפשרות חדשה"

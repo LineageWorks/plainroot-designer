@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 3,
+  "next_id": 4,
   "root": {"kind": "column", "spacing": 12},
   "nodes": [
     {
@@ -25,6 +25,23 @@
         "visible_lines": 4,
         "max_bytes": 12,
         "placeholder": "Add notes"
+      }
+    },
+    {
+      "id": 3,
+      "kind": "dropdown",
+      "label": "Project source",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {
+        "initial": 11,
+        "options": [
+          {"value": 11, "label": "Local project"},
+          {"value": -7, "label": "Remote project"},
+          {"value": 35, "label": "Sample project"}
+        ]
       }
     }
   ]

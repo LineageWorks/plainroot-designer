@@ -21,9 +21,13 @@ struct Binding {
   std::string id;
   std::string value;
   std::string translated;
+  std::string number_id;
+  double number = 0;
   unsigned edits = 0;
+  unsigned selections = 0;
   bool paragraph = false;
   bool placeholder = false;
+  bool option = false;
 
   void edit(std::string_view binding, std::string_view text) {
     id = binding;
@@ -31,9 +35,16 @@ struct Binding {
     ++edits;
   }
 
+  void select(std::string_view binding, double value) {
+    number_id = binding;
+    number = value;
+    ++selections;
+  }
+
   std::string_view translate(std::string_view text, std::string_view context) {
     if (context == "Designer paragraph 1") paragraph = text == paragraph_text;
     if (context == "Designer placeholder 2") placeholder = text == "Add notes";
+    if (context == "Designer option 3:-7") option = text == "Remote project";
     translated = text;
     return translated;
   }
@@ -51,6 +62,37 @@ std::string_view text(const plainroot_ui_widget* widget) {
   if (plainroot_ui_text_field_get_text_v1(widget, &bytes, &size) != PLAINROOT_UI_RESULT_OK || !bytes)
     return {};
   return {bytes, size};
+}
+
+bool exercise_dropdown(plainroot_ui_context* context, const plainroot_ui_widget* root, const Binding& events) {
+  const auto* dropdown = fixture::named(root, "Project source", PLAINROOT_UI_WIDGET_DROPDOWN);
+  const auto selected = [&](std::int32_t expected) {
+    std::int32_t value = 0;
+    std::uint32_t present = 0;
+    return plainroot_ui_dropdown_get_value_v1(dropdown, &value, &present) == PLAINROOT_UI_RESULT_OK &&
+        present && value == expected;
+  };
+  const auto expanded = [&](std::uint32_t expected) {
+    std::uint32_t open = 0;
+    return plainroot_ui_dropdown_get_open_v1(dropdown, &open) == PLAINROOT_UI_RESULT_OK && open == expected;
+  };
+  const auto key = [&](std::uint32_t code) {
+    for (const std::uint32_t type : {PLAINROOT_UI_EVENT_KEY_DOWN, PLAINROOT_UI_EVENT_KEY_UP}) {
+      const plainroot_ui_event_v1 input{sizeof(input), type, code, 0, 0, 0};
+      if (plainroot_ui_context_handle_event_v1(context, &input) != PLAINROOT_UI_RESULT_OK) return false;
+    }
+    return fixture::layout(context, 390, 844);
+  };
+  const bool passed = fixture::layout(context, 390, 844) && selected(11) && events.option &&
+      events.selections == 0 && fixture::activate(root, "Project source",
+          PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_DROPDOWN) &&
+      key(PLAINROOT_UI_KEY_ENTER) && expanded(1) && key(PLAINROOT_UI_KEY_DOWN) &&
+      key(PLAINROOT_UI_KEY_ESCAPE) && expanded(0) && selected(11) && events.selections == 0 &&
+      key(PLAINROOT_UI_KEY_ENTER) && key(PLAINROOT_UI_KEY_DOWN) && key(PLAINROOT_UI_KEY_ENTER) &&
+      expanded(0) && selected(-7) && events.number_id == "value_3" && events.number == -7 &&
+      events.selections == 1;
+  if (!passed) std::cerr << "The dropdown did not preserve option order, selection, and binding events\n";
+  return passed;
 }
 
 bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, const Binding& events) {
@@ -91,7 +133,7 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, co
     return false;
   }
   (void)plainroot_ui_context_insert_text_v1(context, "x", 1);
-  return text(field) == updated && events.edits == 1;
+  return text(field) == updated && events.edits == 1 && exercise_dropdown(context, root, events);
 }
 
 bool test_cpp(const char* language, std::uint32_t direction) {
@@ -103,6 +145,9 @@ bool test_cpp(const char* language, std::uint32_t direction) {
   };
   host.text_changed = [](void* data, std::string_view binding, std::string_view text) {
     static_cast<Binding*>(data)->edit(binding, text);
+  };
+  host.number_changed = [](void* data, std::string_view binding, double value) {
+    static_cast<Binding*>(data)->select(binding, value);
   };
   fixture::Context context(plainroot::designer::create_context(language, direction), plainroot_ui_context_destroy);
   if (!context) return false;
@@ -138,8 +183,13 @@ bool test_lua(const char* path, const char* language, std::uint32_t direction) {
                           const char* text, std::uint32_t text_size) {
     static_cast<Binding*>(data)->edit({binding, id_size}, {text, text_size});
   };
+  const auto selected = [](void* data, const char* binding, std::uint32_t id_size, double value) {
+    static_cast<Binding*>(data)->select({binding, id_size}, value);
+  };
   const bool passed = plainroot_toolkit_lua_view_set_string_changed_v1(view, changed, &events, error.data(),
-      error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK && exercise(context.get(), root, events);
+      error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+      plainroot_toolkit_lua_view_set_number_changed_v1(view, selected, &events, error.data(), error.size()) ==
+          PLAINROOT_TOOLKIT_LUA_RESULT_OK && exercise(context.get(), root, events);
   return plainroot_toolkit_lua_view_destroy_v1(view, nullptr, 0) == PLAINROOT_TOOLKIT_LUA_RESULT_OK && passed;
 }
 #endif

@@ -20,7 +20,8 @@ constexpr int schema_version = 2;
 constexpr std::array kinds{
     Kind::label, Kind::text_field, Kind::toggle, Kind::button, Kind::markdown,
     Kind::row, Kind::column, Kind::padding, Kind::scroll, Kind::adaptive_grid, Kind::responsive,
-    Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot, Kind::paragraph, Kind::text_area};
+    Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot, Kind::paragraph, Kind::text_area,
+    Kind::dropdown};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -32,6 +33,29 @@ unsigned unsigned_value(const Json& value, unsigned minimum, unsigned maximum) {
   if (!value.is_number_integer() || value < minimum || value > maximum)
     throw std::invalid_argument("invalid unsigned value");
   return value.get<unsigned>();
+}
+
+std::int32_t option_value(const Json& value) {
+  if (value.is_number_integer()) {
+    if (value.is_number_unsigned()) {
+      const auto number = value.get<std::uint64_t>();
+      if (number <= std::numeric_limits<std::int32_t>::max()) return static_cast<std::int32_t>(number);
+    } else {
+      const auto number = value.get<std::int64_t>();
+      if (number >= std::numeric_limits<std::int32_t>::min() &&
+          number <= std::numeric_limits<std::int32_t>::max()) return static_cast<std::int32_t>(number);
+    }
+  }
+  throw std::invalid_argument("invalid dropdown option value");
+}
+
+bool valid_dropdown(const DropdownProperties& dropdown) {
+  if (dropdown.options.empty() || dropdown.options.size() > maximum_dropdown_options)
+    return false;
+  std::set<std::int32_t> values;
+  for (const auto& option : dropdown.options)
+    if (!valid_label(option.label) || !values.insert(option.value).second) return false;
+  return values.contains(dropdown.initial);
 }
 
 void push_snapshot(std::vector<Document>& snapshots, const Document& document) {
@@ -48,6 +72,12 @@ Json encode_properties(const Node& node) {
     return {{"min", node.numeric.minimum}, {"max", node.numeric.maximum}, {"step", node.numeric.step},
             {"initial", node.numeric.initial}, {"key", node.numeric.key}};
   if (node.kind == Kind::validated_text) return {{"required_message", node.required_message}};
+  if (node.kind == Kind::dropdown) {
+    auto options = Json::array();
+    for (const auto& option : node.dropdown.options)
+      options.push_back({{"value", option.value}, {"label", option.label}});
+    return {{"initial", node.dropdown.initial}, {"options", std::move(options)}};
+  }
   Json properties = Json::object();
   if (node.kind == Kind::text_area && !node.placeholder.empty())
     properties["placeholder"] = node.placeholder;
@@ -69,6 +99,18 @@ void decode_properties(Node& node, const Json& properties) {
   if (node.kind == Kind::validated_text) {
     if (properties.size() != 1) throw std::invalid_argument("invalid validation properties");
     node.required_message = properties.at("required_message").get<std::string>();
+    return;
+  }
+  if (node.kind == Kind::dropdown) {
+    if (properties.size() != 2) throw std::invalid_argument("invalid dropdown properties");
+    node.dropdown.initial = option_value(properties.at("initial"));
+    const auto& options = properties.at("options");
+    if (!options.is_array() || options.empty() || options.size() > maximum_dropdown_options)
+      throw std::invalid_argument("invalid dropdown options");
+    for (const auto& option : options) {
+      if (!option.is_object() || option.size() != 2) throw std::invalid_argument("invalid dropdown option");
+      node.dropdown.options.push_back({option_value(option.at("value")), option.at("label").get<std::string>()});
+    }
     return;
   }
   for (const auto& [key, value] : properties.items()) {
@@ -104,6 +146,7 @@ std::string_view kind_name(Kind kind) {
     case Kind::slot: return "slot";
     case Kind::paragraph: return "paragraph";
     case Kind::text_area: return "text_area";
+    case Kind::dropdown: return "dropdown";
   }
   return {};
 }
@@ -219,6 +262,8 @@ bool valid_document(const Document& document) {
     if (node.kind == Kind::markdown && !slots.insert(slot_id(node.id)).second) return false;
     if (node.kind == Kind::validated_text ? !valid_label(node.required_message)
                                           : !node.required_message.empty()) return false;
+    if (node.kind == Kind::dropdown ? !valid_dropdown(node.dropdown)
+                                    : node.dropdown != DropdownProperties{}) return false;
     if (is_numeric(node.kind)) {
       if (!valid_numeric(node.numeric) || !valid_numeric_key(node.numeric.key)) return false;
       if (!node.numeric.key.empty() && std::ranges::any_of(document.nodes, [&](const Node& peer) {
@@ -248,7 +293,7 @@ std::optional<Document> decode_document(std::string_view bytes) {
   if (bytes.empty() || bytes.size() > maximum_document_bytes) return std::nullopt;
   try {
     const auto root = Json::parse(bytes, [](int depth, Json::parse_event_t, Json&) {
-      if (depth > 4) throw std::invalid_argument("unexpected design nesting");
+      if (depth > 6) throw std::invalid_argument("unexpected design nesting");
       return true;
     });
     if (!root.is_object() || !root.at("version").is_number_integer()) return std::nullopt;
@@ -297,12 +342,13 @@ std::optional<std::string> encode_document(const Document& document) {
                      {"parent", node.parent}, {"properties", encode_properties(node)}});
   }
   try {
-    return Json{{"version", schema_version}, {"next_id", document.next_id},
-                {"root", {{"kind", "column"}, {"spacing", document.root_spacing}}},
-                {"nodes", std::move(nodes)}}.dump(2) + '\n';
+    auto bytes = Json{{"version", schema_version}, {"next_id", document.next_id},
+                      {"root", {{"kind", "column"}, {"spacing", document.root_spacing}}},
+                      {"nodes", std::move(nodes)}}.dump(2) + '\n';
+    if (bytes.size() <= maximum_document_bytes) return bytes;
   } catch (const Json::type_error&) {
-    return std::nullopt;
   }
+  return std::nullopt;
 }
 
 bool move_node(Document& document, NodeId id, NodeId parent, NodeId before) {

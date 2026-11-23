@@ -516,6 +516,47 @@ int main(int argc, char** argv) {
       !fixture::named(root, "Text area", PLAINROOT_UI_WIDGET_TEXT_AREA))
     return 1;
 
+  const auto dropdown_path = (temporary.path / "dropdown.json").string();
+  if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(dropdown_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Dropdown", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Inspect selection") || !act("Add option") ||
+      !set_property("Option label", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Development") ||
+      !set_property("Option value", PLAINROOT_UI_WIDGET_TEXT_FIELD, "2") ||
+      !act("Update option") || !fixture::named(root, "Each option needs a unique value.") ||
+      !set_property("Option value", PLAINROOT_UI_WIDGET_TEXT_FIELD, "-7") ||
+      !act("Update option") || !act("Move option down") ||
+      !fixture::activate(root, "Initial option", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_DROPDOWN) ||
+      !key(PLAINROOT_UI_KEY_ENTER) || !key(PLAINROOT_UI_KEY_ESCAPE) || !sheet("Properties") ||
+      !key(PLAINROOT_UI_KEY_ENTER) || !key(PLAINROOT_UI_KEY_DOWN) || !key(PLAINROOT_UI_KEY_DOWN) ||
+      !key(PLAINROOT_UI_KEY_ENTER) || !act("Apply properties") ||
+      !act("Close side sheet") || !undo() || !redo() || !save()) {
+    std::cerr << "Dropdown options must support editing, reordering, keyboard selection, and undo\n";
+    return 1;
+  }
+  const auto dropdown_bytes = read_design_file(dropdown_path);
+  const auto dropdown = dropdown_bytes ? decode_document(*dropdown_bytes) : std::nullopt;
+  const DropdownProperties expected{{{1, "First option"}, {2, "Second option"}, {-7, "Development"}}, -7};
+  if (!dropdown || dropdown->nodes.size() != 1 || dropdown->nodes.front().dropdown != expected) {
+    std::cerr << "Saving must preserve dropdown values, option order, and initial selection\n";
+    return 1;
+  }
+  ui.open(dropdown_path);
+  const auto selected_dropdown = [&](std::int32_t expected_value) {
+    const auto* preview = fixture::named(root, "Rendered design");
+    const auto* dropdown = fixture::named(preview, "Dropdown", PLAINROOT_UI_WIDGET_DROPDOWN);
+    std::int32_t selected = 0;
+    std::uint32_t present = 0;
+    return plainroot_ui_dropdown_get_value_v1(dropdown, &selected, &present) == PLAINROOT_UI_RESULT_OK &&
+        present && selected == expected_value;
+  };
+  if (!fixture::layout(context.get(), 1366, 768) || !selected_dropdown(-7) ||
+      !act("Inspect selection") || !act("Remove option") || !act("Apply properties") ||
+      !selected_dropdown(2) || !act("Close side sheet") || !undo() || !selected_dropdown(-7)) {
+    std::cerr << "Removing the initial option must choose a replacement and remain undoable\n";
+    return 1;
+  }
+
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;

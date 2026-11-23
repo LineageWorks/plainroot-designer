@@ -39,6 +39,10 @@ std::string placeholder_context(NodeId id) {
   return "Designer placeholder " + std::to_string(id);
 }
 
+std::string option_context(NodeId id, std::int32_t value) {
+  return "Designer option " + std::to_string(id) + ":" + std::to_string(value);
+}
+
 std::string localized_lua(std::string_view message, std::string_view context) {
   return "{ message = " + literal(message) + ", context = " + literal(context) + " }";
 }
@@ -340,6 +344,38 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
              << (node.kind == Kind::slider ? ", true};\n" : ", false};\n");
       break;
     }
+    case Kind::dropdown:
+      output << "    auto* group = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);\n"
+             << "    if (!append(group, " << parent << ")) return nullptr;\n"
+             << "    if (!append(plainroot_ui_label_create_v1(context, label.data(), length(label),\n"
+             << "            PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F), group)) return nullptr;\n"
+             << "    auto* control = plainroot_ui_dropdown_create_v1(context, label.data(), length(label), 0,\n"
+             << "        [](void* data, plainroot_ui_widget* widget) {\n"
+             << "          auto& owner = *static_cast<Host*>(data);\n"
+             << "          std::int32_t value = 0;\n"
+             << "          std::uint32_t selected = 0;\n"
+             << "          if (!owner.syncing_numbers && owner.number_changed &&\n"
+             << "              plainroot_ui_dropdown_get_value_v1(widget, &value, &selected) == PLAINROOT_UI_RESULT_OK && selected)\n"
+             << "            owner.number_changed(owner.data, " << literal(binding_id(node.id)) << ", value);\n"
+             << "        }, &host);\n"
+             << "    if (!append(control, group)) return nullptr;\n"
+             << "    plainroot_ui_widget_set_accessible_name_v1(control, label.data(), length(label));\n";
+      for (const auto& option : node.dropdown.options) {
+        output << "    {\n"
+               << "      const auto text = translate(" << literal(option.label) << ", "
+               << literal(option_context(node.id, option.value)) << ");\n"
+               << "      if (!append(plainroot_ui_list_box_option_create_v1(context, text.data(), length(text), "
+               << option.value << ", 0), control)) return nullptr;\n"
+               << "    }\n";
+      }
+      output << "    host.syncing_numbers = true;\n"
+             << "    const auto initial = plainroot_ui_dropdown_set_value_v1(control, " << node.dropdown.initial << ");\n"
+             << "    host.syncing_numbers = false;\n"
+             << "    if (initial != PLAINROOT_UI_RESULT_OK) {\n"
+             << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n"
+             << "      return nullptr;\n"
+             << "    }\n";
+      break;
     case Kind::toggle:
       output << "    if (!append(plainroot_ui_switch_create_v1(context, label.data(), length(label), "
              << (node.checked ? '1' : '0') << ", 0.0F,\n"
@@ -459,6 +495,17 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
              << ", value = " << number_literal(range.initial) << " }";
       break;
     }
+    case Kind::dropdown:
+      output << "{ type = \"column\", spacing = 4, children = {"
+             << " { type = \"label\", text = " << label << " },"
+             << " { type = \"dropdown\", placeholder = " << label << ", accessible_name = " << label
+             << ", binding = " << literal(binding_id(node.id)) << ", value = " << node.dropdown.initial
+             << ", options = {";
+      for (const auto& option : node.dropdown.options)
+        output << " { label = " << localized_lua(option.label, option_context(node.id, option.value))
+               << ", value = " << option.value << " },";
+      output << " } } } }";
+      break;
     case Kind::toggle:
       output << "{ type = \"switch\", text = " << label << ", binding = "
              << literal(binding_id(node.id)) << ", checked = "
@@ -550,6 +597,9 @@ std::optional<ApplicationBundle> generate_application(const ApplicationDesign& a
         add_message(message_context(node.id), node.label);
       if (node.kind == Kind::text_area)
         add_message(placeholder_context(node.id), node.placeholder);
+      if (node.kind == Kind::dropdown)
+        for (const auto& option : node.dropdown.options)
+          add_message(option_context(node.id, option.value), option.label);
       if (node.kind == Kind::validated_text) {
         add_message("Designer validation " + std::to_string(node.id), node.required_message);
         form_fields.push_back(binding_id(node.id));

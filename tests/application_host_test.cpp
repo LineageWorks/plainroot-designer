@@ -283,9 +283,15 @@ bool test_model(const char* path) {
   auto& workspace = with_content.views.front().document;
   const auto paragraph_id = workspace.next_id++;
   const auto note_id = workspace.next_id++;
+  const auto dropdown_id = workspace.next_id++;
   workspace.nodes.push_back({paragraph_id, Kind::paragraph, "Outline heading", "Read this\nfirst.", {}, false});
   workspace.nodes.push_back({note_id, Kind::text_area, "Notes", "Saved draft", {}, false});
   workspace.nodes.back().placeholder = "Add notes";
+  workspace.nodes.push_back({dropdown_id, Kind::dropdown, "Source", {}, {}, false});
+  workspace.nodes.back().dropdown = {{{-7, "Remote"}, {11, "Local"}}, -7};
+  const auto content_bytes = encode_application(with_content);
+  const auto content_reopened = content_bytes ? decode_application(*content_bytes) : std::nullopt;
+  if (!content_reopened || encode_application(*content_reopened) != content_bytes) return false;
   const auto content = generate_application(with_content);
   if (!content) return false;
   const auto& template_bytes = content->at("messages.pot");
@@ -293,6 +299,8 @@ bool test_model(const char* path) {
           "\"\nmsgid \"Read this\\nfirst.\"") ||
       !template_bytes.contains("msgctxt \"Designer placeholder " + std::to_string(note_id) +
           "\"\nmsgid \"Add notes\"") ||
+      !template_bytes.contains("msgctxt \"Designer option " + std::to_string(dropdown_id) +
+          ":-7\"\nmsgid \"Remote\"") ||
       template_bytes.contains("Saved draft") || template_bytes.contains("Outline heading")) return false;
 
   auto invalid = *project;

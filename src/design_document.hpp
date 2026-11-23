@@ -16,12 +16,13 @@ inline constexpr std::size_t maximum_label_bytes = 160;
 inline constexpr std::size_t maximum_value_bytes = 2048;
 inline constexpr std::size_t maximum_action_bytes = 64;
 inline constexpr std::size_t maximum_document_bytes = 256 * 1024;
+inline constexpr std::size_t maximum_dropdown_options = 64;
 
 using NodeId = std::int32_t;
 
 enum class Kind {
   label, text_field, toggle, button, markdown, row, column, padding, scroll, adaptive_grid,
-  responsive, slider, number_stepper, validated_text, slot, paragraph, text_area,
+  responsive, slider, number_stepper, validated_text, slot, paragraph, text_area, dropdown,
 };
 
 struct NumericProperties {
@@ -32,6 +33,20 @@ struct NumericProperties {
   std::string key;
 
   bool operator==(const NumericProperties&) const = default;
+};
+
+struct DropdownOption {
+  std::int32_t value;
+  std::string label;
+
+  bool operator==(const DropdownOption&) const = default;
+};
+
+struct DropdownProperties {
+  std::vector<DropdownOption> options;
+  std::int32_t initial = 0;
+
+  bool operator==(const DropdownProperties&) const = default;
 };
 
 struct Node {
@@ -52,6 +67,7 @@ struct Node {
   unsigned visible_lines = 3;
   unsigned max_bytes = maximum_value_bytes;
   std::string placeholder{};
+  DropdownProperties dropdown{};
 
   bool operator==(const Node&) const = default;
 };

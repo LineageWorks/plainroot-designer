@@ -340,6 +340,11 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       break;
     case Command::add_field: node.kind = Kind::text_field; node.label = _("Text field"); break;
     case Command::add_text_area: node.kind = Kind::text_area; node.label = _("Text area"); break;
+    case Command::add_dropdown:
+      node.kind = Kind::dropdown;
+      node.label = _("Dropdown");
+      node.dropdown = {{{1, _("First option")}, {2, _("Second option")}}, 1};
+      break;
     case Command::add_switch: node.kind = Kind::toggle; node.label = _("Switch"); break;
     case Command::add_button:
       node.kind = Kind::button;
@@ -418,7 +423,8 @@ void DesignerUi::apply() {
   }
   if (!read_component_fields(document, *node)) return;
   if (!encode_document(document)) {
-    status(_("Enter a widget label and a valid action ID where required."));
+    status(valid_document(document) ? _("The design exceeds the saved file size limit.")
+                                    : _("Could not update the design view."));
     return;
   }
   if (commit_design(std::move(document)))
@@ -520,7 +526,13 @@ void DesignerUi::run(Command command) {
     case Command::add_required_field:
     case Command::add_slot:
     case Command::add_paragraph:
-    case Command::add_text_area: add_widget(command, insertion_for_selection()); break;
+    case Command::add_text_area:
+    case Command::add_dropdown: add_widget(command, insertion_for_selection()); break;
+    case Command::add_option:
+    case Command::update_option:
+    case Command::remove_option:
+    case Command::move_option_up:
+    case Command::move_option_down: edit_dropdown_option(command); break;
     case Command::move_up:
     case Command::move_down:
     case Command::remove: edit_order(command); break;

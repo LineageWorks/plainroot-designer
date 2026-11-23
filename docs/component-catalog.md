@@ -17,6 +17,7 @@ These are the versions used to qualify the entries below.
 | Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
 | Text field | Localized label and accessible name, initial text, and a stable string binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Text area | Localized label, accessible name and optional single-line placeholder, multiline initial text, 1–100 visible lines, 1–2048 UTF-8 bytes, and a stable string binding. The byte limit also applies to the initial text. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
+| Dropdown | Localized label and up to 64 ordered options, each with a localized caption and unique signed 32-bit value. The initial choice must be an available value. Reordering keeps the values, and both hosts report a change through the numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Validated text field | Text field with a localized required-field message and host-triggered validation. | [Nested form fixture](../tests/nested_view_test.cpp) |
 | Switch | Localized label, initial checked state, and a stable boolean binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Button | Localized caption and a named action. The generated host dispatches the action. | [Settings fixture](../tests/generated_view_test.cpp) |
@@ -27,7 +28,9 @@ The content fixture emits the paragraph and text area at 390×844, 768×1024,
 and 1366×768 under light, dark, and high-contrast themes. It exercises
 left-to-right and right-to-left layout, the visible label and accessible input
 name, localized message contexts, and a keyboard edit that reaches the UTF-8
-byte limit in both generated hosts.
+byte limit in both generated hosts. The dropdown check opens the list with the
+keyboard, cancels a candidate with Escape, then selects it and verifies one
+numeric binding event in the authored option order.
 
 Render 0.16.3 qualifies the wrapped bidirectional paragraph case. The Render
 regression test checks word, space, and punctuation order across soft line
@@ -55,7 +58,7 @@ also requires a Designer property mapping and a fixture for the chosen target.
 | Family | Pending capability and reason |
 | --- | --- |
 | Composition | Alignment, centered row, fixed grid, adaptive box, wrap, and horizontal scrolling need typed placement, width and height limits, and logical-axis mappings. |
-| Input and typography | Label typography, button variants, checkbox, radio group, search, and password fields need style, state, and accessible-label contracts. Dropdown has a declarative Lua type and needs a typed option catalog and selection binding in Designer. |
+| Input and typography | Label typography, button variants, checkbox, radio group, search, and password fields need style, state, and accessible-label contracts. |
 | Shell and navigation | Direct authoring of toolbar, split pane, tabs, view switcher, overlay, drawer and items, app bar, and action menus and items needs child-role rules and focus tests. |
 | Content and collections | Cards, list and list items, list box and options, table and repeat need reusable authored structure or stable host model keys. The native Tree is currently a host integration. |
 | Additional content | Disclosures, divider, link, callout, rich text spans, code block, image, and icons need authored properties and target qualification. Links and images also need host-provided activation and resource handling. |

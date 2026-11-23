@@ -5,7 +5,7 @@ Plainroot Designer is a UI and interaction design application in the optional
 
 Use **Add widget** or the toolbar menu to open the searchable palette. Compose
 labels, wrapping paragraphs, single-line text fields, multiline text areas,
-switches, buttons, and Markdown slots with rows, columns,
+switches, dropdowns, buttons, and Markdown slots with rows, columns,
 padding, vertical scroll areas, adaptive grids, and responsive branches. Select
 a layout to add a child, or drag between the outline and preview to move a
 widget before or into another item. **Move up** and **Move down** reorder
@@ -20,6 +20,12 @@ fields carry their own validation messages. Use **Native slot** to reserve a
 named region for a consumer-owned component such as an editor or Canvas.
 For a text area, set the initial text, placeholder, visible line count, and
 maximum UTF-8 bytes in **Properties**.
+
+For a dropdown, use **Option to edit** to choose a row. Edit its label and
+value, then select **Update option** before choosing another row. The option
+toolbar adds, removes, and reorders rows. **Initial option** sets the first
+selection for Preview and the generated views. **Apply properties** commits
+the option edits together as one undo step.
 
 Use **Preview** and **Code** at the end of the workspace toolbar to switch
 between the rendered layout and the selectable C++ and Lua output. In Preview,

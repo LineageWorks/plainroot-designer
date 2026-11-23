@@ -689,9 +689,9 @@ msgid "Use lowercase letters, digits, dots, underscores, or hyphens."
 msgstr ""
 "استخدم أحرفًا لاتينية صغيرة أو أرقامًا أو نقاطًا أو شرطات سفلية أو واصلات."
 
-#: src/designer_ui.cpp:400
-msgid "Enter a widget label and a valid action ID where required."
-msgstr "أدخل تسمية للعنصر ومعرّف إجراء صالحًا عند الحاجة."
+#: src/designer_ui.cpp:426
+msgid "The design exceeds the saved file size limit."
+msgstr "يتجاوز التصميم الحد الأقصى لحجم ملف الحفظ."
 
 #: src/designer_ui.cpp:404
 msgid "Properties applied."
@@ -828,3 +828,71 @@ msgstr "أدخل نصًا نائبًا من سطر واحد."
 #: src/designer_sheet.cpp:121
 msgid "Use spaces and line breaks in paragraph text."
 msgstr "استخدم المسافات وفواصل الأسطر في نص الفقرة."
+
+#: src/designer_layout.cpp:133 src/designer_ui.cpp:345
+msgid "Dropdown"
+msgstr "قائمة منسدلة"
+
+#: src/designer_ui.cpp:346
+msgid "First option"
+msgstr "الخيار الأول"
+
+#: src/designer_ui.cpp:346
+msgid "Second option"
+msgstr "الخيار الثاني"
+
+#: src/designer_dropdown.cpp:16
+msgid "Dropdown options"
+msgstr "خيارات القائمة المنسدلة"
+
+#: src/designer_dropdown.cpp:19 src/designer_dropdown.cpp:68
+msgid "Initial option"
+msgstr "الخيار الأولي"
+
+#: src/designer_dropdown.cpp:19 src/designer_dropdown.cpp:69
+msgid "Option to edit"
+msgstr "الخيار المراد تعديله"
+
+#: src/designer_dropdown.cpp:20
+msgid "Add option"
+msgstr "أضف خيارًا"
+
+#: src/designer_dropdown.cpp:21
+msgid "Remove option"
+msgstr "أزل الخيار"
+
+#: src/designer_dropdown.cpp:22
+msgid "Move option up"
+msgstr "انقل الخيار إلى أعلى"
+
+#: src/designer_dropdown.cpp:23
+msgid "Move option down"
+msgstr "انقل الخيار إلى أسفل"
+
+#: src/designer_dropdown.cpp:25
+msgid "Option label"
+msgstr "تسمية الخيار"
+
+#: src/designer_dropdown.cpp:26
+msgid "Option value"
+msgstr "قيمة الخيار"
+
+#: src/designer_dropdown.cpp:27
+msgid "Update option"
+msgstr "حدّث الخيار"
+
+#: src/designer_dropdown.cpp:111
+msgid "Enter an option label."
+msgstr "أدخل تسمية للخيار."
+
+#: src/designer_dropdown.cpp:114 src/designer_dropdown.cpp:117
+msgid "Enter a 32-bit whole number."
+msgstr "أدخل عددًا صحيحًا من 32 بت."
+
+#: src/designer_dropdown.cpp:119
+msgid "Each option needs a unique value."
+msgstr "يجب أن تكون لكل خيار قيمة فريدة."
+
+#: src/designer_dropdown.cpp:141
+msgid "New option"
+msgstr "خيار جديد"

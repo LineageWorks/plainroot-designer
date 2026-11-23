@@ -1,0 +1,180 @@
+#include "designer_ui.hpp"
+#include "designer_ui_helpers.hpp"
+
+#include <algorithm>
+#include <charconv>
+
+namespace plainroot::designer {
+
+bool DesignerUi::build_dropdown_fields(plainroot_ui_widget* parent) {
+  auto section = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0));
+  if (!section) return false;
+  const auto field = [&](Property& property, std::string_view label) {
+    property.group = plainroot_ui_form_field_create_v1(context_, label.data(), text_length(label), nullptr, 0, 4, 0);
+    return add_child(section.get(), property.group) && name_widget(property.group, label);
+  };
+  const std::string_view actions_title = _("Dropdown options");
+  auto actions = own_widget(plainroot_ui_toolbar_create_v1(
+      context_, actions_title.data(), text_length(actions_title), 0));
+  if (!field(initial_option_, _("Initial option")) || !field(edit_option_, _("Option to edit")) ||
+      !add_child(actions.get(), icon_button(Command::add_option, PLAINROOT_UI_ICON_ADD, _("Add option"))) ||
+      !add_child(actions.get(), icon_button(Command::remove_option, PLAINROOT_UI_ICON_DELETE, _("Remove option"))) ||
+      !add_child(actions.get(), icon_button(Command::move_option_up, PLAINROOT_UI_ICON_ARROW_UP, _("Move option up"))) ||
+      !add_child(actions.get(), icon_button(Command::move_option_down, PLAINROOT_UI_ICON_ARROW_DOWN, _("Move option down"))) ||
+      !add_child(section.get(), actions.release()) ||
+      !add_property(section.get(), option_label_, _("Option label"), maximum_label_bytes) ||
+      !add_property(section.get(), option_value_, _("Option value"), 11) ||
+      !add_child(section.get(), button(Command::update_option, _("Update option"), PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL)) ||
+      plainroot_ui_widget_set_text_direction_v1(option_value_.input, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK)
+    return false;
+
+  for (auto* widget : {option_label_.input, option_value_.input,
+       buttons_[static_cast<std::size_t>(Command::add_option)],
+       buttons_[static_cast<std::size_t>(Command::remove_option)],
+       buttons_[static_cast<std::size_t>(Command::move_option_up)],
+       buttons_[static_cast<std::size_t>(Command::move_option_down)],
+       buttons_[static_cast<std::size_t>(Command::update_option)]})
+    if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
+        PLAINROOT_UI_RESULT_OK) return false;
+  dropdown_fields_ = section.get();
+  return plainroot_ui_widget_set_visible_v1(section.get(), 0) == PLAINROOT_UI_RESULT_OK &&
+      add_child(parent, section.release());
+}
+
+void DesignerUi::refresh_dropdown_fields(const Node& node) {
+  const bool dropdown = node.kind == Kind::dropdown;
+  (void)plainroot_ui_widget_set_visible_v1(dropdown_fields_, dropdown);
+  if (!dropdown) return;
+  dropdown_draft_ = node.dropdown;
+  edited_option_ = node.dropdown.initial;
+  if (!refresh_dropdown_options()) status(_("Could not update the design view."));
+}
+
+bool DesignerUi::refresh_dropdown_options() {
+  const auto create = [&](std::string_view name, std::int32_t selected) {
+    auto control = own_widget(plainroot_ui_dropdown_create_v1(
+        context_, name.data(), text_length(name), 0, dropdown_option_selected, this));
+    if (!name_widget(control.get(), name) ||
+        plainroot_ui_widget_set_input_callbacks_v1(control.get(), overlay_input, nullptr, nullptr, this) !=
+            PLAINROOT_UI_RESULT_OK) return own_widget(nullptr);
+    for (const auto& option : dropdown_draft_.options)
+      if (!add_child(control.get(), plainroot_ui_list_box_option_create_v1(
+            context_, option.label.data(), text_length(option.label), option.value, 0)))
+        return own_widget(nullptr);
+    if (plainroot_ui_dropdown_set_value_v1(control.get(), selected) != PLAINROOT_UI_RESULT_OK)
+      return own_widget(nullptr);
+    return control;
+  };
+  auto initial = create(_("Initial option"), dropdown_draft_.initial);
+  auto edited = create(_("Option to edit"), edited_option_);
+  if (!initial || !edited || !replace_child(initial_option_.group, initial_option_.input, initial.release()) ||
+      !replace_child(edit_option_.group, edit_option_.input, edited.release())) return false;
+  refresh_option_fields();
+  return true;
+}
+
+void DesignerUi::refresh_option_fields() {
+  const auto& options = dropdown_draft_.options;
+  const auto selected = std::ranges::find(options, edited_option_, &DropdownOption::value);
+  if (selected == options.end()) return;
+  replace_text(option_label_.input, selected->label);
+  replace_text(option_value_.input, std::to_string(selected->value));
+  (void)plainroot_ui_form_field_set_error_v1(option_label_.group, "", 0);
+  (void)plainroot_ui_form_field_set_error_v1(option_value_.group, "", 0);
+  const auto enable = [&](Command command, bool enabled) {
+    (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(command)], enabled);
+  };
+  enable(Command::add_option, options.size() < maximum_dropdown_options);
+  enable(Command::remove_option, options.size() > 1);
+  enable(Command::move_option_up, selected != options.begin());
+  enable(Command::move_option_down, selected + 1 != options.end());
+}
+
+void DesignerUi::dropdown_option_selected(void* data, plainroot_ui_widget* widget) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  std::int32_t selected = 0;
+  std::uint32_t present = 0;
+  if (plainroot_ui_dropdown_get_value_v1(widget, &selected, &present) != PLAINROOT_UI_RESULT_OK || !present)
+    return;
+  if (widget == self.initial_option_.input) {
+    self.dropdown_draft_.initial = selected;
+  } else if (widget == self.edit_option_.input) {
+    self.edited_option_ = selected;
+    self.refresh_option_fields();
+  }
+}
+
+bool DesignerUi::read_option_fields(DropdownProperties& draft, std::int32_t& selected) {
+  const auto option = std::ranges::find(draft.options, selected, &DropdownOption::value);
+  if (option == draft.options.end()) return false;
+  const auto label = field_text(option_label_.input);
+  if (!valid_label(label)) return field_error(option_label_, _("Enter an option label."));
+  const auto text = field_text(option_value_.input);
+  std::int32_t value = 0;
+  if (text.empty()) return field_error(option_value_, _("Enter a 32-bit whole number."));
+  const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
+  if (parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size())
+    return field_error(option_value_, _("Enter a 32-bit whole number."));
+  if (value != selected && std::ranges::find(draft.options, value, &DropdownOption::value) != draft.options.end())
+    return field_error(option_value_, _("Each option needs a unique value."));
+  if (draft.initial == selected) draft.initial = value;
+  option->label = label;
+  option->value = value;
+  selected = value;
+  return true;
+}
+
+void DesignerUi::edit_dropdown_option(Command command) {
+  const auto* node = selected_node();
+  if (sheet_ != Sheet::properties || !node || node->kind != Kind::dropdown) return;
+  auto draft = dropdown_draft_;
+  auto selected = edited_option_;
+  if (command != Command::remove_option && !read_option_fields(draft, selected)) return;
+  auto& options = draft.options;
+  const auto current = std::ranges::find(options, selected, &DropdownOption::value);
+  if (current == options.end()) return;
+  switch (command) {
+    case Command::add_option: {
+      if (options.size() >= maximum_dropdown_options) return;
+      std::int32_t value = 1;
+      while (std::ranges::find(options, value, &DropdownOption::value) != options.end()) ++value;
+      options.insert(current + 1, {value, _("New option")});
+      selected = value;
+      break;
+    }
+    case Command::remove_option: {
+      if (options.size() == 1) return;
+      const auto following = options.erase(current);
+      const auto replacement = (following == options.end() ? options.back() : *following).value;
+      if (draft.initial == selected) draft.initial = replacement;
+      selected = replacement;
+      break;
+    }
+    case Command::move_option_up:
+      if (current == options.begin()) return;
+      std::iter_swap(current, current - 1);
+      break;
+    case Command::move_option_down:
+      if (current + 1 == options.end()) return;
+      std::iter_swap(current, current + 1);
+      break;
+    case Command::update_option: break;
+    default: return;
+  }
+  const bool restore_picker_focus = (command == Command::move_option_up && selected == options.front().value) ||
+      (command == Command::move_option_down && selected == options.back().value) ||
+      (command == Command::remove_option && options.size() == 1);
+  dropdown_draft_ = std::move(draft);
+  edited_option_ = selected;
+  if (!refresh_dropdown_options()) {
+    status(_("Could not update the design view."));
+  } else if (command == Command::add_option) {
+    (void)plainroot_ui_widget_accessibility_perform_action_v1(option_label_.input,
+        PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  } else if (restore_picker_focus) {
+    (void)plainroot_ui_widget_accessibility_perform_action_v1(edit_option_.input,
+        PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  }
+}
+
+}  // namespace plainroot::designer

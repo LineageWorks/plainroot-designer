@@ -77,6 +77,17 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
     case Kind::toggle:
       return add_child(root, plainroot_ui_switch_create_v1(
           context_, node.label.data(), size, node.checked, 0.0F, nullptr, nullptr));
+    case Kind::dropdown: {
+      auto group = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0));
+      auto control = own_widget(plainroot_ui_dropdown_create_v1(context_, node.label.data(), size, 0, nullptr, nullptr));
+      if (!add_child(group.get(), label(context_, node.label)) || !name_widget(control.get(), node.label))
+        return false;
+      for (const auto& option : node.dropdown.options)
+        if (!add_child(control.get(), plainroot_ui_list_box_option_create_v1(context_, option.label.data(),
+              text_length(option.label), option.value, 0))) return false;
+      return plainroot_ui_dropdown_set_value_v1(control.get(), node.dropdown.initial) == PLAINROOT_UI_RESULT_OK &&
+          add_child(group.get(), control.release()) && add_child(root, group.release());
+    }
     case Kind::button:
       return add_child(root, plainroot_ui_button_create_v1(
           context_, node.label.data(), size, 0, nullptr, nullptr));

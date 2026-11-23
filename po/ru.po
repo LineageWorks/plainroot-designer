@@ -702,9 +702,9 @@ msgstr "Введите подпись элемента."
 msgid "Use lowercase letters, digits, dots, underscores, or hyphens."
 msgstr "Используйте строчные буквы, цифры, точки, подчёркивания или дефисы."
 
-#: src/designer_ui.cpp:400
-msgid "Enter a widget label and a valid action ID where required."
-msgstr ""
+#: src/designer_ui.cpp:426
+msgid "The design exceeds the saved file size limit."
+msgstr "Размер проекта превышает допустимый размер файла."
 "Введите подпись элемента и, если нужно, допустимый идентификатор действия."
 
 #: src/designer_ui.cpp:404
@@ -842,3 +842,71 @@ msgstr "Введите однострочный текст-заполнител�
 #: src/designer_sheet.cpp:121
 msgid "Use spaces and line breaks in paragraph text."
 msgstr "Используйте в тексте абзаца пробелы и переносы строк."
+
+#: src/designer_layout.cpp:133 src/designer_ui.cpp:345
+msgid "Dropdown"
+msgstr "Раскрывающийся список"
+
+#: src/designer_ui.cpp:346
+msgid "First option"
+msgstr "Первый вариант"
+
+#: src/designer_ui.cpp:346
+msgid "Second option"
+msgstr "Второй вариант"
+
+#: src/designer_dropdown.cpp:16
+msgid "Dropdown options"
+msgstr "Элементы раскрывающегося списка"
+
+#: src/designer_dropdown.cpp:19 src/designer_dropdown.cpp:68
+msgid "Initial option"
+msgstr "Начальный вариант"
+
+#: src/designer_dropdown.cpp:19 src/designer_dropdown.cpp:69
+msgid "Option to edit"
+msgstr "Вариант для изменения"
+
+#: src/designer_dropdown.cpp:20
+msgid "Add option"
+msgstr "Добавить вариант"
+
+#: src/designer_dropdown.cpp:21
+msgid "Remove option"
+msgstr "Удалить вариант"
+
+#: src/designer_dropdown.cpp:22
+msgid "Move option up"
+msgstr "Переместить вариант вверх"
+
+#: src/designer_dropdown.cpp:23
+msgid "Move option down"
+msgstr "Переместить вариант вниз"
+
+#: src/designer_dropdown.cpp:25
+msgid "Option label"
+msgstr "Название варианта"
+
+#: src/designer_dropdown.cpp:26
+msgid "Option value"
+msgstr "Значение варианта"
+
+#: src/designer_dropdown.cpp:27
+msgid "Update option"
+msgstr "Обновить вариант"
+
+#: src/designer_dropdown.cpp:111
+msgid "Enter an option label."
+msgstr "Введите название варианта."
+
+#: src/designer_dropdown.cpp:114 src/designer_dropdown.cpp:117
+msgid "Enter a 32-bit whole number."
+msgstr "Введите 32-разрядное целое число."
+
+#: src/designer_dropdown.cpp:119
+msgid "Each option needs a unique value."
+msgstr "У каждого варианта должно быть уникальное значение."
+
+#: src/designer_dropdown.cpp:141
+msgid "New option"
+msgstr "Новый вариант"

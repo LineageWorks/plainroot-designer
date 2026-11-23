@@ -40,6 +40,7 @@ endif
 designer_ui = static_library('designer-ui', [
   'src/design_files.cpp',
   'src/designer_drag.cpp',
+  'src/designer_dropdown.cpp',
   'src/designer_files.cpp',
   'src/designer_layout.cpp',
   'src/designer_menu.cpp',
@@ -121,7 +122,7 @@ content_test = executable('designer-content-view-test',
   ['tests/content_view_test.cpp', content_cpp], dependencies: host_deps + [render_dep],
   cpp_args: host_flags, include_directories: designer_include,
 )
-test('designer generated paragraph and text area', content_test, args: content_args)
+test('designer generated content and dropdown', content_test, args: content_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

@@ -25,13 +25,14 @@ class DesignerUi {
   enum class Command {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
     add_button, add_markdown, add_row, add_column, add_padding, add_scroll, add_grid, add_responsive,
-    add_slider, add_stepper, add_required_field, add_slot, add_paragraph, add_text_area,
+    add_slider, add_stepper, add_required_field, add_slot, add_paragraph, add_text_area, add_dropdown,
     move_up, move_down, remove, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,
     close_document, exit, about, new_application, application_settings, export_application,
     apply_application, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
     insert_partial, assign_shortcut,
+    add_option, update_option, remove_option, move_option_up, move_option_down,
     count,
   };
   enum class Chooser { none, open, save, cpp, lua, application };
@@ -91,6 +92,13 @@ class DesignerUi {
   bool add_property(plainroot_ui_widget* parent, Property& property, std::string_view caption,
                     std::uint32_t maximum, bool multiline = false);
   bool add_component_fields(plainroot_ui_widget* parent);
+  bool build_dropdown_fields(plainroot_ui_widget* parent);
+  void refresh_dropdown_fields(const Node& node);
+  bool refresh_dropdown_options();
+  void refresh_option_fields();
+  bool read_option_fields(DropdownProperties& result, std::int32_t& selected);
+  void edit_dropdown_option(Command command);
+  static void dropdown_option_selected(void* data, plainroot_ui_widget* widget);
   bool build_project_settings(plainroot_ui_widget* parent);
   bool refresh_project_picker();
   void load_project(ApplicationDesign project, bool saved);
@@ -241,6 +249,10 @@ class DesignerUi {
   Property numeric_key_;
   Property required_message_;
   Property slot_name_;
+  plainroot_ui_widget* dropdown_fields_ = nullptr;
+  Property initial_option_, edit_option_, option_label_, option_value_;
+  DropdownProperties dropdown_draft_;
+  std::int32_t edited_option_ = 0;
   Property app_id_, app_name_, app_version_, app_summary_, view_title_, new_view_id_, new_view_title_;
   Property partial_id_, parameter_id_, parameter_property_, override_value_;
   Property shortcut_scope_, shortcut_command_, shortcut_chord_;
