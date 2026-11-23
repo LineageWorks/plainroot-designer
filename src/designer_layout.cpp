@@ -97,23 +97,28 @@ bool DesignerUi::build() {
 }
 
 bool DesignerUi::build_panel_controls(plainroot_ui_widget* parent) {
-  panel_controls_ = plainroot_ui_centered_row_create_v1(context_, 8, 0);
-  const auto make_toggle = [this](std::uint32_t icon, std::string_view name) {
+  panel_controls_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8, 0);
+  const auto add_toggle = [this](plainroot_ui_widget*& toggle, std::uint32_t icon,
+                                  std::string_view name) {
+    auto slot = own_widget(plainroot_ui_alignment_create_v1(
+        context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_CENTER, 0));
     auto widget = own_widget(plainroot_ui_toggle_icon_button_create_v1(context_, icon,
         name.data(), text_length(name), 1, 0, panel_toggled, this));
     if (plainroot_ui_widget_set_tooltip_v1(widget.get(), name.data(), text_length(name)) !=
         PLAINROOT_UI_RESULT_OK)
-      return static_cast<plainroot_ui_widget*>(nullptr);
-    return widget.release();
+      return false;
+    toggle = widget.get();
+    return add_child(slot.get(), widget.release()) && add_child(panel_controls_, slot.release());
   };
-  if (!add_child(parent, panel_controls_)) return false;
-  start_toggle_ = make_toggle(PLAINROOT_UI_ICON_START_PANEL, _("Widgets"));
-  if (!add_child(panel_controls_, start_toggle_) ||
-      !add_child(panel_controls_, plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL,
-                                                             0, 0)))
-    return false;
-  end_toggle_ = make_toggle(PLAINROOT_UI_ICON_END_PANEL, _("Inspector"));
-  return add_child(panel_controls_, end_toggle_);
+
+  auto* center = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
+  const std::string_view toolbar_name = _("Workspace toolbar");
+  workspace_toolbar_ = plainroot_ui_toolbar_create_v1(context_, toolbar_name.data(),
+                                                      text_length(toolbar_name), 0);
+  return add_child(parent, panel_controls_) &&
+      add_toggle(start_toggle_, PLAINROOT_UI_ICON_START_PANEL, _("Widgets")) &&
+      add_child(panel_controls_, center) && add_child(center, workspace_toolbar_) &&
+      add_toggle(end_toggle_, PLAINROOT_UI_ICON_END_PANEL, _("Inspector"));
 }
 
 bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
@@ -183,14 +188,11 @@ bool DesignerUi::build_end_panel(plainroot_ui_widget* parent) {
 
 bool DesignerUi::build_workspace(plainroot_ui_widget* parent) {
   workspace_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
-  const std::string_view toolbar_name = _("Workspace toolbar");
-  auto* toolbar = plainroot_ui_toolbar_create_v1(context_, toolbar_name.data(),
-                                                 text_length(toolbar_name), 0);
   auto* modes = plainroot_ui_button_group_create_v1(context_, 0, view_selected, this);
   const std::string_view preview = _("Preview");
   const std::string_view code = _("Code");
-  if (!add_child(parent, workspace_) || !add_child(workspace_, toolbar) ||
-      !build_viewport_controls(toolbar) || !add_child(toolbar, modes) ||
+  if (!add_child(parent, workspace_) ||
+      !build_viewport_controls(workspace_toolbar_) || !add_child(workspace_toolbar_, modes) ||
       !name_widget(modes, _("Workspace view")) ||
       !add_child(modes, plainroot_ui_button_group_option_create_v2(
           context_, preview.data(), text_length(preview), static_cast<int>(WorkspaceView::preview),
@@ -198,7 +200,7 @@ bool DesignerUi::build_workspace(plainroot_ui_widget* parent) {
       !add_child(modes, plainroot_ui_button_group_option_create_v2(
           context_, code.data(), text_length(code), static_cast<int>(WorkspaceView::code),
           PLAINROOT_UI_ICON_CODE, 0)) ||
-      plainroot_ui_toolbar_set_end_slot_v1(toolbar, 1) != PLAINROOT_UI_RESULT_OK)
+      plainroot_ui_toolbar_set_end_slot_v1(workspace_toolbar_, 1) != PLAINROOT_UI_RESULT_OK)
     return false;
 
   workspace_views_ = plainroot_ui_view_switcher_create_v1(context_, 1);

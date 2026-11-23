@@ -20,9 +20,10 @@ dimensions. The **Zoom** menu offers 25% through 200% and **Fit to window**.
 Scaling the preview preserves the selected logical dimensions and layout.
 The preview scrolls when the page is larger than the available workspace.
 
-Use the **Widgets** and **Inspector** icons to collapse or reopen the start and end
-panels. Widgets holds the palette and outline. Inspector holds the selected
-widget's properties and a preview-only widget outline option. Wide windows can
+Use the **Widgets** and **Inspector** icons on either side of the toolbar to
+collapse or reopen the start and end panels. Widgets holds the palette and
+outline. Inspector holds the selected widget's properties and a preview-only
+widget outline option. Wide windows can
 show both panels at once. Medium windows open one panel beside the canvas, and
 compact windows show the open panel in place of the canvas.
 

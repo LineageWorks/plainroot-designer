@@ -51,7 +51,10 @@ void DesignerUi::update_panes() {
   (void)plainroot_ui_widget_set_visible_v1(end_panel_, end);
   (void)plainroot_ui_widget_set_flex_v1(start_panel_, panel_flex);
   (void)plainroot_ui_widget_set_flex_v1(end_panel_, panel_flex);
-  (void)plainroot_ui_widget_set_visible_v1(workspace_, workspace_visible());
+  const bool show_workspace = workspace_visible();
+  if (!show_workspace) close_viewport_menus();
+  (void)plainroot_ui_widget_set_visible_v1(workspace_toolbar_, show_workspace);
+  (void)plainroot_ui_widget_set_visible_v1(workspace_, show_workspace);
   (void)plainroot_ui_icon_button_set_checked_v1(start_toggle_, start);
   (void)plainroot_ui_icon_button_set_checked_v1(end_toggle_, end);
 }
@@ -88,10 +91,7 @@ void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
     return;
   self.cancel_drag();
   const bool preview = selected == static_cast<int>(WorkspaceView::preview);
-  if (!preview) {
-    (void)plainroot_ui_menu_set_open_v1(self.viewport_menu_.menu, 0);
-    (void)plainroot_ui_menu_set_open_v1(self.zoom_menu_.menu, 0);
-  }
+  if (!preview) self.close_viewport_menus();
   (void)plainroot_ui_widget_set_visible_v1(self.viewport_controls_, preview);
 }
 

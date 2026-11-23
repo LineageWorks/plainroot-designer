@@ -85,6 +85,7 @@ class DesignerUi {
   bool build_viewport_controls(plainroot_ui_widget* toolbar);
   bool build_viewport(plainroot_ui_widget* parent);
   bool build_source(plainroot_ui_widget* parent);
+  void close_viewport_menus();
   void update_viewport();
   void apply_viewport();
   void update_panes();
@@ -152,6 +153,7 @@ class DesignerUi {
   plainroot_ui_widget* work_ = nullptr;
   plainroot_ui_widget* empty_state_ = nullptr;
   plainroot_ui_widget* panel_controls_ = nullptr;
+  plainroot_ui_widget* workspace_toolbar_ = nullptr;
   plainroot_ui_widget* start_toggle_ = nullptr;
   plainroot_ui_widget* end_toggle_ = nullptr;
   plainroot_ui_widget* start_panel_ = nullptr;

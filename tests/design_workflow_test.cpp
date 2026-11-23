@@ -168,6 +168,22 @@ int main() {
     return 1;
   }
   const auto* toolbar = fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR);
+  const auto* widgets_toggle = fixture::named(root, "Widgets", PLAINROOT_UI_WIDGET_BUTTON);
+  const auto* inspector_toggle = fixture::named(root, "Inspector", PLAINROOT_UI_WIDGET_BUTTON);
+  const auto toolbar_between_toggles = [&] {
+    const auto bar = widget_bounds(toolbar);
+    const auto widgets = widget_bounds(widgets_toggle);
+    const auto inspector = widget_bounds(inspector_toggle);
+    return bar.width > 0 && widgets.width >= 40 && inspector.width >= 40 &&
+        widgets.x + widgets.width <= bar.x && bar.x + bar.width <= inspector.x &&
+        widgets.y >= bar.y && inspector.y >= bar.y &&
+        widgets.y + widgets.height <= bar.y + bar.height &&
+        inspector.y + inspector.height <= bar.y + bar.height;
+  };
+  if (!toolbar_between_toggles()) {
+    std::cerr << "The workspace toolbar should share a header with both panel toggles\n";
+    return 1;
+  }
   const auto* preview_mode = fixture::named(toolbar, "Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION);
   const auto* code_mode = fixture::named(toolbar, "Code", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION);
   const auto code_edge = widget_bounds(code_mode);
@@ -260,6 +276,7 @@ int main() {
   };
   if (!fixture::layout(context.get(), 390, 844) || !canvas() || start() || end() ||
       !toggle("Widgets", 390, 844) || !start() || end() || canvas() ||
+      fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR) ||
       !toggle("Inspector", 390, 844) || start() || !end() || canvas() ||
       !toggle("Inspector", 390, 844) || !canvas() || start() || end() ||
       widget_bounds(viewport).width != 600) {
@@ -267,7 +284,7 @@ int main() {
     return 1;
   }
   const auto compact_toolbar = widget_bounds(toolbar);
-  if (compact_toolbar.height <= 0 || compact_toolbar.height > 104 ||
+  if (compact_toolbar.height > 104 || !toolbar_between_toggles() ||
       !fixture::named(toolbar, "Zoom", PLAINROOT_UI_WIDGET_BUTTON)) {
     std::cerr << "The workspace toolbar should keep Zoom reachable at phone width\n";
     return 1;

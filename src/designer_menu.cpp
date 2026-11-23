@@ -93,6 +93,11 @@ bool DesignerUi::menu_open() const {
   return false;
 }
 
+void DesignerUi::close_viewport_menus() {
+  (void)plainroot_ui_menu_set_open_v1(viewport_menu_.menu, 0);
+  (void)plainroot_ui_menu_set_open_v1(zoom_menu_.menu, 0);
+}
+
 plainroot_ui_result_v1 DesignerUi::menu_input(void* data, plainroot_ui_widget* widget,
     const plainroot_ui_event_v1* event, std::uint8_t* handled) {
   auto& anchor = *static_cast<MenuAnchor*>(data);
