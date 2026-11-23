@@ -16,12 +16,14 @@ class LivePreview {
   bool initialize(plainroot_ui_context* context, plainroot_ui_widget* parent,
                   plainroot_ui_widget_input_fn input, void* owner);
   bool update(const Document& design);
+  void set_selection(NodeId id);
   void set_show_outlines(bool show);
   void set_drop_indicator(plainroot_ui_widget* widget, bool active) const;
   const std::vector<DesignWidget>& items() const { return items_; }
 
  private:
   bool append_node(plainroot_ui_widget* root, const Node& node);
+  void style_frame(const DesignWidget& item, bool dropping) const;
 
   plainroot_ui_context* context_ = nullptr;
   plainroot_ui_widget* host_ = nullptr;
@@ -30,6 +32,7 @@ class LivePreview {
   void* owner_ = nullptr;
   bool show_outlines_ = false;
   std::vector<DesignWidget> items_;
+  NodeId selected_ = 0;
 };
 
 }  // namespace plainroot::designer

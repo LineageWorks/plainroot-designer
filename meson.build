@@ -41,6 +41,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_files.cpp',
   'src/designer_layout.cpp',
   'src/designer_menu.cpp',
+  'src/designer_sheet.cpp',
   'src/designer_ui.cpp',
   'src/designer_viewport.cpp',
   'src/live_preview.cpp',

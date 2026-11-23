@@ -24,13 +24,14 @@ class DesignerUi {
   enum class Command {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
     add_button, add_markdown, move_up, move_down, remove, apply, export_source,
-    apply_viewport, rotate_viewport, close_document, exit, about,
+    apply_viewport, rotate_viewport, view_settings, inspect, delete_component, close_sheet,
+    close_document, exit, about,
     count,
   };
   enum class Chooser { none, open, save, cpp, lua };
-  enum class Panel { none, start, end };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, code };
+  enum class Sheet { closed, view_settings, properties };
 
   struct MenuAnchor {
     DesignerUi* owner = nullptr;
@@ -80,7 +81,8 @@ class DesignerUi {
   void show_about();
   bool build_panel_controls(plainroot_ui_widget* parent);
   bool build_start_panel(plainroot_ui_widget* parent);
-  bool build_end_panel(plainroot_ui_widget* parent);
+  bool build_side_sheet(plainroot_ui_widget* parent);
+  bool build_component_actions(plainroot_ui_widget* parent);
   bool build_workspace(plainroot_ui_widget* parent);
   bool build_viewport_controls(plainroot_ui_widget* toolbar);
   bool build_viewport(plainroot_ui_widget* parent);
@@ -89,8 +91,12 @@ class DesignerUi {
   void update_viewport();
   void apply_viewport();
   void update_panes();
-  bool panel_visible(Panel panel) const;
+  bool widgets_visible() const;
   bool workspace_visible() const;
+  bool preview_visible() const;
+  void show_sheet(Sheet page);
+  void dismiss_sheet(bool restore_focus = true);
+  void update_component_actions();
   void update_title();
   bool refresh();
   bool refresh_source();
@@ -99,6 +105,7 @@ class DesignerUi {
   void run(Command command);
   void add_widget(Command command, std::size_t position);
   void select_node(NodeId id);
+  void select_preview_node(NodeId id, bool focus_actions = false);
   void move_node(NodeId id, std::size_t position);
   std::optional<Drop> drop_at(float x, float y) const;
   void set_drop(std::optional<Drop> target);
@@ -123,6 +130,8 @@ class DesignerUi {
   static void source_selected(void* data, plainroot_ui_widget* widget);
   static void panel_toggled(void* data, plainroot_ui_widget* widget);
   static void outlines_changed(void* data, plainroot_ui_widget* widget);
+  static plainroot_ui_result_v1 sheet_input(void* data, plainroot_ui_widget* widget,
+      const plainroot_ui_event_v1* event, std::uint8_t* handled);
   static void preset_selected(void* data, plainroot_ui_widget* widget);
   static void zoom_selected(void* data, plainroot_ui_widget* widget);
   static plainroot_ui_result_v1 drag_input(void* data, plainroot_ui_widget* widget,
@@ -155,16 +164,20 @@ class DesignerUi {
   plainroot_ui_widget* panel_controls_ = nullptr;
   plainroot_ui_widget* workspace_toolbar_ = nullptr;
   plainroot_ui_widget* start_toggle_ = nullptr;
-  plainroot_ui_widget* end_toggle_ = nullptr;
   plainroot_ui_widget* start_panel_ = nullptr;
-  plainroot_ui_widget* end_panel_ = nullptr;
   plainroot_ui_widget* workspace_ = nullptr;
   plainroot_ui_widget* workspace_views_ = nullptr;
   plainroot_ui_widget* viewport_controls_ = nullptr;
   plainroot_ui_widget* outline_host_ = nullptr;
   plainroot_ui_widget* outline_scroll_ = nullptr;
   plainroot_ui_widget* outline_ = nullptr;
+  plainroot_ui_widget* sheet_surface_ = nullptr;
+  plainroot_ui_widget* sheet_title_ = nullptr;
+  plainroot_ui_widget* sheet_scroll_ = nullptr;
+  plainroot_ui_widget* view_settings_ = nullptr;
+  plainroot_ui_widget* outlines_ = nullptr;
   plainroot_ui_widget* properties_ = nullptr;
+  plainroot_ui_widget* component_actions_ = nullptr;
   Property caption_;
   Property sample_;
   Property markdown_;
@@ -189,6 +202,7 @@ class DesignerUi {
   std::string path_;
   std::string status_text_;
   NodeId selection_ = 0;
+  NodeId action_selection_ = 0;
   std::uint32_t custom_short_ = 480;
   std::uint32_t custom_long_ = 800;
   std::size_t preset_ = 0;
@@ -196,9 +210,9 @@ class DesignerUi {
   bool editing_viewport_ = false;
   bool document_open_ = true;
   WorkWidth work_width_ = WorkWidth::wide;
-  Panel narrow_panel_ = Panel::none;
   bool start_expanded_ = true;
-  bool end_expanded_ = true;
+  bool narrow_widgets_ = false;
+  Sheet sheet_ = Sheet::closed;
   bool updating_outline_ = false;
   bool show_lua_ = false;
   bool discard_confirmed_ = false;

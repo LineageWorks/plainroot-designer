@@ -6,13 +6,15 @@ Plainroot Designer is a UI and interaction design application in the optional
 Add labels, text fields, switches, action buttons, and Markdown slots to a
 vertical form. Drag a palette item into the outline or onto the preview to insert
 it. Drag an existing widget to change its order, or use **Move up** and
-**Move down** in the outline. Each drop is one undoable edit. Select a widget
-and use the inspector to edit its label and initial values. The saved JSON
-design holds the widget order, properties, and stable IDs.
+**Move down** in the outline. Each drop is one undoable edit. Click a widget in
+Preview to reveal **Inspect** and **Delete widget** above the canvas. Inspect
+opens the properties side sheet for editing the widget's label and initial
+values. Delete can be undone. The saved JSON design holds the widget order,
+properties, and stable IDs.
 
 Use **Preview** and **Code** at the end of the workspace toolbar to switch
-between the rendered layout and the selectable C++ and Lua output. Clicking a
-preview widget selects it for editing. In Preview, the toolbar shows the layout's
+between the rendered layout and the selectable C++ and Lua output. In Preview,
+the toolbar shows the layout's
 logical dimensions. Use the **Viewport size** icon to choose Phone,
 Tablet, Laptop, or **Custom…**. Custom opens width and height fields that
 collapse after you apply the size. Use **Rotate viewport** to swap the
@@ -20,12 +22,11 @@ dimensions. The **Zoom** menu offers 25% through 200% and **Fit to window**.
 Scaling the preview preserves the selected logical dimensions and layout.
 The preview scrolls when the page is larger than the available workspace.
 
-Use the **Widgets** and **Inspector** icons on either side of the toolbar to
-collapse or reopen the start and end panels. Widgets holds the palette and
-outline. Inspector holds the selected widget's properties and a preview-only
-widget outline option. Wide windows can
-show both panels at once. Medium windows open one panel beside the canvas, and
-compact windows show the open panel in place of the canvas.
+Use the **View settings** gear to control widget outlines in the side sheet.
+The sheet overlays the end of the workspace, so the preview keeps its current
+size and remains interactive where visible. Close it with the close button or
+Escape while it has keyboard focus. **Widgets** opens the palette and outline
+beside the canvas on wider windows and in place of the canvas on compact windows.
 
 The [Designer roadmap](docs/roadmap.md) covers the IDE integration, additional
 widgets, project import, and MCP edits.

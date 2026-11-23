@@ -37,6 +37,15 @@ void DesignerUi::select_node(NodeId id) {
   refresh_inspector();
 }
 
+void DesignerUi::select_preview_node(NodeId id, bool focus_actions) {
+  action_selection_ = id;
+  if (id == selection_) update_component_actions();
+  else select_node(id);
+  if (focus_actions)
+    (void)plainroot_ui_widget_accessibility_perform_action_v1(
+        buttons_[static_cast<std::size_t>(Command::inspect)], PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+}
+
 void DesignerUi::move_node(NodeId id, std::size_t position) {
   auto document = history_.document();
   const auto source = std::ranges::find(document.nodes, id, &Node::id);
@@ -54,20 +63,16 @@ void DesignerUi::move_node(NodeId id, std::size_t position) {
 }
 
 std::optional<DesignerUi::Drop> DesignerUi::drop_at(float x, float y) const {
+  if (sheet_ != Sheet::closed && contains(sheet_surface_, x, y)) return std::nullopt;
   const std::vector<DesignWidget>* items = nullptr;
   plainroot_ui_widget* region = nullptr;
-  if (panel_visible(Panel::start) && contains(start_panel_, x, y) &&
+  if (widgets_visible() && contains(start_panel_, x, y) &&
       contains(outline_scroll_, x, y)) {
     items = &outline_items_;
     region = outline_scroll_;
-  } else if (workspace_visible()) {
-    std::uint32_t page = 0;
-    if (plainroot_ui_view_switcher_get_active_v1(workspace_views_, &page) == PLAINROOT_UI_RESULT_OK &&
-        page == static_cast<std::uint32_t>(WorkspaceView::preview) &&
-        contains(stage_, x, y) && contains(preview_page_, x, y)) {
-      items = &preview_.items();
-      region = preview_page_;
-    }
+  } else if (preview_visible() && contains(stage_, x, y) && contains(preview_page_, x, y)) {
+    items = &preview_.items();
+    region = preview_page_;
   }
   if (!items) return std::nullopt;
 
@@ -153,7 +158,8 @@ plainroot_ui_result_v1 DesignerUi::drag_input(void* data, plainroot_ui_widget* w
         if (id) self.move_node(id, target->position);
         else self.add_widget(command, target->position);
       } else if (!moving && contains(widget, event->x, event->y)) {
-        if (id) self.select_node(id);
+        if (preview_id) self.select_preview_node(preview_id);
+        else if (id) self.select_node(id);
         else self.run(command);
       }
       break;
@@ -168,7 +174,7 @@ plainroot_ui_result_v1 DesignerUi::drag_input(void* data, plainroot_ui_widget* w
       }
       if (preview_id != 0 && (event->key == PLAINROOT_UI_KEY_ENTER ||
                               event->key == PLAINROOT_UI_KEY_SPACE)) {
-        self.select_node(preview_id);
+        self.select_preview_node(preview_id, true);
         break;
       }
       return PLAINROOT_UI_RESULT_OK;

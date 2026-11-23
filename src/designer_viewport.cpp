@@ -46,7 +46,9 @@ bool DesignerUi::build_viewport_controls(plainroot_ui_widget* toolbar) {
             preset_selected, &viewport_presets_[index])))
       return false;
   }
-  if (!add_menu_anchor(viewport_controls_, zoom_menu_, _("Zoom"), PLAINROOT_UI_ICON_ZOOM_IN))
+  if (!add_menu_anchor(viewport_controls_, zoom_menu_, _("Zoom"), PLAINROOT_UI_ICON_ZOOM_IN) ||
+      !add_child(viewport_controls_, icon_button(
+          Command::view_settings, PLAINROOT_UI_ICON_SETTINGS, _("View settings"))))
     return false;
   for (std::size_t index = 0; index < zoom_percentages.size(); ++index) {
     const int percentage = zoom_percentages[index];

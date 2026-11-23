@@ -1,0 +1,127 @@
+#include "designer_ui.hpp"
+
+#include "designer_ui_helpers.hpp"
+
+#include <plainroot/ui/motion.h>
+
+namespace plainroot::designer {
+namespace {
+
+constexpr plainroot_ui_transition_options_v1 sheet_motion{
+    sizeof(sheet_motion), PLAINROOT_UI_TRANSITION_SHARED_AXIS,
+    PLAINROOT_UI_TRANSITION_AXIS_INLINE, PLAINROOT_UI_TRANSITION_FORWARD, 1,
+    PLAINROOT_UI_TRANSITION_EASING_STANDARD, 0};
+
+}  // namespace
+
+bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
+  auto* edge = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_END, PLAINROOT_UI_ALIGN_STRETCH, 0);
+  sheet_surface_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+  auto* header_pad = plainroot_ui_padding_create_v1(context_, 16, 8, 8, 8, 0);
+  auto* header = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8, 0);
+  auto* title_slot = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_STRETCH, PLAINROOT_UI_ALIGN_CENTER, 1);
+  sheet_title_ = heading(context_, _("View settings"), PLAINROOT_UI_LABEL_TITLE_LARGE);
+  if (!add_child(parent, edge) || !add_child(edge, sheet_surface_) ||
+      !add_child(sheet_surface_, header_pad) || !add_child(header_pad, header) ||
+      !add_child(header, title_slot) || !add_child(title_slot, sheet_title_) ||
+      !add_child(header, icon_button(Command::close_sheet, PLAINROOT_UI_ICON_CLOSE, _("Close side sheet"))))
+    return false;
+  (void)plainroot_ui_widget_set_style_classes_v1(sheet_surface_, "side-sheet", 10);
+  (void)plainroot_ui_widget_set_corner_radius_v1(sheet_surface_, 16);
+  (void)plainroot_ui_widget_set_surface_color_role_v1(sheet_surface_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
+
+  sheet_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 328, 0, 1);
+  auto* body_pad = plainroot_ui_padding_create_v1(context_, 16, 4, 16, 16, 0);
+  auto* body = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+  view_settings_ = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_START, PLAINROOT_UI_ALIGN_CENTER, 0);
+  const std::string_view outlines = _("Widget outlines");
+  outlines_ = plainroot_ui_chip_create_v2(context_, PLAINROOT_UI_CHIP_FILTER,
+      outlines.data(), text_length(outlines), 0, 1, 0, outlines_changed, this);
+  properties_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
+  if (!add_child(sheet_surface_, sheet_scroll_) || !add_child(sheet_scroll_, body_pad) ||
+      !add_child(body_pad, body) || !add_child(body, view_settings_) ||
+      !add_child(view_settings_, outlines_) || !add_child(body, properties_) ||
+      !add_property(properties_, caption_, _("Widget label"), maximum_label_bytes) ||
+      !add_property(properties_, sample_, _("Initial text"), maximum_value_bytes) ||
+      !add_property(properties_, markdown_, _("Sample Markdown"), maximum_value_bytes, true) ||
+      !add_property(properties_, action_name_, _("Action ID"), maximum_action_bytes))
+    return false;
+  (void)plainroot_ui_widget_set_text_direction_v1(action_name_.input, PLAINROOT_UI_TEXT_LTR);
+  const std::string_view checked = _("Initially on");
+  checked_ = plainroot_ui_switch_create_v1(context_, checked.data(), text_length(checked),
+                                         0, 0, nullptr, nullptr);
+  if (!add_child(properties_, checked_) ||
+      !add_child(properties_, button(Command::apply, _("Apply properties"),
+                                      PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL)))
+    return false;
+  auto* apply = buttons_[static_cast<std::size_t>(Command::apply)];
+  auto* close = buttons_[static_cast<std::size_t>(Command::close_sheet)];
+  (void)plainroot_ui_widget_set_flex_v1(apply, 0);
+  for (auto* widget : {sheet_surface_, caption_.input, sample_.input, markdown_.input,
+                       action_name_.input, checked_, outlines_, apply, close}) {
+    if (plainroot_ui_widget_set_input_callbacks_v1(widget, sheet_input, nullptr, nullptr, this) !=
+        PLAINROOT_UI_RESULT_OK)
+      return false;
+  }
+  return plainroot_ui_widget_set_visible_v1(sheet_surface_, 0) == PLAINROOT_UI_RESULT_OK;
+}
+
+bool DesignerUi::build_component_actions(plainroot_ui_widget* parent) {
+  component_actions_ = plainroot_ui_alignment_create_v1(
+      context_, PLAINROOT_UI_ALIGN_END, PLAINROOT_UI_ALIGN_CENTER, 0);
+  const std::string_view name = _("Selected widget actions");
+  auto* toolbar = plainroot_ui_toolbar_create_v1(context_, name.data(), text_length(name), 0);
+  return add_child(parent, component_actions_) && add_child(component_actions_, toolbar) &&
+      add_child(toolbar, icon_button(Command::inspect, PLAINROOT_UI_ICON_EDIT, _("Inspect"))) &&
+      add_child(toolbar, icon_button(Command::delete_component, PLAINROOT_UI_ICON_DELETE, _("Delete widget"))) &&
+      plainroot_ui_widget_set_visible_v1(component_actions_, 0) == PLAINROOT_UI_RESULT_OK;
+}
+
+void DesignerUi::show_sheet(Sheet page) {
+  if (!preview_visible() || (page == Sheet::properties && !selected_node())) return;
+  cancel_drag();
+  const bool properties = page == Sheet::properties;
+  const std::string_view title = properties ? _("Properties") : _("View settings");
+  replace_text(sheet_title_, title);
+  (void)name_widget(sheet_surface_, title);
+  (void)plainroot_ui_widget_set_visible_v1(view_settings_, !properties);
+  (void)plainroot_ui_widget_set_visible_v1(properties_, properties);
+  if (sheet_ != page) (void)plainroot_ui_scroll_area_set_offset_v1(sheet_scroll_, 0, 0);
+  sheet_ = page;
+  (void)plainroot_ui_widget_set_visible_transition_v1(sheet_surface_, 1, &sheet_motion);
+  (void)plainroot_ui_widget_accessibility_perform_action_v1(
+      properties ? caption_.input : outlines_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+}
+
+void DesignerUi::dismiss_sheet(bool restore_focus) {
+  if (sheet_ == Sheet::closed) return;
+  const auto trigger = sheet_ == Sheet::properties ? Command::inspect : Command::view_settings;
+  sheet_ = Sheet::closed;
+  if (restore_focus) {
+    (void)plainroot_ui_widget_set_visible_transition_v1(sheet_surface_, 0, &sheet_motion);
+    (void)plainroot_ui_widget_accessibility_perform_action_v1(
+        buttons_[static_cast<std::size_t>(trigger)], PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  } else {
+    (void)plainroot_ui_widget_set_visible_v1(sheet_surface_, 0);
+  }
+}
+
+plainroot_ui_result_v1 DesignerUi::sheet_input(void* data, plainroot_ui_widget* widget,
+    const plainroot_ui_event_v1* event, std::uint8_t* handled) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  if (self.menu_open()) return PLAINROOT_UI_RESULT_OK;
+  if (event->type == PLAINROOT_UI_EVENT_KEY_DOWN && event->key == PLAINROOT_UI_KEY_ESCAPE) {
+    self.dismiss_sheet();
+    *handled = PLAINROOT_UI_EVENT_HANDLED;
+  } else if (widget == self.sheet_surface_ &&
+      (event->type == PLAINROOT_UI_EVENT_POINTER_DOWN || event->type == PLAINROOT_UI_EVENT_POINTER_UP)) {
+    // The sheet is non-modal. Only its own surface shields the preview.
+    *handled = PLAINROOT_UI_EVENT_HANDLED;
+  }
+  return PLAINROOT_UI_RESULT_OK;
+}
+
+}  // namespace plainroot::designer

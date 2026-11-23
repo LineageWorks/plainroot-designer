@@ -105,12 +105,40 @@ int main() {
   const auto redo = [&menu_command] {
     return menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_ENTER});
   };
-  if (!act("Label")) return 1;
+  const auto sheet = [&](std::string_view name) {
+    return fixture::named(root, name, PLAINROOT_UI_WIDGET_CONTAINER);
+  };
+  const auto actions = [&] {
+    return fixture::named(root, "Selected widget actions", PLAINROOT_UI_WIDGET_TOOLBAR);
+  };
+  const auto click_preview = [&](std::string_view name) {
+    const auto* widget = fixture::named(fixture::named(root, "Rendered design"),
+                                       name, PLAINROOT_UI_WIDGET_CONTAINER);
+    return widget && drag(context.get(), widget, widget, 0.5F);
+  };
+  const auto* stage = fixture::named(root, "Preview viewport");
+  const auto canvas_width = widget_bounds(stage).width;
+  if (!act("Label") || actions() || sheet("Properties") ||
+      !act("View settings", PLAINROOT_UI_WIDGET_BUTTON) || !sheet("View settings") ||
+      !act("Widget outlines", PLAINROOT_UI_WIDGET_CHIP) ||
+      widget_bounds(stage).width != canvas_width ||
+      !click_preview("Label") || !actions() || sheet("Properties")) {
+    std::cerr << "Settings should use a nonmodal sheet and leave Preview selection available\n";
+    return 1;
+  }
+  const auto* inspect = fixture::named(actions(), "Inspect", PLAINROOT_UI_WIDGET_BUTTON);
+  if (!inspect || !drag(context.get(), inspect, inspect, 0.5F) ||
+      !sheet("Properties") || sheet("View settings") ||
+      fixture::named(root, "Widget outlines", PLAINROOT_UI_WIDGET_CHIP)) {
+    std::cerr << "Inspect should be clickable above the sheet and switch it to properties\n";
+    return 1;
+  }
   const auto* caption = fixture::named(root, "Widget label", PLAINROOT_UI_WIDGET_TEXT_FIELD);
   if (!caption || plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(caption),
       "Appearance", 10) != PLAINROOT_UI_RESULT_OK)
     return 1;
-  if (!act("Apply properties") || !undo() || !redo() || !act("Text field") ||
+  if (!act("Apply properties") || !act("Close side sheet") || sheet("Properties") ||
+      !undo() || !redo() || !act("Text field") ||
       !act("Switch") || !act("Button") || !act("Markdown") ||
       !act("File", PLAINROOT_UI_WIDGET_BUTTON))
     return 1;
@@ -169,19 +197,14 @@ int main() {
   }
   const auto* toolbar = fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR);
   const auto* widgets_toggle = fixture::named(root, "Widgets", PLAINROOT_UI_WIDGET_BUTTON);
-  const auto* inspector_toggle = fixture::named(root, "Inspector", PLAINROOT_UI_WIDGET_BUTTON);
-  const auto toolbar_between_toggles = [&] {
+  const auto toolbar_beside_widgets = [&] {
     const auto bar = widget_bounds(toolbar);
     const auto widgets = widget_bounds(widgets_toggle);
-    const auto inspector = widget_bounds(inspector_toggle);
-    return bar.width > 0 && widgets.width >= 40 && inspector.width >= 40 &&
-        widgets.x + widgets.width <= bar.x && bar.x + bar.width <= inspector.x &&
-        widgets.y >= bar.y && inspector.y >= bar.y &&
-        widgets.y + widgets.height <= bar.y + bar.height &&
-        inspector.y + inspector.height <= bar.y + bar.height;
+    return bar.width > 0 && widgets.width >= 40 && widgets.x + widgets.width <= bar.x &&
+        widgets.y >= bar.y && widgets.y + widgets.height <= bar.y + bar.height;
   };
-  if (!toolbar_between_toggles()) {
-    std::cerr << "The workspace toolbar should share a header with both panel toggles\n";
+  if (!toolbar_beside_widgets()) {
+    std::cerr << "The workspace toolbar should share a header with the Widgets toggle\n";
     return 1;
   }
   const auto* preview_mode = fixture::named(toolbar, "Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION);
@@ -241,32 +264,45 @@ int main() {
     std::cerr << "Dragging a widget on the preview must reorder the same document\n";
     return 1;
   }
-  if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK || !save() ||
-      read_design_file(path) != empty) {
-    std::cerr << "Saving over an externally changed design was not rejected\n";
+  if (!click_preview("Appearance") || !actions() || sheet("Properties") ||
+      !act("Inspect") || !sheet("Properties")) {
+    std::cerr << "Preview selection at 50 percent should reveal actions and allow inspection\n";
     return 1;
   }
-  const auto start = [&] { return fixture::named(root, "Widget panel") != nullptr; };
-  const auto end = [&] { return fixture::named(root, "Inspector panel") != nullptr; };
-  const auto canvas = [&] { return fixture::named(root, "Rendered design") != nullptr; };
-  const auto* stage = fixture::named(root, "Preview viewport");
-  const auto canvas_width = widget_bounds(stage).width;
   const auto* draft = fixture::named(root, "Widget label", PLAINROOT_UI_WIDGET_TEXT_FIELD);
+  const plainroot_ui_event_v1 escape{sizeof(escape), PLAINROOT_UI_EVENT_KEY_DOWN,
+                                     PLAINROOT_UI_KEY_ESCAPE, 0, 0, 0};
   if (!draft || plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(draft),
-      "Pending edit", 12) != PLAINROOT_UI_RESULT_OK || !act("Widget outlines", PLAINROOT_UI_WIDGET_CHIP))
-    return 1;
-  if (!start() || !end() || !act("Inspector", PLAINROOT_UI_WIDGET_BUTTON) || end() || !start() ||
-      !act("Widgets", PLAINROOT_UI_WIDGET_BUTTON) || start() || end() ||
-      widget_bounds(stage).width <= canvas_width || widget_bounds(viewport).width != 600 ||
-      !act("Inspector", PLAINROOT_UI_WIDGET_BUTTON) || start() || !end()) {
-    std::cerr << "Independent collapse should grow the canvas and preserve its viewport\n";
+      "Pending edit", 12) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_context_handle_event_v1(context.get(), &escape) != PLAINROOT_UI_RESULT_OK ||
+      !fixture::layout(context.get(), 1366, 768) || sheet("Properties") ||
+      !click_preview("Appearance") || !act("Inspect") || !sheet("Properties")) {
+    std::cerr << "Escape should close the sheet and selecting the same widget should allow inspecting again\n";
     return 1;
   }
   const char* draft_text = nullptr;
   std::uint32_t draft_size = 0;
   if (plainroot_ui_text_field_get_text_v1(draft, &draft_text, &draft_size) != PLAINROOT_UI_RESULT_OK ||
       !draft_text || std::string_view(draft_text, draft_size) != "Pending edit") {
-    std::cerr << "Collapsing the inspector should keep unapplied property edits\n";
+    std::cerr << "Reopening the sheet for the same widget should preserve its unsubmitted fields\n";
+    return 1;
+  }
+  if (!act("Delete widget", PLAINROOT_UI_WIDGET_BUTTON) || actions() || sheet("Properties") ||
+      fixture::named(viewport, "Appearance", PLAINROOT_UI_WIDGET_CONTAINER) || !undo() ||
+      !fixture::named(viewport, "Appearance", PLAINROOT_UI_WIDGET_CONTAINER)) {
+    std::cerr << "The component toolbar should delete the selected widget as one undoable edit\n";
+    return 1;
+  }
+  if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK || !save() ||
+      read_design_file(path) != empty) {
+    std::cerr << "Saving over an externally changed design was not rejected\n";
+    return 1;
+  }
+  const auto start = [&] { return fixture::named(root, "Widget panel") != nullptr; };
+  const auto canvas = [&] { return fixture::named(root, "Rendered design") != nullptr; };
+  if (!start() || !act("Widgets", PLAINROOT_UI_WIDGET_BUTTON) || start() ||
+      widget_bounds(stage).width <= canvas_width || widget_bounds(viewport).width != 600) {
+    std::cerr << "Collapsing Widgets should grow the canvas and preserve its viewport\n";
     return 1;
   }
   ui.resize(390);
@@ -274,30 +310,29 @@ int main() {
     return fixture::activate(root, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
                              PLAINROOT_UI_WIDGET_BUTTON) && fixture::layout(context.get(), width, height);
   };
-  if (!fixture::layout(context.get(), 390, 844) || !canvas() || start() || end() ||
-      !toggle("Widgets", 390, 844) || !start() || end() || canvas() ||
+  if (!fixture::layout(context.get(), 390, 844) || !canvas() || start() ||
+      !toggle("View settings", 390, 844) || !sheet("View settings") || !canvas() ||
+      !toggle("Widgets", 390, 844) || !start() || canvas() || sheet("View settings") ||
       fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR) ||
-      !toggle("Inspector", 390, 844) || start() || !end() || canvas() ||
-      !toggle("Inspector", 390, 844) || !canvas() || start() || end() ||
+      !toggle("Widgets", 390, 844) || !canvas() || start() ||
       widget_bounds(viewport).width != 600) {
     std::cerr << "Compact panels should replace the canvas while open and restore it on collapse\n";
     return 1;
   }
   const auto compact_toolbar = widget_bounds(toolbar);
-  if (compact_toolbar.height > 104 || !toolbar_between_toggles() ||
+  if (compact_toolbar.height > 104 || !toolbar_beside_widgets() ||
       !fixture::named(toolbar, "Zoom", PLAINROOT_UI_WIDGET_BUTTON)) {
     std::cerr << "The workspace toolbar should keep Zoom reachable at phone width\n";
     return 1;
   }
   ui.resize(768);
   if (!fixture::layout(context.get(), 768, 1024) || !toggle("Widgets", 768, 1024) ||
-      !start() || end() || !canvas() || !toggle("Inspector", 768, 1024) ||
-      start() || !end() || !canvas()) {
-    std::cerr << "The tablet layout should keep the canvas alongside the active panel\n";
+      !start() || !canvas()) {
+    std::cerr << "The tablet layout should keep the canvas alongside Widgets\n";
     return 1;
   }
   ui.resize(1366);
-  if (!fixture::layout(context.get(), 1366, 768) || start() || !end() || !canvas()) {
+  if (!fixture::layout(context.get(), 1366, 768) || start() || !canvas()) {
     std::cerr << "Desktop collapse preferences should survive resizing the window\n";
     return 1;
   }

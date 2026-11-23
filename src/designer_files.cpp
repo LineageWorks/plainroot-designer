@@ -8,6 +8,8 @@
 namespace plainroot::designer {
 
 void DesignerUi::reset_document(bool open) {
+  dismiss_sheet(false);
+  action_selection_ = 0;
   document_open_ = open;
   history_.reset({});
   saved_nodes_.clear();
@@ -25,6 +27,8 @@ void DesignerUi::open(std::string path) {
     status(_("Could not open a valid design document."));
     return;
   }
+  dismiss_sheet(false);
+  action_selection_ = 0;
   saved_bytes_ = *bytes;
   saved_nodes_ = design->nodes;
   path_ = std::move(path);

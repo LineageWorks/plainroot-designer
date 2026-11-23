@@ -29,14 +29,19 @@ void DesignerUi::resize(float width) {
   update_panes();
 }
 
-bool DesignerUi::panel_visible(Panel panel) const {
-  if (!document_open_) return false;
-  if (work_width_ != WorkWidth::wide) return narrow_panel_ == panel;
-  return panel == Panel::start ? start_expanded_ : end_expanded_;
+bool DesignerUi::widgets_visible() const {
+  return document_open_ && (work_width_ == WorkWidth::wide ? start_expanded_ : narrow_widgets_);
 }
 
 bool DesignerUi::workspace_visible() const {
-  return document_open_ && (work_width_ != WorkWidth::compact || narrow_panel_ == Panel::none);
+  return document_open_ && (work_width_ != WorkWidth::compact || !narrow_widgets_);
+}
+
+bool DesignerUi::preview_visible() const {
+  std::uint32_t page = 0;
+  return workspace_visible() &&
+      plainroot_ui_view_switcher_get_active_v1(workspace_views_, &page) == PLAINROOT_UI_RESULT_OK &&
+      page == static_cast<std::uint32_t>(WorkspaceView::preview);
 }
 
 void DesignerUi::update_panes() {
@@ -44,32 +49,27 @@ void DesignerUi::update_panes() {
   (void)plainroot_ui_widget_set_visible_v1(panel_controls_, document_open_);
   (void)plainroot_ui_widget_set_visible_v1(work_, document_open_);
   (void)plainroot_ui_widget_set_visible_v1(empty_state_, !document_open_);
-  const bool start = panel_visible(Panel::start);
-  const bool end = panel_visible(Panel::end);
+  const bool start = widgets_visible();
   const float panel_flex = work_width_ == WorkWidth::compact ? 1.0F : 0.0F;
   (void)plainroot_ui_widget_set_visible_v1(start_panel_, start);
-  (void)plainroot_ui_widget_set_visible_v1(end_panel_, end);
   (void)plainroot_ui_widget_set_flex_v1(start_panel_, panel_flex);
-  (void)plainroot_ui_widget_set_flex_v1(end_panel_, panel_flex);
   const bool show_workspace = workspace_visible();
-  if (!show_workspace) close_viewport_menus();
+  if (!show_workspace) {
+    close_viewport_menus();
+    dismiss_sheet(false);
+  }
   (void)plainroot_ui_widget_set_visible_v1(workspace_toolbar_, show_workspace);
   (void)plainroot_ui_widget_set_visible_v1(workspace_, show_workspace);
+  update_component_actions();
   (void)plainroot_ui_icon_button_set_checked_v1(start_toggle_, start);
-  (void)plainroot_ui_icon_button_set_checked_v1(end_toggle_, end);
 }
 
 void DesignerUi::panel_toggled(void* data, plainroot_ui_widget* widget) {
   auto& self = *static_cast<DesignerUi*>(data);
   std::uint32_t selected = 0;
   if (plainroot_ui_icon_button_get_checked_v1(widget, &selected) != PLAINROOT_UI_RESULT_OK) return;
-  const auto panel = widget == self.start_toggle_ ? Panel::start : Panel::end;
-  if (self.work_width_ == WorkWidth::wide) {
-    auto& expanded = panel == Panel::start ? self.start_expanded_ : self.end_expanded_;
-    expanded = selected != 0;
-  } else {
-    self.narrow_panel_ = selected ? panel : Panel::none;
-  }
+  auto& visible = self.work_width_ == WorkWidth::wide ? self.start_expanded_ : self.narrow_widgets_;
+  visible = selected != 0;
   self.update_panes();
 }
 
@@ -91,8 +91,12 @@ void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
     return;
   self.cancel_drag();
   const bool preview = selected == static_cast<int>(WorkspaceView::preview);
-  if (!preview) self.close_viewport_menus();
+  if (!preview) {
+    self.close_viewport_menus();
+    self.dismiss_sheet(false);
+  }
   (void)plainroot_ui_widget_set_visible_v1(self.viewport_controls_, preview);
+  self.update_component_actions();
 }
 
 void DesignerUi::update_title() {
@@ -171,7 +175,7 @@ bool DesignerUi::refresh() {
 
 void DesignerUi::refresh_inspector() {
   const Node* node = selected_node();
-  (void)plainroot_ui_widget_set_visible_v1(properties_, node != nullptr);
+  update_component_actions();
   const auto enable = [this](Command command, bool enabled) {
     (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(command)], enabled);
   };
@@ -193,6 +197,13 @@ void DesignerUi::refresh_inspector() {
     case Kind::toggle: (void)plainroot_ui_switch_set_checked_v1(checked_, node->checked); break;
     case Kind::label: break;
   }
+}
+
+void DesignerUi::update_component_actions() {
+  if (action_selection_ != selection_ || !selected_node()) action_selection_ = 0;
+  if (!action_selection_ && sheet_ == Sheet::properties) dismiss_sheet(false);
+  preview_.set_selection(action_selection_);
+  (void)plainroot_ui_widget_set_visible_v1(component_actions_, action_selection_ && preview_visible());
 }
 
 void DesignerUi::add_widget(Command command, std::size_t position) {
@@ -312,6 +323,14 @@ void DesignerUi::run(Command command) {
     case Command::move_down:
     case Command::remove: edit_order(command); break;
     case Command::apply: apply(); break;
+    case Command::view_settings: show_sheet(Sheet::view_settings); break;
+    case Command::inspect:
+      if (action_selection_) show_sheet(Sheet::properties);
+      break;
+    case Command::delete_component:
+      if (action_selection_) edit_order(Command::remove);
+      break;
+    case Command::close_sheet: dismiss_sheet(); break;
     case Command::export_source: choose(show_lua_ ? Chooser::lua : Chooser::cpp); break;
     case Command::apply_viewport: apply_viewport(); break;
     case Command::rotate_viewport:
