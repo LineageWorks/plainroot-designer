@@ -59,8 +59,37 @@ after detaching and destroying the tabs. It attaches a fresh set after C++
 view reconstruction and Lua reload. The paired run uses Render 0.16.2 and
 Markdown viewer 0.1.0 alongside the Toolkit stack above.
 
-The remaining independent-widget check runs those tab transitions in the
-installed IDE with the IDE's document state and teardown paths.
+The installed workbench with native document tabs passed the same workflow on
+the original and Designer-reordered layouts in a private 1366×768 Wayland
+session. Both builds used the same handwritten host sources and the staged
+SDK with UI 0.34.16, Toolkit 0.22.15, Render 0.16.4, Markdown viewer 0.1.1,
+and Toolkit Lua 0.9.0. The run opened the folder through Toolkit's FileChooser
+with the portal fixture, expanded a nested directory, and edited a tracked
+Markdown file. Keyboard selection loaded the unsaved buffer into Markdown.
+Undo and Redo refreshed the preview. Canvas drew the document overview,
+accepted line navigation by keyboard, and returned focus to the editor at
+the selected line. The app detached Markdown and Canvas as their views
+closed, saved both edits, displayed them in Git Diff, and opened a second
+workspace. The C++ and Lua slot lifecycle fixture passed again on this SDK.
+
+To repeat the installed check, start the IDE in the laptop debug profile.
+Open a Git workspace with a tracked Markdown file of at least three lines
+in a nested folder. Open that file and type an edit. Use Shift+Tab from the
+editor to reach the tab strip and Right to select Markdown. Verify the
+unsaved edit with Undo and Redo. Use Right, Tab, Down, and Enter to choose
+another line through Canvas. Type on that line, save, and inspect both edits
+in Git Diff. Open a second workspace and check that it starts without an open
+document. Reorder Project tasks above Workspace content in a Designer copy,
+regenerate both exports, and repeat using the rebuilt installed IDE.
+
+The native Tabs API is in UI `334c143`. The workbench tabs are in IDE
+`a84b58a`, followed by the automated freshness check in IDE `f0987db`.
+With `-Ddesigner_export_check=enabled`, the IDE's Meson tests require an
+installed Designer. The check passed for both fresh exports and rejected
+the original C++ header and Lua view paired with the reordered project.
+These commits are on the `document-tabs-activation` and
+`designer-gate-4-tabs` branches. The shared SDK and IDE pins still need
+those changes through their owning branches.
 
 ## 1. Ship one editable native form
 
