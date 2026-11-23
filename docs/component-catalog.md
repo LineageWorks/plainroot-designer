@@ -61,23 +61,72 @@ inspector before updating the preview.
 | Capability | Baseline and ownership |
 | --- | --- |
 | Native slot | C++ and Lua export a stable, unique slot ID. The native baseline supplies the widget tree and Toolkit Lua 0.9.0 supplies slot lookup and view reload. The host owns its content and releases it before rebuilding the view. |
-| Markdown | Export publishes a slot. Markdown viewer 0.1.0 renders sample text when available. The consuming host supplies document text and link policy. |
-| Workspace tree and editor | The IDE mounts native widgets and owns file enumeration, documents, and editing state. The native baseline supplies the Tree and text area. |
-| Canvas | The native slot test uses Render 0.16.2 with the UI render callback to draw in both targets. The host owns its drawing state, keyboard actions, and cleanup. |
-| File and folder chooser, window lifecycle, and feedback services | The Toolkit baseline owns integration with the desktop. The consumer owns invocations, results, and job state. |
+| Markdown | Export publishes a slot. Markdown viewer 0.1.0 renders sample text when available. The consuming host supplies document text and link policy. The IDE lifecycle additionally exercised Markdown viewer 0.1.1. |
+| Workspace tree and editor | The IDE mounts native widgets and owns file enumeration, documents, and editing state. UI 0.34.14 supplies the Tree and text area. Tree items, groups, custom rows, and row actions belong to the tree's host model. |
+| Canvas | The native slot test uses Render 0.16.2 with the UI render callback to draw in both targets. The host owns its drawing state, keyboard actions, and cleanup. The installed IDE verified this contract with Render 0.16.4. |
+| Workbench tabs | The IDE owns tab content and selection through a slot. Switching independent live document views needs UI 0.34.16 for the activation callback. Direct authoring of a tab strip is pending. |
+| Window lifecycle and FileChooser | Toolkit 0.22.15 owns desktop integration. The consumer selects windows, invokes requests, and handles cancellation and results. |
+| About, dialog and modal sheets | Application composition exports About metadata and dialog fragments. Toolkit 0.22.15 owns presentation and focus. The host opens dialogs and sheets, supplies About extras, and chooses dismissal policy. |
+| Navigation and shortcuts | Toolkit 0.22.15 owns route transitions and shortcut dispatch. Toolkit Lua 0.9.0 loads generated routes and shortcuts. The host registers command targets and owns layout, user overrides, and persistence. |
+| Task feedback | Toolkit 0.22.15 owns window feedback presentation. The host owns asynchronous tasks, status messages, progress, and snackbar deadlines and actions. |
 
 ## Pending authoring and qualification
 
-These entries are audited against the native and Lua baselines above. A native
-constructor or a Lua parser entry identifies an integration point. Qualification
-also requires a Designer property mapping and a fixture for the chosen target.
+The table records the dependency floors used for the audit and what remains
+before exposing these controls in Designer. The UI floor is 0.34.14, the
+Toolkit floor is 0.22.15, and the Toolkit Lua floor is 0.9.0. Native APIs
+and Lua parser entries are integration points. A Designer property mapping
+and a passing preview and export fixture establish the supported targets.
 
-| Family | Pending capability and reason |
-| --- | --- |
-| Composition | Alignment, centered row, fixed grid, adaptive box, wrap, and horizontal scrolling need typed placement, width and height limits, and logical-axis mappings. |
-| Input | Checkbox, radio group, search, and password fields need state and accessible-label contracts. |
-| Shell and navigation | Direct authoring of toolbar, split pane, tabs, view switcher, overlay, drawer and items, app bar, and action menus and items needs child-role rules and focus tests. |
-| Content and collections | Cards, list and list items, list box and options, table and repeat need reusable authored structure or stable host model keys. The native Tree is currently a host integration. |
-| Additional content | Disclosures, divider, link, callout, rich text spans, code block, image, and icons need authored properties and target qualification. Links and images also need host-provided activation and resource handling. |
-| Actions and feedback | Chips, input chips, icon and toggle buttons, FAB and extended FAB, button group, split button, progress, snackbar, badges, and tooltips need typed action, state, or style properties. |
-| Pickers and paging | Pagination, carousel, and date and time pickers need value contracts and keyboard, motion, and localized output fixtures. |
+| Capability | Disposition and dependency | Qualification needed |
+| --- | --- | --- |
+| Alignment and centered row | Pending. UI. | Define logical alignment and stretch, including direction-aware placement. |
+| Fixed grid | Pending. UI. | Validate cell placement, dimensions, and overflow against authored child bounds. |
+| Adaptive box and wrap | Pending. UI. | Validate logical spacing and wrapping at resize thresholds. |
+| Horizontal and two-axis scrolling | Pending. UI. | Define scroll direction and content extent, then check nested clipping and keyboard scrolling. |
+| Generic form field | Pending beyond the qualified required text field. UI and Toolkit Lua. | Allow a typed input child and map helper and error text, validation, and focus. |
+| Checkbox | Pending. UI. | Define boolean binding and verify checked state, accessible caption, and keyboard changes. |
+| Radio group and radio button | Pending. UI. | Define stable option values and enforce single selection and child roles. |
+| Search and password fields | Pending. UI. | Define accessible captions and value/submit behavior. Password fixtures need synthetic input and masked display. |
+| Toolbar | Pending for direct authoring. UI. | Define start and end controls, compact layout, and keyboard order. |
+| Split pane | Pending. UI. | Give each pane a typed child, validate size limits, and test keyboard resizing. |
+| Tabs and tab pages | Pending for direct authoring. UI. | Validate labeled page children and test initial selection and focus when changing pages. |
+| View switcher | Pending for direct authoring. UI. | Bind an active child to a named value and verify transitions, focus, and reduced motion. |
+| Overlay | Pending. UI. | Define anchor and stacking rules and verify clipping, hit testing, and focus. |
+| Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
+| App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
+| Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |
+| Card | Pending. UI. | Validate filled, outlined, and elevated variants and their child layout. |
+| List and list item | Pending. UI. | Define static content templates with stable keys and selectable item behavior. |
+| List box and options | Pending. UI. | Define stable option identities and test keyboard selection across changes. |
+| Table and repeat | Pending. UI table API and Toolkit Lua collection support. | Specify typed host data, stable item keys, and parity for reorder, selection, and removal. |
+| Disclosure | Pending. UI. | Define expanded state, content and header action children, and focus when closing. |
+| Divider | Pending. UI. | Define logical orientation and semantic style in both exports. |
+| Link and rich text | Pending. UI. | Validate span and link IDs, then qualify keyboard activation and host-owned link policy. |
+| Callout | Pending. UI. | Map semantic tone and body text, including wrapping and accessible feedback. |
+| Code block | Pending. UI. | Define immutable text, scrolling bounds, and source-mode ownership before enabling syntax styles. |
+| Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
+| Assist, filter, suggestion, and input chips | Pending. UI. | Model filter state and input-chip removal, with accessible captions and keyboard actions. |
+| Icon and toggle buttons, standard, large, and extended FAB | Pending. UI. | Require accessible labels and stable icon IDs. Define toggle state and separate action and visual roles. |
+| Button group and split button | Pending. UI. | Define ordered options or separate primary/secondary commands and test their focus paths. |
+| Progress indicator | Pending for direct authoring. UI. | Define finite bound values or indeterminate state and verify announcements and reduced motion. |
+| Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
+| Badges | Pending attached property. UI. | Distinguish dot and labeled variants and require a localized accessibility description. |
+| Tooltips | Pending attached property. UI. | Validate the simple or rich text fields and verify delayed pointer and keyboard presentation. |
+| Pagination and carousel | Pending. UI. | Define bounds and selection, then test paging under keyboard, resize, and reduced motion. |
+| Date picker and time picker | Pending. UI. | Define civil date and wall-clock values, calendar and time bounds, and localized labels. The host owns timezone policy. |
+
+## Dependency and export diagnostics
+
+Build Designer against the staged SDK with the Markdown viewer's pkg-config
+file omitted from the search path. The authoring test checks that the reopened
+form identifies the missing viewer in its preview. The installed app displayed
+the same message in the legacy settings fixture at a 390×844 preview size in
+a laptop-size Wayland session. The exported Markdown slot remains available
+to the consuming host.
+
+The unsupported-export test passes an unavailable `application.rs` member
+to `--export-application-file` and an unsupported component kind to
+`--export-application`. Both requests report an error and preserve their
+inputs. The member check also preserves an existing export. The test passed
+with and without the optional Markdown viewer.

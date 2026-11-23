@@ -79,7 +79,11 @@ int export_application(std::string_view source, std::string_view output,
     if (write_application_bundle(output, *bundle)) return 0;
   } else {
     const auto entry = bundle->find(std::string(member));
-    if (entry != bundle->end() && !same_file(source, output) &&
+    if (entry == bundle->end()) {
+      std::fprintf(stderr, "%s\n", _("The application project does not generate the requested file."));
+      return 1;
+    }
+    if (!same_file(source, output) &&
         write_design_file(output, entry->second) == PLAINROOT_CORE_FS_OK) return 0;
   }
   std::fprintf(stderr, "%s\n", _("Could not export the application. Choose a new directory for a bundle."));

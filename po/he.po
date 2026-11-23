@@ -1241,3 +1241,6 @@ msgstr "העריכות המוצעות נדחו."
 #: src/designer_sheet.cpp:340
 msgid "Review proposed edits"
 msgstr "סקירת עריכות מוצעות"
+
+msgid "The application project does not generate the requested file."
+msgstr "מיזם היישום אינו יוצר את הקובץ המבוקש."

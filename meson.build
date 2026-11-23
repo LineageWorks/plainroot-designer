@@ -88,10 +88,12 @@ install_data('data/org.plainroot.designer.desktop',
   install_dir: get_option('datadir') / 'applications',
 )
 workflow_test = executable('designer-workflow-test', 'tests/design_workflow_test.cpp',
-  dependencies: designer_ui_dep,
+  dependencies: designer_ui_dep, cpp_args: designer_args,
 )
 test('designer author preview save and reopen', workflow_test, args: files('tests/application.json'))
 python = import('python').find_installation()
+test('designer rejects unsupported exports', python,
+  args: [files('tests/export_diagnostics_test.py'), designer, files('tests/application.json')])
 test('designer static Lua source import', python, args: [files('tests/import_lua_test.py'), designer])
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,

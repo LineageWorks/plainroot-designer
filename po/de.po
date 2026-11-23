@@ -1258,3 +1258,6 @@ msgstr "Vorgeschlagene Änderungen abgelehnt."
 #: src/designer_sheet.cpp:340
 msgid "Review proposed edits"
 msgstr "Vorgeschlagene Änderungen prüfen"
+
+msgid "The application project does not generate the requested file."
+msgstr "Das Anwendungsprojekt erzeugt die angeforderte Datei nicht."

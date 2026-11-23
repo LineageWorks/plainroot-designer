@@ -1225,3 +1225,6 @@ msgstr ""
 #: src/designer_sheet.cpp:340
 msgid "Review proposed edits"
 msgstr ""
+
+msgid "The application project does not generate the requested file."
+msgstr ""

@@ -213,6 +213,12 @@ int main(int argc, char** argv) {
   ui.open(path);
   if (!fixture::layout(context.get(), 1366, 768)) return 1;
   const auto* viewport = fixture::named(root, "Rendered design");
+#ifndef DESIGNER_WITH_MARKDOWN
+  if (!fixture::named(viewport, "Markdown preview is unavailable.")) {
+    std::cerr << "The preview must identify a missing Markdown viewer\n";
+    return 1;
+  }
+#endif
   const auto portrait = widget_bounds(viewport);
   if (portrait.width != 390 || portrait.height != 844 ||
       !act("Rotate viewport", PLAINROOT_UI_WIDGET_BUTTON))
