@@ -91,6 +91,17 @@ These commits are on the `document-tabs-activation` and
 `designer-gate-4-tabs` branches. The shared SDK and IDE pins still need
 those changes through their owning branches.
 
+The `designer-gate-4-current` branch reapplies the tabs and freshness check
+on top of IDE `3ee903c`, which adds document language overrides and local
+source tools. The staged build used Plainroot Source 0.1.2 and Toolkit Lua
+0.9.1. All 15 IDE tests passed, including the export check and source-tool
+tests. The installed workbench passed the full laptop workflow again, from
+the folder picker through Git Diff and workspace replacement.
+
+Toolkit `419ab47` fixed the FileChooser request path and GVariant ownership
+issues found by that run. The FileChooser lifecycle test and the installed
+IDE workflow passed with GLib criticals set to fail the process.
+
 ## 1. Ship one editable native form
 
 Build a Designer window with a component palette, document outline, property
