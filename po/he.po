@@ -958,3 +958,19 @@ msgstr "גודל גופן"
 #: src/designer_sheet.cpp:68
 msgid "Button style"
 msgstr "סגנון כפתור"
+
+#: src/main.cpp:22
+msgid "       plainroot-designer --import-lua PROJECT RELATIVE_VIEW NEW_DIRECTORY"
+msgstr "       plainroot-designer --import-lua פרויקט נתיב_תצוגה_יחסי תיקייה_חדשה"
+
+#: src/main.cpp:29
+msgid "Choose a readable .ui.lua view inside the selected project."
+msgstr "יש לבחור קובץ תצוגה .ui.lua קריא בתוך הפרויקט שנבחר."
+
+#: src/main.cpp:34
+msgid "The file does not contain a supported literal Lua view."
+msgstr "הקובץ אינו מכיל תצוגת Lua נתמכת שמוגדרת בערכים ליטרליים."
+
+#: src/main.cpp:38
+msgid "Could not write the import. Choose a new directory."
+msgstr "שמירת תוצאת הייבוא נכשלה. יש לבחור תיקייה חדשה."

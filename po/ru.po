@@ -970,3 +970,19 @@ msgstr "Размер шрифта"
 #: src/designer_sheet.cpp:68
 msgid "Button style"
 msgstr "Стиль кнопки"
+
+#: src/main.cpp:22
+msgid "       plainroot-designer --import-lua PROJECT RELATIVE_VIEW NEW_DIRECTORY"
+msgstr "       plainroot-designer --import-lua ПРОЕКТ ОТНОСИТЕЛЬНЫЙ_ПУТЬ НОВЫЙ_КАТАЛОГ"
+
+#: src/main.cpp:29
+msgid "Choose a readable .ui.lua view inside the selected project."
+msgstr "Выберите доступный для чтения файл представления .ui.lua в выбранном проекте."
+
+#: src/main.cpp:34
+msgid "The file does not contain a supported literal Lua view."
+msgstr "В файле нет поддерживаемого представления Lua из литералов."
+
+#: src/main.cpp:38
+msgid "Could not write the import. Choose a new directory."
+msgstr "Не удалось сохранить импорт. Выберите новый каталог."

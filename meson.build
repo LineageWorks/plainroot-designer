@@ -19,7 +19,13 @@ markdown_dep = dependency('plainroot-ui-mdviewer', method: 'pkg-config', require
 designer_include = include_directories('src')
 design_library = static_library(
   'designer-document',
-  ['src/application_design.cpp', 'src/design_document.cpp', 'src/view_export.cpp'],
+  [
+    'src/application_design.cpp',
+    'src/design_document.cpp',
+    'src/lua_import.cpp',
+    'src/lua_literals.cpp',
+    'src/view_export.cpp',
+  ],
   dependencies: [json_dep, toolkit_dep, ui_dep],
 )
 design_dep = declare_dependency(link_with: design_library, include_directories: designer_include,
@@ -62,6 +68,8 @@ workflow_test = executable('designer-workflow-test', 'tests/design_workflow_test
   dependencies: designer_ui_dep,
 )
 test('designer author preview save and reopen', workflow_test, args: files('tests/application.json'))
+python = import('python').find_installation()
+test('designer static Lua source import', python, args: [files('tests/import_lua_test.py'), designer])
 
 subdir('po')
 

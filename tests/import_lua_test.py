@@ -1,0 +1,105 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+DESIGNER = Path(sys.argv[1]).resolve()
+SOURCE = """
+--[=[ An authored layout. ]=]
+return {
+  api_version = 1;
+  root = {
+    type = 'column', spacing = 8,
+    children = {
+      { type = 'label', text = 'Café', typography = 'title_small' },
+      {
+        type = 'button', style = 'text', action = 'draft.save',
+        text = { message = 'Save', context = 'Save draft' },
+      },
+      { type = 'tab_bar', children = {} },
+      { type = 'label', text = 'Invalid role', typography = 'custom' },
+      { type = 'slot', id = 'details', flex = 1 },
+    },
+  },
+};
+""".encode()
+
+
+def run(*arguments, expected=0):
+    result = subprocess.run([DESIGNER, *arguments], capture_output=True, text=True, timeout=5)
+    if result.returncode != expected:
+        raise RuntimeError(result.stderr or f"Unexpected exit status {result.returncode}")
+    return result.stderr
+
+
+def test_import(temporary):
+    project = temporary / "project"
+    views = project / "views"
+    views.mkdir(parents=True)
+    source = views / "draft.ui.lua"
+    source.write_bytes(SOURCE)
+    output = temporary / "copy"
+    run("--import-lua", project, "views/draft.ui.lua", output)
+
+    design = json.loads((output / "view.json").read_bytes())
+    status = json.loads((output / "import-report.json").read_bytes())
+    entries = status["nodes"]
+    assert status["source"] == "views/draft.ui.lua"
+    assert [entry["status"] for entry in entries] == [
+        "complete", "complete", "partial", "opaque", "opaque", "complete",
+    ]
+    issue = entries[2]["issues"][0]
+    assert b"context = 'Save draft'" == SOURCE[issue["start_byte"]:issue["end_byte"]]
+    opaque = entries[3]
+    assert SOURCE[opaque["start_byte"]:opaque["end_byte"]].startswith(b"{ type = 'tab_bar'")
+    assert opaque["issues"][0]["code"] == "unsupported_widget"
+    assert len(opaque["fingerprint"]) == 16
+    assert [entry["node_id"] for entry in entries] == [node["id"] for node in design["nodes"]]
+    assert design["nodes"][1]["properties"] == {"typography": "title_small"}
+    assert design["nodes"][2]["properties"] == {"style": "text"}
+    assert design["nodes"][3]["label"] == "[tab_bar]"
+    assert design["nodes"][5]["value"] == "details"
+    run("--export-cpp", output / "view.json", temporary / "view.hpp")
+    run("--export-lua", output / "view.json", temporary / "view.ui.lua")
+    assert b"draft.save" in (temporary / "view.hpp").read_bytes()
+    assert b'type = "slot", id = "details"' in (temporary / "view.ui.lua").read_bytes()
+    repeated = temporary / "repeated"
+    run("--import-lua", project, "views/draft.ui.lua", repeated)
+    for name in ("view.json", "import-report.json"):
+        assert (output / name).read_bytes() == (repeated / name).read_bytes()
+    run("--import-lua", project, "views/draft.ui.lua", output, expected=1)
+    assert source.read_bytes() == SOURCE
+
+
+def test_rejected_sources(temporary):
+    project = temporary / "scope"
+    project.mkdir()
+    outside = temporary / "outside.ui.lua"
+    outside.write_bytes(SOURCE)
+    (project / "alias.ui.lua").symlink_to(outside)
+    os.mkfifo(project / "fifo.ui.lua")
+    (project / "invalid-utf8.ui.lua").write_bytes(b"\xff")
+    (project / "large.ui.lua").write_bytes(b" " * (256 * 1024 + 1))
+    (project / "dynamic.ui.lua").write_text("return require('view')\n")
+    (project / "broken.ui.lua").write_text("return { api_version = 1, root = {\n")
+    (project / "duplicate.ui.lua").write_text("return { api_version = 1, api_version = 1 }\n")
+    (project / "deep.ui.lua").write_text("return " + "{" * 28 + "}" * 28)
+    (project / "dense.ui.lua").write_text("return {" + "0," * 4097 + "}")
+    (project / "wrong-version.ui.lua").write_text("return { api_version = 2, root = { type = 'column' } }")
+    output = temporary / "rejected"
+    for path in (
+        str(outside), "../outside.ui.lua", "alias.ui.lua", "fifo.ui.lua",
+        "invalid-utf8.ui.lua", "large.ui.lua", "dynamic.ui.lua", "broken.ui.lua",
+        "duplicate.ui.lua", "deep.ui.lua", "dense.ui.lua", "wrong-version.ui.lua", "missing.ui.lua",
+    ):
+        assert run("--import-lua", project, path, output, expected=1)
+        assert not output.exists()
+    assert outside.read_bytes() == SOURCE
+
+
+with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
+    test_import(Path(directory))
+    test_rejected_sources(Path(directory))

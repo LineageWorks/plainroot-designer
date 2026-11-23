@@ -942,3 +942,19 @@ msgstr ""
 #: src/designer_sheet.cpp:68
 msgid "Button style"
 msgstr ""
+
+#: src/main.cpp:22
+msgid "       plainroot-designer --import-lua PROJECT RELATIVE_VIEW NEW_DIRECTORY"
+msgstr ""
+
+#: src/main.cpp:29
+msgid "Choose a readable .ui.lua view inside the selected project."
+msgstr ""
+
+#: src/main.cpp:34
+msgid "The file does not contain a supported literal Lua view."
+msgstr ""
+
+#: src/main.cpp:38
+msgid "Could not write the import. Choose a new directory."
+msgstr ""

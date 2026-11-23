@@ -207,6 +207,17 @@ recovery report, open the result in live preview, and jump from an unresolved
 element to its source. Export a new copy and verify the original project files
 are byte-for-byte intact.
 
+The CLI's literal Lua subset imports the Toolkit To Do editor
+`examples/lua_todos/task_editor.ui.lua` at Toolkit `0b1b4b4`.
+Its report contains four complete nodes, five partial nodes, and three opaque
+placeholders for the two form fields and the dropdown. The installed Designer
+opened this copy at 1366×768 in a private Wayland session, and its CLI exported
+both targets. SHA-256 verification confirmed all files in the source project
+were unchanged. The source range on each opaque entry locates its constructor
+table. The CLI test exercises repeated imports, both exporters, scoped reads,
+and malformed or executable input. The GUI report, source jump, and C++ import
+remain open.
+
 ## 5. Extend the IDE after the shell
 
 1. Complete the lazy workspace tree and document registry. Handle selection,

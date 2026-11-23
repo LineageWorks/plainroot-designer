@@ -1,6 +1,7 @@
 #include "design_files.hpp"
 #include "designer_ui.hpp"
 #include "designer_ui_helpers.hpp"
+#include "lua_import.hpp"
 #include "native_context.hpp"
 
 #include <plainroot/core/log.hpp>
@@ -18,6 +19,24 @@ void usage(FILE* stream) {
       "       plainroot-designer --export-lua DESIGN OUTPUT"));
   std::fputs("       plainroot-designer --export-application PROJECT NEW_DIRECTORY\n"
              "       plainroot-designer --export-application-file PROJECT FILE OUTPUT\n", stream);
+  std::fprintf(stream, "%s\n", _("       plainroot-designer --import-lua PROJECT RELATIVE_VIEW NEW_DIRECTORY"));
+}
+
+int import_view(const char* project, const char* relative_view, const char* output) {
+  const auto bytes = std::string_view(relative_view).ends_with(".ui.lua")
+      ? read_project_view(project, relative_view) : std::nullopt;
+  if (!bytes) {
+    std::fprintf(stderr, "%s\n", _("Choose a readable .ui.lua view inside the selected project."));
+    return 1;
+  }
+  const auto bundle = import_lua_view(*bytes, relative_view);
+  if (!bundle) {
+    std::fprintf(stderr, "%s\n", _("The file does not contain a supported literal Lua view."));
+    return 1;
+  }
+  if (write_application_bundle(output, *bundle)) return 0;
+  std::fprintf(stderr, "%s\n", _("Could not write the import. Choose a new directory."));
+  return 1;
 }
 
 int export_application(std::string_view source, std::string_view output,
@@ -159,6 +178,8 @@ int main(int argc, char** argv) {
     return export_application(argv[2], argv[3]);
   if (argc == 5 && command == "--export-application-file" && argv[3][0])
     return export_application(argv[2], argv[4], argv[3]);
+  if (argc == 5 && command == "--import-lua")
+    return import_view(argv[2], argv[3], argv[4]);
   if (argc == 1 || (argc == 2 && !command.starts_with('-')))
     return run_designer(argc == 2 ? argv[1] : nullptr);
   usage(stderr);

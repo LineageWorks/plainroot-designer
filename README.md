@@ -122,6 +122,33 @@ descriptors, `application.lua` and the declarative Lua view files, `host.lua`
 with About and shortcut metadata, and a contextual gettext `messages.pot`.
 The consumer builds its own runtime host and catalogs.
 
+## Import a Lua view
+
+Pass the project directory, the project-relative path to an `.ui.lua` view,
+and a fresh output directory. These commands run from a Plainroot Toolkit
+checkout.
+
+```sh
+plainroot-designer --import-lua examples/lua_todos task_editor.ui.lua imported-task-editor
+plainroot-designer imported-task-editor/view.json
+plainroot-designer --export-cpp imported-task-editor/view.json task-editor.hpp
+plainroot-designer --export-lua imported-task-editor/view.json task-editor.ui.lua
+```
+
+The importer reads a regular UTF-8 file up to 256 KiB beneath the selected
+directory using Linux `openat2`. The literal subset accepts an API v1
+`return { ... }` table with identifier keys, array entries, decimal numbers,
+booleans, nil, quoted strings with simple escapes, and comments. It recovers
+rows, columns, padding, labels, paragraphs, buttons, switches, text fields,
+text areas, and slots. Executable expressions and nonliteral view files are
+rejected without producing a copy.
+
+Open `import-report.json` beside the independent design to see the source path,
+fingerprint, and zero-based byte ranges keyed by the resulting node IDs.
+A partial node retains its recovered properties and lists fields that need
+review, such as translation contexts and host binding names. An opaque node
+appears as a named placeholder. Designer keeps the source project intact.
+
 ## License
 
 GNU General Public License version 3 or later. See [LICENSE](LICENSE).
