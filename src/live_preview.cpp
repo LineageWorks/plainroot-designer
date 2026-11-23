@@ -24,6 +24,10 @@ plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& n
                                         node.spacing, 1);
     case Kind::padding:
       return plainroot_ui_padding_create_v1(context, node.padding, node.padding, node.padding, node.padding, 1);
+    case Kind::card: {
+      const auto* variant = appearance_option(node);
+      return plainroot_ui_card_create_v1(context, variant ? variant->value : card_variants.front().value, 1);
+    }
     case Kind::scroll:
       return plainroot_ui_vertical_scroll_area_create_v1(context, 0, 0, 1);
     case Kind::adaptive_grid:
@@ -81,6 +85,9 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
     }
     case Kind::toggle:
       return add_child(root, plainroot_ui_switch_create_v1(
+          context_, node.label.data(), size, node.checked, 0.0F, nullptr, nullptr));
+    case Kind::checkbox:
+      return add_child(root, plainroot_ui_checkbox_create_v1(
           context_, node.label.data(), size, node.checked, 0.0F, nullptr, nullptr));
     case Kind::dropdown: {
       auto group = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0));

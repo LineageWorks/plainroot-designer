@@ -28,7 +28,8 @@ std::optional<unsigned> unsigned_number(const LuaLiteral* literal) {
 
 std::optional<Kind> import_kind(std::string_view type) {
   constexpr std::array kinds{Kind::label, Kind::button, Kind::paragraph, Kind::slot, Kind::toggle,
-                             Kind::text_field, Kind::text_area, Kind::column, Kind::row, Kind::padding};
+                             Kind::text_field, Kind::text_area, Kind::column, Kind::row, Kind::padding,
+                             Kind::checkbox, Kind::card};
   for (const auto kind : kinds)
     if (type == kind_name(kind)) return kind;
   return std::nullopt;
@@ -126,7 +127,7 @@ class ViewReader {
       }
     }
     switch (node.kind) {
-      case Kind::label: case Kind::button: case Kind::toggle: {
+      case Kind::label: case Kind::button: case Kind::toggle: case Kind::checkbox: {
         const auto* field = get("text");
         const auto text = message(field, issues);
         if (valid_label(text)) node.label = text;
@@ -165,7 +166,7 @@ class ViewReader {
     if (node.kind == Kind::button) {
       node.action = scalar(get("action"), Type::string);
       if (!valid_action_id(node.action)) return false;
-    } else if (node.kind == Kind::toggle) {
+    } else if (is_boolean(node.kind)) {
       const auto* field = get("checked");
       if (!field || field->type != Type::boolean) return false;
       node.checked = field->text == "true";

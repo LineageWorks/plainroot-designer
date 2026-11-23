@@ -1244,3 +1244,15 @@ msgstr "סקירת עריכות מוצעות"
 
 msgid "The application project does not generate the requested file."
 msgstr "מיזם היישום אינו יוצר את הקובץ המבוקש."
+
+msgid "Card"
+msgstr "כרטיס"
+
+msgid "Card style"
+msgstr "סגנון הכרטיס"
+
+msgid "Checkbox"
+msgstr "תיבת סימון"
+
+msgid "Initially checked"
+msgstr "מסומנת בתחילה"

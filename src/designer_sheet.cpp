@@ -63,9 +63,12 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
   const std::array<std::string_view, type_sizes> sizes{_("Large"), _("Medium"), _("Small")};
   const std::array<std::string_view, button_styles.size() + 1> styles{
       automatic, _("Filled"), _("Filled tonal"), _("Outlined"), _("Elevated"), _("Text")};
+  const std::array<std::string_view, card_variants.size() + 1> variants{
+      automatic, _("Filled"), _("Outlined"), _("Elevated")};
   if (!add_appearance_field(parent, typography_, _("Typography"), families) ||
       !add_appearance_field(parent, type_size_, _("Type size"), sizes) ||
-      !add_appearance_field(parent, button_style_, _("Button style"), styles)) return false;
+      !add_appearance_field(parent, button_style_, _("Button style"), styles) ||
+      !add_appearance_field(parent, card_variant_, _("Card style"), variants)) return false;
   const std::array<std::string_view, integer_properties.size()> captions{
       _("Spacing"), _("Padding size"), _("Maximum columns"), _("Minimum column width"),
       _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight")};
@@ -96,6 +99,7 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   (void)plainroot_ui_widget_set_visible_v1(typography_.group, node.kind == Kind::label);
   (void)plainroot_ui_widget_set_visible_v1(type_size_.group, node.kind == Kind::label);
   (void)plainroot_ui_widget_set_visible_v1(button_style_.group, node.kind == Kind::button);
+  (void)plainroot_ui_widget_set_visible_v1(card_variant_.group, node.kind == Kind::card);
   const auto* option = appearance_option(node);
   if (node.kind == Kind::label) {
     const auto index = option ? static_cast<std::int32_t>(option - label_typography.data()) : 0;
@@ -105,6 +109,9 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   } else if (node.kind == Kind::button) {
     const auto style = option ? static_cast<std::int32_t>(option - button_styles.data() + 1) : 0;
     (void)plainroot_ui_dropdown_set_value_v1(button_style_.input, style);
+  } else if (node.kind == Kind::card) {
+    const auto variant = option ? static_cast<std::int32_t>(option - card_variants.data() + 1) : 0;
+    (void)plainroot_ui_dropdown_set_value_v1(card_variant_.input, variant);
   }
   for (std::size_t index = 0; index < integer_properties.size(); ++index) {
     const auto& descriptor = integer_properties[index];
@@ -160,6 +167,11 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
     const auto style = choice(button_style_.input);
     if (style < 0 || static_cast<std::size_t>(style) > button_styles.size()) return false;
     node.appearance = style == 0 ? std::string_view{} : button_styles[static_cast<std::size_t>(style - 1)].token;
+  } else if (node.kind == Kind::card) {
+    const auto variant = choice(card_variant_.input);
+    if (variant < 0 || static_cast<std::size_t>(variant) > card_variants.size()) return false;
+    node.appearance = variant == 0 ? std::string_view{} :
+        card_variants[static_cast<std::size_t>(variant - 1)].token;
   }
   for (std::size_t index = 0; index < integer_properties.size(); ++index) {
     const auto& descriptor = integer_properties[index];

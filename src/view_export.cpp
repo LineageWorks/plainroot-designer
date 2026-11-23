@@ -200,6 +200,13 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
       for (unsigned edge = 0; edge < 4; ++edge) output << ", " << node.padding << ".0F";
       output << ", " << node.flex << ".0F)";
       break;
+    case Kind::card: {
+      const auto* variant = appearance_option(node);
+      output << "plainroot_ui_card_create_v1(context, "
+             << (variant ? variant->cpp_constant : card_variants.front().cpp_constant)
+             << ", " << node.flex << ".0F)";
+      break;
+    }
     case Kind::scroll:
       output << "plainroot_ui_vertical_scroll_area_create_v1(context, 0.0F, 0.0F, 1.0F)";
       break;
@@ -390,17 +397,20 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
              << "    }\n";
       break;
     case Kind::toggle:
-      output << "    if (!append(plainroot_ui_switch_create_v1(context, label.data(), length(label), "
+    case Kind::checkbox: {
+      const auto type = kind_name(node.kind);
+      output << "    if (!append(plainroot_ui_" << type << "_create_v1(context, label.data(), length(label), "
              << (node.checked ? '1' : '0') << ", 0.0F,\n"
              << "        [](void* data, plainroot_ui_widget* widget) {\n"
              << "          auto& owner = *static_cast<Host*>(data);\n"
              << "          std::uint32_t checked = 0;\n"
              << "          if (owner.toggle_changed &&\n"
-             << "              plainroot_ui_switch_get_checked_v1(widget, &checked) == PLAINROOT_UI_RESULT_OK)\n"
+             << "              plainroot_ui_" << type << "_get_checked_v1(widget, &checked) == PLAINROOT_UI_RESULT_OK)\n"
              << "            owner.toggle_changed(owner.data, " << literal(binding_id(node.id))
              << ", checked != 0);\n"
              << "        }, &host), " << parent << ")) return nullptr;\n";
       break;
+    }
     case Kind::button:
       output << (appearance ? "    auto* widget = " : "    if (!append(")
              << "plainroot_ui_button_create_v1(context, label.data(), length(label), " << node.flex << ".0F,\n"
@@ -438,6 +448,8 @@ void write_lua_layout(std::ostringstream& output, const Document& document, cons
   if (node.kind == Kind::row || node.kind == Kind::column || node.kind == Kind::adaptive_grid)
     output << ", spacing = " << node.spacing;
   if (node.kind == Kind::padding) output << ", padding = " << node.padding;
+  if (node.kind == Kind::card && !node.appearance.empty())
+    output << ", variant = " << literal(node.appearance);
   if (node.kind == Kind::scroll) output << ", flex = 1";
   if (node.flex != 0) output << ", flex = " << node.flex;
   if (node.kind == Kind::adaptive_grid)
@@ -528,7 +540,8 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
       output << " } } } }";
       break;
     case Kind::toggle:
-      output << "{ type = \"switch\", text = " << label << ", binding = "
+    case Kind::checkbox:
+      output << "{ type = " << literal(kind_name(node.kind)) << ", text = " << label << ", binding = "
              << literal(binding_id(node.id)) << ", checked = "
              << (node.checked ? "true" : "false") << " }";
       break;

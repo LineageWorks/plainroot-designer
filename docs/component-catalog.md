@@ -1,8 +1,10 @@
 # Designer component catalog
 
-The catalog uses the installed Plainroot UI 0.34.14 and Toolkit 0.22.15 as the
-verified native baseline, and Toolkit Lua 0.9.0 as the verified Lua baseline.
-These are the versions used to qualify the entries below.
+The native dependency floors are Plainroot UI 0.34.14 and Toolkit 0.22.15.
+Toolkit Lua 0.9.0 is the baseline for the original components. Cards and
+checkboxes require Toolkit Lua 0.9.1. Configure Designer with
+`-Dlua_export_tests=enabled` to require the current adapter for the generated
+view tests.
 
 ## C++ and Lua authoring
 
@@ -10,6 +12,7 @@ These are the versions used to qualify the entries below.
 | --- | --- | --- |
 | Row and column | Spacing in logical units and ordered children. The document root is a column. | [Nested layout fixture](../tests/nested.json) |
 | Padding | Uniform logical inset and one child. | [Nested layout fixture](../tests/nested.json) |
+| Card | Ordered children, a flex weight from 0 to 100, and filled, outlined, or elevated style. Automatic uses filled. | [Content fixture](../tests/content.json) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Vertical scroll area | One child with its own layout. | [Nested layout fixture](../tests/nested.json) |
 | Adaptive grid | Spacing, minimum column width, maximum columns, and ordered children. | [Nested layout fixture](../tests/nested.json) |
 | Responsive view | Compact and wide children, with a logical-width breakpoint. | [Nested layout fixture](../tests/nested_view_test.cpp) |
@@ -20,6 +23,7 @@ These are the versions used to qualify the entries below.
 | Dropdown | Localized label and up to 64 ordered options, each with a localized caption and unique signed 32-bit value. The initial choice must be an available value. Reordering keeps the values, and both hosts report a change through the numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Validated text field | Text field with a localized required-field message and host-triggered validation. | [Nested form fixture](../tests/nested_view_test.cpp) |
 | Switch | Localized label, initial checked state, and a stable boolean binding. | [Settings fixture](../tests/generated_view_test.cpp) |
+| Checkbox | Localized label and accessible name, initial checked state, and a stable boolean binding. Keyboard activation reports the new value once. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Button | Localized caption, a named action, and filled, filled tonal, outlined, elevated, or text style. Automatic uses the native default. The generated host dispatches the action. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Slider and number stepper | Localized labels, finite range, step and aligned initial value. A shared named binding synchronizes matching controls. | [Nested form fixture](../tests/nested_view_test.cpp) |
 | Application composition | Pages, dialog views, reusable partials with typed overrides, startup route, About metadata, and scoped shortcut defaults. The host registers commands, owns routes at runtime, and opens windows and dialogs. | [Application fixture](../tests/application_host_test.cpp) |
@@ -41,7 +45,19 @@ window at 390×844 in Arabic, 768×1024 in Hebrew, and 1366×768 in English.
 The installed exporter reproduced the C++ and Lua fixture bytes and the
 committed IDE shell bundle.
 
-Rows, columns, padding, labels, and buttons accept a whole-number flex weight
+The content fixture now checks the three card styles, their child structure
+and relative widths, and a keyboard edit of a checked checkbox in both
+generated hosts at the reference phone, tablet, and laptop sizes. It uses
+light, dark, and high-contrast themes and English, Arabic, and Hebrew
+layout directions. The authoring workflow inserts a Card, selects its
+Outlined style and flex weight, inserts a Checkbox as its child, and applies,
+undoes, redoes, saves, and reopens the checked default. The installed Designer
+opened the updated fixture in English on the laptop profile and Arabic on the
+tablet profile. The staged C++ and Lua exports matched the test fixtures
+byte for byte. Importing them recovered the three card styles, flex weights,
+and checked child control.
+
+Rows, columns, padding, cards, labels, and buttons accept a whole-number flex weight
 from 0 to 100 in the inspector. In a linear parent, positive weights let
 children share excess space and shrink when the available extent decreases.
 Zero preserves the fixed-size default. The C++ import fixture preserves the
@@ -85,7 +101,6 @@ and a passing preview and export fixture establish the supported targets.
 | Adaptive box and wrap | Pending. UI. | Validate logical spacing and wrapping at resize thresholds. |
 | Horizontal and two-axis scrolling | Pending. UI. | Define scroll direction and content extent, then check nested clipping and keyboard scrolling. |
 | Generic form field | Pending beyond the qualified required text field. UI and Toolkit Lua. | Allow a typed input child and map helper and error text, validation, and focus. |
-| Checkbox | Pending. UI. | Define boolean binding and verify checked state, accessible caption, and keyboard changes. |
 | Radio group and radio button | Pending. UI. | Define stable option values and enforce single selection and child roles. |
 | Search and password fields | Pending. UI. | Define accessible captions and value/submit behavior. Password fixtures need synthetic input and masked display. |
 | Toolbar | Pending for direct authoring. UI. | Define start and end controls, compact layout, and keyboard order. |
@@ -96,7 +111,6 @@ and a passing preview and export fixture establish the supported targets.
 | Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
 | App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |
-| Card | Pending. UI. | Validate filled, outlined, and elevated variants and their child layout. |
 | List and list item | Pending. UI. | Define static content templates with stable keys and selectable item behavior. |
 | List box and options | Pending. UI. | Define stable option identities and test keyboard selection across changes. |
 | Table and repeat | Pending. UI table API and Toolkit Lua collection support. | Specify typed host data, stable item keys, and parity for reorder, selection, and removal. |

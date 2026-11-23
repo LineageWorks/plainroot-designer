@@ -50,6 +50,26 @@ int main() {
   wrong_token.replace(wrong_token.find("display_medium"), std::string_view("display_medium").size(), "filled");
   if (!check(!decode_document(wrong_property) && !decode_document(wrong_token),
              "Reject appearance properties and tokens for other component kinds")) return 1;
+  Document card_form{{
+      {1, Kind::card, "Options", {}, {}, false},
+      {2, Kind::checkbox, "Share draft", {}, {}, true, 1},
+  }, 3};
+  auto& card = card_form.nodes.front();
+  card.appearance = "outlined";
+  card.flex = 2;
+  const auto card_bytes = encode_document(card_form);
+  if (!check(card_bytes && decode_document(*card_bytes) == card_form &&
+                 !move_node(card_form, 1, 2, 0),
+             "Card variant, child order, flex and checked defaults must round-trip")) return 1;
+  card.appearance = "tonal";
+  if (!check(!encode_document(card_form) && !generate_views(card_form),
+             "Reject button-only variants in a card")) return 1;
+  card.appearance = "elevated";
+  card.flex = maximum_flex_weight + 1;
+  if (!check(!encode_document(card_form), "Reject a card flex weight outside its bounds")) return 1;
+  card.flex = 0;
+  card.checked = true;
+  if (!check(!encode_document(card_form), "Reject a checked state outside a boolean control")) return 1;
   History history;
   if (!check(history.commit(design) && history.undo() &&
                  history.document().nodes.empty() && history.document().next_id == 6 &&

@@ -1242,3 +1242,15 @@ msgstr "مراجعة التعديلات المقترحة"
 
 msgid "The application project does not generate the requested file."
 msgstr "لا يُنشئ مشروع التطبيق الملف المطلوب."
+
+msgid "Card"
+msgstr "بطاقة"
+
+msgid "Card style"
+msgstr "نمط البطاقة"
+
+msgid "Checkbox"
+msgstr "خانة اختيار"
+
+msgid "Initially checked"
+msgstr "محددة مبدئيًا"

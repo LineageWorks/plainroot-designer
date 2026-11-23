@@ -42,17 +42,24 @@ inline constexpr std::array button_styles{
     APPEARANCE("elevated", PLAINROOT_UI_BUTTON_STYLE_ELEVATED),
     APPEARANCE("text", PLAINROOT_UI_BUTTON_STYLE_TEXT),
 };
+inline constexpr std::array card_variants{
+    APPEARANCE("filled", PLAINROOT_UI_CARD_FILLED),
+    APPEARANCE("outlined", PLAINROOT_UI_CARD_OUTLINED),
+    APPEARANCE("elevated", PLAINROOT_UI_CARD_ELEVATED),
+};
 #undef APPEARANCE
 
 inline std::string_view appearance_key(Kind kind) {
   if (kind == Kind::label) return "typography";
   if (kind == Kind::button) return "style";
+  if (kind == Kind::card) return "variant";
   return {};
 }
 
 inline std::span<const AppearanceOption> appearance_options(Kind kind) {
   if (kind == Kind::label) return label_typography;
   if (kind == Kind::button) return button_styles;
+  if (kind == Kind::card) return card_variants;
   return {};
 }
 

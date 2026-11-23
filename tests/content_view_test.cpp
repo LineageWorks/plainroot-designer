@@ -23,10 +23,13 @@ struct Binding {
   std::string translated;
   std::string number_id;
   std::string action_id;
+  std::string boolean_id;
   double number = 0;
   unsigned edits = 0;
   unsigned selections = 0;
   unsigned actions = 0;
+  unsigned toggles = 0;
+  bool checked = false;
   bool paragraph = false;
   bool placeholder = false;
   bool option = false;
@@ -48,6 +51,12 @@ struct Binding {
     ++actions;
   }
 
+  void toggle(std::string_view binding, bool value) {
+    boolean_id = binding;
+    checked = value;
+    ++toggles;
+  }
+
   std::string_view translate(std::string_view text, std::string_view context) {
     if (context == "Designer paragraph 1") paragraph = text == paragraph_text;
     if (context == "Designer placeholder 2") placeholder = text == "Add notes";
@@ -62,6 +71,44 @@ plainroot_ui_rect_v1 bounds_of(const plainroot_ui_widget* widget) {
   bounds.struct_size = sizeof(bounds);
   if (plainroot_ui_widget_bounds_v1(widget, &bounds) != PLAINROOT_UI_RESULT_OK) return {};
   return bounds;
+}
+
+const plainroot_ui_widget* card_with(const plainroot_ui_widget* root, std::string_view content) {
+  uint32_t variant = 0;
+  if (plainroot_ui_card_get_variant_v1(root, &variant) == PLAINROOT_UI_RESULT_OK &&
+      fixture::named(root, content))
+    return root;
+  std::size_t count = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(root, &count) != PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  for (std::size_t index = 0; index < count; ++index) {
+    const plainroot_ui_widget* child = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(root, index, &child) == PLAINROOT_UI_RESULT_OK)
+      if (const auto* card = card_with(child, content)) return card;
+  }
+  return nullptr;
+}
+
+bool exercise_checkbox(plainroot_ui_context* context, const plainroot_ui_widget* root,
+                       const Binding& events) {
+  const auto* checkbox = fixture::named(root, "Share draft", PLAINROOT_UI_WIDGET_CHECKBOX);
+  uint32_t checked = 0;
+  if (!checkbox || plainroot_ui_checkbox_get_checked_v1(checkbox, &checked) !=
+          PLAINROOT_UI_RESULT_OK || checked != 1 ||
+      !fixture::activate(root, "Share draft", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+                         PLAINROOT_UI_WIDGET_CHECKBOX))
+    return false;
+  const auto toggle_to = [&](uint32_t expected) {
+    const auto before = events.toggles;
+    for (const std::uint32_t type : {PLAINROOT_UI_EVENT_KEY_DOWN, PLAINROOT_UI_EVENT_KEY_UP}) {
+      const plainroot_ui_event_v1 input{sizeof(input), type, PLAINROOT_UI_KEY_SPACE, 0, 0, 0};
+      if (plainroot_ui_context_handle_event_v1(context, &input) != PLAINROOT_UI_RESULT_OK) return false;
+    }
+    return plainroot_ui_checkbox_get_checked_v1(checkbox, &checked) == PLAINROOT_UI_RESULT_OK &&
+        checked == expected && events.checked == (expected != 0) &&
+        events.boolean_id == "value_10" && events.toggles == before + 1;
+  };
+  return toggle_to(0) && toggle_to(1);
 }
 
 bool has_button_face(const plainroot::render::CommandListV2& commands, plainroot_ui_rect_v1 bounds) {
@@ -122,10 +169,20 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, co
   const auto* caption = fixture::named(root, "Workspace status", PLAINROOT_UI_WIDGET_LABEL);
   const auto* primary = fixture::named(root, "Save draft", PLAINROOT_UI_WIDGET_BUTTON);
   const auto* secondary = fixture::named(root, "Discard draft", PLAINROOT_UI_WIDGET_BUTTON);
+  const auto* sharing = card_with(root, "Share draft");
+  const auto* feedback = card_with(root, "Feedback");
+  const auto* status = card_with(root, "Status");
   if (!field || !paragraph || !heading || !caption || !primary || !secondary ||
-      text(field) != initial || !events.paragraph || !events.placeholder) {
+      !sharing || !feedback || !status || text(field) != initial || !events.paragraph || !events.placeholder) {
     std::cerr << "Missing authored content, text area, or localization context\n";
     return false;
+  }
+  for (const auto& [card, expected] : {std::pair{sharing, PLAINROOT_UI_CARD_OUTLINED},
+           std::pair{feedback, PLAINROOT_UI_CARD_ELEVATED}, std::pair{status, PLAINROOT_UI_CARD_FILLED}}) {
+    uint32_t variant = 0;
+    if (plainroot_ui_card_get_variant_v1(card, &variant) != PLAINROOT_UI_RESULT_OK ||
+        variant != expected)
+      return false;
   }
   for (const auto preset : {PLAINROOT_UI_THEME_LIGHT, PLAINROOT_UI_THEME_DARK, PLAINROOT_UI_THEME_HIGH_CONTRAST}) {
     plainroot_ui_theme_v3 theme{};
@@ -146,6 +203,10 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, co
         std::cerr << "The generated label sizes and filled and text button faces must differ\n";
         return false;
       }
+      if (bounds_of(sharing).width <= bounds_of(feedback).width ||
+          bounds_of(feedback).height <= 0 || bounds_of(status).height <= 0 ||
+          !exercise_checkbox(context, root, events))
+        return false;
       heights[index] = bounds_of(paragraph).height;
     }
     if (heights.front() <= heights.back() || heights.back() <= 0) {
@@ -185,6 +246,9 @@ bool test_cpp(const char* language, std::uint32_t direction) {
   };
   host.number_changed = [](void* data, std::string_view binding, double value) {
     static_cast<Binding*>(data)->select(binding, value);
+  };
+  host.toggle_changed = [](void* data, std::string_view binding, bool value) {
+    static_cast<Binding*>(data)->toggle(binding, value);
   };
   host.action = [](void* data, std::string_view action) {
     static_cast<Binding*>(data)->activate(action);
@@ -229,9 +293,14 @@ bool test_lua(const char* path, const char* language, std::uint32_t direction) {
   const auto selected = [](void* data, const char* binding, std::uint32_t id_size, double value) {
     static_cast<Binding*>(data)->select({binding, id_size}, value);
   };
+  const auto toggled = [](void* data, const char* binding, std::uint32_t id_size, uint32_t value) {
+    static_cast<Binding*>(data)->toggle({binding, id_size}, value != 0);
+  };
   const bool passed = plainroot_toolkit_lua_view_set_string_changed_v1(view, changed, &events, error.data(),
       error.size()) == PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
       plainroot_toolkit_lua_view_set_number_changed_v1(view, selected, &events, error.data(), error.size()) ==
+          PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
+      plainroot_toolkit_lua_view_set_boolean_changed_v1(view, toggled, &events, error.data(), error.size()) ==
           PLAINROOT_TOOLKIT_LUA_RESULT_OK && exercise(context.get(), root, events);
   return plainroot_toolkit_lua_view_destroy_v1(view, nullptr, 0) == PLAINROOT_TOOLKIT_LUA_RESULT_OK && passed;
 }

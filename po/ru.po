@@ -1256,3 +1256,15 @@ msgstr "Проверка предложенных изменений"
 
 msgid "The application project does not generate the requested file."
 msgstr "Проект приложения не создаёт запрошенный файл."
+
+msgid "Card"
+msgstr "Карточка"
+
+msgid "Card style"
+msgstr "Стиль карточки"
+
+msgid "Checkbox"
+msgstr "Флажок"
+
+msgid "Initially checked"
+msgstr "Изначально установлен"

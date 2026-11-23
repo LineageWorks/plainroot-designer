@@ -168,14 +168,23 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[3]);
     return caption(widget, args[1], args[2]);
   }
-  if (name == "plainroot_ui_switch_create_v1" && args.size() == 7) {
-    node.kind = Kind::toggle;
+  if ((name == "plainroot_ui_switch_create_v1" || name == "plainroot_ui_checkbox_create_v1") &&
+      args.size() == 7) {
+    node.kind = name == "plainroot_ui_switch_create_v1" ? Kind::toggle : Kind::checkbox;
     const auto checked = number(args[3]);
     if (checked != 0 && checked != 1) return false;
     node.checked = checked == 1;
     if (bytes(args[5]) != "nullptr") issue(widget, Issue::host_callback, range(args[5]), "binding");
     flex(widget, args[4]);
     return caption(widget, args[1], args[2]);
+  }
+  if (name == "plainroot_ui_card_create_v1" && args.size() == 3) {
+    node.kind = Kind::card;
+    const auto variant = std::ranges::find(card_variants, bytes(args[1]), &AppearanceOption::cpp_constant);
+    if (variant == card_variants.end()) return false;
+    node.appearance = variant->token;
+    flex(widget, args[2]);
+    return true;
   }
   if ((name == "plainroot_ui_text_field_create_v1" && args.size() == 9) ||
       (name == "plainroot_ui_text_area_create_v1" && args.size() == 10)) {

@@ -65,7 +65,7 @@ bool set_parameter(Node& node, std::string_view property, const Parameter& value
     else if (property == "placeholder" && node.kind == Kind::text_area) node.placeholder = *text;
     else return false;
   } else if (const auto* checked = std::get_if<bool>(&value)) {
-    if (property != "checked" || node.kind != Kind::toggle) return false;
+    if (property != "checked" || !is_boolean(node.kind)) return false;
     node.checked = *checked;
   } else if (const auto* number = std::get_if<unsigned>(&value)) {
     const auto descriptor = std::ranges::find(integer_properties, property, &IntegerProperty::key);
@@ -82,7 +82,7 @@ bool valid_parameter(const Node& node, std::string_view property) {
   if (property == "value") return node.kind == Kind::text_field || node.kind == Kind::validated_text ||
       node.kind == Kind::markdown || node.kind == Kind::paragraph || node.kind == Kind::text_area;
   if (property == "placeholder") return node.kind == Kind::text_area;
-  if (property == "checked") return node.kind == Kind::toggle;
+  if (property == "checked") return is_boolean(node.kind);
   const auto descriptor = std::ranges::find(integer_properties, property, &IntegerProperty::key);
   return descriptor != integer_properties.end() && integer_property_applies(*descriptor, node.kind);
 }

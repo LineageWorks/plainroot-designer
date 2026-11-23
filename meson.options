@@ -1,2 +1,4 @@
 option('cxx_view_import', type: 'feature', value: 'auto',
   description: 'Static C++ view import through Tree-sitter')
+option('lua_export_tests', type: 'feature', value: 'auto',
+  description: 'Load generated Lua in the installed Toolkit Lua adapter during tests')

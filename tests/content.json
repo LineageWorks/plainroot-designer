@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 8,
+  "next_id": 15,
   "root": {"kind": "column", "spacing": 12},
   "nodes": [
     {
@@ -83,6 +83,76 @@
       "checked": false,
       "parent": 0,
       "properties": {"style": "text"}
+    },
+    {
+      "id": 8,
+      "kind": "row",
+      "label": "Cards",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {"spacing": 4}
+    },
+    {
+      "id": 9,
+      "kind": "card",
+      "label": "Sharing card",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 8,
+      "properties": {"variant": "outlined", "flex": 2}
+    },
+    {
+      "id": 10,
+      "kind": "checkbox",
+      "label": "Share draft",
+      "value": "",
+      "action": "",
+      "checked": true,
+      "parent": 9,
+      "properties": {}
+    },
+    {
+      "id": 11,
+      "kind": "card",
+      "label": "Feedback card",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 8,
+      "properties": {"variant": "elevated", "flex": 1}
+    },
+    {
+      "id": 12,
+      "kind": "label",
+      "label": "Feedback",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 11,
+      "properties": {}
+    },
+    {
+      "id": 13,
+      "kind": "card",
+      "label": "Status card",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 8,
+      "properties": {"variant": "filled", "flex": 1}
+    },
+    {
+      "id": 14,
+      "kind": "label",
+      "label": "Status",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 13,
+      "properties": {}
     }
   ]
 }

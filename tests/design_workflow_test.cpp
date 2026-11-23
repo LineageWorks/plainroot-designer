@@ -602,6 +602,36 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  const auto card_path = (temporary.path / "card.json").string();
+  if (write_design_file(card_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(card_path);
+  const auto checkbox_preview_is = [&](uint32_t expected) {
+    const auto* preview = fixture::named(root, "Rendered design");
+    const auto* checkbox = fixture::named(preview, "Checkbox", PLAINROOT_UI_WIDGET_CHECKBOX);
+    uint32_t checked = 0;
+    return plainroot_ui_checkbox_get_checked_v1(checkbox, &checked) == PLAINROOT_UI_RESULT_OK &&
+        checked == expected;
+  };
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Card", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Inspect selection") || !select_next("Card style") || !select_next("Card style") ||
+      !set_dimension("Flex weight", "002") || !act("Apply properties") || !act("Close side sheet") ||
+      !act("Checkbox", PLAINROOT_UI_WIDGET_BUTTON) || !checkbox_preview_is(0) ||
+      !act("Inspect selection") || !act("Initially checked", PLAINROOT_UI_WIDGET_SWITCH) ||
+      !act("Apply properties") || !checkbox_preview_is(1) || !act("Close side sheet") ||
+      !undo() || !checkbox_preview_is(0) || !redo() || !checkbox_preview_is(1) || !save()) {
+    std::cerr << "The card and checkbox properties must preview and remain undoable\n";
+    return 1;
+  }
+  const auto card_bytes = read_design_file(card_path);
+  const auto card_design = card_bytes ? decode_document(*card_bytes) : std::nullopt;
+  if (!card_design || card_design->nodes.size() != 2 ||
+      card_design->nodes[0].kind != Kind::card || card_design->nodes[0].appearance != "outlined" ||
+      card_design->nodes[0].flex != 2 || card_design->nodes[1].kind != Kind::checkbox ||
+      card_design->nodes[1].parent != card_design->nodes[0].id || !card_design->nodes[1].checked)
+    return 1;
+  ui.open(card_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !checkbox_preview_is(1)) return 1;
+
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;

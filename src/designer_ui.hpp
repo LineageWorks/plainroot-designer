@@ -32,6 +32,7 @@ class DesignerUi {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
     add_button, add_markdown, add_row, add_column, add_padding, add_scroll, add_grid, add_responsive,
     add_slider, add_stepper, add_required_field, add_slot, add_paragraph, add_text_area, add_dropdown,
+    add_checkbox, add_card,
     move_up, move_down, remove, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,
@@ -295,6 +296,7 @@ class DesignerUi {
   Property typography_;
   Property type_size_;
   Property button_style_;
+  Property card_variant_;
   std::array<Property, integer_properties.size()> integer_fields_{};
   std::array<Property, 4> numeric_fields_{};
   Property numeric_key_;

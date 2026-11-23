@@ -22,7 +22,7 @@ constexpr std::array kinds{
     Kind::label, Kind::text_field, Kind::toggle, Kind::button, Kind::markdown,
     Kind::row, Kind::column, Kind::padding, Kind::scroll, Kind::adaptive_grid, Kind::responsive,
     Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot, Kind::paragraph, Kind::text_area,
-    Kind::dropdown};
+    Kind::dropdown, Kind::checkbox, Kind::card};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -155,6 +155,8 @@ std::string_view kind_name(Kind kind) {
     case Kind::paragraph: return "paragraph";
     case Kind::text_area: return "text_area";
     case Kind::dropdown: return "dropdown";
+    case Kind::checkbox: return "checkbox";
+    case Kind::card: return "card";
   }
   return {};
 }
@@ -167,6 +169,7 @@ std::size_t child_limit(Kind kind) {
   switch (kind) {
     case Kind::row:
     case Kind::column:
+    case Kind::card:
     case Kind::adaptive_grid: return maximum_nodes;
     case Kind::padding:
     case Kind::scroll: return 1;
@@ -178,6 +181,8 @@ std::size_t child_limit(Kind kind) {
 bool is_layout(Kind kind) { return child_limit(kind) != 0; }
 
 bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }
+
+bool is_boolean(Kind kind) { return kind == Kind::toggle || kind == Kind::checkbox; }
 
 bool valid_numeric(const NumericProperties& range) {
   const auto width = range.maximum - range.minimum;
@@ -257,7 +262,7 @@ bool valid_document(const Document& document) {
         !valid_text(node.value, maximum_value_bytes, multiline))
       return false;
     if ((node.kind == Kind::button ? !valid_action_id(node.action) : !node.action.empty()) ||
-        (node.checked && node.kind != Kind::toggle) ||
+        (node.checked && !is_boolean(node.kind)) ||
         (!node.value.empty() && node.kind != Kind::text_field && node.kind != Kind::validated_text &&
          !multiline && node.kind != Kind::slot))
       return false;

@@ -1261,3 +1261,15 @@ msgstr "Vorgeschlagene Änderungen prüfen"
 
 msgid "The application project does not generate the requested file."
 msgstr "Das Anwendungsprojekt erzeugt die angeforderte Datei nicht."
+
+msgid "Card"
+msgstr "Karte"
+
+msgid "Card style"
+msgstr "Kartenstil"
+
+msgid "Checkbox"
+msgstr "Kontrollkästchen"
+
+msgid "Initially checked"
+msgstr "Anfangs aktiviert"

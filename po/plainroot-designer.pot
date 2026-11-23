@@ -1228,3 +1228,15 @@ msgstr ""
 
 msgid "The application project does not generate the requested file."
 msgstr ""
+
+msgid "Card"
+msgstr ""
+
+msgid "Card style"
+msgstr ""
+
+msgid "Checkbox"
+msgstr ""
+
+msgid "Initially checked"
+msgstr ""
