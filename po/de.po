@@ -3,22 +3,25 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: plainroot-designer 0.1.0\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Language: de\n"
 "PO-Revision-Date: 2026-11-23 14:00+0200\n"
 "Last-Translator: Plainroot contributors\n"
 "Language-Team: de\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
 
 #: src/main.cpp:16
 msgid ""
 "Usage: plainroot-designer [DESIGN]\n"
 "       plainroot-designer --export-cpp DESIGN OUTPUT\n"
 "       plainroot-designer --export-lua DESIGN OUTPUT"
-msgstr "Aufruf: plainroot-designer [DESIGN]\n       plainroot-designer --export-cpp DESIGN OUTPUT\n       plainroot-designer --export-lua DESIGN OUTPUT"
+msgstr ""
+"Aufruf: plainroot-designer [DESIGN]\n"
+"       plainroot-designer --export-cpp DESIGN OUTPUT\n"
+"       plainroot-designer --export-lua DESIGN OUTPUT"
 
-#: src/main.cpp:23 src/designer_files.cpp:57
+#: src/main.cpp:23 src/designer_files.cpp:58
 msgid "Choose a different file for generated code."
 msgstr "Wählen Sie eine andere Datei für den generierten Code."
 
@@ -26,15 +29,17 @@ msgstr "Wählen Sie eine andere Datei für den generierten Code."
 msgid "Could not open a valid design document."
 msgstr "Das Entwurfsdokument konnte nicht geöffnet werden oder ist ungültig."
 
-#: src/main.cpp:37 src/designer_files.cpp:52 src/designer_files.cpp:63
+#: src/main.cpp:37 src/designer_files.cpp:53 src/designer_files.cpp:64
 msgid "File written. Disk durability could not be confirmed."
-msgstr "Die Datei wurde geschrieben. Die dauerhafte Speicherung konnte nicht bestätigt werden."
+msgstr ""
+"Die Datei wurde geschrieben. Die dauerhafte Speicherung konnte nicht "
+"bestätigt werden."
 
-#: src/main.cpp:37 src/designer_files.cpp:65
+#: src/main.cpp:37 src/designer_files.cpp:66
 msgid "Could not export code."
 msgstr "Der Code konnte nicht exportiert werden."
 
-#: src/main.cpp:48 src/main.cpp:53
+#: src/main.cpp:48 src/main.cpp:53 src/main.cpp:85
 msgid "Could not initialize the design window."
 msgstr "Das Entwurfsfenster konnte nicht initialisiert werden."
 
@@ -42,14 +47,32 @@ msgstr "Das Entwurfsfenster konnte nicht initialisiert werden."
 msgid "Plainroot Designer"
 msgstr "Plainroot Designer"
 
-#: src/designer_files.cpp:16 src/designer_layout.cpp:53
-msgid "New design"
-msgstr "Neuer Entwurf"
+#: src/designer_drag.cpp:52
+msgid "Widget moved."
+msgstr "Steuerelement verschoben."
 
-#: src/designer_files.cpp:16 src/designer_files.cpp:31 src/designer_ui.cpp:105
-#: src/designer_ui.cpp:131 src/designer_ui.cpp:148 src/designer_ui.cpp:169
+#: src/designer_drag.cpp:52 src/designer_files.cpp:16 src/designer_files.cpp:31
+#: src/designer_ui.cpp:178 src/designer_ui.cpp:204 src/designer_ui.cpp:221
+#: src/designer_ui.cpp:242
 msgid "Could not update the design view."
 msgstr "Die Entwurfsansicht konnte nicht aktualisiert werden."
+
+#: src/designer_drag.cpp:89 src/designer_drag.cpp:129
+msgid "Drop on the outline or preview."
+msgstr "In der Struktur oder Vorschau ablegen."
+
+#: src/designer_drag.cpp:96
+msgid "Drop at the end."
+msgstr "Am Ende ablegen."
+
+#: src/designer_drag.cpp:100
+#, c-format
+msgid "Drop before %s."
+msgstr "Vor %s ablegen."
+
+#: src/designer_files.cpp:16 src/designer_layout.cpp:77
+msgid "New design"
+msgstr "Neuer Entwurf"
 
 #: src/designer_files.cpp:31
 msgid "Design opened."
@@ -57,221 +80,284 @@ msgstr "Der Entwurf wurde geöffnet."
 
 #: src/designer_files.cpp:38
 msgid "Design changed on disk. Use Save As to keep your edits."
-msgstr "Der Entwurf wurde auf dem Datenträger geändert. Speichern Sie Ihre Änderungen mit „Speichern unter“."
+msgstr ""
+"Der Entwurf wurde auf dem Datenträger geändert. Speichern Sie Ihre "
+"Änderungen mit „Speichern unter“."
 
 #: src/designer_files.cpp:45
 msgid "Could not save the design."
 msgstr "Der Entwurf konnte nicht gespeichert werden."
 
-#: src/designer_files.cpp:51
+#: src/designer_files.cpp:52
 msgid "Design saved."
 msgstr "Der Entwurf wurde gespeichert."
 
-#: src/designer_files.cpp:65
+#: src/designer_files.cpp:66
 msgid "Code exported."
 msgstr "Der Code wurde exportiert."
 
-#: src/designer_files.cpp:74
+#: src/designer_files.cpp:75
 msgid "Open design"
 msgstr "Entwurf öffnen"
 
-#: src/designer_files.cpp:77
+#: src/designer_files.cpp:78
 msgid "Save design"
 msgstr "Entwurf speichern"
 
-#: src/designer_files.cpp:77
+#: src/designer_files.cpp:78
 msgid "Export generated code"
 msgstr "Generierten Code exportieren"
 
-#: src/designer_files.cpp:87
+#: src/designer_files.cpp:88
 msgid "Could not open the file chooser."
 msgstr "Die Dateiauswahl konnte nicht geöffnet werden."
 
-#: src/designer_files.cpp:99
+#: src/designer_files.cpp:100
 msgid "The file chooser could not provide a local path."
 msgstr "Die Dateiauswahl konnte keinen lokalen Pfad bereitstellen."
 
-#: src/designer_files.cpp:116
+#: src/designer_files.cpp:117
 msgid "Discard unsaved changes?"
 msgstr "Ungespeicherte Änderungen verwerfen?"
 
-#: src/designer_files.cpp:118
+#: src/designer_files.cpp:119
 msgid "Save the design to keep your changes."
 msgstr "Speichern Sie den Entwurf, um Ihre Änderungen zu behalten."
 
-#: src/designer_files.cpp:120
+#: src/designer_files.cpp:121
 msgid "Discard"
 msgstr "Verwerfen"
 
-#: src/designer_files.cpp:122
+#: src/designer_files.cpp:123
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: src/designer_files.cpp:134
+#: src/designer_files.cpp:135
 msgid "Could not show the unsaved changes dialog."
-msgstr "Der Hinweis zu ungespeicherten Änderungen konnte nicht angezeigt werden."
+msgstr ""
+"Der Hinweis zu ungespeicherten Änderungen konnte nicht angezeigt werden."
 
-#: src/designer_layout.cpp:43
+#: src/designer_layout.cpp:46 src/designer_ui.cpp:51
+msgid "Untitled design"
+msgstr "Unbenannter Entwurf"
+
+#: src/designer_layout.cpp:50
 msgid "New"
 msgstr "Neu"
 
-#: src/designer_layout.cpp:44
+#: src/designer_layout.cpp:51
 msgid "Open…"
 msgstr "Öffnen…"
 
-#: src/designer_layout.cpp:45
+#: src/designer_layout.cpp:52
 msgid "Save"
 msgstr "Speichern"
 
-#: src/designer_layout.cpp:46
+#: src/designer_layout.cpp:53
 msgid "Save As…"
 msgstr "Speichern unter…"
 
-#: src/designer_layout.cpp:47
+#: src/designer_layout.cpp:54
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: src/designer_layout.cpp:48
+#: src/designer_layout.cpp:55
 msgid "Redo"
 msgstr "Wiederholen"
 
+#: src/designer_layout.cpp:63
+msgid "Design"
+msgstr "Entwurf"
+
 #: src/designer_layout.cpp:64
+msgid "Preview"
+msgstr "Vorschau"
+
+#: src/designer_layout.cpp:92
 msgid "Add widget"
 msgstr "Steuerelement hinzufügen"
 
-#: src/designer_layout.cpp:66 src/designer_ui.cpp:171
+#: src/designer_layout.cpp:94 src/designer_ui.cpp:160
 msgid "Label"
 msgstr "Beschriftung"
 
-#: src/designer_layout.cpp:67 src/designer_ui.cpp:172
+#: src/designer_layout.cpp:95 src/designer_ui.cpp:161
 msgid "Text field"
 msgstr "Textfeld"
 
-#: src/designer_layout.cpp:68 src/designer_ui.cpp:173
+#: src/designer_layout.cpp:96 src/designer_ui.cpp:162
 msgid "Switch"
 msgstr "Schalter"
 
-#: src/designer_layout.cpp:69
+#: src/designer_layout.cpp:97
 msgid "Button"
 msgstr "Schaltfläche"
 
-#: src/designer_layout.cpp:70 src/designer_ui.cpp:175
+#: src/designer_layout.cpp:98 src/designer_ui.cpp:170
 msgid "Markdown"
 msgstr "Markdown"
 
-#: src/designer_layout.cpp:71 src/designer_ui.cpp:37
+#: src/designer_layout.cpp:99 src/designer_ui.cpp:85
 msgid "Outline"
 msgstr "Struktur"
 
-#: src/designer_layout.cpp:78
+#: src/designer_layout.cpp:109
 msgid "Move up"
 msgstr "Nach oben"
 
-#: src/designer_layout.cpp:79
+#: src/designer_layout.cpp:110
 msgid "Move down"
 msgstr "Nach unten"
 
-#: src/designer_layout.cpp:80
+#: src/designer_layout.cpp:111
 msgid "Remove"
 msgstr "Entfernen"
 
-#: src/designer_layout.cpp:85
+#: src/designer_layout.cpp:114
 msgid "Properties"
 msgstr "Eigenschaften"
 
-#: src/designer_layout.cpp:87
+#: src/designer_layout.cpp:120
 msgid "Widget label"
 msgstr "Beschriftung des Elements"
 
-#: src/designer_layout.cpp:89
+#: src/designer_layout.cpp:121
 msgid "Initial text"
 msgstr "Anfangstext"
 
-#: src/designer_layout.cpp:91
+#: src/designer_layout.cpp:122
 msgid "Sample Markdown"
 msgstr "Markdown-Beispiel"
 
-#: src/designer_layout.cpp:93
+#: src/designer_layout.cpp:123
 msgid "Action ID"
 msgstr "Aktions-ID"
 
-#: src/designer_layout.cpp:95
+#: src/designer_layout.cpp:126
 msgid "Initially on"
 msgstr "Anfangs eingeschaltet"
 
-#: src/designer_layout.cpp:99
+#: src/designer_layout.cpp:130
 msgid "Apply properties"
 msgstr "Eigenschaften übernehmen"
 
-#: src/designer_layout.cpp:105
+#: src/designer_layout.cpp:143
 msgid "Live preview"
 msgstr "Live-Vorschau"
 
-#: src/designer_layout.cpp:107
+#: src/designer_layout.cpp:144
 msgid "Generated code"
 msgstr "Generierter Code"
 
-#: src/designer_layout.cpp:118
+#: src/designer_layout.cpp:167
 msgid "Export selected code…"
 msgstr "Ausgewählten Code exportieren…"
 
-#: src/designer_ui.cpp:46
+#: src/designer_ui.cpp:99
 msgid "No widgets yet."
 msgstr "Noch keine Steuerelemente."
 
-#: src/designer_ui.cpp:98
+#: src/designer_ui.cpp:153
 msgid "The design has reached its widget limit."
 msgstr "Die Höchstzahl an Steuerelementen für diesen Entwurf ist erreicht."
 
-#: src/designer_ui.cpp:105
-msgid "Widget added."
-msgstr "Steuerelement hinzugefügt."
-
-#: src/designer_ui.cpp:127
-msgid "Enter a widget label and a valid action ID where required."
-msgstr "Geben Sie eine Beschriftung und bei Bedarf eine gültige Aktions-ID ein."
-
-#: src/designer_ui.cpp:131
-msgid "Properties applied."
-msgstr "Eigenschaften übernommen."
-
-#: src/designer_ui.cpp:148
-msgid "Outline updated."
-msgstr "Struktur aktualisiert."
-
-#: src/designer_ui.cpp:169
-msgid "Design updated."
-msgstr "Entwurf aktualisiert."
-
-#: src/designer_ui.cpp:174
+#: src/designer_ui.cpp:165
 msgid "Apply"
 msgstr "Anwenden"
 
-#: src/designer_ui.cpp:175
+#: src/designer_ui.cpp:171
 msgid "**Sample text**"
 msgstr "**Beispieltext**"
 
-#: src/designer_ui.cpp:210
+#: src/designer_ui.cpp:178
+msgid "Widget added."
+msgstr "Steuerelement hinzugefügt."
+
+#: src/designer_ui.cpp:200
+msgid "Enter a widget label and a valid action ID where required."
+msgstr ""
+"Geben Sie eine Beschriftung und bei Bedarf eine gültige Aktions-ID ein."
+
+#: src/designer_ui.cpp:204
+msgid "Properties applied."
+msgstr "Eigenschaften übernommen."
+
+#: src/designer_ui.cpp:221
+msgid "Outline updated."
+msgstr "Struktur aktualisiert."
+
+#: src/designer_ui.cpp:242
+msgid "Design updated."
+msgstr "Entwurf aktualisiert."
+
+#: src/designer_ui.cpp:284
 msgid "Could not show generated code."
 msgstr "Der generierte Code konnte nicht angezeigt werden."
 
-#: src/live_preview.cpp:19 src/live_preview.cpp:84
-msgid "No preview action yet."
-msgstr "Noch keine Aktion in der Vorschau ausgeführt."
+#: src/designer_viewport.cpp:39
+msgid "Viewport size"
+msgstr "Vorschaugröße"
 
-#: src/live_preview.cpp:28
-#, c-format
-msgid "Preview action: %s"
-msgstr "Vorschauaktion: %s"
+#: src/designer_viewport.cpp:43
+msgid "Phone"
+msgstr "Smartphone"
 
-#: src/live_preview.cpp:65
+#: src/designer_viewport.cpp:43
+msgid "Tablet"
+msgstr "Tablet"
+
+#: src/designer_viewport.cpp:43
+msgid "Laptop"
+msgstr "Laptop"
+
+#: src/designer_viewport.cpp:43
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+#: src/designer_viewport.cpp:53
+msgid "Portrait"
+msgstr "Hochformat"
+
+#: src/designer_viewport.cpp:54
+msgid "Landscape"
+msgstr "Querformat"
+
+#: src/designer_viewport.cpp:56
+msgid "Viewport orientation"
+msgstr "Vorschauausrichtung"
+
+#: src/designer_viewport.cpp:66
+msgid "Width"
+msgstr "Breite"
+
+#: src/designer_viewport.cpp:67
+msgid "Height"
+msgstr "Höhe"
+
+#: src/designer_viewport.cpp:68
+msgid "Resize"
+msgstr "Größe ändern"
+
+#: src/designer_viewport.cpp:76
+msgid "Preview viewport"
+msgstr "Vorschaufenster"
+
+#: src/designer_viewport.cpp:77
+msgid "Rendered design"
+msgstr "Dargestellter Entwurf"
+
+#: src/designer_viewport.cpp:109
+msgid "Enter a width and height from 240 to 3840."
+msgstr "Geben Sie eine Breite und Höhe von 240 bis 3840 ein."
+
+#: src/live_preview.cpp:51
 msgid "Enter sample Markdown in the inspector."
 msgstr "Geben Sie im Inspektor ein Markdown-Beispiel ein."
 
-#: src/live_preview.cpp:67
+#: src/live_preview.cpp:53
 msgid "Markdown preview is unavailable."
 msgstr "Die Markdown-Vorschau ist nicht verfügbar."
 
-#: src/live_preview.cpp:80
+#: src/live_preview.cpp:79
 msgid "Add a widget to preview it here."
 msgstr "Fügen Sie ein Steuerelement hinzu, um es hier anzuzeigen."

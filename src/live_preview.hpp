@@ -6,26 +6,27 @@
 
 namespace plainroot::designer {
 
+struct DesignWidget {
+  NodeId id;
+  plainroot_ui_widget* widget;
+};
+
 class LivePreview {
  public:
-  bool initialize(plainroot_ui_context* context, plainroot_ui_widget* parent);
+  bool initialize(plainroot_ui_context* context, plainroot_ui_widget* parent,
+                  plainroot_ui_widget_input_fn input, void* owner);
   bool update(const Document& design);
+  const std::vector<DesignWidget>& items() const { return items_; }
 
  private:
-  struct Action {
-    plainroot_ui_widget* widget;
-    std::string name;
-  };
-
-  static void activated(void* data, plainroot_ui_widget* widget);
-  bool append_node(plainroot_ui_widget* root, const Node& node,
-                   std::vector<Action>& actions);
+  bool append_node(plainroot_ui_widget* root, const Node& node);
 
   plainroot_ui_context* context_ = nullptr;
   plainroot_ui_widget* host_ = nullptr;
   plainroot_ui_widget* content_ = nullptr;
-  plainroot_ui_widget* output_ = nullptr;
-  std::vector<Action> actions_;
+  plainroot_ui_widget_input_fn input_ = nullptr;
+  void* owner_ = nullptr;
+  std::vector<DesignWidget> items_;
 };
 
 }  // namespace plainroot::designer

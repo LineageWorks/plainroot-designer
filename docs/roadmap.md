@@ -11,10 +11,10 @@ Build a Designer window with a component palette, document outline, property
 inspector, native preview, and read-only generated source tabs. Start with a
 settings form containing a column, label, bound text field, switch, and named
 Apply action. Implement insert, select, reorder, property editing, undo, redo,
-save, and reopen. Preview the design with real Toolkit widgets. Give authors an
-editing mode for selecting controls and an interaction mode for testing keyboard
-focus and actions. Bind Apply to an in-memory sample model and show the dispatched
-action and current values.
+save, and reopen. Use real Toolkit widgets for layout preview at selected
+viewport sizes and orientations. Select and reorder widgets in the preview and
+outline, and drag palette widgets to insert them. Exercise application actions
+and keyboard focus in the generated C++ and Lua hosts.
 
 Keep the versioned, data-only design schema in Designer. Store each design with
 its consumer. Use deterministic JSON as the first format candidate. Give every

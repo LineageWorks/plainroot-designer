@@ -4,17 +4,26 @@ Plainroot Designer is a UI and interaction design application in the optional
 [Plainroot Dev Tools workspace](https://github.com/LineageWorks/plainroot-devtools).
 
 Add labels, text fields, switches, action buttons, and Markdown slots to a
-vertical form. The outline changes their order, and the inspector edits labels
-and initial values. Apply property changes to update the live Toolkit preview
-and the selectable C++ and Lua source tabs. Preview controls use sample state.
-The saved JSON design holds the widget order, properties, and stable IDs.
+vertical form. Drag a palette item into the outline or onto the preview to insert
+it. Drag an existing widget to change its order, or use **Move up** and
+**Move down** in the outline. Each drop is one undoable edit. Select a widget
+and use the inspector to edit its label and initial values. The saved JSON
+design holds the widget order, properties, and stable IDs.
+
+**Live preview** renders the layout with controls in their designed states.
+Clicking a preview widget selects it for editing. Choose a phone, tablet,
+laptop, or custom viewport and switch between portrait and landscape. The
+preview uses the selected logical dimensions and scrolls when the page is
+larger than the available workspace. **Generated code** shows the selectable
+C++ and Lua output. At narrow widths, switch between **Design** and **Preview**
+to reach both parts of the workspace.
 
 The [Designer roadmap](docs/roadmap.md) covers the IDE integration, additional
 widgets, project import, and MCP edits.
 
 ## Build and run
 
-Configure with `plainroot-toolkit`, `plainroot-ui`, `plainroot-core`,
+Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.10 or later, `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
 also load exported Lua in a native host when `plainroot-toolkit-lua` is installed.

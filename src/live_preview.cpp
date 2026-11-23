@@ -6,33 +6,18 @@
 #include <plainroot/ui/mdviewer.h>
 #endif
 
-#include <algorithm>
-#include <array>
-#include <cstdio>
-
 namespace plainroot::designer {
 
-bool LivePreview::initialize(plainroot_ui_context* context, plainroot_ui_widget* parent) {
+bool LivePreview::initialize(plainroot_ui_context* context, plainroot_ui_widget* parent,
+                             plainroot_ui_widget_input_fn input, void* owner) {
   context_ = context;
-  host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0.0F, 0.0F);
-  if (!add_child(parent, host_)) return false;
-  output_ = label(context_, _("No preview action yet."), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  return add_child(parent, output_);
+  input_ = input;
+  owner_ = owner;
+  host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+  return add_child(parent, host_);
 }
 
-void LivePreview::activated(void* data, plainroot_ui_widget* widget) {
-  auto& preview = *static_cast<LivePreview*>(data);
-  const auto action = std::ranges::find(preview.actions_, widget, &Action::widget);
-  if (action == preview.actions_.end()) return;
-  std::array<char, 512> message{};
-  std::snprintf(message.data(), message.size(), _("Preview action: %s"), action->name.c_str());
-  replace_text(preview.output_, message.data());
-  (void)plainroot_ui_context_announce_accessibility_v1(preview.context_, preview.output_,
-      message.data(), text_length(message.data()), PLAINROOT_UI_ACCESSIBILITY_ANNOUNCEMENT_POLITE);
-}
-
-bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node,
-                              std::vector<Action>& actions) {
+bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   const auto size = text_length(node.label);
   switch (node.kind) {
     case Kind::label:
@@ -51,13 +36,9 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node,
     case Kind::toggle:
       return add_child(root, plainroot_ui_switch_create_v1(
           context_, node.label.data(), size, node.checked, 0.0F, nullptr, nullptr));
-    case Kind::button: {
-      auto* button = plainroot_ui_button_create_v1(
-          context_, node.label.data(), size, 0.0F, activated, this);
-      if (!add_child(root, button)) return false;
-      actions.push_back({button, node.action});
-      return true;
-    }
+    case Kind::button:
+      return add_child(root, plainroot_ui_button_create_v1(
+          context_, node.label.data(), size, 0, nullptr, nullptr));
     case Kind::markdown:
       if (!add_child(root, label(context_, node.label))) return false;
 #ifdef DESIGNER_WITH_MARKDOWN
@@ -78,15 +59,27 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node,
 bool LivePreview::update(const Document& design) {
   auto next = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 12.0F, 0.0F));
   if (!next) return false;
-  std::vector<Action> actions;
-  for (const auto& node : design.nodes)
-    if (!append_node(next.get(), node, actions)) return false;
+  std::vector<DesignWidget> items;
+  items.reserve(design.nodes.size());
+  for (const auto& node : design.nodes) {
+    auto frame = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0));
+    auto* body = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
+    // Keep the preview's native control styling while routing input to the
+    // frame, whose only actions select or move the design widget.
+    if (!add_child(frame.get(), body) ||
+        plainroot_ui_widget_set_enabled_v1(body, 0) != PLAINROOT_UI_RESULT_OK ||
+        !append_node(body, node) || !name_widget(frame.get(), node.label) ||
+        plainroot_ui_widget_set_input_callbacks_v1(frame.get(), input_, nullptr, nullptr, owner_) !=
+            PLAINROOT_UI_RESULT_OK)
+      return false;
+    items.push_back({node.id, frame.get()});
+    if (!add_child(next.get(), frame.release())) return false;
+  }
   if (design.nodes.empty() &&
       !add_child(next.get(), label(context_, _("Add a widget to preview it here."))))
     return false;
   if (!replace_child(host_, content_, next.release())) return false;
-  actions_ = std::move(actions);
-  replace_text(output_, _("No preview action yet."));
+  items_ = std::move(items);
   return true;
 }
 

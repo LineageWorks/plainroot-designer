@@ -45,6 +45,19 @@ inline plainroot_ui_widget* label(plainroot_ui_context* context, std::string_vie
   return plainroot_ui_label_create_v1(context, text.data(), text_length(text), color, 0.0F);
 }
 
+inline plainroot_ui_widget* heading(plainroot_ui_context* context, std::string_view text,
+                                     std::uint32_t typography = PLAINROOT_UI_LABEL_TITLE_SMALL) {
+  auto widget = own_widget(label(context, text));
+  if (plainroot_ui_label_set_typography_v1(widget.get(), typography) != PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  return widget.release();
+}
+
+inline bool name_widget(plainroot_ui_widget* widget, std::string_view name) {
+  return plainroot_ui_widget_set_accessible_name_v1(widget, name.data(), text_length(name)) ==
+      PLAINROOT_UI_RESULT_OK;
+}
+
 inline void replace_text(plainroot_ui_widget* widget, std::string_view text) {
   (void)plainroot_ui_widget_set_text_v1(widget, text.empty() ? "" : text.data(), text_length(text));
 }

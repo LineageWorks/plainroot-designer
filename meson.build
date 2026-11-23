@@ -9,7 +9,7 @@ project(
 )
 
 toolkit_dep = dependency('plainroot-toolkit', method: 'pkg-config')
-ui_dep = dependency('plainroot-ui', method: 'pkg-config')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.10', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
@@ -37,9 +37,11 @@ endif
 
 designer_ui = static_library('designer-ui', [
   'src/design_files.cpp',
+  'src/designer_drag.cpp',
   'src/designer_files.cpp',
   'src/designer_layout.cpp',
   'src/designer_ui.cpp',
+  'src/designer_viewport.cpp',
   'src/live_preview.cpp',
 ], dependencies: designer_deps, cpp_args: designer_args)
 designer_ui_dep = declare_dependency(link_with: designer_ui, dependencies: designer_deps)

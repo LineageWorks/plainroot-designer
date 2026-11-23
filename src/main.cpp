@@ -80,7 +80,11 @@ int run_designer(const char* path) {
     std::fprintf(stderr, "%s\n", error.data());
     return 1;
   }
-  ui.set_window(window);
+  if (ui.set_window(window) != PLAINROOT_TOOLKIT_RESULT_OK) {
+    (void)plainroot_toolkit_window_destroy(window);
+    std::fprintf(stderr, "%s\n", _("Could not initialize the design window."));
+    return 1;
+  }
   if (path) ui.open(path);
   const auto result = plainroot_toolkit_application_run_v1(application.get(), error.data(), error.size());
   if (result != PLAINROOT_TOOLKIT_RESULT_OK) std::fprintf(stderr, "%s\n", error.data());

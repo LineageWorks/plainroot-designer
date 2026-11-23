@@ -14,14 +14,16 @@ class DesignerUi {
  public:
   DesignerUi(plainroot_ui_context* context, std::uint32_t text_direction);
   bool build();
-  void set_window(plainroot_toolkit_window* window) { window_ = window; }
+  plainroot_toolkit_result_v1 set_window(plainroot_toolkit_window* window);
+  void resize(float width);
   void open(std::string path);
   static int close_requested(void* data, plainroot_toolkit_window* window);
 
  private:
   enum class Command {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
-    add_button, add_markdown, move_up, move_down, remove, apply, export_source, close,
+    add_button, add_markdown, move_up, move_down, remove, apply, export_source,
+    apply_viewport, close,
     count,
   };
   enum class Chooser { none, open, save, cpp, lua };
@@ -34,18 +36,42 @@ class DesignerUi {
     plainroot_ui_widget* group = nullptr;
     plainroot_ui_widget* input = nullptr;
   };
+  struct Drop {
+    std::size_t position;
+    plainroot_ui_widget* indicator;
+  };
+  struct Drag {
+    Command command = Command::count;
+    NodeId node = 0;
+    float x = 0;
+    float y = 0;
+    bool moving = false;
+    std::optional<Drop> drop;
+  };
 
-  plainroot_ui_widget* button(Command command, std::string_view caption);
-  bool add_property(Property& property, std::string_view caption, std::uint32_t maximum,
-                    bool multiline = false);
+  plainroot_ui_widget* button(Command command, std::string_view caption,
+                            std::uint32_t style = PLAINROOT_UI_BUTTON_STYLE_TEXT);
+  bool add_property(plainroot_ui_widget* parent, Property& property, std::string_view caption,
+                    std::uint32_t maximum, bool multiline = false);
   bool build_authoring(plainroot_ui_widget* parent);
   bool build_preview(plainroot_ui_widget* parent);
+  bool build_viewport(plainroot_ui_widget* parent);
+  bool build_source(plainroot_ui_widget* parent);
+  void update_viewport();
+  void apply_viewport();
+  void update_panes();
+  void update_title();
   bool refresh();
   bool refresh_source();
   void refresh_inspector();
   void status(std::string_view message);
   void run(Command command);
-  void add(Kind kind, std::string label, std::string value = {}, std::string action = {});
+  void add_widget(Command command, std::size_t position);
+  void select_node(NodeId id);
+  void move_node(NodeId id, std::size_t position);
+  std::optional<Drop> drop_at(float x, float y) const;
+  void set_drop(std::optional<Drop> target);
+  void cancel_drag();
   void apply();
   void edit_order(Command command);
   const Node* selected_node() const;
@@ -60,6 +86,11 @@ class DesignerUi {
   static void activated(void* data, plainroot_ui_widget* widget);
   static void selected(void* data, plainroot_ui_widget* widget);
   static void source_selected(void* data, plainroot_ui_widget* widget);
+  static void pane_selected(void* data, plainroot_ui_widget* widget);
+  static void preset_selected(void* data, plainroot_ui_widget* widget);
+  static void orientation_selected(void* data, plainroot_ui_widget* widget);
+  static plainroot_ui_result_v1 drag_input(void* data, plainroot_ui_widget* widget,
+                                           const plainroot_ui_event_v1* event, std::uint8_t* handled);
   static void discard(void* data, plainroot_toolkit_window* window);
   static void dialog_closed(void* data, plainroot_toolkit_window* window,
                             plainroot_toolkit_dialog_dismiss_reason_v1 reason);
@@ -74,7 +105,12 @@ class DesignerUi {
   std::array<Action, static_cast<std::size_t>(Command::count)> actions_{};
   std::array<plainroot_ui_widget*, static_cast<std::size_t>(Command::count)> buttons_{};
   plainroot_ui_widget* status_ = nullptr;
+  plainroot_ui_widget* title_ = nullptr;
+  plainroot_ui_widget* pane_selector_ = nullptr;
+  plainroot_ui_widget* authoring_ = nullptr;
+  plainroot_ui_widget* workspace_ = nullptr;
   plainroot_ui_widget* outline_host_ = nullptr;
+  plainroot_ui_widget* outline_scroll_ = nullptr;
   plainroot_ui_widget* outline_ = nullptr;
   plainroot_ui_widget* properties_ = nullptr;
   Property caption_;
@@ -84,14 +120,30 @@ class DesignerUi {
   plainroot_ui_widget* checked_ = nullptr;
   plainroot_ui_widget* code_host_ = nullptr;
   plainroot_ui_widget* code_ = nullptr;
+  plainroot_ui_widget* stage_ = nullptr;
+  plainroot_ui_widget* preview_page_ = nullptr;
+  plainroot_ui_widget* dimensions_ = nullptr;
+  plainroot_ui_widget* orientation_ = nullptr;
+  plainroot_ui_widget* custom_ = nullptr;
+  Property custom_width_;
+  Property custom_height_;
 
   History history_;
   LivePreview preview_;
+  std::vector<DesignWidget> outline_items_;
+  Drag drag_;
   ViewSources sources_;
   std::vector<Node> saved_nodes_;
   std::string saved_bytes_;
   std::string path_;
+  std::string status_text_;
   NodeId selection_ = 0;
+  std::uint32_t custom_short_ = 480;
+  std::uint32_t custom_long_ = 800;
+  std::int32_t preset_ = 0;
+  bool landscape_ = false;
+  bool wide_ = true;
+  bool show_preview_ = false;
   bool updating_outline_ = false;
   bool show_lua_ = false;
   bool discard_confirmed_ = false;

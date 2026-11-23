@@ -48,6 +48,7 @@ void DesignerUi::save_to(std::string path, bool compare_saved) {
   saved_nodes_ = history_.document().nodes;
   saved_bytes_ = *bytes;
   path_ = std::move(path);
+  update_title();
   status(result == PLAINROOT_CORE_FS_OK ? _("Design saved.")
       : _("File written. Disk durability could not be confirmed."));
 }

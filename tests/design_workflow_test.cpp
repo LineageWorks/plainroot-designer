@@ -19,6 +19,33 @@ struct TemporaryDirectory {
   }
 };
 
+plainroot_ui_rect_v1 widget_bounds(const plainroot_ui_widget* widget) {
+  plainroot_ui_rect_v1 result{};
+  result.struct_size = sizeof(result);
+  (void)plainroot_ui_widget_bounds_v1(widget, &result);
+  return result;
+}
+
+bool drag(plainroot_ui_context* context, const plainroot_ui_widget* from,
+          const plainroot_ui_widget* to, float destination_y) {
+  const auto source = widget_bounds(from);
+  const auto target = widget_bounds(to);
+  const float x = target.x + target.width / 2;
+  const float y = target.y + target.height * destination_y;
+  const plainroot_ui_event_v1 events[]{
+      {sizeof(plainroot_ui_event_v1), PLAINROOT_UI_EVENT_POINTER_DOWN, 0, 0,
+       source.x + source.width / 2, source.y + source.height / 2},
+      {sizeof(plainroot_ui_event_v1), PLAINROOT_UI_EVENT_POINTER_MOVE, 0, 0, x, y},
+      {sizeof(plainroot_ui_event_v1), PLAINROOT_UI_EVENT_POINTER_UP, 0, 0, x, y},
+  };
+  for (const auto& event : events) {
+    if (plainroot_ui_context_handle_event_v1(context, &event) != PLAINROOT_UI_RESULT_OK ||
+        !fixture::layout(context, 1366, 768))
+      return false;
+  }
+  return true;
+}
+
 }  // namespace
 
 int main() {
@@ -65,18 +92,71 @@ int main() {
   }
   ui.open(path);
   if (!fixture::layout(context.get(), 1366, 768)) return 1;
-  const bool caption_reopened = fixture::named(root, "Appearance");
-  const bool preview_applied = act("Apply", PLAINROOT_UI_WIDGET_BUTTON);
-  const bool action_shown = fixture::named(root, "Preview action: form.apply");
-  if (!caption_reopened || !preview_applied || !action_shown) {
-    std::cerr << "The reopened design did not recreate its native preview and sample action\n";
-    std::cerr << "caption=" << caption_reopened << " apply=" << preview_applied
-              << " action=" << action_shown << '\n';
+  const auto* viewport = fixture::named(root, "Rendered design");
+  const auto portrait = widget_bounds(viewport);
+  if (portrait.width != 390 || portrait.height != 844 ||
+      !act("Landscape", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION))
+    return 1;
+  const auto landscape = widget_bounds(viewport);
+  const auto* preview_button = fixture::named(root, "Apply", PLAINROOT_UI_WIDGET_BUTTON);
+  if (landscape.width != 844 || landscape.height != 390 || !preview_button ||
+      fixture::activate(root, "Apply", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                        PLAINROOT_UI_WIDGET_BUTTON)) {
+    std::cerr << "The preview must use exact dimensions and leave designed controls inert\n";
+    return 1;
+  }
+  if (!act("Viewport size", PLAINROOT_UI_WIDGET_DROPDOWN) || !act("Custom")) return 1;
+  const auto set_dimension = [root](std::string_view caption, const char* value) {
+    const auto* input = fixture::named(root, caption, PLAINROOT_UI_WIDGET_TEXT_FIELD);
+    return input && plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(input),
+        value, 3) == PLAINROOT_UI_RESULT_OK;
+  };
+  if (!set_dimension("Width", "600") || !set_dimension("Height", "400") || !act("Resize") ||
+      widget_bounds(viewport).width != 600 || widget_bounds(viewport).height != 400) {
+    std::cerr << "Custom viewport dimensions did not reach the preview page\n";
+    return 1;
+  }
+  const auto* first = fixture::named(root, "Appearance", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  const auto* second = fixture::named(root, "Text field", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  if (!drag(context.get(), second, first, 0.25F) || !act("Save")) return 1;
+  auto reordered = read_design_file(path);
+  auto moved = reordered ? decode_document(*reordered) : std::nullopt;
+  if (!moved || moved->nodes[0].id != design->nodes[1].id ||
+      moved->nodes[1].id != design->nodes[0].id || !act("Undo")) {
+    std::cerr << "Dragging an outline row must reorder the existing nodes\n";
+    return 1;
+  }
+  first = fixture::named(root, "Appearance", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  const auto* palette_button = fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON);
+  if (!drag(context.get(), palette_button, first, 0.25F) || !act("Save")) return 1;
+  reordered = read_design_file(path);
+  moved = reordered ? decode_document(*reordered) : std::nullopt;
+  if (!moved || moved->nodes.size() != 6 || moved->nodes[0].label != "Label" ||
+      moved->nodes[1].id != design->nodes[0].id) {
+    std::cerr << "Dragging from the palette must insert one new node at the drop position\n";
+    return 1;
+  }
+  const auto* preview_label = fixture::named(viewport, "Label", PLAINROOT_UI_WIDGET_CONTAINER);
+  const auto* preview_appearance = fixture::named(viewport, "Appearance", PLAINROOT_UI_WIDGET_CONTAINER);
+  if (!drag(context.get(), preview_appearance, preview_label, 0.25F) || !act("Save")) return 1;
+  reordered = read_design_file(path);
+  moved = reordered ? decode_document(*reordered) : std::nullopt;
+  if (!moved || moved->nodes[0].id != design->nodes[0].id || moved->nodes[1].label != "Label") {
+    std::cerr << "Dragging a widget on the preview must reorder the same document\n";
     return 1;
   }
   if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK || !act("Save") ||
       read_design_file(path) != empty) {
     std::cerr << "Saving over an externally changed design was not rejected\n";
+    return 1;
+  }
+  ui.resize(390);
+  if (!fixture::layout(context.get(), 390, 844) || fixture::named(root, "Rendered design") ||
+      !fixture::activate(root, "Preview", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                        PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      !fixture::layout(context.get(), 390, 844) || !fixture::named(root, "Rendered design") ||
+      widget_bounds(viewport).width != 600) {
+    std::cerr << "The compact preview should preserve the chosen viewport while switching panes\n";
     return 1;
   }
 }
