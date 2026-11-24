@@ -1,5 +1,6 @@
 #include "design_document.hpp"
 #include "component_appearance.hpp"
+#include "layout_choices.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -23,7 +24,8 @@ constexpr std::array kinds{
     Kind::row, Kind::column, Kind::padding, Kind::scroll, Kind::adaptive_grid, Kind::responsive,
     Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot, Kind::paragraph, Kind::text_area,
     Kind::dropdown, Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::horizontal_scroll,
-    Kind::scroll_area, Kind::grid, Kind::wrap, Kind::adaptive_box};
+    Kind::scroll_area, Kind::grid, Kind::wrap, Kind::adaptive_box, Kind::alignment, Kind::centered_row,
+    Kind::overlay};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -66,7 +68,7 @@ void push_snapshot(std::vector<Document>& snapshots, const Document& document) {
 }
 
 bool applies(const IntegerProperty& property, Kind kind) {
-  return (property.kinds & (1u << static_cast<unsigned>(kind))) != 0;
+  return (property.kinds & kind_mask(kind)) != 0;
 }
 
 Json encode_properties(const Node& node) {
@@ -84,6 +86,9 @@ Json encode_properties(const Node& node) {
   if (!node.appearance.empty()) properties[appearance_key(node.kind)] = node.appearance;
   if (node.kind == Kind::text_area && !node.placeholder.empty())
     properties["placeholder"] = node.placeholder;
+  for (const auto& property : layout_choices)
+    if (property.kind == node.kind && !(node.*property.value).empty())
+      properties[property.key] = node.*property.value;
   for (const auto& property : integer_properties)
     if (applies(property, node.kind) && (!property.omit_zero || node.*property.value != 0))
       properties[property.key] = node.*property.value;
@@ -127,6 +132,14 @@ void decode_properties(Node& node, const Json& properties) {
       node.placeholder = value.get<std::string>();
       continue;
     }
+    const auto choice = std::ranges::find_if(layout_choices, [&](const auto& property) {
+      return property.kind == node.kind && property.key == key;
+    });
+    if (choice != layout_choices.end()) {
+      if (!choice->set_token(node, value.get<std::string>()))
+        throw std::invalid_argument("unknown layout property value");
+      continue;
+    }
     const auto property = std::ranges::find(integer_properties, key, &IntegerProperty::key);
     if (property == integer_properties.end() || !applies(*property, node.kind))
       throw std::invalid_argument("unknown component property");
@@ -153,6 +166,9 @@ std::string_view kind_name(Kind kind) {
     case Kind::grid: return "grid";
     case Kind::wrap: return "wrap";
     case Kind::adaptive_box: return "adaptive_box";
+    case Kind::alignment: return "alignment";
+    case Kind::centered_row: return "centered_row";
+    case Kind::overlay: return "overlay";
     case Kind::responsive: return "responsive_view";
     case Kind::slider: return "slider";
     case Kind::number_stepper: return "number_stepper";
@@ -182,8 +198,11 @@ std::size_t child_limit(Kind kind) {
     case Kind::grid:
     case Kind::wrap:
     case Kind::adaptive_box:
+    case Kind::overlay:
     case Kind::adaptive_grid: return maximum_nodes;
+    case Kind::centered_row: return 3;
     case Kind::padding:
+    case Kind::alignment:
     case Kind::scroll:
     case Kind::horizontal_scroll:
     case Kind::scroll_area: return 1;
@@ -296,6 +315,10 @@ bool valid_document(const Document& document) {
     if (node.kind == Kind::dropdown ? !valid_dropdown(node.dropdown)
                                     : node.dropdown != DropdownProperties{}) return false;
     if (!node.appearance.empty() && !appearance_option(node)) return false;
+    for (const auto& property : layout_choices) {
+      if ((node.*property.value).empty()) continue;
+      if (property.kind != node.kind || !property.selected(node)) return false;
+    }
     if ((node.content_width == 0) != (node.content_height == 0)) return false;
     if (is_numeric(node.kind)) {
       if (!valid_numeric(node.numeric) || !valid_numeric_key(node.numeric.key)) return false;

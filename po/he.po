@@ -1319,3 +1319,42 @@ msgstr "מכל מסתגל"
 
 msgid "Row spacing"
 msgstr "מרווח בין שורות"
+
+msgid "Alignment"
+msgstr "יישור"
+
+msgid "Centered row"
+msgstr "שורה ממורכזת"
+
+msgid "Overlay"
+msgstr "שכבות חופפות"
+
+msgid "Horizontal alignment"
+msgstr "יישור אופקי"
+
+msgid "Vertical alignment"
+msgstr "יישור אנכי"
+
+msgid "Stretch"
+msgstr "מתיחה"
+
+msgid "Start"
+msgstr "התחלה"
+
+msgid "Center"
+msgstr "מרכז"
+
+msgid "End"
+msgstr "סוף"
+
+msgid "Top"
+msgstr "למעלה"
+
+msgid "Bottom"
+msgstr "למטה"
+
+msgid "Compact layout axis"
+msgstr "ציר פריסה קומפקטית"
+
+msgid "Expanded layout axis"
+msgstr "ציר פריסה מורחבת"

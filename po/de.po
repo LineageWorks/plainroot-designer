@@ -1336,3 +1336,42 @@ msgstr "Adaptiver Container"
 
 msgid "Row spacing"
 msgstr "Zeilenabstand"
+
+msgid "Alignment"
+msgstr "Ausrichtung"
+
+msgid "Centered row"
+msgstr "Zentrierte Zeile"
+
+msgid "Overlay"
+msgstr "Überlagerung"
+
+msgid "Horizontal alignment"
+msgstr "Horizontale Ausrichtung"
+
+msgid "Vertical alignment"
+msgstr "Vertikale Ausrichtung"
+
+msgid "Stretch"
+msgstr "Strecken"
+
+msgid "Start"
+msgstr "Anfang"
+
+msgid "Center"
+msgstr "Mitte"
+
+msgid "End"
+msgstr "Ende"
+
+msgid "Top"
+msgstr "Oben"
+
+msgid "Bottom"
+msgstr "Unten"
+
+msgid "Compact layout axis"
+msgstr "Achse für kompaktes Layout"
+
+msgid "Expanded layout axis"
+msgstr "Achse für breites Layout"

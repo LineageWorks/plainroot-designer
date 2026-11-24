@@ -1303,3 +1303,42 @@ msgstr ""
 
 msgid "Row spacing"
 msgstr ""
+
+msgid "Alignment"
+msgstr ""
+
+msgid "Centered row"
+msgstr ""
+
+msgid "Overlay"
+msgstr ""
+
+msgid "Horizontal alignment"
+msgstr ""
+
+msgid "Vertical alignment"
+msgstr ""
+
+msgid "Stretch"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Center"
+msgstr ""
+
+msgid "End"
+msgstr ""
+
+msgid "Top"
+msgstr ""
+
+msgid "Bottom"
+msgstr ""
+
+msgid "Compact layout axis"
+msgstr ""
+
+msgid "Expanded layout axis"
+msgstr ""

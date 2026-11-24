@@ -381,6 +381,9 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_fixed_grid: node.kind = Kind::grid; node.label = _("Fixed grid"); break;
     case Command::add_wrap: node.kind = Kind::wrap; node.label = _("Wrap"); break;
     case Command::add_adaptive_box: node.kind = Kind::adaptive_box; node.label = _("Adaptive box"); break;
+    case Command::add_alignment: node.kind = Kind::alignment; node.label = _("Alignment"); break;
+    case Command::add_centered_row: node.kind = Kind::centered_row; node.label = _("Centered row"); break;
+    case Command::add_overlay: node.kind = Kind::overlay; node.label = _("Overlay"); break;
     case Command::add_responsive: node.kind = Kind::responsive; node.label = _("Responsive view"); break;
     case Command::add_slider: node.kind = Kind::slider; node.label = _("Slider"); break;
     case Command::add_stepper: node.kind = Kind::number_stepper; node.label = _("Number stepper"); break;
@@ -566,6 +569,9 @@ void DesignerUi::run(Command command) {
     case Command::add_fixed_grid:
     case Command::add_wrap:
     case Command::add_adaptive_box:
+    case Command::add_alignment:
+    case Command::add_centered_row:
+    case Command::add_overlay:
     case Command::add_grid:
     case Command::add_responsive:
     case Command::add_slider:

@@ -3,6 +3,7 @@
 #include "designer_ui.hpp"
 #include "ui_fixture.hpp"
 
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <initializer_list>
@@ -709,6 +710,38 @@ int main(int argc, char** argv) {
   const auto* grid_preview = fixture::named(root, "Rendered design");
   if (!fixture::named(fixture::named(grid_preview, "Fixed grid"), "Label", PLAINROOT_UI_WIDGET_LABEL))
     return 1;
+
+  const auto alignment_path = (temporary.path / "alignment.json").string();
+  if (write_design_file(alignment_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(alignment_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Alignment", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Inspect selection") || !select_next("Horizontal alignment") ||
+      !select_next("Horizontal alignment") || !select_next("Horizontal alignment") ||
+      !select_next("Vertical alignment") || !select_next("Vertical alignment") ||
+      !set_dimension("Flex weight", "001") ||
+      !act("Apply properties") || !act("Close side sheet") ||
+      !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+    std::cerr << "Alignment choices must be editable and saved by keyboard\n";
+    return 1;
+  }
+  const auto alignment_bytes = read_design_file(alignment_path);
+  const auto alignment_design = alignment_bytes ? decode_document(*alignment_bytes) : std::nullopt;
+  if (!alignment_design || alignment_design->nodes.size() != 2 ||
+      alignment_design->nodes[0].horizontal_alignment != "end" ||
+      alignment_design->nodes[0].vertical_alignment != "center" || alignment_design->nodes[0].flex != 1)
+    return 1;
+  ui.open(alignment_path);
+  if (!fixture::layout(context.get(), 1366, 768)) return 1;
+  const auto* alignment_preview = fixture::named(fixture::named(root, "Rendered design"), "Alignment");
+  const auto box = widget_bounds(alignment_preview);
+  const auto aligned = widget_bounds(fixture::named(alignment_preview, "Label", PLAINROOT_UI_WIDGET_LABEL));
+  if (aligned.width <= 0 || aligned.x <= box.x || box.height < aligned.height + 100 ||
+      std::abs(box.width - widget_bounds(viewport).width) > 1 ||
+      std::abs(aligned.x + aligned.width - box.x - box.width) > 1 ||
+      std::abs(aligned.y + aligned.height * 0.5F - box.y - box.height * 0.5F) > 1) {
+    std::cerr << "Alignment must use the width and height available in the preview viewport\n";
+    return 1;
+  }
 
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;

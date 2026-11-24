@@ -1331,3 +1331,42 @@ msgstr "Адаптивный контейнер"
 
 msgid "Row spacing"
 msgstr "Интервал между строками"
+
+msgid "Alignment"
+msgstr "Выравнивание"
+
+msgid "Centered row"
+msgstr "Центрированный ряд"
+
+msgid "Overlay"
+msgstr "Наложение"
+
+msgid "Horizontal alignment"
+msgstr "Выравнивание по горизонтали"
+
+msgid "Vertical alignment"
+msgstr "Выравнивание по вертикали"
+
+msgid "Stretch"
+msgstr "Растянуть"
+
+msgid "Start"
+msgstr "Начало"
+
+msgid "Center"
+msgstr "По центру"
+
+msgid "End"
+msgstr "Конец"
+
+msgid "Top"
+msgstr "Сверху"
+
+msgid "Bottom"
+msgstr "Снизу"
+
+msgid "Compact layout axis"
+msgstr "Ось компактной компоновки"
+
+msgid "Expanded layout axis"
+msgstr "Ось широкой компоновки"

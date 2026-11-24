@@ -16,7 +16,7 @@ class LivePreview {
   bool initialize(plainroot_ui_context* context, plainroot_ui_widget* parent,
                   plainroot_ui_widget_input_fn input, void* owner);
   bool update(const Document& design);
-  void set_viewport_width(unsigned width);
+  void set_viewport_size(unsigned width, unsigned height);
   void set_selection(NodeId id);
   void set_show_outlines(bool show);
   void set_drop_indicator(plainroot_ui_widget* widget, bool active) const;
@@ -41,6 +41,7 @@ class LivePreview {
   std::vector<DesignWidget> items_;
   std::vector<ResponsiveBranch> branches_;
   unsigned viewport_width_ = 390;
+  unsigned viewport_height_ = 844;
   NodeId selected_ = 0;
 };
 

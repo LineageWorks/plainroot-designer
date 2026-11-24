@@ -82,11 +82,10 @@ bool DesignerUi::build_viewport(plainroot_ui_widget* panel) {
       Command::open_palette, _("Add widget"), PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL))) return false;
   stage_ = plainroot_ui_scroll_area_create_v1(context_, 260, 280, 1);
   auto* page = plainroot_ui_vertical_scroll_area_create_v1(context_, 0, 0, 1);
-  auto* content = plainroot_ui_padding_create_v1(context_, 16, 16, 16, 16, 0);
   if (!add_child(panel, stage_) ||
       !name_widget(stage_, _("Preview viewport")) || !add_child(stage_, page) ||
-      !name_widget(page, _("Rendered design")) || !add_child(page, content) ||
-      !preview_.initialize(context_, content, drag_input, this))
+      !name_widget(page, _("Rendered design")) ||
+      !preview_.initialize(context_, page, drag_input, this))
     return false;
 
   (void)plainroot_ui_widget_set_surface_color_role_v1(stage_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3);
@@ -104,7 +103,7 @@ void DesignerUi::update_viewport() {
   const bool custom = preset_ == custom_preset;
   auto [width, height] = custom ? std::pair{custom_short_, custom_long_} : sizes[preset_];
   if (landscape_) std::swap(width, height);
-  preview_.set_viewport_width(width);
+  preview_.set_viewport_size(width, height);
 
   (void)plainroot_ui_widget_set_visible_v1(custom_, editing_viewport_);
   if (editing_viewport_) {

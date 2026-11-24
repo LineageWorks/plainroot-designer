@@ -1,6 +1,7 @@
 #include "lua_import.hpp"
 
 #include "component_appearance.hpp"
+#include "layout_choices.hpp"
 #include "lua_literals.hpp"
 
 #include <algorithm>
@@ -31,7 +32,7 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::text_field, Kind::text_area, Kind::column, Kind::row, Kind::padding,
                              Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::scroll,
                              Kind::horizontal_scroll, Kind::scroll_area, Kind::grid, Kind::wrap,
-                             Kind::adaptive_box};
+                             Kind::adaptive_box, Kind::alignment, Kind::centered_row, Kind::overlay};
   for (const auto kind : kinds)
     if (type == kind_name(kind)) return kind;
   return std::nullopt;
@@ -81,7 +82,7 @@ class ViewReader {
     if (kind) {
       node.kind = *kind;
       if (!recover_properties(literal, node, issues) ||
-          ((node.kind == Kind::padding || is_scroll_area(node.kind)) &&
+          (child_limit(node.kind) == 1 &&
            (!children || children->fields.size() != 1)) ||
           (is_layout(node.kind) && children &&
            (children->type != Type::table || children->fields.size() > child_limit(node.kind) ||
@@ -128,6 +129,11 @@ class ViewReader {
       } else if (property.value == &Node::max_bytes) {
         issue(issues, Issue::reduced_limit, literal.range, property.key);
       }
+    }
+    for (const auto& property : layout_choices) {
+      if (property.kind != node.kind) continue;
+      if (const auto* field = get(property.key))
+        if (!property.set_token(node, scalar(field, Type::string))) return false;
     }
     switch (node.kind) {
       case Kind::label: case Kind::button: case Kind::toggle: case Kind::checkbox: {

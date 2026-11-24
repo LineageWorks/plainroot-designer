@@ -76,6 +76,16 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
       !add_appearance_field(parent, callout_tone_, _("Callout tone"), tones) ||
       !add_appearance_field(parent, divider_orientation_, _("Divider orientation"), orientations))
     return false;
+  const std::array<std::string_view, alignment_options.size()> inline_positions{
+      _("Stretch"), _("Start"), _("Center"), _("End")};
+  const std::array<std::string_view, alignment_options.size()> block_positions{
+      _("Stretch"), _("Top"), _("Center"), _("Bottom")};
+  const std::array<std::string_view, axis_options.size()> axes{_("Vertical"), _("Horizontal")};
+  if (!add_appearance_field(parent, layout_fields_[0], _("Horizontal alignment"), inline_positions) ||
+      !add_appearance_field(parent, layout_fields_[1], _("Vertical alignment"), block_positions) ||
+      !add_appearance_field(parent, layout_fields_[2], _("Compact layout axis"), axes) ||
+      !add_appearance_field(parent, layout_fields_[3], _("Expanded layout axis"), axes))
+    return false;
   const std::array<std::string_view, integer_properties.size()> captions{
       _("Spacing"), _("Padding size"), _("Columns"), _("Minimum column width"),
       _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight"),
@@ -124,6 +134,16 @@ void DesignerUi::refresh_component_fields(const Node& node) {
     (void)plainroot_ui_dropdown_set_value_v1(typography_.input, option ? index / type_sizes + 1 : 0);
     (void)plainroot_ui_dropdown_set_value_v1(type_size_.input, index % type_sizes);
     (void)plainroot_ui_widget_set_enabled_v1(type_size_.input, option != nullptr);
+  }
+  for (std::size_t index = 0; index < layout_choices.size(); ++index) {
+    const auto& layout_choice = layout_choices[index];
+    const auto& field = layout_fields_[index];
+    const bool visible = node.kind == layout_choice.kind;
+    (void)plainroot_ui_widget_set_visible_v1(field.group, visible);
+    if (visible) {
+      const auto selected = layout_choice.selected(node) - layout_choice.options.data();
+      (void)plainroot_ui_dropdown_set_value_v1(field.input, static_cast<std::int32_t>(selected));
+    }
   }
   for (std::size_t index = 0; index < integer_properties.size(); ++index) {
     const auto& descriptor = integer_properties[index];
@@ -185,6 +205,13 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
     if (selected < 0 || static_cast<std::size_t>(selected) > options.size()) return false;
     node.appearance = selected == 0 ? std::string_view{} :
         options[static_cast<std::size_t>(selected - 1)].token;
+  }
+  for (std::size_t index = 0; index < layout_choices.size(); ++index) {
+    const auto& descriptor = layout_choices[index];
+    if (node.kind != descriptor.kind) continue;
+    const auto selected = choice(layout_fields_[index].input);
+    if (selected < 0 || static_cast<std::size_t>(selected) >= descriptor.options.size()) return false;
+    descriptor.set(node, descriptor.options[static_cast<std::size_t>(selected)]);
   }
   for (std::size_t index = 0; index < integer_properties.size(); ++index) {
     const auto& descriptor = integer_properties[index];

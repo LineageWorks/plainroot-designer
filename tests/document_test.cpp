@@ -104,6 +104,27 @@ int main() {
   area.content_height = 1400;
   area.kind = Kind::horizontal_scroll;
   if (!check(!generate_views(scroll), "Horizontal-only areas reject a fixed two-axis extent")) return 1;
+  Document composition{{
+      {1, Kind::alignment, "Alignment", {}, {}, false},
+      {2, Kind::label, "Caption", {}, {}, false, 1},
+      {3, Kind::centered_row, "Header", {}, {}, false},
+      {4, Kind::label, "Start", {}, {}, false, 3},
+      {5, Kind::label, "Center", {}, {}, false, 3},
+      {6, Kind::label, "End", {}, {}, false, 3},
+      {7, Kind::adaptive_box, "Adaptive box", {}, {}, false},
+  }, 8};
+  composition.nodes[0].horizontal_alignment = "end";
+  composition.nodes[0].vertical_alignment = "stretch";
+  composition.nodes[6].compact_axis = "horizontal";
+  const auto composition_bytes = encode_document(composition);
+  if (!check(composition_bytes && decode_document(*composition_bytes) == composition &&
+                 !move_node(composition, 2, 3, 0) && !move_node(composition, 4, 1, 0),
+             "Layout choices round-trip and each child limit applies before a move")) return 1;
+  composition.nodes[0].horizontal_alignment = "left";
+  if (!check(!generate_views(composition), "Reject physical alignment values")) return 1;
+  composition.nodes[0].horizontal_alignment = "end";
+  composition.nodes[6].expanded_axis = "diagonal";
+  if (!check(!generate_views(composition), "Reject unknown adaptive axes")) return 1;
   History history;
   if (!check(history.commit(design) && history.undo() &&
                  history.document().nodes.empty() && history.document().next_id == 6 &&

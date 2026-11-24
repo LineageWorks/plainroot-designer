@@ -1317,3 +1317,42 @@ msgstr "حاوية متكيفة"
 
 msgid "Row spacing"
 msgstr "التباعد بين الصفوف"
+
+msgid "Alignment"
+msgstr "محاذاة"
+
+msgid "Centered row"
+msgstr "صف متمركز"
+
+msgid "Overlay"
+msgstr "تراكب"
+
+msgid "Horizontal alignment"
+msgstr "المحاذاة الأفقية"
+
+msgid "Vertical alignment"
+msgstr "المحاذاة الرأسية"
+
+msgid "Stretch"
+msgstr "تمديد"
+
+msgid "Start"
+msgstr "البداية"
+
+msgid "Center"
+msgstr "الوسط"
+
+msgid "End"
+msgstr "النهاية"
+
+msgid "Top"
+msgstr "أعلى"
+
+msgid "Bottom"
+msgstr "أسفل"
+
+msgid "Compact layout axis"
+msgstr "محور التخطيط المدمج"
+
+msgid "Expanded layout axis"
+msgstr "محور التخطيط الموسع"

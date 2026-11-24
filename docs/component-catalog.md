@@ -8,6 +8,8 @@ Toolkit Lua 0.9.0 is the baseline for the original components. Cards and
 checkboxes require Toolkit Lua 0.9.1. Callouts and dividers require Toolkit
 Lua 0.9.2. Horizontal and two-axis scroll areas require Toolkit Lua 0.9.3.
 Fixed grid, wrap, and adaptive box require Toolkit Lua 0.9.4.
+Alignment, centered row, overlay, and editable adaptive axes require Toolkit
+Lua 0.9.5.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -26,7 +28,10 @@ view tests.
 | Adaptive grid | Spacing, minimum column width, maximum columns, and ordered children. | [Nested layout fixture](../tests/nested.json) |
 | Fixed grid | 1–12 equal columns, ordered children, horizontal and row spacing from 0 to 256 logical units, and flex weight. Columns follow the reading direction. | [Nested layout fixture](../tests/nested_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Wrap | Ordered children start new rows as space runs out. Set horizontal and row spacing independently and adjust the flex weight. | [Nested layout fixture](../tests/nested_view_test.cpp) |
-| Adaptive box | The same children stack below the compact breakpoint and form a row at or above it. Edit spacing, breakpoint, and flex weight. The native box retains child identity and focus on resize. | [Nested layout fixture](../tests/nested_view_test.cpp) |
+| Adaptive box | Choose horizontal or vertical independently for compact and expanded widths. The default stacks children below the breakpoint and arranges them in a row at or above it. Edit spacing, breakpoint, and flex weight. Children retain identity and focus on resize. | [Nested layout fixture](../tests/nested_view_test.cpp) · [Composition fixture](../tests/composition_view_test.cpp) |
+| Alignment | One child, with separate horizontal and vertical placement and a flex weight. Stretch fills the available extent. Start and end follow the reading direction horizontally. Top and bottom refer to the vertical edges. | [Composition fixture](../tests/composition_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
+| Centered row | Up to three children, in logical start, center, and end order. The center child uses the midpoint when it fits between the sides. Insert an empty column to leave an earlier position open. Edit spacing and flex weight. | [Composition fixture](../tests/composition_view_test.cpp) |
+| Overlay | Children share the available bounds and stack in insertion order. The last child appears in front. Use Alignment for placement within a layer, and the outline to select lower layers in Designer. | [Composition fixture](../tests/composition_view_test.cpp) |
 | Responsive view | Compact and wide children, with a logical-width breakpoint. | [Nested layout fixture](../tests/nested_view_test.cpp) |
 | Label | Localized text and 15 typography roles across Display, Headline, Title, Body, and Label. Choose a family and size in the inspector, or leave the native default with Automatic. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
@@ -107,6 +112,18 @@ their settings, and ordered children. The authoring workflow rejects a
 zero column count before saving and reopening a valid grid.
 [Nested fixture](../tests/nested.json) · [Paired host test](../tests/nested_view_test.cpp)
 
+The composition fixture checks start, center, end, and stretch in both
+directions, midpoint placement in a centered row, and focus retention
+when the adaptive axes change at 600 logical units. It places an overlay
+inside a scroll area and checks drawing clips, Tab order, and pointer
+activation of its front layer. Both export targets pass at the three
+reference viewport sizes under light, dark, and high-contrast themes.
+The authoring workflow applies alignment by keyboard, reopens the design,
+and checks that the component uses the full preview width and its flex
+weight distributes the available height. The installed C++ and Lua
+importers recover the alignment choices, adaptive axes, and child order.
+[Composition fixture](../tests/composition.json) · [Paired host test](../tests/composition_view_test.cpp)
+
 Rows, columns, padding, cards, labels, and buttons accept a whole-number flex weight
 from 0 to 100 in the inspector. In a linear parent, positive weights let
 children share excess space and shrink when the available extent decreases.
@@ -146,8 +163,6 @@ and a passing preview and export fixture establish the supported targets.
 
 | Capability | Disposition and dependency | Qualification needed |
 | --- | --- | --- |
-| Alignment and centered row | Pending. UI. | Define logical alignment and stretch, including direction-aware placement. |
-| Adaptive box axis overrides | Pending. UI. | Designer qualifies the vertical-to-horizontal combination. Other axis pairs need an inspector mapping and parity fixture. |
 | Generic form field | Pending beyond the qualified required text field. UI and Toolkit Lua. | Allow a typed input child and map helper and error text, validation, and focus. |
 | Radio group and radio button | Pending. UI. | Define stable option values and enforce single selection and child roles. |
 | Search and password fields | Pending. UI. | Define accessible captions and value/submit behavior. Password fixtures need synthetic input and masked display. |
@@ -155,7 +170,6 @@ and a passing preview and export fixture establish the supported targets.
 | Split pane | Pending. UI. | Give each pane a typed child, validate size limits, and test keyboard resizing. |
 | Tabs and tab pages | Pending for direct authoring. UI. | Validate labeled page children and test initial selection and focus when changing pages. |
 | View switcher | Pending for direct authoring. UI. | Bind an active child to a named value and verify transitions, focus, and reduced motion. |
-| Overlay | Pending. UI. | Define anchor and stacking rules and verify clipping, hit testing, and focus. |
 | Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
 | App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |

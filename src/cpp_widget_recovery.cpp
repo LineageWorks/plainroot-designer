@@ -1,6 +1,7 @@
 #include "cpp_view_reader.hpp"
 
 #include "component_appearance.hpp"
+#include "layout_choices.hpp"
 
 #include <charconv>
 #include <cmath>
@@ -125,6 +126,12 @@ std::string Reader::action(TSNode callback) const {
 
 bool Reader::known_widget(Widget& widget, std::string_view name, const std::vector<TSNode>& args) {
   auto& node = widget.node;
+  const auto select = [&](const LayoutChoice& property, TSNode expression) {
+    const auto found = std::ranges::find(property.options, bytes(expression), &AppearanceOption::cpp_constant);
+    if (found == property.options.end()) return false;
+    property.set(node, *found);
+    return true;
+  };
   if (name == "plainroot_ui_box_create_v1" && args.size() == 4) {
     const auto axis = bytes(args[1]);
     if (axis != "PLAINROOT_UI_AXIS_HORIZONTAL" && axis != "PLAINROOT_UI_AXIS_VERTICAL") return false;
@@ -175,10 +182,24 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
   }
   if (name == "plainroot_ui_adaptive_box_create_v1" && args.size() == 6) {
     node.kind = Kind::adaptive_box;
-    if (bytes(args[1]) != "PLAINROOT_UI_AXIS_VERTICAL" || bytes(args[2]) != "PLAINROOT_UI_AXIS_HORIZONTAL")
-      return false;
     flex(widget, args[5]);
-    return integer(args[3], node.breakpoint, 240, 3840) && integer(args[4], node.spacing);
+    return select(compact_axis, args[1]) && select(expanded_axis, args[2]) &&
+        integer(args[3], node.breakpoint, 240, 3840) && integer(args[4], node.spacing);
+  }
+  if (name == "plainroot_ui_alignment_create_v1" && args.size() == 4) {
+    node.kind = Kind::alignment;
+    flex(widget, args[3]);
+    return select(horizontal_alignment, args[1]) && select(vertical_alignment, args[2]);
+  }
+  if (name == "plainroot_ui_centered_row_create_v1" && args.size() == 3) {
+    node.kind = Kind::centered_row;
+    flex(widget, args[2]);
+    return integer(args[1], node.spacing);
+  }
+  if (name == "plainroot_ui_overlay_create_v1" && args.size() == 2) {
+    node.kind = Kind::overlay;
+    flex(widget, args[1]);
+    return true;
   }
   if (name == "plainroot_ui_label_create_v1" && args.size() == 5) {
     node.kind = Kind::label;

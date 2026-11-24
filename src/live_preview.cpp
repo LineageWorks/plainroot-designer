@@ -2,6 +2,7 @@
 
 #include "component_appearance.hpp"
 #include "designer_ui_helpers.hpp"
+#include "layout_choices.hpp"
 
 #include <plainroot/ui/content.h>
 
@@ -54,8 +55,15 @@ plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& n
     case Kind::wrap:
       return plainroot_ui_wrap_create_v1(context, node.spacing, node.row_spacing, 0);
     case Kind::adaptive_box:
-      return plainroot_ui_adaptive_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL,
-          PLAINROOT_UI_AXIS_HORIZONTAL, node.breakpoint, node.spacing, 0);
+      return plainroot_ui_adaptive_box_create_v1(context, compact_axis.selected(node)->value,
+          expanded_axis.selected(node)->value, node.breakpoint, node.spacing, 0);
+    case Kind::alignment:
+      return plainroot_ui_alignment_create_v1(context, horizontal_alignment.selected(node)->value,
+          vertical_alignment.selected(node)->value, 0);
+    case Kind::centered_row:
+      return plainroot_ui_centered_row_create_v1(context, node.spacing, 0);
+    case Kind::overlay:
+      return plainroot_ui_overlay_create_v1(context, 0);
     case Kind::responsive:
       return plainroot_ui_view_switcher_create_v1(context, 1);
     default: return nullptr;
@@ -157,8 +165,10 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   }
 }
 
-void LivePreview::set_viewport_width(unsigned width) {
+void LivePreview::set_viewport_size(unsigned width, unsigned height) {
   viewport_width_ = width;
+  viewport_height_ = height;
+  if (content_) (void)plainroot_ui_widget_set_minimum_size_v1(content_, 0, height);
   for (const auto& branch : branches_)
     (void)plainroot_ui_view_switcher_set_active_v1(branch.widget, width < branch.breakpoint ? 0 : 1);
 }
@@ -209,7 +219,9 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
     if (!divider && !direct_scroll) {
       body = layout ? preview_layout(context_, *node)
           : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
-      if (!add_child(frame.get(), body)) return false;
+      if (!add_child(frame.get(), body) ||
+          (layout && plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
+        return false;
     }
     if (!name_widget(frame.get(), node->label) ||
         plainroot_ui_widget_set_input_callbacks_v1(frame.get(), input_, nullptr, nullptr, owner_) !=
@@ -237,7 +249,8 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
 
 bool LivePreview::update(const Document& design) {
   auto next = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, design.root_spacing, 0));
-  if (!next) return false;
+  if (!next || plainroot_ui_widget_set_minimum_size_v1(next.get(), 0, viewport_height_) != PLAINROOT_UI_RESULT_OK)
+    return false;
   std::vector<DesignWidget> items;
   std::vector<ResponsiveBranch> branches;
   items.reserve(design.nodes.size());
