@@ -1600,3 +1600,7 @@ msgstr "מועדף"
 #: src/designer_ui.cpp:403
 msgid "Create"
 msgstr "יצירה"
+
+#: src/designer_dropdown.cpp
+msgid "Option icon"
+msgstr "סמל האפשרות"

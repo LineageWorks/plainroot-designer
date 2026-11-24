@@ -136,6 +136,23 @@ std::string Reader::action(TSNode callback) const {
   return result;
 }
 
+std::optional<std::string> Reader::bundled_icon(TSNode expression) const {
+  constexpr std::string_view prefix = "PLAINROOT_UI_ICON_";
+  const auto token = bytes(expression);
+  if (token.starts_with(prefix)) {
+    std::string name;
+    for (char byte : token.substr(prefix.size()))
+      name += byte >= 'A' && byte <= 'Z' ? static_cast<char>(byte - 'A' + 'a') : byte;
+    if (bundled_icon_id(name) != 0) return name;
+    return std::nullopt;
+  }
+  unsigned value = 0;
+  if (!integer(expression, value, 0, PLAINROOT_UI_ICON_COUNT - 1)) return std::nullopt;
+  if (value == 0) return std::string{};
+  if (const auto* name = plainroot_ui_icon_name_v1(value)) return std::string{name};
+  return std::nullopt;
+}
+
 bool Reader::known_widget(Widget& widget, std::string_view name, const std::vector<TSNode>& args) {
   auto& node = widget.node;
   const auto select = [&](const LayoutChoice& property, TSNode expression) {
@@ -290,19 +307,9 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     node.kind = name == "plainroot_ui_icon_button_create_v1" ? Kind::icon_button
         : name == "plainroot_ui_toggle_icon_button_create_v1" ? Kind::toggle_icon_button
         : name == "plainroot_ui_fab_create_v1" ? Kind::fab : Kind::extended_fab;
-    constexpr std::string_view prefix = "PLAINROOT_UI_ICON_";
-    const auto token = bytes(args[1]);
-    if (token.starts_with(prefix)) {
-      for (char byte : token.substr(prefix.size()))
-        node.icon += byte >= 'A' && byte <= 'Z' ? static_cast<char>(byte - 'A' + 'a') : byte;
-      if (bundled_icon_id(node.icon) == 0) return false;
-    } else {
-      unsigned icon = 0;
-      if (!integer(args[1], icon, 0, PLAINROOT_UI_ICON_COUNT - 1)) return false;
-      const auto* icon_name = plainroot_ui_icon_name_v1(icon);
-      if (!icon_name && !(icon == 0 && node.kind == Kind::extended_fab)) return false;
-      if (icon_name) node.icon = icon_name;
-    }
+    const auto icon = bundled_icon(args[1]);
+    if (!icon || (icon->empty() && node.kind != Kind::extended_fab)) return false;
+    node.icon = *icon;
     std::size_t weight = 4;
     if (node.kind == Kind::fab) {
       const auto size = std::ranges::find(fab_sizes, bytes(args[4]), &AppearanceOption::cpp_constant);
@@ -576,19 +583,24 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
 void Reader::attach_selection_option(Widget& parent, TSNode expression, TSNode at) {
   const auto constructor = "plainroot_ui_" + std::string(selection_option_name(parent.node.kind)) + "_create_v1";
   const auto args = children(field(expression, "arguments"));
-  if (call(expression) != constructor || args.size() != 5 || number(args[4]) != 0) {
+  const auto name = call(expression);
+  const bool with_icon = parent.node.kind == Kind::button_group &&
+      name == "plainroot_ui_button_group_option_create_v2";
+  if ((!with_icon && name != constructor) || args.size() != (with_icon ? 6U : 5U) ||
+      number(args.back()) != 0) {
     issue(parent, Issue::unsupported_property, range(at), "selection option");
     return;
   }
   const auto title = counted_text(args[1], args[2]);
   const auto value = selection_value(args[3]);
+  const auto icon = with_icon ? bundled_icon(args[4]) : std::optional{std::string{}};
   auto& options = parent.node.selection.options;
-  if (!title || !valid_label(title->value) || !value || options.size() == maximum_selection_options ||
+  if (!title || !valid_label(title->value) || !value || !icon || options.size() == maximum_selection_options ||
       std::ranges::find(options, *value, &SelectionOption::value) != options.end()) {
     issue(parent, Issue::invalid_properties, range(expression), "selection option");
     return;
   }
-  options.push_back({*value, title->value});
+  options.push_back({*value, title->value, *icon});
   if (title->translated) issue(parent, Issue::unmapped_text_metadata, range(args[1]), "context");
 }
 

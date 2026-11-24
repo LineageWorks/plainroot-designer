@@ -200,9 +200,13 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
       }
       if (!add_child(group.get(), label(context_, node.label)) || !name_widget(control.get(), node.label))
         return false;
-      for (const auto& option : node.selection.options)
-        if (!add_child(control.get(), create_option(context_, option.label.data(),
-              text_length(option.label), option.value, 0))) return false;
+      for (const auto& option : node.selection.options) {
+        const auto length = text_length(option.label);
+        auto* item = option.icon.empty() ? create_option(context_, option.label.data(), length, option.value, 0)
+            : plainroot_ui_button_group_option_create_v2(context_, option.label.data(), length,
+                  option.value, bundled_icon_id(option.icon), 0);
+        if (!add_child(control.get(), item)) return false;
+      }
       return select(control.get(), node.selection.initial) == PLAINROOT_UI_RESULT_OK &&
           add_child(group.get(), control.release()) && add_child(root, group.release());
     }

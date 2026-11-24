@@ -73,8 +73,11 @@ Json encode_properties(const Node& node) {
   Json properties = Json::object();
   if (has_selection_options(node.kind)) {
     auto options = Json::array();
-    for (const auto& option : node.selection.options)
-      options.push_back({{"value", option.value}, {"label", option.label}});
+    for (const auto& option : node.selection.options) {
+      Json entry{{"value", option.value}, {"label", option.label}};
+      if (!option.icon.empty()) entry["icon"] = option.icon;
+      options.push_back(std::move(entry));
+    }
     properties = {{"initial", node.selection.initial}, {"options", std::move(options)}};
   }
   if (!node.appearance.empty()) properties[appearance_key(node.kind)] = node.appearance;
@@ -129,8 +132,12 @@ void decode_properties(Node& node, const Json& properties) {
     if (!options.is_array() || options.empty() || options.size() > maximum_selection_options)
       throw std::invalid_argument("invalid selection options");
     for (const auto& option : options) {
-      if (!option.is_object() || option.size() != 2) throw std::invalid_argument("invalid selection option");
-      node.selection.options.push_back({option_value(option.at("value")), option.at("label").get<std::string>()});
+      if (!option.is_object() || option.size() != (option.contains("icon") ? 3U : 2U))
+        throw std::invalid_argument("invalid selection option");
+      const auto icon = option.value("icon", std::string{});
+      if (option.contains("icon") && icon.empty()) throw std::invalid_argument("invalid selection option icon");
+      node.selection.options.push_back({
+          option_value(option.at("value")), option.at("label").get<std::string>(), icon});
     }
   }
   for (const auto& [key, value] : properties.items()) {
@@ -378,11 +385,12 @@ std::string_view selection_option_name(Kind kind) {
   }
 }
 
-bool valid_selection(const SelectionProperties& selection) {
+bool valid_selection(Kind kind, const SelectionProperties& selection) {
   if (selection.options.empty() || selection.options.size() > maximum_selection_options) return false;
   std::set<std::int32_t> values;
   for (const auto& option : selection.options)
-    if (!valid_label(option.label) || !values.insert(option.value).second) return false;
+    if (!valid_label(option.label) || !values.insert(option.value).second ||
+        (!option.icon.empty() && (kind != Kind::button_group || bundled_icon_id(option.icon) == 0))) return false;
   return values.contains(selection.initial);
 }
 
@@ -483,7 +491,7 @@ bool valid_document(const Document& document) {
     if (node.kind == Kind::markdown && !slots.insert(slot_id(node.id)).second) return false;
     if (node.kind == Kind::validated_text ? !valid_label(node.required_message)
                                           : !node.required_message.empty()) return false;
-    if (has_selection_options(node.kind) ? !valid_selection(node.selection)
+    if (has_selection_options(node.kind) ? !valid_selection(node.kind, node.selection)
                                     : node.selection != SelectionProperties{}) return false;
     if (!node.appearance.empty() && !appearance_option(node)) return false;
     if ((!node.icon.empty() && (!supports_icon(node.kind) || bundled_icon_id(node.icon) == 0)) ||

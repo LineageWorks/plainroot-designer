@@ -385,7 +385,7 @@ bool Reader::emit(ImportedView& view, std::size_t index, NodeId parent, std::siz
   auto& item = widgets_[index];
   const auto id = view.design.next_id++;
   if (has_selection_options(item.node.kind) &&
-      (!item.selection_initialized || !valid_selection(item.node.selection)))
+      (!item.selection_initialized || !valid_selection(item.node.kind, item.node.selection)))
     opaque(item, item.node.label, Issue::invalid_properties);
   if (item.node.kind == Kind::paragraph && !valid_paragraph_text(item.node.value))
     opaque(item, "rich_text", Issue::invalid_properties);

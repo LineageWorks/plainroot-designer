@@ -663,6 +663,14 @@ int main(int argc, char** argv) {
     if (!act(caption, PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection")) return 1;
     auto* initial = const_cast<plainroot_ui_widget*>(
         fixture::named(root, "Initial option", PLAINROOT_UI_WIDGET_DROPDOWN));
+    auto* icon = const_cast<plainroot_ui_widget*>(fixture::named(root, "Option icon", PLAINROOT_UI_WIDGET_DROPDOWN));
+    if (std::string_view(caption) == "Button group") {
+      if (!icon || plainroot_ui_dropdown_set_value_v1(icon, PLAINROOT_UI_ICON_MENU) != PLAINROOT_UI_RESULT_OK ||
+          !act("Update option")) return 1;
+      initial = const_cast<plainroot_ui_widget*>(fixture::named(root, "Initial option", PLAINROOT_UI_WIDGET_DROPDOWN));
+    } else if (icon) {
+      return 1;
+    }
     if (plainroot_ui_dropdown_set_value_v1(initial, 2) != PLAINROOT_UI_RESULT_OK ||
         !act("Apply properties") || !act("Close side sheet")) return 1;
   }
@@ -673,7 +681,8 @@ int main(int argc, char** argv) {
   if (!choices || choices->nodes.size() != 3 || choices->nodes[0].kind != Kind::radio_group ||
       choices->nodes[1].kind != Kind::list_box || choices->nodes[2].kind != Kind::button_group) return 1;
   for (const auto& node : choices->nodes)
-    if (node.selection.initial != 2) return 1;
+    if (node.selection.initial != 2 ||
+        node.selection.options.front().icon != (node.kind == Kind::button_group ? "menu" : "")) return 1;
   ui.open(choices_path);
   if (!fixture::layout(context.get(), 1366, 768)) return 1;
   const auto* choices_preview = fixture::named(root, "Rendered design");

@@ -1612,3 +1612,7 @@ msgstr "Избранное"
 #: src/designer_ui.cpp:403
 msgid "Create"
 msgstr "Создать"
+
+#: src/designer_dropdown.cpp
+msgid "Option icon"
+msgstr "Значок варианта"

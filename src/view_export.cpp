@@ -662,8 +662,10 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
                << "      const auto text = translate(" << literal(option.label) << ", "
                << literal(option_context(node.id, option.value)) << ");\n"
                << "      if (!append(plainroot_ui_" << selection_option_name(node.kind)
-               << "_create_v1(context, text.data(), length(text), "
-               << option.value << ", 0), control)) return nullptr;\n"
+               << (option.icon.empty() ? "_create_v1" : "_create_v2")
+               << "(context, text.data(), length(text), " << option.value << ", ";
+        if (!option.icon.empty()) output << icon_constant(option.icon) << ", ";
+        output << "0), control)) return nullptr;\n"
                << "    }\n";
       }
       output << "    host.syncing_numbers = true;\n"
@@ -930,9 +932,12 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
       output << ", accessible_name = " << label
              << ", binding = " << literal(binding_id(node.id)) << ", value = " << node.selection.initial
              << ", options = {";
-      for (const auto& option : node.selection.options)
+      for (const auto& option : node.selection.options) {
         output << " { label = " << localized_lua(option.label, option_context(node.id, option.value))
-               << ", value = " << option.value << " },";
+               << ", value = " << option.value;
+        if (!option.icon.empty()) output << ", icon = " << literal(option.icon);
+        output << " },";
+      }
       output << " } } } }";
       break;
     case Kind::toggle:

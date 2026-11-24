@@ -1,6 +1,7 @@
 #include "selection_view.hpp"
 #include "ui_fixture.hpp"
 
+#include <plainroot/render/commands.hpp>
 #include <plainroot/ui/theme.h>
 #ifdef TEST_LUA_EXPORT
 #include <plainroot/toolkit_lua/toolkit_lua.h>
@@ -36,6 +37,31 @@ bool key(plainroot_ui_context* context, uint32_t value) {
     event.type = type;
     event.key = value;
     if (plainroot_ui_context_handle_event_v1(context, &event) != PLAINROOT_UI_RESULT_OK) return false;
+  }
+  return true;
+}
+
+bool option_icons(plainroot_ui_context* context, const plainroot_ui_widget* small,
+                  const plainroot_ui_widget* medium, const plainroot_ui_widget* large, bool rtl) {
+  plainroot::render::CommandListV2 commands;
+  if (!commands.valid() || plainroot_ui_context_emit_v1(context, commands.native_handle()) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  for (const auto* option : {small, medium, large}) {
+    const auto rect = bounds(option);
+    float icon_x = -1, label_x = -1;
+    for (std::size_t index = 0; index < commands.size(); ++index) {
+      plainroot::render::CommandV2 command{};
+      if (!commands.get(index, &command)) return false;
+      if (command.base.type != PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT || !command.layout ||
+          command.base.x < rect.x || command.base.x >= rect.x + rect.width ||
+          command.base.y < rect.y || command.base.y >= rect.y + rect.height) continue;
+      if (plainroot_render_text_layout_glyph_count(command.layout) == 1) icon_x = command.base.x;
+      else label_x = command.base.x;
+    }
+    if (label_x < 0 || (option == medium ? icon_x >= 0 : icon_x < 0 || (icon_x > label_x) != rtl)) {
+      std::cerr << "Button group option icon was missing or in the wrong reading order\n";
+      return false;
+    }
   }
   return true;
 }
@@ -90,6 +116,8 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, co
       }
     }
   }
+
+  if (!option_icons(context, small, medium, large, rtl)) return false;
 
   if (!key(context, PLAINROOT_UI_KEY_TAB) || !state(compact, focused) ||
       !key(context, PLAINROOT_UI_KEY_DOWN) || !state(comfortable, selected) || state(compact, selected) ||

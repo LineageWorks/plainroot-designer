@@ -1598,3 +1598,7 @@ msgstr "المفضلة"
 #: src/designer_ui.cpp:403
 msgid "Create"
 msgstr "إنشاء"
+
+#: src/designer_dropdown.cpp
+msgid "Option icon"
+msgstr "أيقونة الخيار"

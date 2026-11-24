@@ -51,6 +51,18 @@ int main() {
   wrong_token.replace(wrong_token.find("display_medium"), std::string_view("display_medium").size(), "filled");
   if (!check(!decode_document(wrong_property) && !decode_document(wrong_token),
              "Reject appearance properties and tokens for other component kinds")) return 1;
+  Document button_options{{{1, Kind::button_group, "View mode", {}, {}, false}}, 2};
+  auto& group = button_options.nodes.front();
+  group.selection = {{{1, "List", "menu"}, {2, "Details"}}, 1};
+  const auto group_bytes = encode_document(button_options);
+  if (!check(group_bytes && decode_document(*group_bytes) == button_options,
+             "Button-group options must reopen with bundled icons and text-only options")) return 1;
+  group.kind = Kind::radio_group;
+  if (!check(!encode_document(button_options), "Radio groups reject option icons")) return 1;
+  group.kind = Kind::button_group;
+  group.selection.options.front().icon = "external-image";
+  if (!check(!encode_document(button_options), "Button groups reject unknown icon names")) return 1;
+
   Document card_form{{
       {1, Kind::card, "Options", {}, {}, false},
       {2, Kind::checkbox, "Share draft", {}, {}, true, 1},

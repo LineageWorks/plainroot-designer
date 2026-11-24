@@ -55,6 +55,7 @@ class Reader {
   bool caption(Widget& widget, TSNode pointer, TSNode size) const;
   void flex(Widget& widget, TSNode argument, double expected = 0) const;
   std::string action(TSNode callback) const;
+  std::optional<std::string> bundled_icon(TSNode expression) const;
   bool known_widget(Widget& widget, std::string_view name, const std::vector<TSNode>& args);
   void property(std::string_view name, std::size_t target, const std::vector<TSNode>& args, TSNode at);
   void mount_slot(std::size_t target, TSNode id, TSNode at);

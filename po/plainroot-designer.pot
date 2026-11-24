@@ -1584,3 +1584,7 @@ msgstr ""
 #: src/designer_ui.cpp:403
 msgid "Create"
 msgstr ""
+
+#: src/designer_dropdown.cpp
+msgid "Option icon"
+msgstr ""

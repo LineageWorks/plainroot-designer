@@ -118,7 +118,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.15', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.16', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -283,7 +283,7 @@ if lua_dep.found()
   )
 endif
 selection_test = executable('designer-selection-view-test',
-  ['tests/selection_view_test.cpp', selection_cpp], dependencies: host_deps,
+  ['tests/selection_view_test.cpp', selection_cpp], dependencies: host_deps + [render_dep],
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated selection controls and bindings', selection_test, args: selection_args)

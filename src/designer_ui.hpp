@@ -115,6 +115,7 @@ class DesignerUi {
   bool add_property(plainroot_ui_widget* parent, Property& property, std::string_view caption,
                     std::uint32_t maximum, bool multiline = false);
   bool add_component_fields(plainroot_ui_widget* parent);
+  bool add_bundled_icon_field(plainroot_ui_widget* parent, Property& field, std::string_view caption);
   bool add_appearance_field(plainroot_ui_widget* parent, Property& field,
                             std::string_view caption, std::span<const std::string_view> options);
   static void appearance_selected(void* data, plainroot_ui_widget* widget);
@@ -329,7 +330,7 @@ class DesignerUi {
   Property required_message_;
   Property slot_name_;
   plainroot_ui_widget* selection_fields_ = nullptr;
-  Property initial_option_, edit_option_, option_label_, option_value_;
+  Property initial_option_, edit_option_, option_label_, option_value_, option_icon_;
   SelectionProperties selection_draft_;
   std::int32_t edited_option_ = 0;
   Property app_id_, app_name_, app_version_, app_summary_, view_title_, new_view_id_, new_view_title_;

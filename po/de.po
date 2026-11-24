@@ -1617,3 +1617,7 @@ msgstr "Favorit"
 #: src/designer_ui.cpp:403
 msgid "Create"
 msgstr "Erstellen"
+
+#: src/designer_dropdown.cpp
+msgid "Option icon"
+msgstr "Optionssymbol"

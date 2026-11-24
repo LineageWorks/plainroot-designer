@@ -56,12 +56,16 @@ void DesignerUi::appearance_selected(void* data, plainroot_ui_widget* widget) {
     (void)plainroot_ui_widget_set_enabled_v1(self.type_size_.input, choice(widget) > 0);
 }
 
-bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
+bool DesignerUi::add_bundled_icon_field(plainroot_ui_widget* parent, Property& field, std::string_view caption) {
   std::array<std::string_view, PLAINROOT_UI_ICON_COUNT> icon_options{};
   icon_options[0] = _("No icon");
   for (std::uint32_t icon = 1; icon < icon_options.size(); ++icon)
     icon_options[icon] = plainroot_ui_icon_name_v1(icon);
-  if (!add_appearance_field(parent, icon_, _("Bundled icon"), icon_options) ||
+  return add_appearance_field(parent, field, caption, icon_options);
+}
+
+bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
+  if (!add_bundled_icon_field(parent, icon_, _("Bundled icon")) ||
       !add_appearance_field(parent, fab_size_, _("FAB size"),
           std::array<std::string_view, 3>{_("Automatic"), _("Standard"), _("Large")})) return false;
   const std::string_view automatic = _("Automatic");

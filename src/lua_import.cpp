@@ -200,13 +200,17 @@ class ViewReader {
       node.label = title;
       node.selection.initial = *initial;
       for (const auto& entry : options->fields) {
-        if (!entry.key.empty() || entry.type != Type::table || entry.fields.size() != 2) return false;
+        const auto* icon = entry.field("icon");
+        if (!entry.key.empty() || entry.type != Type::table || entry.fields.size() != (icon ? 3U : 2U))
+          return false;
+        const auto icon_name = scalar(icon, Type::string);
+        if (icon && (node.kind != Kind::button_group || icon_name.empty())) return false;
         const auto value = integer_number<std::int32_t>(entry.field("value"));
         const auto label = message(entry.field("label"), issues);
         if (!value || !valid_label(label)) return false;
-        node.selection.options.push_back({*value, std::string(label)});
+        node.selection.options.push_back({*value, std::string(label), std::string(icon_name)});
       }
-      if (!valid_selection(node.selection)) return false;
+      if (!valid_selection(node.kind, node.selection)) return false;
       if (node.kind == Kind::dropdown)
         if (const auto* placeholder = get("placeholder"); placeholder && message(placeholder, issues) != title)
           issue(issues, Issue::unsupported_property, placeholder->range, "placeholder");

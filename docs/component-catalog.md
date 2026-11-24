@@ -26,6 +26,7 @@ Code blocks require Toolkit Lua 0.9.12.
 Progress indicators require Toolkit Lua 0.9.13.
 Tooltips and badges require Toolkit Lua 0.9.14.
 Icon buttons, toggle icon buttons, and FABs require Toolkit Lua 0.9.15.
+Button-group option icons require Toolkit Lua 0.9.16.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -68,7 +69,7 @@ view tests.
 | Text area | Localized label, accessible name and optional single-line placeholder, multiline initial text, 1–100 visible lines, 1–2048 UTF-8 bytes, and a stable string binding. The byte limit also applies to the initial text. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Search and password fields | Localized caption and optional placeholder, a 1–2048 UTF-8 byte limit, a local string binding, and an optional Enter action ID. Search supports initial text. Passwords start empty, mask the entered text, and keep it out of clipboard selections. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired field fixture](../tests/field_variants_test.cpp) |
 | Dropdown | Localized label and up to 64 ordered options, each with a localized caption and unique signed 32-bit value. The initial choice must be an available value. Reordering keeps the values, and both hosts report a change through the numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
-| Radio group, list box, and button group | One selected option, a localized group label, ordering, stable signed option values, and flex. Radio groups and list boxes add row spacing. Button groups arrange text options in reading order. Each group exposes one tab stop and reports selection changes through a numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired selection fixture](../tests/selection_view_test.cpp) |
+| Radio group, list box, and button group | One selected option, a localized group label, ordering, stable signed option values, and flex. Radio groups and list boxes add row spacing. Button groups accept an optional bundled leading icon per option and follow the reading direction. Each group exposes one tab stop and reports selection changes through a numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired selection fixture](../tests/selection_view_test.cpp) |
 | Validated text field | Text field with a localized required-field message and host-triggered validation. | [Nested form fixture](../tests/nested_view_test.cpp) |
 | Switch | Localized label, initial checked state, and a stable boolean binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Checkbox | Localized label and accessible name, initial checked state, and a stable boolean binding. Keyboard activation reports the new value once. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
@@ -116,6 +117,11 @@ the shared inspector, and checks the selected option after reopening.
 Installed previews showed the authored choices in Hebrew on the phone
 profile, Arabic on the tablet, and English on the laptop. Both installed
 importers recovered the options and their values, spacing, and flex.
+With UI 0.34.23 and Toolkit Lua 0.9.16, the inspector saves an optional
+bundled icon with its option. Both installed importers preserve it and
+leave the source bytes intact. At 1366×768 in high contrast, both hosts draw
+it before the label in English and Arabic. The fixture also covers a text-only
+option between two icon options and rejects unknown icons in the design model.
 Application extraction records a separate gettext context for each option
 based on its stable value. [Fixture](../tests/selection.json) · [Paired host test](../tests/selection_view_test.cpp)
 
@@ -341,7 +347,7 @@ and a passing preview and export fixture establish the supported targets.
 | Link and rich text | Pending. UI. | Validate span and link IDs, then qualify keyboard activation and host-owned link policy. |
 | Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
 | Assist, filter, suggestion, and input chips | Pending. UI. | Model filter state and input-chip removal, with accessible captions and keyboard actions. |
-| Button-group option icons and split button | Pending. UI. | Qualify bundled icon IDs for options. For split buttons, map the primary command and secondary action or menu separately and exercise both focus paths. |
+| Split button | Pending. UI. | Map the primary command and secondary action or menu separately and exercise both focus paths. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
 | Pagination and carousel | Pending. UI. | Define bounds and selection, then test paging under keyboard, resize, and reduced motion. |
 | Date picker and time picker | Pending. UI. | Define civil date and wall-clock values, calendar and time bounds, and localized labels. The host owns timezone policy. |

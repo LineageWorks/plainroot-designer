@@ -45,6 +45,7 @@ struct NumericProperties {
 struct SelectionOption {
   std::int32_t value;
   std::string label;
+  std::string icon{};
 
   bool operator==(const SelectionOption&) const = default;
 };
@@ -201,7 +202,7 @@ bool valid_badge(const BadgeProperties& badge);
 bool is_field_variant(Kind kind);
 bool has_placeholder(Kind kind);
 bool has_selection_options(Kind kind);
-bool valid_selection(const SelectionProperties& selection);
+bool valid_selection(Kind kind, const SelectionProperties& selection);
 std::string_view selection_option_name(Kind kind);
 bool valid_numeric(const NumericProperties& range);
 bool valid_numeric_key(std::string_view key);

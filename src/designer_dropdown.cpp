@@ -1,4 +1,5 @@
 #include "designer_ui.hpp"
+#include "component_appearance.hpp"
 #include "designer_ui_helpers.hpp"
 
 #include <algorithm>
@@ -24,6 +25,7 @@ bool DesignerUi::build_selection_fields(plainroot_ui_widget* parent) {
       !add_child(section.get(), actions.release()) ||
       !add_property(section.get(), option_label_, _("Option label"), maximum_label_bytes) ||
       !add_property(section.get(), option_value_, _("Option value"), 11) ||
+      !add_bundled_icon_field(section.get(), option_icon_, _("Option icon")) ||
       !add_child(section.get(), button(Command::update_option, _("Update option"), PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL)) ||
       plainroot_ui_widget_set_text_direction_v1(option_value_.input, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK)
     return false;
@@ -45,6 +47,7 @@ void DesignerUi::refresh_selection_fields(const Node& node) {
   const bool selection = has_selection_options(node.kind);
   (void)plainroot_ui_widget_set_visible_v1(selection_fields_, selection);
   if (!selection) return;
+  (void)plainroot_ui_widget_set_visible_v1(option_icon_.group, node.kind == Kind::button_group);
   selection_draft_ = node.selection;
   edited_option_ = node.selection.initial;
   if (!refresh_option_choices()) status(_("Could not update the design view."));
@@ -106,6 +109,7 @@ void DesignerUi::refresh_option_fields() {
   if (selected == options.end()) return;
   replace_text(option_label_.input, selected->label);
   replace_text(option_value_.input, std::to_string(selected->value));
+  (void)plainroot_ui_dropdown_set_value_v1(option_icon_.input, bundled_icon_id(selected->icon));
   (void)plainroot_ui_form_field_set_error_v1(option_label_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(option_value_.group, "", 0);
   const auto enable = [&](Command command, bool enabled) {
@@ -147,6 +151,14 @@ bool DesignerUi::read_option_fields(SelectionProperties& draft, std::int32_t& se
   if (draft.initial == selected) draft.initial = value;
   option->label = label;
   option->value = value;
+  if (const auto* node = selected_node(); node && node->kind == Kind::button_group) {
+    std::int32_t icon = 0;
+    std::uint32_t present = 0;
+    if (plainroot_ui_dropdown_get_value_v1(option_icon_.input, &icon, &present) == PLAINROOT_UI_RESULT_OK && present) {
+      const auto* name = plainroot_ui_icon_name_v1(static_cast<std::uint32_t>(icon));
+      option->icon = name ? name : "";
+    }
+  }
   selected = value;
   return true;
 }
