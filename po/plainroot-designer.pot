@@ -1600,3 +1600,27 @@ msgstr ""
 #: src/designer_ui.cpp
 msgid "Choose a different secondary action ID."
 msgstr ""
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Form field"
+msgstr ""
+
+#: src/designer_sheet.cpp
+msgid "Supporting text"
+msgstr ""
+
+#: src/designer_sheet.cpp
+msgid "Input type"
+msgstr ""
+
+#: src/designer_sheet.cpp
+msgid "Use spaces and line breaks in supporting text."
+msgstr ""
+
+#: src/designer_sheet.cpp
+msgid "Remove line breaks and tabs before switching to a text field."
+msgstr ""
+
+#: src/designer_ui.cpp
+msgid "Change the input type in the form field inspector."
+msgstr ""

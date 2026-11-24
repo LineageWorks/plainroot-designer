@@ -32,7 +32,7 @@ std::optional<Integer> integer_number(const LuaLiteral* literal) {
 std::optional<Kind> import_kind(std::string_view type) {
   constexpr std::array kinds{Kind::label, Kind::button, Kind::paragraph, Kind::code_block, Kind::slot, Kind::toggle,
                              Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab,
-                             Kind::split_button,
+                             Kind::split_button, Kind::form_field,
                              Kind::progress_indicator,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
@@ -124,6 +124,7 @@ class ViewReader {
           (header && (!header_index || !children || *header_index >= children->fields.size() ||
            scalar(children->fields[*header_index].field("type"), Type::string) != "button")) ||
           !recover_properties(literal, node, issues) ||
+          (node.kind == Kind::form_field && !valid_form_child(literal, children)) ||
           ((child_limit(node.kind) == 1 || node.kind == Kind::split_pane) &&
            (!children || children->fields.size() != child_limit(node.kind))) ||
           (is_layout(node.kind) && children &&
@@ -163,6 +164,19 @@ class ViewReader {
     return true;
   }
 
+  bool valid_form_child(const LuaLiteral& form, const LuaLiteral* children) {
+    if (!children || children->type != Type::table || children->fields.size() != 1) return false;
+    const auto& child = children->fields.front();
+    const auto kind = import_kind(scalar(child.field("type"), Type::string));
+    const auto binding = scalar(form.field("binding"), Type::string);
+    if (!kind || !accepts_child(Kind::form_field, *kind) || binding.empty() ||
+        scalar(child.field("binding"), Type::string) != binding || child.field("state_key")) return false;
+    Node input{};
+    input.kind = *kind;
+    std::vector<ImportIssue> diagnostics;
+    return recover_properties(child, input, diagnostics);
+  }
+
   bool recover_properties(const LuaLiteral& literal, Node& node, std::vector<ImportIssue>& issues) {
     std::set<std::string_view> handled{"type"};
     const auto get = [&](std::string_view name) {
@@ -173,6 +187,22 @@ class ViewReader {
       (void)get("children");
       node.label = kind_name(node.kind);
       if (node.kind == Kind::row || node.kind == Kind::column) node.spacing = 0;
+    }
+    if (node.kind == Kind::form_field) {
+      node.label = message(get("label"), issues);
+      node.form_description = message(get("description"), issues);
+      (void)get("binding");
+      if (!valid_label(node.label) || !valid_form_description(node.form_description)) return false;
+      if (const auto* rules = get("rules")) {
+        if (rules->type != Type::table || rules->fields.size() > 1) return false;
+        if (!rules->fields.empty()) {
+          const auto& rule = rules->fields.front();
+          if (!rule.key.empty() || rule.type != Type::table || rule.fields.size() != 2 ||
+              scalar(rule.field("type"), Type::string) != "required") return false;
+          node.required_message = message(rule.field("message"), issues);
+          if (!valid_label(node.required_message)) return false;
+        }
+      }
     }
     for (const auto& property : integer_properties) {
       if (!integer_property_applies(property, node.kind) || property.value == &Node::progress_percent) continue;
@@ -268,6 +298,11 @@ class ViewReader {
         }
         if (node.value.size() > node.max_bytes || (node.kind != Kind::text_area &&
             node.value.find_first_of("\r\n\t") != std::string::npos)) return false;
+        if (node.kind == Kind::text_field) {
+          const auto* limit = get("max_bytes");
+          if (limit && integer_number(limit) != maximum_value_bytes)
+            issue(issues, Issue::reduced_limit, limit->range, "max_bytes");
+        }
         if (has_placeholder(node.kind)) {
           const auto* placeholder = get("placeholder");
           node.placeholder = message(placeholder, issues);
@@ -320,7 +355,7 @@ class ViewReader {
         node.expanded = expanded->text == "true";
       }
     }
-    if (has_layout_name(node.kind)) {
+    if (has_layout_name(node.kind) && node.kind != Kind::form_field) {
       const bool titled = node.kind == Kind::tab_page || node.kind == Kind::disclosure;
       if (const auto* name = get(titled ? "label" : "accessible_name")) {
         const auto text = message(name, issues);

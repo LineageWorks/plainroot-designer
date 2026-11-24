@@ -26,8 +26,22 @@ bool set_preview_tooltip(plainroot_ui_widget* widget, const TooltipProperties& t
   return result == PLAINROOT_UI_RESULT_OK;
 }
 
+plainroot_ui_widget* preview_text_input(plainroot_ui_context* context, const Node& node) {
+  if (node.kind == Kind::text_area)
+    return plainroot_ui_text_area_create_v1(context, node.value.data(), text_length(node.value),
+        node.placeholder.data(), text_length(node.placeholder), node.max_bytes,
+        node.visible_lines, 0, nullptr, nullptr);
+  const auto create = node.kind == Kind::search_field ? plainroot_ui_search_field_create_v1
+      : node.kind == Kind::password_field ? plainroot_ui_password_field_create_v1 : plainroot_ui_text_field_create_v1;
+  return create(context, node.value.data(), text_length(node.value),
+      node.placeholder.data(), text_length(node.placeholder), node.max_bytes, 0, nullptr, nullptr);
+}
+
 plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& node) {
   switch (node.kind) {
+    case Kind::form_field:
+      return plainroot_ui_form_field_create_v1(context, node.label.data(), text_length(node.label),
+          node.form_description.data(), text_length(node.form_description), node.form_spacing, node.flex);
     case Kind::row:
     case Kind::column:
       return plainroot_ui_box_create_v1(context, node.kind == Kind::row ? PLAINROOT_UI_AXIS_HORIZONTAL
@@ -153,14 +167,7 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
           size, nullptr, 0, 8, 0)
           : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0));
       if (!required && !add_child(group.get(), label(context_, node.label))) return false;
-      const auto create_field = node.kind == Kind::search_field ? plainroot_ui_search_field_create_v1
-          : node.kind == Kind::password_field ? plainroot_ui_password_field_create_v1 : plainroot_ui_text_field_create_v1;
-      auto* field = node.kind == Kind::text_area
-          ? plainroot_ui_text_area_create_v1(context_, node.value.data(), text_length(node.value),
-                node.placeholder.data(), text_length(node.placeholder), node.max_bytes,
-                node.visible_lines, 0, nullptr, nullptr)
-          : create_field(context_, node.value.data(), text_length(node.value),
-                node.placeholder.data(), text_length(node.placeholder), node.max_bytes, 0.0F, nullptr, nullptr);
+      auto* field = preview_text_input(context_, node);
       return add_child(group.get(), field) &&
           plainroot_ui_widget_set_accessible_name_v1(field, node.label.data(), size) ==
               PLAINROOT_UI_RESULT_OK && add_child(root, group.release());
@@ -332,13 +339,18 @@ void LivePreview::style_frame(const DesignWidget& item, bool dropping) const {
 bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& document, NodeId parent_id,
                                std::vector<DesignWidget>& items,
                                std::vector<ResponsiveBranch>& branches) {
+  const auto* parent_node = find_node(document, parent_id);
+  const bool form_input = parent_node && parent_node->kind == Kind::form_field;
   for (const Node* node : children_of(document, parent_id)) {
     const bool layout = is_layout(node->kind);
     const bool divider = node->kind == Kind::divider;
     const bool direct_layout = has_layout_name(node->kind);
     const auto* axis = divider ? appearance_option(*node) : nullptr;
     auto frame = own_widget(nullptr);
-    if (divider) {
+    if (form_input) {
+      frame.reset(preview_text_input(context_, *node));
+      if (plainroot_ui_widget_set_enabled_v1(frame.get(), 0) != PLAINROOT_UI_RESULT_OK) return false;
+    } else if (divider) {
       frame.reset(plainroot_ui_divider_create_v1(context_,
           axis ? axis->value : divider_orientations.front().value, PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, 0));
     } else if (direct_layout) {
@@ -348,7 +360,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
                                             node->kind == Kind::scroll ? 1 : node->flex));
     }
     auto* body = frame.get();
-    if (!divider && !direct_layout) {
+    if (!form_input && !divider && !direct_layout) {
       body = layout ? preview_layout(context_, *node)
           : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
       if (!add_child(frame.get(), body) ||
@@ -369,6 +381,9 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
       if (node->kind != Kind::split_pane && node->kind != Kind::tabs && children.empty() &&
           !add_child(body, label(context_, _("Empty layout")))) return false;
       if (!append_nodes(body, document, node->id, items, branches)) return false;
+      if (node->kind == Kind::form_field && !node->required_message.empty() && children.front()->value.empty() &&
+          plainroot_ui_form_field_set_error_v1(body, node->required_message.data(),
+              text_length(node->required_message)) != PLAINROOT_UI_RESULT_OK) return false;
       if (node->header_action != 0) {
         const auto action = std::ranges::find(items, node->header_action, &DesignWidget::id);
         if (action == items.end() || plainroot_ui_disclosure_set_header_action_v1(body, action->widget) !=
@@ -390,7 +405,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
         if (plainroot_ui_view_switcher_set_active_v1(body, viewport_width_ < node->breakpoint ? 0 : 1) !=
             PLAINROOT_UI_RESULT_OK) return false;
       }
-    } else if (!divider && (plainroot_ui_widget_set_enabled_v1(body, 0) != PLAINROOT_UI_RESULT_OK ||
+    } else if (!form_input && !divider && (plainroot_ui_widget_set_enabled_v1(body, 0) != PLAINROOT_UI_RESULT_OK ||
                            !append_node(body, *node))) {
       return false;
     }

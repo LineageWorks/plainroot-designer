@@ -1628,3 +1628,27 @@ msgstr "Идентификатор дополнительного действи
 #: src/designer_ui.cpp
 msgid "Choose a different secondary action ID."
 msgstr "Выберите другой идентификатор дополнительного действия."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Form field"
+msgstr "Поле формы"
+
+#: src/designer_sheet.cpp
+msgid "Supporting text"
+msgstr "Вспомогательный текст"
+
+#: src/designer_sheet.cpp
+msgid "Input type"
+msgstr "Тип ввода"
+
+#: src/designer_sheet.cpp
+msgid "Use spaces and line breaks in supporting text."
+msgstr "Используйте пробелы и переводы строк во вспомогательном тексте."
+
+#: src/designer_sheet.cpp
+msgid "Remove line breaks and tabs before switching to a text field."
+msgstr "Удалите переводы строк и табуляцию перед переключением на текстовое поле."
+
+#: src/designer_ui.cpp
+msgid "Change the input type in the form field inspector."
+msgstr "Измените тип ввода в инспекторе поля формы."

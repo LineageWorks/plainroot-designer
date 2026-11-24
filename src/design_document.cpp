@@ -28,7 +28,7 @@ constexpr std::array kinds{
     Kind::overlay, Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher,
     Kind::disclosure, Kind::radio_group, Kind::list_box, Kind::button_group,
     Kind::search_field, Kind::password_field, Kind::code_block, Kind::progress_indicator,
-    Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button};
+    Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -71,6 +71,10 @@ Json encode_properties(const Node& node) {
             {"initial", node.numeric.initial}, {"key", node.numeric.key}};
   if (node.kind == Kind::validated_text) return {{"required_message", node.required_message}};
   Json properties = Json::object();
+  if (node.kind == Kind::form_field) {
+    if (!node.form_description.empty()) properties["description"] = node.form_description;
+    if (!node.required_message.empty()) properties["required_message"] = node.required_message;
+  }
   if (has_selection_options(node.kind)) {
     auto options = Json::array();
     for (const auto& option : node.selection.options) {
@@ -157,6 +161,14 @@ void decode_properties(Node& node, const Json& properties) {
       if (node.icon.empty()) throw std::invalid_argument("invalid icon name");
       continue;
     }
+    if (node.kind == Kind::form_field && key == "description") {
+      node.form_description = value.get<std::string>();
+      continue;
+    }
+    if (node.kind == Kind::form_field && key == "required_message") {
+      node.required_message = value.get<std::string>();
+      continue;
+    }
     if (key == "secondary_action" && node.kind == Kind::split_button) {
       node.secondary_action = value.get<std::string>();
       continue;
@@ -208,8 +220,10 @@ void decode_properties(Node& node, const Json& properties) {
         throw std::invalid_argument("unknown layout property value");
       continue;
     }
-    const auto property = std::ranges::find(integer_properties, key, &IntegerProperty::key);
-    if (property == integer_properties.end() || !applies(*property, node.kind))
+    const auto property = std::ranges::find_if(integer_properties, [&](const auto& candidate) {
+      return candidate.key == key && applies(candidate, node.kind);
+    });
+    if (property == integer_properties.end())
       throw std::invalid_argument("unknown component property");
     node.*property->value = unsigned_value(value, property->minimum, property->maximum);
   }
@@ -254,6 +268,7 @@ std::string_view kind_name(Kind kind) {
     case Kind::slider: return "slider";
     case Kind::number_stepper: return "number_stepper";
     case Kind::validated_text: return "validated_text";
+    case Kind::form_field: return "form_field";
     case Kind::slot: return "slot";
     case Kind::paragraph: return "paragraph";
     case Kind::code_block: return "code_block";
@@ -296,7 +311,8 @@ std::size_t child_limit(Kind kind) {
     case Kind::scroll:
     case Kind::horizontal_scroll:
     case Kind::tab_page:
-    case Kind::scroll_area: return 1;
+    case Kind::scroll_area:
+    case Kind::form_field: return 1;
     case Kind::responsive:
     case Kind::split_pane: return 2;
     default: return 0;
@@ -306,6 +322,7 @@ std::size_t child_limit(Kind kind) {
 bool is_layout(Kind kind) { return child_limit(kind) != 0; }
 
 bool accepts_child(Kind parent, Kind child) {
+  if (parent == Kind::form_field) return child == Kind::text_field || child == Kind::text_area;
   return is_layout(parent) && (parent == Kind::tabs) == (child == Kind::tab_page);
 }
 
@@ -333,7 +350,7 @@ bool is_scroll_area(Kind kind) {
 bool has_layout_name(Kind kind) {
   return kind == Kind::horizontal_scroll || kind == Kind::scroll_area || kind == Kind::toolbar ||
       kind == Kind::split_pane || kind == Kind::tabs || kind == Kind::tab_page || kind == Kind::view_switcher ||
-      kind == Kind::disclosure;
+      kind == Kind::disclosure || kind == Kind::form_field;
 }
 
 bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }
@@ -445,6 +462,10 @@ bool valid_label(std::string_view label) {
   return !label.empty() && valid_text(label, maximum_label_bytes, false);
 }
 
+bool valid_form_description(std::string_view text) {
+  return text.empty() || (text.size() <= maximum_form_description_bytes && valid_paragraph_text(text));
+}
+
 bool valid_paragraph_text(std::string_view text) {
   if (text.empty() || !valid_text(text, maximum_value_bytes, true) ||
       text.contains('\t') || text.contains('\x7f') ||
@@ -496,8 +517,11 @@ bool valid_document(const Document& document) {
     if (node.kind == Kind::slot && (node.value.empty() || !valid_numeric_key(node.value) ||
         !slots.insert(node.value).second)) return false;
     if (node.kind == Kind::markdown && !slots.insert(slot_id(node.id)).second) return false;
-    if (node.kind == Kind::validated_text ? !valid_label(node.required_message)
-                                          : !node.required_message.empty()) return false;
+    if ((node.kind == Kind::validated_text || !node.required_message.empty()) &&
+        ((node.kind != Kind::validated_text && node.kind != Kind::form_field) ||
+         !valid_label(node.required_message))) return false;
+    if (!node.form_description.empty() &&
+        (node.kind != Kind::form_field || !valid_form_description(node.form_description))) return false;
     if (has_selection_options(node.kind) ? !valid_selection(node.kind, node.selection)
                                     : node.selection != SelectionProperties{}) return false;
     if (node.kind == Kind::split_button
@@ -552,7 +576,8 @@ bool valid_document(const Document& document) {
       if (depth >= maximum_layout_depth || !ancestor || !is_layout(ancestor->kind)) return false;
       parent = ancestor->parent;
     }
-    if (children_of(document, node.id).size() > child_limit(node.kind)) return false;
+    const auto child_count = children_of(document, node.id).size();
+    if (child_count > child_limit(node.kind) || (node.kind == Kind::form_field && child_count != 1)) return false;
   }
   return true;
 }

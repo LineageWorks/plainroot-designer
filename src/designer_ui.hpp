@@ -32,7 +32,7 @@ class DesignerUi {
   enum class Command {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
     add_button, add_markdown, add_row, add_column, add_padding, add_scroll, add_grid, add_responsive,
-    add_slider, add_stepper, add_required_field, add_slot, add_paragraph, add_text_area, add_dropdown,
+    add_slider, add_stepper, add_required_field, add_form_field, add_slot, add_paragraph, add_text_area, add_dropdown,
     add_radio_group, add_list_box, add_button_group, add_search_field, add_password_field, add_code_block,
     add_progress_indicator,
     add_icon_button, add_toggle_icon_button, add_fab, add_extended_fab, add_split_button,
@@ -303,6 +303,7 @@ class DesignerUi {
   Property multiline_;
   Property placeholder_;
   Property markdown_;
+  Property form_description_, form_input_type_;
   Property action_name_, secondary_action_;
   Property typography_;
   Property type_size_;

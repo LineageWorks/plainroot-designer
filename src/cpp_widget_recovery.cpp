@@ -230,6 +230,18 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[1]);
     return true;
   }
+  if (name == "plainroot_ui_form_field_create_v1" && args.size() == 7) {
+    node.kind = Kind::form_field;
+    flex(widget, args[6]);
+    if (bytes(args[3]) != "nullptr" || number(args[4]) != 0) {
+      const auto text = counted_text(args[3], args[4]);
+      if (!text || !valid_form_description(text->value)) return false;
+      node.form_description = text->value;
+      if (text->translated)
+        issue(widget, Issue::unmapped_text_metadata, range(args[3]), "supporting text context");
+    }
+    return integer(args[5], node.form_spacing, 0, 64) && caption(widget, args[1], args[2]);
+  }
   if (name == "plainroot_ui_toolbar_create_v1" && args.size() == 4) {
     node.kind = Kind::toolbar;
     flex(widget, args[3]);
@@ -554,6 +566,16 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
     unsigned index = 0;
     if (integer(args[1], index, 0, maximum_nodes - 1) && index < item.children.size()) {
       item.initial_index = index;
+      return;
+    }
+  } else if (name == "record_form_rule" && item.node.kind == Kind::form_field && args.size() == 4) {
+    const auto message = literal(args[2]);
+    const auto context = literal(args[3]);
+    const auto child = binding(ref(args[1])).widget;
+    if (message && context && valid_label(message->value) && item.children.size() == 1 &&
+        item.children.front() == child && item.node.required_message.empty()) {
+      item.node.required_message = message->value;
+      issue(item, Issue::unmapped_text_metadata, range(args[3]), "validation context");
       return;
     }
   } else if (name == "record_page" && item.node.kind == Kind::view_switcher && args.size() == 3) {

@@ -1614,3 +1614,27 @@ msgstr "معرّف الإجراء الثانوي"
 #: src/designer_ui.cpp
 msgid "Choose a different secondary action ID."
 msgstr "اختر معرّفًا مختلفًا للإجراء الثانوي."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Form field"
+msgstr "حقل نموذج"
+
+#: src/designer_sheet.cpp
+msgid "Supporting text"
+msgstr "نص مساعد"
+
+#: src/designer_sheet.cpp
+msgid "Input type"
+msgstr "نوع الإدخال"
+
+#: src/designer_sheet.cpp
+msgid "Use spaces and line breaks in supporting text."
+msgstr "استخدم المسافات وفواصل الأسطر في النص المساعد."
+
+#: src/designer_sheet.cpp
+msgid "Remove line breaks and tabs before switching to a text field."
+msgstr "أزل فواصل الأسطر وعلامات الجدولة قبل التبديل إلى حقل نصي."
+
+#: src/designer_ui.cpp
+msgid "Change the input type in the form field inspector."
+msgstr "غيّر نوع الإدخال في فاحص حقل النموذج."

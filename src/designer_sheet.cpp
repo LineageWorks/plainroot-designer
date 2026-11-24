@@ -122,7 +122,7 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
       plainroot_ui_widget_set_text_direction_v1(page_key_.input, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK)
     return false;
   const std::array<std::string_view, integer_properties.size()> captions{
-      _("Spacing"), _("Padding size"), _("Columns"), _("Minimum column width"),
+      _("Spacing"), _("Spacing"), _("Padding size"), _("Columns"), _("Minimum column width"),
       _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight"),
       _("Scroll viewport width"), _("Scroll viewport height"), _("Fixed content width"),
       _("Fixed content height"), _("Row spacing"), _("First pane percentage"),
@@ -143,6 +143,9 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
   }
   return add_property(parent, numeric_key_, _("Shared numeric binding"), maximum_action_bytes) &&
       add_property(parent, required_message_, _("Required field message"), maximum_label_bytes) &&
+      add_property(parent, form_description_, _("Supporting text"), maximum_form_description_bytes, true) &&
+      add_appearance_field(parent, form_input_type_, _("Input type"),
+          std::array<std::string_view, 2>{_("Text field"), _("Text area")}) &&
       add_property(parent, slot_name_, _("Slot ID"), maximum_action_bytes) &&
       plainroot_ui_widget_set_text_direction_v1(slot_name_.input, PLAINROOT_UI_TEXT_LTR) ==
           PLAINROOT_UI_RESULT_OK &&
@@ -227,7 +230,18 @@ void DesignerUi::refresh_component_fields(const Node& node) {
     }
   }
   (void)plainroot_ui_widget_set_visible_v1(numeric_key_.group, numeric);
-  (void)plainroot_ui_widget_set_visible_v1(required_message_.group, node.kind == Kind::validated_text);
+  const bool form = node.kind == Kind::form_field;
+  (void)plainroot_ui_widget_set_visible_v1(required_message_.group, form || node.kind == Kind::validated_text);
+  (void)plainroot_ui_widget_set_visible_v1(form_description_.group, form);
+  (void)plainroot_ui_widget_set_visible_v1(form_input_type_.group, form);
+  if (form) {
+    replace_text(form_description_.input, node.form_description);
+    (void)plainroot_ui_form_field_set_error_v1(form_description_.group, "", 0);
+    (void)plainroot_ui_form_field_set_error_v1(form_input_type_.group, "", 0);
+    const auto children = children_of(history_.document(), node.id);
+    if (!children.empty())
+      (void)plainroot_ui_dropdown_set_value_v1(form_input_type_.input, children.front()->kind == Kind::text_area);
+  }
   replace_text(numeric_key_.input, node.numeric.key);
   replace_text(required_message_.input, node.required_message);
   (void)plainroot_ui_form_field_set_error_v1(numeric_key_.group, "", 0);
@@ -375,10 +389,29 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
     return field_error(integer_fields_[static_cast<std::size_t>(field - integer_properties.begin())],
                        _("Set both fixed content dimensions, or use zero for both."));
   }
-  if (node.kind == Kind::validated_text) {
+  if (node.kind == Kind::validated_text || node.kind == Kind::form_field) {
     node.required_message = field_text(required_message_.input);
-    if (!valid_label(node.required_message))
+    if ((node.kind == Kind::validated_text || !node.required_message.empty()) && !valid_label(node.required_message))
       return field_error(required_message_, _("Enter a message for missing input."));
+  }
+  if (node.kind == Kind::form_field) {
+    node.form_description = field_text(form_description_.input);
+    if (!valid_form_description(node.form_description))
+      return field_error(form_description_, _("Use spaces and line breaks in supporting text."));
+    const auto child = std::ranges::find(document.nodes, node.id, &Node::parent);
+    const auto input_type = choice(form_input_type_.input);
+    if (child == document.nodes.end() || input_type < 0) return false;
+    const auto kind = input_type == 0 ? Kind::text_field : Kind::text_area;
+    if (kind != child->kind) {
+      if (kind == Kind::text_field && child->value.find_first_of("\n\t") != std::string::npos)
+        return field_error(form_input_type_, _("Remove line breaks and tabs before switching to a text field."));
+      if (child->label == _("Text field") || child->label == _("Text area"))
+        child->label = kind == Kind::text_area ? _("Text area") : _("Text field");
+      child->kind = kind;
+      child->max_bytes = maximum_value_bytes;
+      child->visible_lines = Node{}.visible_lines;
+      child->placeholder.clear();
+    }
   }
   if (node.kind == Kind::paragraph && node.value.empty())
     return field_error(multiline_, _("Enter paragraph text."));
@@ -498,7 +531,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   (void)plainroot_ui_widget_set_flex_v1(apply, 0);
   for (auto* widget : {sheet_surface_, caption_.input, sample_.input, multiline_.input, placeholder_.input, markdown_.input,
                        action_name_.input, secondary_action_.input, submit_action_.input, progress_key_.input, numeric_key_.input,
-                       required_message_.input, slot_name_.input,
+                       required_message_.input, form_description_.input, slot_name_.input,
                        tooltip_text_.input, tooltip_support_.input, badge_description_.input, badge_label_.input,
                        checked_, initially_expanded_, outlines_, apply, close}) {
     if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=

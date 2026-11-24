@@ -633,6 +633,52 @@ int main(int argc, char** argv) {
       fixture::activate(root, "Split button", PLAINROOT_UI_ACCESSIBILITY_ACTION_EXPAND, PLAINROOT_UI_WIDGET_SPLIT_BUTTON))
     return 1;
 
+  {
+    const auto form_path = (temporary.path / "form-fields.json").string();
+    if (write_design_file(form_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+    ui.open(form_path);
+    if (!fixture::layout(context.get(), 1366, 768) || !act("Form field", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !act("Inspect selection") || !save()) {
+      std::cerr << "The palette must create a form field ready to inspect\n";
+      return 1;
+    }
+    const auto saved_form = read_design_file(form_path);
+    const auto initial_form = saved_form ? decode_document(*saved_form) : std::nullopt;
+    if (!initial_form || initial_form->nodes.size() != 2 || initial_form->nodes[0].kind != Kind::form_field ||
+        initial_form->nodes[1].kind != Kind::text_field) return 1;
+    auto* type = const_cast<plainroot_ui_widget*>(fixture::named(root, "Input type", PLAINROOT_UI_WIDGET_DROPDOWN));
+    if (!type || plainroot_ui_dropdown_set_value_v1(type, 1) != PLAINROOT_UI_RESULT_OK ||
+        !set_property("Supporting text", PLAINROOT_UI_WIDGET_TEXT_AREA, "Tell us what changed.") ||
+        !set_property("Required field message", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Enter a summary.") ||
+        !set_dimension("Spacing", "065") || !act("Apply properties") ||
+        !fixture::named(root, "Enter a whole number from 0 to 64.") ||
+        !set_dimension("Spacing", "012") || !act("Apply properties") || !act("Close side sheet") || !save()) {
+      std::cerr << "The form inspector must validate and apply its supporting text, type, and spacing\n";
+      return 1;
+    }
+    const auto updated_bytes = read_design_file(form_path);
+    const auto edited = updated_bytes ? decode_document(*updated_bytes) : std::nullopt;
+    if (!edited || edited->nodes.size() != 2 || edited->nodes[0].form_description != "Tell us what changed." ||
+        edited->nodes[0].required_message != "Enter a summary." || edited->nodes[0].form_spacing != 12 ||
+        edited->nodes[1].id != initial_form->nodes[1].id || edited->nodes[1].kind != Kind::text_area ||
+        !undo() || !save() || read_design_file(form_path) != saved_form ||
+        !redo() || !save() || read_design_file(form_path) != updated_bytes) {
+      std::cerr << "The edited form must preserve its child ID and undo and redo as one edit\n";
+      return 1;
+    }
+    ui.open(form_path);
+    if (!fixture::layout(context.get(), 1366, 768)) return 1;
+    const auto* form = fixture::named(root, "Form field", PLAINROOT_UI_WIDGET_FORM_FIELD);
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    if (!fixture::named(form, "Form field", PLAINROOT_UI_WIDGET_TEXT_AREA) ||
+        plainroot_ui_widget_accessibility_v1(form, &info) != PLAINROOT_UI_RESULT_OK ||
+        !(info.state & PLAINROOT_UI_WIDGET_STATE_INVALID)) {
+      std::cerr << "Preview must reopen the text area with the authored required-input error\n";
+      return 1;
+    }
+  }
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

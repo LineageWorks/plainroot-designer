@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "next_id": 5,
+  "root": {"kind":"column","spacing":12},
+  "nodes": [
+    {"id":1,"kind":"form_field","label":"Alias","value":"","action":"","checked":false,"parent":0,
+      "properties":{"description":"Optional public name","spacing":6}},
+    {"id":2,"kind":"text_field","label":"Alias input","value":"","action":"","checked":false,"parent":1,"properties":{}},
+    {"id":3,"kind":"form_field","label":"Release notes","value":"","action":"","checked":false,"parent":0,
+      "properties":{"description":"Summarize user-facing changes.\nUse one line per change.","required_message":"Enter release notes.","spacing":10}},
+    {"id":4,"kind":"text_area","label":"Notes input","value":"","action":"","checked":false,"parent":3,
+      "properties":{"max_bytes":64,"visible_lines":4,"placeholder":"Write a summary"}}
+  ]
+}

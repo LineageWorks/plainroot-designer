@@ -1616,3 +1616,27 @@ msgstr "מזהה פעולה משנית"
 #: src/designer_ui.cpp
 msgid "Choose a different secondary action ID."
 msgstr "יש לבחור מזהה אחר לפעולה המשנית."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Form field"
+msgstr "שדה טופס"
+
+#: src/designer_sheet.cpp
+msgid "Supporting text"
+msgstr "טקסט עזר"
+
+#: src/designer_sheet.cpp
+msgid "Input type"
+msgstr "סוג קלט"
+
+#: src/designer_sheet.cpp
+msgid "Use spaces and line breaks in supporting text."
+msgstr "יש להשתמש ברווחים ובמעברי שורה בטקסט העזר."
+
+#: src/designer_sheet.cpp
+msgid "Remove line breaks and tabs before switching to a text field."
+msgstr "יש להסיר מעברי שורה וטאבים לפני המעבר לשדה טקסט."
+
+#: src/designer_ui.cpp
+msgid "Change the input type in the form field inspector."
+msgstr "יש לשנות את סוג הקלט במפקח שדה הטופס."

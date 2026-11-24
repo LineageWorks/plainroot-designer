@@ -1633,3 +1633,27 @@ msgstr "ID der sekundären Aktion"
 #: src/designer_ui.cpp
 msgid "Choose a different secondary action ID."
 msgstr "Wählen Sie für die sekundäre Aktion eine andere ID."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Form field"
+msgstr "Formularfeld"
+
+#: src/designer_sheet.cpp
+msgid "Supporting text"
+msgstr "Hilfetext"
+
+#: src/designer_sheet.cpp
+msgid "Input type"
+msgstr "Eingabetyp"
+
+#: src/designer_sheet.cpp
+msgid "Use spaces and line breaks in supporting text."
+msgstr "Verwenden Sie Leerzeichen und Zeilenumbrüche im Hilfetext."
+
+#: src/designer_sheet.cpp
+msgid "Remove line breaks and tabs before switching to a text field."
+msgstr "Entfernen Sie Zeilenumbrüche und Tabulatoren vor dem Wechsel zum Textfeld."
+
+#: src/designer_ui.cpp
+msgid "Change the input type in the form field inspector."
+msgstr "Ändern Sie den Eingabetyp im Inspektor des Formularfelds."

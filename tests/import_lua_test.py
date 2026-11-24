@@ -13,6 +13,7 @@ CODE_BLOCK = Path(sys.argv[4]).resolve()
 PROGRESS = Path(sys.argv[5]).resolve()
 ATTACHMENTS = Path(sys.argv[6]).resolve()
 ICON_ACTIONS = Path(sys.argv[7]).resolve()
+FORM_FIELDS = Path(sys.argv[8]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -220,6 +221,31 @@ def test_icon_actions(temporary):
     assert source.read_bytes() == original
 
 
+def test_form_fields(temporary):
+    source = temporary / "form-fields.ui.lua"
+    run("--export-lua", FORM_FIELDS, source)
+    original = source.read_bytes()
+    output = temporary / "form-fields-copy"
+    run("--import-lua", temporary, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(FORM_FIELDS.read_bytes())["nodes"]
+    for expected, node in zip(authored, recovered, strict=True):
+        for key in ("kind", "label", "properties", "action", "checked", "value"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original
+
+
+    mismatch = original.replace(b'binding = "value_2"', b'binding = "unmatched"', 1)
+    assert mismatch != original
+    invalid = temporary / "form-with-broken-binding.ui.lua"
+    invalid.write_bytes(mismatch)
+    output = temporary / "form-with-broken-binding-copy"
+    run("--import-lua", temporary, invalid.name, output)
+    report = json.loads((output / "import-report.json").read_bytes())["nodes"]
+    assert report[1]["status"] == "opaque"
+    assert invalid.read_bytes() == mismatch
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -230,3 +256,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_progress(Path(directory))
     test_attachments(Path(directory))
     test_icon_actions(Path(directory))
+    test_form_fields(Path(directory))

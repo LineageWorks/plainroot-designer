@@ -86,6 +86,19 @@ int main() {
   split_project.views.pop_back();
   if (!check(!generate_application(split_project), "Missing secondary dialog rejects an application export")) return 1;
 
+  Document forms{{{1, Kind::form_field, "Notes", {}, {}, false},
+                  {2, Kind::text_area, "Notes input", {}, {}, false, 1}}, 3};
+  forms.nodes.front().form_description = "Explain what happened.";
+  forms.nodes.front().required_message = "Enter your notes.";
+  forms.nodes.front().form_spacing = 10;
+  const auto form_bytes = encode_document(forms);
+  if (!check(form_bytes && decode_document(*form_bytes) == forms && !move_node(forms, 2, 0, 0),
+             "Form fields preserve their typed input and reject removing it via reparenting")) return 1;
+  forms.nodes.back().kind = Kind::checkbox;
+  if (!check(!encode_document(forms), "Form fields reject non-text children")) return 1;
+  forms.nodes.pop_back();
+  if (!check(!encode_document(forms), "Form fields require exactly one input")) return 1;
+
   Document card_form{{
       {1, Kind::card, "Options", {}, {}, false},
       {2, Kind::checkbox, "Share draft", {}, {}, true, 1},

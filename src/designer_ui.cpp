@@ -270,7 +270,8 @@ void DesignerUi::refresh_inspector() {
   const auto siblings = node ? children_of(history_.document(), node->parent) : std::vector<const Node*>{};
   enable(Command::move_up, node && node != siblings.front());
   enable(Command::move_down, node && node != siblings.back());
-  enable(Command::remove, node != nullptr);
+  const auto* parent = node ? find_node(history_.document(), node->parent) : nullptr;
+  enable(Command::remove, node && (!parent || parent->kind != Kind::form_field));
   enable(Command::inspect_outline, node != nullptr);
   if (!node) return;
 
@@ -457,6 +458,10 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_responsive: node.kind = Kind::responsive; node.label = _("Responsive view"); break;
     case Command::add_slider: node.kind = Kind::slider; node.label = _("Slider"); break;
     case Command::add_stepper: node.kind = Kind::number_stepper; node.label = _("Number stepper"); break;
+    case Command::add_form_field:
+      node.kind = Kind::form_field;
+      node.label = _("Form field");
+      break;
     case Command::add_required_field:
       node.kind = Kind::validated_text;
       node.label = _("Required text field");
@@ -472,8 +477,9 @@ void DesignerUi::add_widget(Command command, Insertion position) {
   if (has_selection_options(node.kind))
     node.selection = {{{1, _("First option")}, {2, _("Second option")}}, 1};
   const bool with_page = node.kind == Kind::tabs;
-  if (with_page && (document.nodes.size() + 2 > maximum_nodes ||
-                    document.next_id == std::numeric_limits<NodeId>::max())) {
+  const bool with_input = node.kind == Kind::form_field;
+  if ((with_page || with_input) && (document.nodes.size() + 2 > maximum_nodes ||
+                                    document.next_id == std::numeric_limits<NodeId>::max())) {
     status(_("The design has reached its widget limit."));
     return;
   }
@@ -484,6 +490,9 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     selected = document.next_id++;
     document.nodes.insert(inserted + 1, Node{.id = selected, .kind = Kind::tab_page,
         .label = _("Tab page"), .value = {}, .action = {}, .parent = id});
+  } else if (with_input) {
+    document.nodes.insert(inserted + 1, Node{.id = document.next_id++, .kind = Kind::text_field,
+        .label = _("Text field"), .value = {}, .action = {}, .parent = id});
   }
   if (!commit_design(std::move(document))) {
     status(_("This layout cannot contain another widget. Choose a different insertion point."));
@@ -563,6 +572,11 @@ void DesignerUi::edit_order(Command command) {
   const auto siblings = children_of(document, node->parent);
   const auto position = std::ranges::find(siblings, node);
   if (command == Command::remove) {
+    const auto* parent = find_node(document, node->parent);
+    if (parent && parent->kind == Kind::form_field) {
+      status(_("Change the input type in the form field inspector."));
+      return;
+    }
     remove_subtree(document, node->id);
   } else if (command == Command::move_up && position != siblings.begin()) {
     if (!plainroot::designer::move_node(document, node->id, node->parent, (*(position - 1))->id))
@@ -689,6 +703,7 @@ void DesignerUi::run(Command command) {
     case Command::add_slider:
     case Command::add_stepper:
     case Command::add_required_field:
+    case Command::add_form_field:
     case Command::add_slot:
     case Command::add_paragraph:
     case Command::add_code_block:

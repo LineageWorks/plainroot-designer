@@ -19,6 +19,7 @@ CODE_BLOCK = Path(sys.argv[11]).resolve()
 PROGRESS = Path(sys.argv[12]).resolve()
 ATTACHMENTS = Path(sys.argv[13]).resolve()
 ICON_ACTIONS = Path(sys.argv[14]).resolve()
+FORM_FIELDS = Path(sys.argv[15]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -323,6 +324,32 @@ def test_icon_actions(project):
     assert source.read_bytes() == original
 
 
+def test_form_fields(project):
+    source = project / "form-fields.hpp"
+    run("--export-cpp", FORM_FIELDS, source)
+    original = source.read_bytes()
+    output = project / "form-fields-copy"
+    run("--import-cpp", project, source.name, "create", output)
+    nodes, report = bundle(output)
+    authored = json.loads(FORM_FIELDS.read_bytes())["nodes"]
+    for expected, node in zip(authored, nodes[1:], strict=True):
+        for key in ("kind", "label", "properties", "action", "checked", "value"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert all(entry["status"] != "opaque" for entry in report["nodes"])
+    assert source.read_bytes() == original
+
+
+    mismatch = original.replace(b"append(field, form_1)", b"append(nullptr, form_1)", 1)
+    assert mismatch != original
+    invalid = project / "form-without-input.hpp"
+    invalid.write_bytes(mismatch)
+    output = project / "form-without-input-copy"
+    run("--import-cpp", project, invalid.name, "create", output)
+    _, report = bundle(output)
+    assert report["nodes"][1]["status"] == "opaque"
+    assert invalid.read_bytes() == mismatch
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -340,6 +367,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_progress(project)
         test_attachments(project)
         test_icon_actions(project)
+        test_form_fields(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

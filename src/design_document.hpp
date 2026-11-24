@@ -17,6 +17,7 @@ inline constexpr std::size_t maximum_value_bytes = 2048;
 inline constexpr std::size_t maximum_action_bytes = 64;
 inline constexpr std::size_t maximum_tooltip_support_bytes = 512;
 inline constexpr std::size_t maximum_badge_label_bytes = 16;
+inline constexpr std::size_t maximum_form_description_bytes = 512;
 inline constexpr std::size_t maximum_document_bytes = 256 * 1024;
 inline constexpr std::size_t maximum_selection_options = 64;
 inline constexpr unsigned maximum_scroll_extent = 4096;
@@ -29,7 +30,7 @@ enum class Kind {
   checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
   alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher, disclosure,
   radio_group, list_box, button_group, search_field, password_field, code_block, progress_indicator,
-  icon_button, toggle_icon_button, fab, extended_fab, split_button,
+  icon_button, toggle_icon_button, fab, extended_fab, split_button, form_field,
 };
 
 struct NumericProperties {
@@ -119,6 +120,8 @@ struct Node {
   BadgeProperties badge{};
   std::string icon{};
   std::string secondary_action{};
+  std::string form_description{};
+  unsigned form_spacing = 8;
 
   bool operator==(const Node&) const = default;
 };
@@ -144,13 +147,14 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::disclosure) | kind_mask(Kind::radio_group) | kind_mask(Kind::list_box) |
     kind_mask(Kind::button_group) | kind_mask(Kind::code_block) | kind_mask(Kind::progress_indicator) |
     kind_mask(Kind::icon_button) | kind_mask(Kind::toggle_icon_button) | kind_mask(Kind::fab) |
-    kind_mask(Kind::extended_fab) | kind_mask(Kind::split_button);
+    kind_mask(Kind::extended_fab) | kind_mask(Kind::split_button) | kind_mask(Kind::form_field);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
         kind_mask(Kind::row) | kind_mask(Kind::column) | kind_mask(Kind::adaptive_grid) |
         kind_mask(Kind::grid) | kind_mask(Kind::wrap) | kind_mask(Kind::adaptive_box) |
         kind_mask(Kind::centered_row) | kind_mask(Kind::radio_group) | kind_mask(Kind::list_box)},
+    IntegerProperty{"spacing", &Node::form_spacing, 0, 64, kind_mask(Kind::form_field)},
     IntegerProperty{"padding", &Node::padding, 0, 256, kind_mask(Kind::padding)},
     IntegerProperty{"columns", &Node::columns, 1, 12, kind_mask(Kind::adaptive_grid) | kind_mask(Kind::grid)},
     IntegerProperty{"minimum_width", &Node::minimum_width, 80, 4096, kind_mask(Kind::adaptive_grid)},
@@ -222,6 +226,7 @@ void remove_subtree(Document& document, NodeId id);
 std::string binding_id(NodeId id);
 std::string slot_id(NodeId id);
 bool valid_label(std::string_view label);
+bool valid_form_description(std::string_view text);
 bool valid_paragraph_text(std::string_view text);
 bool valid_action_id(std::string_view action);
 bool valid_document(const Document& document);

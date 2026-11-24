@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.24 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.25 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
@@ -29,6 +29,8 @@ Icon buttons, toggle icon buttons, and FABs require Toolkit Lua 0.9.15.
 Button-group option icons require Toolkit Lua 0.9.16.
 Split-button accessibility dispatch requires UI 0.34.24. Its Lua export
 requires Toolkit Lua 0.9.17.
+Generic form fields require UI 0.34.25 for multiline supporting text and
+Toolkit Lua 0.9.18 for matching single-line byte limits.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -74,6 +76,7 @@ view tests.
 | Dropdown | Localized label and up to 64 ordered options, each with a localized caption and unique signed 32-bit value. The initial choice must be an available value. Reordering keeps the values, and both hosts report a change through the numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Radio group, list box, and button group | One selected option, a localized group label, ordering, stable signed option values, and flex. Radio groups and list boxes add row spacing. Button groups accept an optional bundled leading icon per option and follow the reading direction. Each group exposes one tab stop and reports selection changes through a numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired selection fixture](../tests/selection_view_test.cpp) |
 | Validated text field | Text field with a localized required-field message and host-triggered validation. | [Nested form fixture](../tests/nested_view_test.cpp) |
+| Form field | One stable typed text field or text area, localized caption and supporting text, optional required-input message, spacing from 0 to 64 logical units, and flex. The form assigns its caption to the native input's accessible name. Each input owns its sample and local text binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired form fixture](../tests/form_fields_view_test.cpp) |
 | Switch | Localized label, initial checked state, and a stable boolean binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Checkbox | Localized label and accessible name, initial checked state, and a stable boolean binding. Keyboard activation reports the new value once. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Button | Localized caption, a named action, and filled, filled tonal, outlined, elevated, or text style. Automatic uses the native default. The generated host dispatches the action. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
@@ -323,6 +326,14 @@ workflow checks duplicate-action validation, save, and reopen. Both static
 importers recover the two action IDs. The application validator checks
 route and dialog targets referenced by either ID.
 
+The paired form fixture checks single-line and multiline input roles,
+caption-derived accessible names, supporting text, inspector spacing,
+required and optional behavior, byte limits, and correction after validation
+in both hosts. The inspector changes the input type without changing its ID.
+The document rejects a missing or incompatible child. Rule authoring covers
+the required-input check. Hosts can add domain-specific validation when they
+handle the submit action.
+
 Paragraph input accepts line feeds and reports unsupported characters in the
 inspector before updating the preview.
 
@@ -350,7 +361,6 @@ and a passing preview and export fixture establish the supported targets.
 
 | Capability | Disposition and dependency | Qualification needed |
 | --- | --- | --- |
-| Generic form field | Pending beyond the qualified required text field. UI and Toolkit Lua. | Allow a typed input child and map helper and error text, validation, and focus. |
 | Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
 | App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |

@@ -27,6 +27,14 @@ text. Password fields start empty and mask text at runtime. Enter dispatches
 the named command through the host. The host can read the input through its
 string binding.
 
+Add a **Form field** for a labeled input with supporting text. Set
+**Input type** to a text field or text area, then select its child in the
+outline to edit the input. The form supplies the accessible name. Leave
+**Required field message** empty for optional input. With a message and an
+empty sample, Preview shows the validation error. The installed host starts
+with supporting text and displays errors on validation. Switching to a
+single-line input retains compatible text and uses its default byte limit.
+
 Add a **Split button** when a primary command has related options. Set
 **Action ID** for the leading segment and **Secondary action ID** for the
 trailing segment. In generated views, Enter or Space activates the primary
@@ -93,10 +101,10 @@ both exporters support.
 
 ## Build and run
 
-Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.24 or later, `plainroot-core`,
+Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.25 or later, `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
-also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.17 or
+also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.18 or
 later is installed. Use `-Dlua_export_tests=enabled` to require the adapter.
 
 ```sh
