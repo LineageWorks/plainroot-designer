@@ -153,6 +153,21 @@ Toolkit `419ab47` fixed the FileChooser request path and GVariant ownership
 issues found by that run. The FileChooser lifecycle test and the installed
 IDE workflow passed with GLib criticals set to fail the process.
 
+The `designer-gate-4-owner-review` branch brings the tabs and export check
+forward to IDE `baf24fa`, which adds live owner proposal review. Commits
+`5e1ba93` and `6ad94d1` passed all 19 IDE tests, including the local debugger
+and owner proposal fixtures. The stage used UI 0.34.17, Toolkit Lua 0.9.4,
+Render 0.16.4, Markdown viewer 0.1.1, and Plainroot Source 0.1.2.
+
+The installed laptop workflow passed on the original shell and the shell
+with Project tasks moved above Workspace content. Both runs opened a
+folder through the Toolkit chooser, edited a nested Markdown file, used
+the Markdown and Canvas tabs, saved, inspected Git Diff, and replaced the
+workspace. The C++ and Lua shell tests passed on both layouts. The
+freshness check rejected the original C++ header and Lua view paired
+with the reordered project and accepted the regenerated files.
+The IDE pin awaits integration while IDE main is in use.
+
 ## 1. Ship one editable native form
 
 Build a Designer window with a component palette, document outline, property
