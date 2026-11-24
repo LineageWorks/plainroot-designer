@@ -1706,3 +1706,135 @@ msgstr "محدد مبدئيًا"
 #: src/designer_sheet.cpp
 msgid "Show selection indicator"
 msgstr "إظهار مؤشر التحديد"
+
+#: src/designer_layout.cpp:138 src/designer_ui.cpp:479
+msgid "Date picker"
+msgstr "منتقي التاريخ"
+
+#: src/designer_layout.cpp:139 src/designer_ui.cpp:484
+msgid "Time picker"
+msgstr "منتقي الوقت"
+
+#: src/designer_pickers.cpp:29
+msgid "Picker binding"
+msgstr "معرّف ربط المنتقي"
+
+#: src/designer_pickers.cpp:33
+msgid "Today marker (YYYY-MM-DD)"
+msgstr "علامة اليوم (YYYY-MM-DD)"
+
+#: src/designer_pickers.cpp:34
+msgid "Calendar"
+msgstr "التقويم"
+
+#: src/designer_pickers.cpp:35
+msgid "Gregorian"
+msgstr "الميلادي"
+
+#: src/designer_pickers.cpp:35
+msgid "Islamic Civil"
+msgstr "الهجري المدني"
+
+#: src/designer_pickers.cpp:35
+msgid "Hebrew"
+msgstr "العبري"
+
+#: src/designer_pickers.cpp:36
+msgid "First weekday"
+msgstr "أول أيام الأسبوع"
+
+#: src/designer_pickers.cpp:37
+msgid "Sunday"
+msgstr "الأحد"
+
+#: src/designer_pickers.cpp:37
+msgid "Monday"
+msgstr "الاثنين"
+
+#: src/designer_pickers.cpp:37
+msgid "Tuesday"
+msgstr "الثلاثاء"
+
+#: src/designer_pickers.cpp:38
+msgid "Wednesday"
+msgstr "الأربعاء"
+
+#: src/designer_pickers.cpp:38
+msgid "Thursday"
+msgstr "الخميس"
+
+#: src/designer_pickers.cpp:38
+msgid "Friday"
+msgstr "الجمعة"
+
+#: src/designer_pickers.cpp:38
+msgid "Saturday"
+msgstr "السبت"
+
+#: src/designer_pickers.cpp:39
+msgid "Clock format"
+msgstr "تنسيق الوقت"
+
+#: src/designer_pickers.cpp:40
+msgid "24-hour"
+msgstr "24 ساعة"
+
+#: src/designer_pickers.cpp:40
+msgid "12-hour"
+msgstr "12 ساعة"
+
+#: src/designer_pickers.cpp:41
+msgid "Initial time entry mode"
+msgstr "وضع إدخال الوقت الابتدائي"
+
+#: src/designer_pickers.cpp:42 src/designer_ui.cpp:488
+msgid "Clock"
+msgstr "القرص"
+
+#: src/designer_pickers.cpp:42 src/designer_ui.cpp:489
+msgid "Keyboard"
+msgstr "لوحة المفاتيح"
+
+#: src/designer_pickers.cpp:43
+msgid "AM label"
+msgstr "تسمية الفترة الصباحية"
+
+#: src/designer_pickers.cpp:44
+msgid "PM label"
+msgstr "تسمية الفترة المسائية"
+
+#: src/designer_pickers.cpp:45
+msgid "Clock button label"
+msgstr "تسمية زر القرص"
+
+#: src/designer_pickers.cpp:46
+msgid "Keyboard button label"
+msgstr "تسمية زر لوحة المفاتيح"
+
+#: src/designer_pickers.cpp:86
+msgid "Use a unique picker binding with letters, digits, and underscores."
+msgstr "استخدم معرّف ربط فريدًا للمنتقي يتكوّن من أحرف وأرقام وشرطات سفلية."
+
+#: src/designer_pickers.cpp:88
+msgid "Enter a date as YYYY-MM-DD."
+msgstr "أدخل تاريخًا بصيغة YYYY-MM-DD."
+
+#: src/designer_pickers.cpp:88
+msgid "Enter a 24-hour time as HH:MM."
+msgstr "أدخل الوقت بصيغة HH:MM بنظام 24 ساعة."
+
+#: src/designer_pickers.cpp:99
+msgid "Enter a starting value within the limits."
+msgstr "أدخل قيمة ابتدائية ضمن الحدود."
+
+#: src/designer_pickers.cpp:122
+msgid "Enter a short, single-line label."
+msgstr "أدخل تسمية قصيرة في سطر واحد."
+
+#: src/designer_ui.cpp:486
+msgid "AM"
+msgstr "ص"
+
+#: src/designer_ui.cpp:487
+msgid "PM"
+msgstr "م"

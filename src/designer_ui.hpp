@@ -41,6 +41,7 @@ class DesignerUi {
     add_fixed_grid, add_wrap, add_adaptive_box,
     add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane, add_tabs, add_tab_page,
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
+    add_date_picker, add_time_picker,
     move_up, move_down, remove, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,
@@ -116,6 +117,9 @@ class DesignerUi {
   bool add_property(plainroot_ui_widget* parent, Property& property, std::string_view caption,
                     std::uint32_t maximum, bool multiline = false);
   bool add_component_fields(plainroot_ui_widget* parent);
+  bool add_picker_fields(plainroot_ui_widget* parent);
+  void refresh_picker_fields(const Node& node);
+  bool read_picker_fields(const Document& document, Node& node);
   bool add_bundled_icon_field(plainroot_ui_widget* parent, Property& field, std::string_view caption);
   bool add_appearance_field(plainroot_ui_widget* parent, Property& field,
                             std::string_view caption, std::span<const std::string_view> options);
@@ -305,6 +309,10 @@ class DesignerUi {
   Property placeholder_;
   Property markdown_;
   Property form_description_, form_input_type_, previous_label_, next_label_;
+  Property picker_binding_, picker_value_, picker_today_;
+  Property picker_calendar_, picker_first_weekday_, picker_hours_, picker_mode_;
+  std::array<Property, 2> picker_limits_{};
+  std::array<Property, 4> picker_labels_{};
   Property action_name_, secondary_action_;
   Property typography_;
   Property type_size_;

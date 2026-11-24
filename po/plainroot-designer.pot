@@ -1692,3 +1692,135 @@ msgstr ""
 #: src/designer_sheet.cpp
 msgid "Show selection indicator"
 msgstr ""
+
+#: src/designer_layout.cpp:138 src/designer_ui.cpp:479
+msgid "Date picker"
+msgstr ""
+
+#: src/designer_layout.cpp:139 src/designer_ui.cpp:484
+msgid "Time picker"
+msgstr ""
+
+#: src/designer_pickers.cpp:29
+msgid "Picker binding"
+msgstr ""
+
+#: src/designer_pickers.cpp:33
+msgid "Today marker (YYYY-MM-DD)"
+msgstr ""
+
+#: src/designer_pickers.cpp:34
+msgid "Calendar"
+msgstr ""
+
+#: src/designer_pickers.cpp:35
+msgid "Gregorian"
+msgstr ""
+
+#: src/designer_pickers.cpp:35
+msgid "Islamic Civil"
+msgstr ""
+
+#: src/designer_pickers.cpp:35
+msgid "Hebrew"
+msgstr ""
+
+#: src/designer_pickers.cpp:36
+msgid "First weekday"
+msgstr ""
+
+#: src/designer_pickers.cpp:37
+msgid "Sunday"
+msgstr ""
+
+#: src/designer_pickers.cpp:37
+msgid "Monday"
+msgstr ""
+
+#: src/designer_pickers.cpp:37
+msgid "Tuesday"
+msgstr ""
+
+#: src/designer_pickers.cpp:38
+msgid "Wednesday"
+msgstr ""
+
+#: src/designer_pickers.cpp:38
+msgid "Thursday"
+msgstr ""
+
+#: src/designer_pickers.cpp:38
+msgid "Friday"
+msgstr ""
+
+#: src/designer_pickers.cpp:38
+msgid "Saturday"
+msgstr ""
+
+#: src/designer_pickers.cpp:39
+msgid "Clock format"
+msgstr ""
+
+#: src/designer_pickers.cpp:40
+msgid "24-hour"
+msgstr ""
+
+#: src/designer_pickers.cpp:40
+msgid "12-hour"
+msgstr ""
+
+#: src/designer_pickers.cpp:41
+msgid "Initial time entry mode"
+msgstr ""
+
+#: src/designer_pickers.cpp:42 src/designer_ui.cpp:488
+msgid "Clock"
+msgstr ""
+
+#: src/designer_pickers.cpp:42 src/designer_ui.cpp:489
+msgid "Keyboard"
+msgstr ""
+
+#: src/designer_pickers.cpp:43
+msgid "AM label"
+msgstr ""
+
+#: src/designer_pickers.cpp:44
+msgid "PM label"
+msgstr ""
+
+#: src/designer_pickers.cpp:45
+msgid "Clock button label"
+msgstr ""
+
+#: src/designer_pickers.cpp:46
+msgid "Keyboard button label"
+msgstr ""
+
+#: src/designer_pickers.cpp:86
+msgid "Use a unique picker binding with letters, digits, and underscores."
+msgstr ""
+
+#: src/designer_pickers.cpp:88
+msgid "Enter a date as YYYY-MM-DD."
+msgstr ""
+
+#: src/designer_pickers.cpp:88
+msgid "Enter a 24-hour time as HH:MM."
+msgstr ""
+
+#: src/designer_pickers.cpp:99
+msgid "Enter a starting value within the limits."
+msgstr ""
+
+#: src/designer_pickers.cpp:122
+msgid "Enter a short, single-line label."
+msgstr ""
+
+#: src/designer_ui.cpp:486
+msgid "AM"
+msgstr ""
+
+#: src/designer_ui.cpp:487
+msgid "PM"
+msgstr ""

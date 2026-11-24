@@ -22,6 +22,7 @@ ICON_ACTIONS = Path(sys.argv[14]).resolve()
 FORM_FIELDS = Path(sys.argv[15]).resolve()
 PAGING = Path(sys.argv[16]).resolve()
 CHIPS = Path(sys.argv[17]).resolve()
+DATE_TIME = Path(sys.argv[18]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -403,6 +404,17 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_form_fields(project)
         test_paging(project)
         test_chips(project)
+        source = project / "date-time.hpp"
+        run("--export-cpp", DATE_TIME, source)
+        original = source.read_bytes()
+        output = project / "date-time-cpp-copy"
+        run("--import-cpp", project, source.name, "create", output)
+        recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+        authored = json.loads(DATE_TIME.read_bytes())["nodes"]
+        for expected, node in zip(authored[2:], recovered[2:], strict=True):
+            for key in ("kind", "label", "properties", "value"):
+                assert node[key] == expected[key], (key, node, expected)
+        assert source.read_bytes() == original
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

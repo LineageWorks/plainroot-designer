@@ -1,4 +1,5 @@
 #include "live_preview.hpp"
+#include "picker_properties.hpp"
 
 #include "component_appearance.hpp"
 #include "designer_ui_helpers.hpp"
@@ -141,6 +142,9 @@ bool LivePreview::initialize(plainroot_ui_context* context, plainroot_ui_widget*
 bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   const auto size = text_length(node.label);
   switch (node.kind) {
+    case Kind::date_picker:
+    case Kind::time_picker:
+      return add_child(root, create_preview_picker(context_, node));
     case Kind::pagination: {
       auto paged = own_widget(plainroot_ui_pagination_create_v1(context_,
           node.previous_label.data(), text_length(node.previous_label),
@@ -400,7 +404,8 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
       if (!add_child(frame.get(), body) ||
           ((layout || ((has_selection_options(node->kind) || supports_icon(node->kind) || is_chip(node->kind) ||
                         node->kind == Kind::code_block ||
-                        node->kind == Kind::progress_indicator || node->kind == Kind::pagination) &&
+                        node->kind == Kind::progress_indicator || node->kind == Kind::pagination ||
+                        is_date_time_picker(node->kind)) &&
                        node->flex != 0)) &&
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
         return false;

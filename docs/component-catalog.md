@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.27 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.28 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
@@ -35,6 +35,9 @@ Pagination and Carousel require UI 0.34.26 for native page observation
 and Toolkit Lua 0.9.19 for exported views.
 Chips use UI 0.34.27 for bundled checkmark and remove symbols. Their
 Lua export requires Toolkit Lua 0.9.20.
+Date and time pickers use UI 0.34.28 for locale defaults, time limits,
+keyboard dispatch, and change observers. Their Lua export requires Toolkit
+Lua 0.9.21.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -85,6 +88,8 @@ view tests.
 | Input chip | Localized text and accessible name, named removal request, and flex. The close target follows reading direction. The host decides whether to remove the value. | [Paired chip fixture](../tests/chips_view_test.cpp) |
 | Pagination | Localized name and navigation labels, unsigned page count, zero-based initial page, flex, and a named native widget binding. Count zero shows an empty indicator and disables both buttons. Hosts may change the count and observe the clamped selection. | [Paired paging fixture](../tests/paging_view_test.cpp) |
 | Carousel | Ordered child slides, a stable initial slide ID, localized name and buttons, flex, and a named native widget binding. Navigation respects reading direction and the UI motion preference. Preview reveals slides from the outline while native navigation remains disabled. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired paging fixture](../tests/paging_view_test.cpp) |
+| Date picker | Initial Gregorian civil date, optional inclusive limits, optional today marker, Gregorian, Islamic Civil, or Hebrew presentation, and automatic or explicit first weekday. Calendar labels use the UI locale. The accessible name, flex weight, and native widget binding are authored. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired picker fixture](../tests/date_time_view_test.cpp) |
+| Time picker | Initial wall-clock value and optional inclusive same-day limits at minute precision. Supports 12- or 24-hour display, an initial dial or keyboard mode, localized mode and period labels, an accessible name, flex weight, and a native widget binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired picker fixture](../tests/date_time_view_test.cpp) |
 | Form field | One stable typed text field or text area, localized caption and supporting text, optional required-input message, spacing from 0 to 64 logical units, and flex. The form assigns its caption to the native input's accessible name. Each input owns its sample and local text binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired form fixture](../tests/form_fields_view_test.cpp) |
 | Switch | Localized label, initial checked state, and a stable boolean binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Checkbox | Localized label and accessible name, initial checked state, and a stable boolean binding. Keyboard activation reports the new value once. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
@@ -360,6 +365,30 @@ Both static importers recover the chip types, action IDs, and filter state.
 The authoring workflow checks blank-canvas focus and direct focus on the
 inserted outline row as the palette grows.
 
+Enter dates as `YYYY-MM-DD` and times as 24-hour `HH:MM`, including for
+a picker displayed in 12-hour format. Leave either limit blank to omit
+it. Preview displays the authored selection with interaction disabled.
+Generated C++ hosts use `date_time_picker(host, binding)`. Lua hosts use
+`plainroot_toolkit_lua_view_get_date_time_picker_v1`. Both return borrowed
+native widgets. The host reads or writes the selected value using the UI
+picker APIs, can register a change observer, and owns timezone conversion.
+An authored today marker is a civil date supplied by the design.
+
+The paired [picker test](../tests/date_time_view_test.cpp) renders both
+exports at 390×844, 768×1024, and 1366×768 with light, dark, and high
+contrast themes in English, German, Russian, Arabic, and Hebrew. It
+exercises keyboard selection, localized calendar presentation, bounds,
+user-change callbacks, and fresh authored selections after a Lua reload.
+The authoring workflow checks inspector validation and save and reopen
+with an Islamic Civil calendar. Both static importers recover the picker
+properties and preserve the input files.
+
+With UI 0.34.28 and Toolkit Lua 0.9.21 installed in the staged SDK, the
+installed Designer CLI produced byte-identical fixture exports. The C++
+application header compiled against the installed headers and the Lua
+application view passed the paired picker test. The installed Designer
+opened the fixture and presented a frame in the Arabic Wayland session.
+
 Paragraph input accepts line feeds and reports unsupported characters in the
 inspector before updating the preview.
 
@@ -395,7 +424,6 @@ and a passing preview and export fixture establish the supported targets.
 | Link and rich text | Pending. UI. | Validate span and link IDs, then qualify keyboard activation and host-owned link policy. |
 | Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
-| Date picker and time picker | Pending. UI. | Define civil date and wall-clock values, calendar and time bounds, and localized labels. The host owns timezone policy. |
 
 ## Dependency and export diagnostics
 

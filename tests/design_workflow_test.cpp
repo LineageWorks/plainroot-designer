@@ -769,6 +769,73 @@ int main(int argc, char** argv) {
     }
   }
 
+  {
+    const auto picker_path = (temporary.path / "date-time.json").string();
+    if (write_design_file(picker_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+    ui.open(picker_path);
+    const auto set = [&](std::string_view name, std::string_view text) {
+      return set_property(name, PLAINROOT_UI_WIDGET_TEXT_FIELD, text);
+    };
+    const auto choose = [&](std::string_view name, int32_t value) {
+      auto* input = const_cast<plainroot_ui_widget*>(fixture::named(root, name, PLAINROOT_UI_WIDGET_DROPDOWN));
+      return plainroot_ui_dropdown_set_value_v1(input, value) == PLAINROOT_UI_RESULT_OK;
+    };
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !act("Date picker", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !set("Starting value", "2025-02-29") || !act("Apply properties") ||
+        !fixture::named(root, "Enter a date as YYYY-MM-DD.") ||
+        !set("Starting value", "2024-02-29") || !set("Minimum value", "2024-02-28") ||
+        !set("Maximum value", "2024-03-01") || !set("Today marker (YYYY-MM-DD)", "2024-02-28") ||
+        !choose("Calendar", 1) || !choose("First weekday", 2) ||
+        !act("Apply properties") || !act("Close side sheet") ||
+        !act("Time picker", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !set("Starting value", "13:45") || !set("Minimum value", "14:00") ||
+        !act("Apply properties") || !fixture::named(root, "Enter a starting value within the limits.") ||
+        !set("Minimum value", "13:30") || !set("Maximum value", "14:15") ||
+        !choose("Clock format", 1) || !choose("Initial time entry mode", 1) ||
+        !set("PM label", "p.m.") || !set("Picker binding", "departure") ||
+        !act("Apply properties") || !act("Close side sheet") || !save()) {
+      std::cerr << "Picker authoring must reject invalid values and save a valid edit\n";
+      return 1;
+    }
+    const auto bytes = read_design_file(picker_path);
+    const auto authored = bytes ? decode_document(*bytes) : std::nullopt;
+    if (!authored || authored->nodes.size() != 2) return 1;
+    const auto& date = authored->nodes.front();
+    const auto& time = authored->nodes.back();
+    if (date.kind != Kind::date_picker || date.value != "2024-02-29" ||
+        date.picker.calendar != "islamic_civil" || date.picker.first_weekday != 1 ||
+        date.picker.minimum != "2024-02-28" || date.picker.maximum != "2024-03-01" ||
+        date.picker.today != "2024-02-28" ||
+        time.kind != Kind::time_picker || time.value != "13:45" ||
+        time.picker.mode != "input" || time.picker.hour_cycle != 12 ||
+        time.picker.binding != "departure" || time.picker.pm_label != "p.m." ||
+        time.picker.minimum != "13:30" || time.picker.maximum != "14:15")
+      return 1;
+    ui.open(picker_path);
+    if (!fixture::layout(context.get(), 1366, 768)) return 1;
+    const auto* date_widget = fixture::named(root, "Date picker", PLAINROOT_UI_WIDGET_DATE_PICKER);
+    const auto* time_widget = fixture::named(root, "Time picker", PLAINROOT_UI_WIDGET_TIME_PICKER);
+    plainroot_core_civil_date_v1 selected{sizeof(selected), 0, 0, 0};
+    plainroot_core_time_of_day_v1 wall_time{sizeof(wall_time), 0, 0, 0, 0};
+    uint32_t has_date = 0;
+    uint32_t calendar = 0;
+    uint32_t mode = 0;
+    if (plainroot_ui_date_picker_get_date_v1(date_widget, &selected, &has_date) != PLAINROOT_UI_RESULT_OK ||
+        !has_date || selected.year != 2024 || selected.month != 2 || selected.day != 29 ||
+        plainroot_ui_date_picker_get_calendar_system_v1(date_widget, &calendar) != PLAINROOT_UI_RESULT_OK ||
+        calendar != PLAINROOT_UI_CALENDAR_ISLAMIC_CIVIL ||
+        plainroot_ui_time_picker_get_time_v1(time_widget, &wall_time) != PLAINROOT_UI_RESULT_OK ||
+        wall_time.hour != 13 || wall_time.minute != 45 ||
+        plainroot_ui_time_picker_get_mode_v1(time_widget, &mode) != PLAINROOT_UI_RESULT_OK ||
+        mode != PLAINROOT_UI_TIME_PICKER_INPUT ||
+        fixture::activate(root, "Date picker", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_DATE_PICKER) ||
+        fixture::activate(root, "Time picker", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_TIME_PICKER)) {
+      std::cerr << "Preview must reopen the authored picker values with editing disabled\n";
+      return 1;
+    }
+  }
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

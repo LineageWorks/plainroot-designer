@@ -1720,3 +1720,135 @@ msgstr "Выбран изначально"
 #: src/designer_sheet.cpp
 msgid "Show selection indicator"
 msgstr "Показывать индикатор выбора"
+
+#: src/designer_layout.cpp:138 src/designer_ui.cpp:479
+msgid "Date picker"
+msgstr "Выбор даты"
+
+#: src/designer_layout.cpp:139 src/designer_ui.cpp:484
+msgid "Time picker"
+msgstr "Выбор времени"
+
+#: src/designer_pickers.cpp:29
+msgid "Picker binding"
+msgstr "Привязка элемента выбора"
+
+#: src/designer_pickers.cpp:33
+msgid "Today marker (YYYY-MM-DD)"
+msgstr "Отметка сегодняшней даты (YYYY-MM-DD)"
+
+#: src/designer_pickers.cpp:34
+msgid "Calendar"
+msgstr "Календарь"
+
+#: src/designer_pickers.cpp:35
+msgid "Gregorian"
+msgstr "Григорианский"
+
+#: src/designer_pickers.cpp:35
+msgid "Islamic Civil"
+msgstr "Исламский гражданский"
+
+#: src/designer_pickers.cpp:35
+msgid "Hebrew"
+msgstr "Еврейский"
+
+#: src/designer_pickers.cpp:36
+msgid "First weekday"
+msgstr "Первый день недели"
+
+#: src/designer_pickers.cpp:37
+msgid "Sunday"
+msgstr "Воскресенье"
+
+#: src/designer_pickers.cpp:37
+msgid "Monday"
+msgstr "Понедельник"
+
+#: src/designer_pickers.cpp:37
+msgid "Tuesday"
+msgstr "Вторник"
+
+#: src/designer_pickers.cpp:38
+msgid "Wednesday"
+msgstr "Среда"
+
+#: src/designer_pickers.cpp:38
+msgid "Thursday"
+msgstr "Четверг"
+
+#: src/designer_pickers.cpp:38
+msgid "Friday"
+msgstr "Пятница"
+
+#: src/designer_pickers.cpp:38
+msgid "Saturday"
+msgstr "Суббота"
+
+#: src/designer_pickers.cpp:39
+msgid "Clock format"
+msgstr "Формат времени"
+
+#: src/designer_pickers.cpp:40
+msgid "24-hour"
+msgstr "24 часа"
+
+#: src/designer_pickers.cpp:40
+msgid "12-hour"
+msgstr "12 часов"
+
+#: src/designer_pickers.cpp:41
+msgid "Initial time entry mode"
+msgstr "Начальный способ ввода времени"
+
+#: src/designer_pickers.cpp:42 src/designer_ui.cpp:488
+msgid "Clock"
+msgstr "Циферблат"
+
+#: src/designer_pickers.cpp:42 src/designer_ui.cpp:489
+msgid "Keyboard"
+msgstr "Клавиатура"
+
+#: src/designer_pickers.cpp:43
+msgid "AM label"
+msgstr "Обозначение времени до полудня"
+
+#: src/designer_pickers.cpp:44
+msgid "PM label"
+msgstr "Обозначение времени после полудня"
+
+#: src/designer_pickers.cpp:45
+msgid "Clock button label"
+msgstr "Подпись кнопки циферблата"
+
+#: src/designer_pickers.cpp:46
+msgid "Keyboard button label"
+msgstr "Подпись кнопки ввода с клавиатуры"
+
+#: src/designer_pickers.cpp:86
+msgid "Use a unique picker binding with letters, digits, and underscores."
+msgstr "Используйте уникальную привязку из букв, цифр и знаков подчёркивания."
+
+#: src/designer_pickers.cpp:88
+msgid "Enter a date as YYYY-MM-DD."
+msgstr "Введите дату в формате YYYY-MM-DD."
+
+#: src/designer_pickers.cpp:88
+msgid "Enter a 24-hour time as HH:MM."
+msgstr "Введите время в 24-часовом формате HH:MM."
+
+#: src/designer_pickers.cpp:99
+msgid "Enter a starting value within the limits."
+msgstr "Введите начальное значение в пределах диапазона."
+
+#: src/designer_pickers.cpp:122
+msgid "Enter a short, single-line label."
+msgstr "Введите короткую подпись в одну строку."
+
+#: src/designer_ui.cpp:486
+msgid "AM"
+msgstr "ДП"
+
+#: src/designer_ui.cpp:487
+msgid "PM"
+msgstr "ПП"

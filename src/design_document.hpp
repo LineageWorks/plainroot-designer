@@ -32,6 +32,7 @@ enum class Kind {
   radio_group, list_box, button_group, search_field, password_field, code_block, progress_indicator,
   icon_button, toggle_icon_button, fab, extended_fab, split_button, form_field, pagination, carousel,
   assist_chip, filter_chip, suggestion_chip, input_chip,
+  date_picker, time_picker,
 };
 
 struct NumericProperties {
@@ -71,6 +72,23 @@ struct BadgeProperties {
   std::string label;
 
   bool operator==(const BadgeProperties&) const = default;
+};
+
+struct PickerProperties {
+  std::string binding;
+  std::string minimum;
+  std::string maximum;
+  std::string today;
+  std::string calendar;
+  std::optional<unsigned> first_weekday;
+  unsigned hour_cycle = 24;
+  std::string mode;
+  std::string am_label;
+  std::string pm_label;
+  std::string dial_label;
+  std::string input_label;
+
+  bool operator==(const PickerProperties&) const = default;
 };
 
 struct Node {
@@ -128,6 +146,7 @@ struct Node {
   unsigned page_count = 0;
   unsigned page_index = 0;
   bool hide_selection_indicator = false;
+  PickerProperties picker{};
 
   bool operator==(const Node&) const = default;
 };
@@ -155,7 +174,8 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::icon_button) | kind_mask(Kind::toggle_icon_button) | kind_mask(Kind::fab) |
     kind_mask(Kind::extended_fab) | kind_mask(Kind::split_button) | kind_mask(Kind::form_field) |
     kind_mask(Kind::pagination) | kind_mask(Kind::carousel) | kind_mask(Kind::assist_chip) |
-    kind_mask(Kind::filter_chip) | kind_mask(Kind::suggestion_chip) | kind_mask(Kind::input_chip);
+    kind_mask(Kind::filter_chip) | kind_mask(Kind::suggestion_chip) | kind_mask(Kind::input_chip) |
+    kind_mask(Kind::date_picker) | kind_mask(Kind::time_picker);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -227,10 +247,14 @@ std::size_t child_limit(Kind kind);
 bool accepts_child(Kind parent, Kind child);
 bool has_authored_pages(Kind kind);
 bool is_paged_widget(Kind kind);
+constexpr bool is_date_time_picker(Kind kind) {
+  return kind == Kind::date_picker || kind == Kind::time_picker;
+}
 bool has_page_binding(Kind kind);
 std::size_t initial_page_index(const Document& document, const Node& layout);
 std::string page_binding(const Node& node);
 std::string progress_binding(const Node& node);
+std::string picker_binding(const Node& node);
 const Node* find_node(const Document& document, NodeId id);
 bool rename_node(Document& document, NodeId id, std::string_view label);
 std::vector<const Node*> children_of(const Document& document, NodeId parent);

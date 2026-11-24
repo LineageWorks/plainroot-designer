@@ -16,6 +16,7 @@ ICON_ACTIONS = Path(sys.argv[7]).resolve()
 FORM_FIELDS = Path(sys.argv[8]).resolve()
 PAGING = Path(sys.argv[9]).resolve()
 CHIPS = Path(sys.argv[10]).resolve()
+DATE_TIME = Path(sys.argv[11]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -292,3 +293,15 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_form_fields(Path(directory))
     test_paging(Path(directory))
     test_chips(Path(directory))
+    project = Path(directory)
+    source = project / "date-time.ui.lua"
+    run("--export-lua", DATE_TIME, source)
+    original = source.read_bytes()
+    output = project / "date-time-lua-copy"
+    run("--import-lua", project, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(DATE_TIME.read_bytes())["nodes"]
+    for expected, node in zip(authored[2:], recovered[2:], strict=True):
+        for key in ("kind", "label", "properties", "value"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original

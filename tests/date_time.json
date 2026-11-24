@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "next_id": 6,
+  "root": {"kind":"column","spacing":0},
+  "nodes": [
+    {"id":1,"kind":"scroll","label":"Scheduling controls","value":"","action":"","checked":false,"parent":0,"properties":{}},
+    {"id":2,"kind":"column","label":"Column","value":"","action":"","checked":false,"parent":1,"properties":{"spacing":12}},
+    {"id":3,"kind":"date_picker","label":"Travel date","value":"2024-02-29","action":"","checked":false,"parent":2,
+      "properties":{"binding":"travel_day","minimum":"2024-02-28","maximum":"2024-03-01","today":"2024-02-28","calendar":"hebrew","first_weekday":1}},
+    {"id":4,"kind":"time_picker","label":"Departure time","value":"13:45","action":"","checked":false,"parent":2,
+      "properties":{"binding":"departure","minimum":"13:30","maximum":"14:15","hour_cycle":12,"mode":"input",
+        "am_label":"a.m.","pm_label":"p.m.","dial_label":"Clock","input_label":"Keyboard"}},
+    {"id":5,"kind":"time_picker","label":"Return time","value":"23:59","action":"","checked":false,"parent":2,
+      "properties":{"binding":"return_time","minimum":"18:00","dial_label":"Clock","input_label":"Keyboard","flex":1}}
+  ]
+}

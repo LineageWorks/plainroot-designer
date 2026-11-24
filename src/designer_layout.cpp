@@ -135,6 +135,8 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !build_palette_button(palette, Command::add_search_field, _("Search field")) ||
       !build_palette_button(palette, Command::add_password_field, _("Password field")) ||
       !build_palette_button(palette, Command::add_dropdown, _("Dropdown")) ||
+      !build_palette_button(palette, Command::add_date_picker, _("Date picker")) ||
+      !build_palette_button(palette, Command::add_time_picker, _("Time picker")) ||
       !build_palette_button(palette, Command::add_radio_group, _("Radio group")) ||
       !build_palette_button(palette, Command::add_list_box, _("List box")) ||
       !build_palette_button(palette, Command::add_button_group, _("Button group")) ||

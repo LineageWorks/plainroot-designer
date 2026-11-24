@@ -1725,3 +1725,135 @@ msgstr "Anfangs ausgewählt"
 #: src/designer_sheet.cpp
 msgid "Show selection indicator"
 msgstr "Auswahlmarkierung anzeigen"
+
+#: src/designer_layout.cpp:138 src/designer_ui.cpp:479
+msgid "Date picker"
+msgstr "Datumsauswahl"
+
+#: src/designer_layout.cpp:139 src/designer_ui.cpp:484
+msgid "Time picker"
+msgstr "Uhrzeitauswahl"
+
+#: src/designer_pickers.cpp:29
+msgid "Picker binding"
+msgstr "Bindung der Auswahl"
+
+#: src/designer_pickers.cpp:33
+msgid "Today marker (YYYY-MM-DD)"
+msgstr "Markierung für heute (YYYY-MM-DD)"
+
+#: src/designer_pickers.cpp:34
+msgid "Calendar"
+msgstr "Kalender"
+
+#: src/designer_pickers.cpp:35
+msgid "Gregorian"
+msgstr "Gregorianisch"
+
+#: src/designer_pickers.cpp:35
+msgid "Islamic Civil"
+msgstr "Islamisch (bürgerlich)"
+
+#: src/designer_pickers.cpp:35
+msgid "Hebrew"
+msgstr "Hebräisch"
+
+#: src/designer_pickers.cpp:36
+msgid "First weekday"
+msgstr "Erster Wochentag"
+
+#: src/designer_pickers.cpp:37
+msgid "Sunday"
+msgstr "Sonntag"
+
+#: src/designer_pickers.cpp:37
+msgid "Monday"
+msgstr "Montag"
+
+#: src/designer_pickers.cpp:37
+msgid "Tuesday"
+msgstr "Dienstag"
+
+#: src/designer_pickers.cpp:38
+msgid "Wednesday"
+msgstr "Mittwoch"
+
+#: src/designer_pickers.cpp:38
+msgid "Thursday"
+msgstr "Donnerstag"
+
+#: src/designer_pickers.cpp:38
+msgid "Friday"
+msgstr "Freitag"
+
+#: src/designer_pickers.cpp:38
+msgid "Saturday"
+msgstr "Samstag"
+
+#: src/designer_pickers.cpp:39
+msgid "Clock format"
+msgstr "Uhrzeitformat"
+
+#: src/designer_pickers.cpp:40
+msgid "24-hour"
+msgstr "24 Stunden"
+
+#: src/designer_pickers.cpp:40
+msgid "12-hour"
+msgstr "12 Stunden"
+
+#: src/designer_pickers.cpp:41
+msgid "Initial time entry mode"
+msgstr "Anfängliche Eingabeart"
+
+#: src/designer_pickers.cpp:42 src/designer_ui.cpp:488
+msgid "Clock"
+msgstr "Zifferblatt"
+
+#: src/designer_pickers.cpp:42 src/designer_ui.cpp:489
+msgid "Keyboard"
+msgstr "Tastatur"
+
+#: src/designer_pickers.cpp:43
+msgid "AM label"
+msgstr "Beschriftung für vormittags"
+
+#: src/designer_pickers.cpp:44
+msgid "PM label"
+msgstr "Beschriftung für nachmittags"
+
+#: src/designer_pickers.cpp:45
+msgid "Clock button label"
+msgstr "Beschriftung der Zifferblatttaste"
+
+#: src/designer_pickers.cpp:46
+msgid "Keyboard button label"
+msgstr "Beschriftung der Tastatureingabetaste"
+
+#: src/designer_pickers.cpp:86
+msgid "Use a unique picker binding with letters, digits, and underscores."
+msgstr "Verwenden Sie für die Auswahl eine eindeutige Bindung aus Buchstaben, Ziffern und Unterstrichen."
+
+#: src/designer_pickers.cpp:88
+msgid "Enter a date as YYYY-MM-DD."
+msgstr "Geben Sie ein Datum im Format YYYY-MM-DD ein."
+
+#: src/designer_pickers.cpp:88
+msgid "Enter a 24-hour time as HH:MM."
+msgstr "Geben Sie eine Uhrzeit im 24-Stunden-Format HH:MM ein."
+
+#: src/designer_pickers.cpp:99
+msgid "Enter a starting value within the limits."
+msgstr "Geben Sie einen Startwert innerhalb der Grenzen ein."
+
+#: src/designer_pickers.cpp:122
+msgid "Enter a short, single-line label."
+msgstr "Geben Sie eine kurze, einzeilige Beschriftung ein."
+
+#: src/designer_ui.cpp:486
+msgid "AM"
+msgstr "vorm."
+
+#: src/designer_ui.cpp:487
+msgid "PM"
+msgstr "nachm."

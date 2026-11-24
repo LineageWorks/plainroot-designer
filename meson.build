@@ -9,7 +9,7 @@ project(
 )
 
 toolkit_dep = dependency('plainroot-toolkit', method: 'pkg-config')
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.27', method: 'pkg-config')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.28', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
@@ -37,6 +37,7 @@ design_library = static_library(
     'src/lua_import.cpp',
     'src/lua_literals.cpp',
     'src/mcp.cpp',
+    'src/picker_properties.cpp',
     'src/proposals.cpp',
     'src/source_import.cpp',
     'src/view_export.cpp',
@@ -71,6 +72,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_import.cpp',
   'src/designer_layout.cpp',
   'src/designer_menu.cpp',
+  'src/designer_pickers.cpp',
   'src/designer_project.cpp',
   'src/designer_proposals.cpp',
   'src/designer_sheet.cpp',
@@ -98,14 +100,16 @@ test('designer rejects unsupported exports', python,
 test('designer static Lua source import', python,
   args: [files('tests/import_lua_test.py'), designer,
     files('tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
-      'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json')])
+      'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
+      'tests/date_time.json')])
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
     files('tests/settings.json', 'tests/content.json', 'tests/shell_layout.json',
       'tests/tabs.json', 'tests/switcher.json', 'tests/disclosure.json',
       'tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
-      'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json')])
+      'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
+      'tests/date_time.json')])
 
 subdir('po')
 
@@ -118,7 +122,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.20', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.21', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -423,6 +427,24 @@ chips_test = executable('designer-chips-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated chip family', chips_test, args: chips_args)
+
+date_time_cpp = custom_target('date and time C++ test view',
+  input: 'tests/date_time.json', output: 'date_time_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+date_time_args = []
+if lua_dep.found()
+  date_time_args += custom_target('date and time Lua test view',
+    input: 'tests/date_time.json', output: 'date_time_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+    build_by_default: true,
+  )
+endif
+date_time_test = executable('designer-date-time-view-test',
+  ['tests/date_time_view_test.cpp', date_time_cpp], dependencies: host_deps + [render_dep],
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated date and time pickers', date_time_test, args: date_time_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

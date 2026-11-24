@@ -2,6 +2,7 @@
 
 #include "component_appearance.hpp"
 #include "layout_choices.hpp"
+#include "picker_properties.hpp"
 #include "lua_literals.hpp"
 
 #include <algorithm>
@@ -34,6 +35,7 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab,
                              Kind::split_button, Kind::form_field, Kind::pagination, Kind::carousel,
                              Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
+                             Kind::date_picker, Kind::time_picker,
                              Kind::progress_indicator,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
@@ -284,6 +286,47 @@ class ViewReader {
           if (indeterminate->type != Type::boolean) return false;
           node.indeterminate = indeterminate->text == "true";
         }
+        break;
+      }
+      case Kind::date_picker:
+      case Kind::time_picker: {
+        auto& picker = node.picker;
+        const auto load_string = [&](std::string_view key, std::string& destination) {
+          if (const auto* field = get(key)) {
+            if (field->type != Type::string || field->text.empty()) return false;
+            destination = field->text;
+          }
+          return true;
+        };
+        node.label = message(get("accessible_name"), issues);
+        if (!valid_label(node.label) || !load_string("binding", picker.binding) ||
+            picker.binding.empty() || !load_string("value", node.value))
+          return false;
+        for (const auto& property : picker_range_properties)
+          if (!load_string(property.key, picker.*property.value)) return false;
+        if (node.kind == Kind::date_picker) {
+          if (!load_string("today", picker.today) || !load_string("calendar", picker.calendar))
+            return false;
+          if (const auto* field = get("first_weekday")) {
+            picker.first_weekday = integer_number(field);
+            if (!picker.first_weekday) return false;
+          }
+        } else {
+          if (!load_string("mode", picker.mode)) return false;
+          if (const auto* field = get("hour_cycle")) {
+            const auto hours = integer_number(field);
+            if (!hours) return false;
+            picker.hour_cycle = *hours;
+          }
+          for (const auto& property : time_picker_labels) {
+            if (const auto* field = get(property.key)) {
+              auto label = message(field, issues);
+              if (!valid_label(label)) return false;
+              picker.*property.value = std::move(label);
+            }
+          }
+        }
+        if (!valid_picker(node)) return false;
         break;
       }
       case Kind::text_field: case Kind::text_area: case Kind::search_field: case Kind::password_field: {

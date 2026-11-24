@@ -474,6 +474,20 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.previous_label = _("Previous");
       node.next_label = _("Next");
       break;
+    case Command::add_date_picker:
+      node.kind = Kind::date_picker;
+      node.label = _("Date picker");
+      node.value = "2026-01-01";
+      break;
+    case Command::add_time_picker:
+      node.kind = Kind::time_picker;
+      node.label = _("Time picker");
+      node.value = "09:00";
+      node.picker.am_label = _("AM");
+      node.picker.pm_label = _("PM");
+      node.picker.dial_label = _("Clock");
+      node.picker.input_label = _("Keyboard");
+      break;
     case Command::add_disclosure: node.kind = Kind::disclosure; node.label = _("Disclosure"); break;
     case Command::add_tab_page: {
       const auto* container = find_node(document, position.parent);
@@ -750,6 +764,8 @@ void DesignerUi::run(Command command) {
     case Command::add_tab_page:
     case Command::add_pagination:
     case Command::add_carousel:
+    case Command::add_date_picker:
+    case Command::add_time_picker:
     case Command::add_view_switcher:
     case Command::add_disclosure:
     case Command::add_grid:

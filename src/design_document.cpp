@@ -1,6 +1,7 @@
 #include "design_document.hpp"
 #include "component_appearance.hpp"
 #include "layout_choices.hpp"
+#include "picker_properties.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -29,7 +30,8 @@ constexpr std::array kinds{
     Kind::disclosure, Kind::radio_group, Kind::list_box, Kind::button_group,
     Kind::search_field, Kind::password_field, Kind::code_block, Kind::progress_indicator,
     Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field,
-    Kind::pagination, Kind::carousel, Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip};
+    Kind::pagination, Kind::carousel, Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
+    Kind::date_picker, Kind::time_picker};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -98,6 +100,22 @@ Json encode_properties(const Node& node) {
     properties["previous_label"] = node.previous_label;
     properties["next_label"] = node.next_label;
   }
+  if (is_date_time_picker(node.kind)) {
+    const auto& picker = node.picker;
+    if (!picker.binding.empty()) properties["binding"] = picker.binding;
+    for (const auto& property : picker_range_properties)
+      if (!(picker.*property.value).empty()) properties[property.key] = picker.*property.value;
+    if (node.kind == Kind::date_picker) {
+      if (!picker.today.empty()) properties["today"] = picker.today;
+      if (!picker.calendar.empty()) properties["calendar"] = picker.calendar;
+      if (picker.first_weekday) properties["first_weekday"] = *picker.first_weekday;
+    } else {
+      if (picker.hour_cycle != 24) properties["hour_cycle"] = picker.hour_cycle;
+      if (!picker.mode.empty()) properties["mode"] = picker.mode;
+      for (const auto& property : time_picker_labels)
+        if (!(picker.*property.value).empty()) properties[property.key] = picker.*property.value;
+    }
+  }
   if (node.header_action != 0) properties["header_action"] = node.header_action;
   if (node.expanded) properties["expanded"] = true;
   if (node.indeterminate) properties["indeterminate"] = true;
@@ -152,6 +170,29 @@ void decode_properties(Node& node, const Json& properties) {
     }
   }
   for (const auto& [key, value] : properties.items()) {
+    if (is_date_time_picker(node.kind) && key != "flex") {
+      auto& picker = node.picker;
+      if (key == "first_weekday" && node.kind == Kind::date_picker)
+        picker.first_weekday = unsigned_value(value, 0, 6);
+      else if (key == "hour_cycle" && node.kind == Kind::time_picker)
+        picker.hour_cycle = unsigned_value(value, 12, 24);
+      else {
+        auto member = key == "binding" ? &PickerProperties::binding : nullptr;
+        for (const auto& property : picker_range_properties)
+          if (key == property.key) member = property.value;
+        if (node.kind == Kind::date_picker) {
+          if (key == "today") member = &PickerProperties::today;
+          if (key == "calendar") member = &PickerProperties::calendar;
+        } else {
+          if (key == "mode") member = &PickerProperties::mode;
+          for (const auto& property : time_picker_labels)
+            if (key == property.key) member = property.value;
+        }
+        if (!member) throw std::invalid_argument("unknown date/time picker property");
+        picker.*member = value.get<std::string>();
+      }
+      continue;
+    }
     if (selection && (key == "initial" || key == "options")) continue;
     if (key == appearance_key(node.kind) && !key.empty()) {
       node.appearance = value.get<std::string>();
@@ -283,6 +324,8 @@ std::string_view kind_name(Kind kind) {
     case Kind::view_switcher: return "view_switcher";
     case Kind::pagination: return "pagination";
     case Kind::carousel: return "carousel";
+    case Kind::date_picker: return "date_picker";
+    case Kind::time_picker: return "time_picker";
     case Kind::assist_chip: return "assist_chip";
     case Kind::filter_chip: return "filter_chip";
     case Kind::suggestion_chip: return "suggestion_chip";
@@ -372,6 +415,10 @@ std::string page_binding(const Node& node) {
 
 std::string progress_binding(const Node& node) {
   return node.progress_key.empty() ? "progress_" + std::to_string(node.id) : node.progress_key;
+}
+
+std::string picker_binding(const Node& node) {
+  return node.picker.binding.empty() ? "picker_" + std::to_string(node.id) : node.picker.binding;
 }
 
 bool is_scroll_area(Kind kind) {
@@ -534,6 +581,7 @@ bool valid_document(const Document& document) {
   std::set<std::string> slots;
   std::set<std::string> page_keys;
   std::set<std::string> progress_keys;
+  std::set<std::string> picker_keys;
   for (const auto& node : document.nodes) {
     const bool multiline = node.kind == Kind::markdown || node.kind == Kind::paragraph ||
         node.kind == Kind::text_area || node.kind == Kind::code_block;
@@ -546,7 +594,7 @@ bool valid_document(const Document& document) {
          (!is_field_variant(node.kind) || !valid_action_id(node.action))) ||
         (node.checked && !is_boolean(node.kind)) ||
         (!node.value.empty() && node.kind != Kind::text_field && node.kind != Kind::validated_text &&
-         node.kind != Kind::search_field &&
+         node.kind != Kind::search_field && !is_date_time_picker(node.kind) &&
          !multiline && node.kind != Kind::slot))
       return false;
     if ((node.kind == Kind::paragraph || node.kind == Kind::code_block) &&
@@ -593,6 +641,9 @@ bool valid_document(const Document& document) {
     } else if (node.indeterminate || !node.progress_key.empty()) return false;
     if (is_paged_widget(node.kind) ? !valid_label(node.previous_label) || !valid_label(node.next_label)
                                   : !node.previous_label.empty() || !node.next_label.empty()) return false;
+    if (is_date_time_picker(node.kind)
+            ? !valid_picker(node) || !picker_keys.insert(picker_binding(node)).second
+            : node.picker != PickerProperties{}) return false;
     if (node.kind == Kind::pagination && node.page_index != 0 && node.page_index >= node.page_count) return false;
     if (has_page_binding(node.kind)) {
       if (!valid_numeric_key(node.page_key) || !page_keys.insert(page_binding(node)).second) return false;

@@ -156,6 +156,7 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
 }
 
 void DesignerUi::refresh_component_fields(const Node& node) {
+  refresh_picker_fields(node);
   (void)plainroot_ui_widget_set_visible_v1(icon_.group, supports_icon(node.kind));
   if (supports_icon(node.kind)) {
     (void)plainroot_ui_dropdown_set_value_v1(icon_.input, static_cast<std::int32_t>(bundled_icon_id(node.icon)));
@@ -285,6 +286,7 @@ bool DesignerUi::field_error(const Property& field, std::string_view message) {
 }
 
 bool DesignerUi::read_component_fields(Document& document, Node& node) {
+  if (is_date_time_picker(node.kind) && !read_picker_fields(document, node)) return false;
   if (supports_icon(node.kind)) {
     const auto selected = choice(icon_.input);
     const auto* name = selected > 0 ? plainroot_ui_icon_name_v1(static_cast<std::uint32_t>(selected)) : nullptr;
@@ -539,7 +541,8 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !add_property(properties_, tooltip_support_, _("Tooltip details"), maximum_tooltip_support_bytes, true) ||
       !add_property(properties_, badge_description_, _("Badge description"), maximum_label_bytes) ||
       !add_property(properties_, badge_label_, _("Badge label"), maximum_badge_label_bytes) ||
-      !add_component_fields(properties_) || !build_selection_fields(properties_))
+      !add_component_fields(properties_) || !add_picker_fields(properties_) ||
+      !build_selection_fields(properties_))
     return false;
   (void)plainroot_ui_widget_set_text_direction_v1(action_name_.input, PLAINROOT_UI_TEXT_LTR);
   (void)plainroot_ui_widget_set_text_direction_v1(secondary_action_.input, PLAINROOT_UI_TEXT_LTR);

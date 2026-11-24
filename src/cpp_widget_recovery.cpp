@@ -2,9 +2,11 @@
 
 #include "component_appearance.hpp"
 #include "layout_choices.hpp"
+#include "picker_properties.hpp"
 
 #include <charconv>
 #include <cmath>
+#include <cstdio>
 
 namespace plainroot::designer::cpp {
 namespace {
@@ -109,6 +111,96 @@ std::optional<CarouselLabels> Reader::carousel_labels(TSNode initializer) const 
   const auto title = counted_text(args[5], args[6]);
   if (!previous || !next || !title) return std::nullopt;
   return CarouselLabels{*previous, *next, *title};
+}
+
+std::optional<std::string> Reader::civil_date(TSNode initializer) const {
+  if (!is(initializer, "initializer_list")) return std::nullopt;
+  const auto fields = children(initializer);
+  unsigned year = 0, month = 0, day = 0;
+  if (fields.size() != 4 || !is(fields[0], "sizeof_expression") ||
+      !integer(fields[1], year, 1, 9999) || !integer(fields[2], month, 1, 12) ||
+      !integer(fields[3], day, 1, 31))
+    return std::nullopt;
+  std::array<char, 11> text{};
+  if (std::snprintf(text.data(), text.size(), "%04u-%02u-%02u", year, month, day) != 10 ||
+      !parse_civil_date(text.data()))
+    return std::nullopt;
+  return std::string(text.data());
+}
+
+std::optional<std::string> Reader::wall_time(TSNode initializer) const {
+  if (!is(initializer, "initializer_list")) return std::nullopt;
+  const auto fields = children(initializer);
+  unsigned hour = 0, minute = 0;
+  if (fields.size() != 5 || !is(fields[0], "sizeof_expression") ||
+      !integer(fields[1], hour, 0, 23) || !integer(fields[2], minute, 0, 59) ||
+      number(fields[3]) != 0 || number(fields[4]) != 0)
+    return std::nullopt;
+  std::array<char, 6> text{};
+  if (std::snprintf(text.data(), text.size(), "%02u:%02u", hour, minute) != 5)
+    return std::nullopt;
+  return std::string(text.data());
+}
+
+bool Reader::picker_options(Widget& widget, Kind kind, TSNode initializer) const {
+  if (!is(initializer, "initializer_list")) return false;
+  const auto fields = children(initializer);
+  if (fields.size() != (kind == Kind::date_picker ? 19U : 11U) ||
+      !is(fields[0], "sizeof_expression"))
+    return false;
+  auto& node = widget.node;
+  auto& picker = node.picker;
+  const auto label = [&](TSNode field, std::string& output, bool optional) {
+    if (!is(field, "initializer_list")) return false;
+    const auto parts = children(field);
+    if (optional && parts.empty()) return true;
+    if (parts.size() != 2) return false;
+    const auto text = counted_text(parts[0], parts[1]);
+    if (!text || !valid_label(text->value)) return false;
+    output = text->value;
+    if (text->translated) issue(widget, Issue::unmapped_text_metadata, range(parts[0]), "picker text context");
+    return true;
+  };
+  if (kind == Kind::date_picker) {
+    if (number(fields[1]) != 1 || number(fields[9]) != 0 || number(fields[10]) != 0 ||
+        bytes(fields[12]) != "nullptr" || number(fields[13]) != 0 ||
+        bytes(fields[14]) != "nullptr" || number(fields[15]) != 0)
+      return false;
+    const auto initial = civil_date(fields[2]);
+    if (!initial || !label(fields[16], node.label, false)) return false;
+    node.value = *initial;
+    const std::array optional_dates{&picker.today, &picker.minimum, &picker.maximum};
+    for (std::size_t index = 0; index < optional_dates.size(); ++index) {
+      const auto offset = 3 + index * 2;
+      if (number(fields[offset]) == 1) {
+        const auto date = civil_date(fields[offset + 1]);
+        if (!date) return false;
+        *optional_dates[index] = *date;
+      } else if (number(fields[offset]) != 0) {
+        return false;
+      }
+    }
+    if (bytes(fields[11]) != "PLAINROOT_UI_DATE_PICKER_FIRST_WEEKDAY_LOCALE") {
+      unsigned weekday = 0;
+      if (!integer(fields[11], weekday, 0, 6)) return false;
+      picker.first_weekday = weekday;
+    }
+  } else {
+    const auto initial = wall_time(fields[1]);
+    unsigned hours = 0;
+    if (!initial || !integer(fields[2], hours, 0, 1) || !label(fields[8], node.label, false))
+      return false;
+    node.value = *initial;
+    picker.hour_cycle = hours == 0 ? 12 : 24;
+    if (bytes(fields[3]) == "PLAINROOT_UI_TIME_PICKER_INPUT") picker.mode = "input";
+    else if (bytes(fields[3]) != "PLAINROOT_UI_TIME_PICKER_DIAL") return false;
+    for (std::size_t index = 0; index < time_picker_labels.size(); ++index)
+      if (!label(fields[4 + index], picker.*time_picker_labels[index].value, hours != 0 && index < 2))
+        return false;
+  }
+  if (bytes(fields[fields.size() - 2]) != "nullptr")
+    issue(widget, Issue::host_callback, range(fields[fields.size() - 2]), "picker change callback");
+  return valid_picker(node);
 }
 
 bool Reader::paging_labels(Widget& widget, const CarouselLabels& labels) const {
@@ -279,6 +371,14 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     if (!bytes(args[1]).starts_with('&')) return false;
     const auto options = binding(ref(field(args[1], "argument"))).carousel;
     return options && paging_labels(widget, *options);
+  }
+  if ((name == "plainroot_ui_date_picker_create_v1" ||
+       name == "plainroot_ui_time_picker_create_v1") && args.size() == 3) {
+    node.kind = name == "plainroot_ui_date_picker_create_v1" ? Kind::date_picker : Kind::time_picker;
+    flex(widget, args[2]);
+    if (!bytes(args[1]).starts_with('&')) return false;
+    const auto options = binding(ref(field(args[1], "argument"))).picker_options;
+    return picker_options(widget, node.kind, options);
   }
   if (name == "plainroot_ui_toolbar_create_v1" && args.size() == 4) {
     node.kind = Kind::toolbar;
@@ -651,6 +751,39 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
   } else if (name == "record_paged" && is_paged_widget(item.node.kind) && args.size() == 2) {
     if (const auto key = literal(args[1]); key && !key->value.empty() && valid_numeric_key(key->value)) {
       item.node.page_key = key->value;
+      return;
+    }
+  } else if (name == "record_picker" && is_date_time_picker(item.node.kind) && args.size() == 2) {
+    if (const auto key = literal(args[1]); key && !key->value.empty() && valid_numeric_key(key->value)) {
+      item.node.picker.binding = key->value;
+      return;
+    }
+  } else if (name == "plainroot_ui_date_picker_set_calendar_system_v1" &&
+             item.node.kind == Kind::date_picker && args.size() == 2) {
+    for (const auto calendar : {"gregorian", "islamic_civil", "hebrew"})
+      if (bytes(args[1]) == calendar_constant(calendar)) {
+        item.node.picker.calendar = calendar;
+        return;
+      }
+  } else if (name == "plainroot_ui_time_picker_set_bounds_v1" &&
+             item.node.kind == Kind::time_picker && args.size() == 3) {
+    std::array<std::string, 2> limits;
+    bool supported = true;
+    for (std::size_t index = 0; index < limits.size(); ++index) {
+      const auto argument = args[index + 1];
+      if (bytes(argument) == "nullptr") continue;
+      const auto initializer = binding(ref(field(argument, "argument"))).wall_time;
+      const auto limit = bytes(argument).starts_with('&') ? wall_time(initializer) : std::nullopt;
+      if (!limit) {
+        supported = false;
+        break;
+      }
+      limits[index] = *limit;
+    }
+    if (supported && (limits[0].empty() || item.node.value >= limits[0]) &&
+        (limits[1].empty() || item.node.value <= limits[1])) {
+      item.node.picker.minimum = std::move(limits[0]);
+      item.node.picker.maximum = std::move(limits[1]);
       return;
     }
   } else if (name == "plainroot_ui_pagination_set_page_count_v1" && item.node.kind == Kind::pagination &&

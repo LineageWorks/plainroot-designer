@@ -37,6 +37,8 @@ struct Binding {
   std::size_t widget = no_widget;
   std::optional<Text> text;
   std::optional<CarouselLabels> carousel{};
+  TSNode picker_options{};
+  TSNode wall_time{};
 };
 
 class Reader {
@@ -60,6 +62,9 @@ class Reader {
   std::optional<std::int32_t> selection_value(TSNode expression) const;
   std::optional<Text> counted_text(TSNode pointer, TSNode size) const;
   std::optional<CarouselLabels> carousel_labels(TSNode initializer) const;
+  std::optional<std::string> civil_date(TSNode initializer) const;
+  std::optional<std::string> wall_time(TSNode initializer) const;
+  bool picker_options(Widget& widget, Kind kind, TSNode initializer) const;
   bool paging_labels(Widget& widget, const CarouselLabels& labels) const;
   bool caption(Widget& widget, TSNode pointer, TSNode size) const;
   void flex(Widget& widget, TSNode argument, double expected = 0) const;

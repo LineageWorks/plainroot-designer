@@ -221,7 +221,7 @@ bool Reader::direct_call(TSNode expression) {
     set_root(widget(args[1]));
   } else if ((name.starts_with("plainroot_ui_") || name == "host.slot" ||
               ((name == "record_page" || name == "record_progress" || name == "record_form_rule" ||
-                name == "record_paged") && generated_append_)) && !args.empty()) {
+                name == "record_paged" || name == "record_picker") && generated_append_)) && !args.empty()) {
     if (name == "host.slot" && generated_append_ && args.size() == 3) mount_slot(known(2), args[1], expression);
     else property(name, known(0), args, expression);
   } else {
@@ -247,7 +247,11 @@ void Reader::declare(TSNode statement) {
     }
     const auto carousel = bytes(field(statement, "type")) == "plainroot_ui_carousel_options_v1"
         ? carousel_labels(expression) : std::nullopt;
-    scope_.back()[name] = {target, literal(expression), carousel};
+    const auto type = bytes(field(statement, "type"));
+    const bool picker = type == "plainroot_ui_date_picker_options_v1" ||
+                        type == "plainroot_ui_time_picker_options_v1";
+    scope_.back()[name] = {target, literal(expression), carousel, picker ? expression : TSNode{},
+                          type == "plainroot_core_time_of_day_v1" ? expression : TSNode{}};
   }
 }
 

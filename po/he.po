@@ -1708,3 +1708,135 @@ msgstr "מסומן בהתחלה"
 #: src/designer_sheet.cpp
 msgid "Show selection indicator"
 msgstr "הצגת מחוון בחירה"
+
+#: src/designer_layout.cpp:138 src/designer_ui.cpp:479
+msgid "Date picker"
+msgstr "בורר תאריך"
+
+#: src/designer_layout.cpp:139 src/designer_ui.cpp:484
+msgid "Time picker"
+msgstr "בורר שעה"
+
+#: src/designer_pickers.cpp:29
+msgid "Picker binding"
+msgstr "מזהה קישור לבורר"
+
+#: src/designer_pickers.cpp:33
+msgid "Today marker (YYYY-MM-DD)"
+msgstr "סימון היום (YYYY-MM-DD)"
+
+#: src/designer_pickers.cpp:34
+msgid "Calendar"
+msgstr "לוח שנה"
+
+#: src/designer_pickers.cpp:35
+msgid "Gregorian"
+msgstr "גרגוריאני"
+
+#: src/designer_pickers.cpp:35
+msgid "Islamic Civil"
+msgstr "מוסלמי אזרחי"
+
+#: src/designer_pickers.cpp:35
+msgid "Hebrew"
+msgstr "עברי"
+
+#: src/designer_pickers.cpp:36
+msgid "First weekday"
+msgstr "היום הראשון בשבוע"
+
+#: src/designer_pickers.cpp:37
+msgid "Sunday"
+msgstr "יום ראשון"
+
+#: src/designer_pickers.cpp:37
+msgid "Monday"
+msgstr "יום שני"
+
+#: src/designer_pickers.cpp:37
+msgid "Tuesday"
+msgstr "יום שלישי"
+
+#: src/designer_pickers.cpp:38
+msgid "Wednesday"
+msgstr "יום רביעי"
+
+#: src/designer_pickers.cpp:38
+msgid "Thursday"
+msgstr "יום חמישי"
+
+#: src/designer_pickers.cpp:38
+msgid "Friday"
+msgstr "יום שישי"
+
+#: src/designer_pickers.cpp:38
+msgid "Saturday"
+msgstr "יום שבת"
+
+#: src/designer_pickers.cpp:39
+msgid "Clock format"
+msgstr "תבנית השעה"
+
+#: src/designer_pickers.cpp:40
+msgid "24-hour"
+msgstr "24 שעות"
+
+#: src/designer_pickers.cpp:40
+msgid "12-hour"
+msgstr "12 שעות"
+
+#: src/designer_pickers.cpp:41
+msgid "Initial time entry mode"
+msgstr "מצב הזנת שעה התחלתי"
+
+#: src/designer_pickers.cpp:42 src/designer_ui.cpp:488
+msgid "Clock"
+msgstr "חוגה"
+
+#: src/designer_pickers.cpp:42 src/designer_ui.cpp:489
+msgid "Keyboard"
+msgstr "מקלדת"
+
+#: src/designer_pickers.cpp:43
+msgid "AM label"
+msgstr "תווית לפנה״צ"
+
+#: src/designer_pickers.cpp:44
+msgid "PM label"
+msgstr "תווית אחה״צ"
+
+#: src/designer_pickers.cpp:45
+msgid "Clock button label"
+msgstr "תווית כפתור החוגה"
+
+#: src/designer_pickers.cpp:46
+msgid "Keyboard button label"
+msgstr "תווית כפתור המקלדת"
+
+#: src/designer_pickers.cpp:86
+msgid "Use a unique picker binding with letters, digits, and underscores."
+msgstr "יש להשתמש במזהה קישור ייחודי לבורר, המורכב מאותיות, מספרות ומקווים תחתונים."
+
+#: src/designer_pickers.cpp:88
+msgid "Enter a date as YYYY-MM-DD."
+msgstr "יש להזין תאריך בתבנית YYYY-MM-DD."
+
+#: src/designer_pickers.cpp:88
+msgid "Enter a 24-hour time as HH:MM."
+msgstr "יש להזין שעה בתבנית HH:MM בשעון של 24 שעות."
+
+#: src/designer_pickers.cpp:99
+msgid "Enter a starting value within the limits."
+msgstr "יש להזין ערך התחלתי בטווח המותר."
+
+#: src/designer_pickers.cpp:122
+msgid "Enter a short, single-line label."
+msgstr "יש להזין תווית קצרה בשורה אחת."
+
+#: src/designer_ui.cpp:486
+msgid "AM"
+msgstr "לפנה״צ"
+
+#: src/designer_ui.cpp:487
+msgid "PM"
+msgstr "אחה״צ"
