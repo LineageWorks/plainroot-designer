@@ -52,10 +52,11 @@ the properties. Press Escape to return focus to the edited outline row,
 then Ctrl+Z to restore its original caption and Ctrl+S to save.
 
 At phone width, close **Widgets** to return to the workspace. Tab to
-**Preview** and use the next arrow to select **Code**. Tab to **Export**,
-press Enter, and choose a destination for the C++ file.
-Use the **Code language** controls to switch from C++ to Lua and
-export again. The forward arrow is Right in English and Left in Arabic.
+**Preview** and use the next arrow to select **Code**. Press Shift+Tab to
+reach **Export**, then press Enter and choose a destination for the C++
+file. After the chooser closes, use Shift+Tab to reach **Code language**.
+Select Lua with the next arrow, then use Tab to reach **Export** again.
+The forward arrow is Right in English and Left in Arabic.
 Close and reopen the saved design with Ctrl+W and Ctrl+O.
 
 Each save retained the five original widget IDs and the new label with its
@@ -65,6 +66,12 @@ runs, the exported C++ header compiled into the paired host fixture and
 the Lua export loaded through Toolkit Lua. The host fixture checked the
 text, boolean and action callbacks and the native Markdown slot.
 [Paired host fixture](../tests/generated_view_test.cpp)
+
+The installed replay also passed at all three sizes with Designer `a15c9e7`
+and Desktop `c6e0c36`. The SDK used UI 0.34.31, Toolkit 0.22.21, Toolkit Lua
+0.9.28, Render 0.16.4, and Markdown viewer 0.1.1. The paired host fixture
+compiled and ran with the exports from each replay. Shift+Tab from **Code**
+reached **Export** directly with the Arabic tablet palette open.
 
 ### First-time participant trial
 
@@ -83,6 +90,27 @@ the record. Count a run when the participant completes the task within
 ten minutes without coaching and the saved design and both exported files
 match the requested outcome. The gate requires four qualifying runs out
 of five. Participant results are pending.
+
+After each run, check the participant's files with the installed Designer
+used in the session. For a localized session, pass `--label` with the palette
+label the participant saw.
+
+```sh
+python3 tests/check_editing_trial.py plainroot-designer settings.json view.hpp view.ui.lua
+```
+
+Record the Designer and Desktop SDK commits, display size, and locale.
+Use one row per participant and enter the observations before scoring.
+Confirm the caption change, Undo, and reopen during the session. Use the
+file check after the timer stops.
+
+| Participant | Elapsed | Caption changed and undone | Reopened | Files passed | Received coaching | Qualified | Observations |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | | | | | | | |
+| 2 | | | | | | | |
+| 3 | | | | | | | |
+| 4 | | | | | | | |
+| 5 | | | | | | | |
 
 ## IDE shell acceptance
 
