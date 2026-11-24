@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "next_id": 7,
+  "root": {"kind":"column","spacing":12},
+  "nodes": [
+    {"id":1,"kind":"icon_button","label":"Go back","value":"","action":"nav.back","checked":false,"parent":0,
+      "properties":{"icon":"arrow_back","tooltip":{"text":"Return to the previous view"}}},
+    {"id":2,"kind":"toggle_icon_button","label":"Favorite document","value":"","action":"","checked":true,"parent":0,
+      "properties":{"icon":"favorite","badge":{"description":"One favorite group","label":"1"}}},
+    {"id":3,"kind":"fab","label":"Create item","value":"","action":"item.create","checked":false,"parent":0,
+      "properties":{"icon":"add","size":"standard"}},
+    {"id":4,"kind":"fab","label":"Create project","value":"","action":"project.create","checked":false,"parent":0,
+      "properties":{"icon":"folder","size":"large","flex":1}},
+    {"id":5,"kind":"extended_fab","label":"Create document","value":"","action":"doc.create","checked":false,"parent":0,
+      "properties":{"icon":"insert_drive_file"}},
+    {"id":6,"kind":"extended_fab","label":"Write notes","value":"","action":"notes.write","checked":false,"parent":0,
+      "properties":{}}
+  ]
+}

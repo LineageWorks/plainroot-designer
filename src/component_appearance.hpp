@@ -16,6 +16,11 @@ struct AppearanceOption {
   std::string_view cpp_constant;
 };
 
+inline std::uint32_t bundled_icon_id(std::string_view name) {
+  return name.size() <= 32
+      ? plainroot_ui_icon_from_name_v1(name.data(), static_cast<std::uint32_t>(name.size())) : 0;
+}
+
 // Tokens match the Lua view schema. Each typography family is ordered large,
 // medium, small for the inspector's separate family and size pickers.
 #define APPEARANCE(token, constant) AppearanceOption{token, constant, #constant}
@@ -62,6 +67,10 @@ inline constexpr std::array progress_shapes{
     APPEARANCE("linear", PLAINROOT_UI_PROGRESS_LINEAR),
     APPEARANCE("circular", PLAINROOT_UI_PROGRESS_CIRCULAR),
 };
+inline constexpr std::array fab_sizes{
+    APPEARANCE("standard", PLAINROOT_UI_FAB_SIZE_STANDARD),
+    APPEARANCE("large", PLAINROOT_UI_FAB_SIZE_LARGE),
+};
 #undef APPEARANCE
 
 inline std::string_view appearance_key(Kind kind) {
@@ -71,6 +80,7 @@ inline std::string_view appearance_key(Kind kind) {
   if (kind == Kind::callout) return "tone";
   if (kind == Kind::divider) return "orientation";
   if (kind == Kind::progress_indicator) return "shape";
+  if (kind == Kind::fab) return "size";
   return {};
 }
 
@@ -81,6 +91,7 @@ inline std::span<const AppearanceOption> appearance_options(Kind kind) {
   if (kind == Kind::callout) return callout_tones;
   if (kind == Kind::divider) return divider_orientations;
   if (kind == Kind::progress_indicator) return progress_shapes;
+  if (kind == Kind::fab) return fab_sizes;
   return {};
 }
 

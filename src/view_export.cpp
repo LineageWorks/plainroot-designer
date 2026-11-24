@@ -53,6 +53,14 @@ bool has_attachments(const Node& node) {
   return !node.tooltip.text.empty() || !node.badge.description.empty();
 }
 
+std::string icon_constant(std::string_view name) {
+  if (name.empty()) return "0";
+  std::string result = "PLAINROOT_UI_ICON_";
+  for (char byte : name)
+    result += byte >= 'a' && byte <= 'z' ? static_cast<char>(byte - 'a' + 'A') : byte;
+  return result;
+}
+
 std::string localized_lua(std::string_view message, std::string_view context) {
   return "{ message = " + literal(message) + ", context = " + literal(context) + " }";
 }
@@ -668,17 +676,20 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
       break;
     }
     case Kind::toggle:
-    case Kind::checkbox: {
+    case Kind::checkbox:
+    case Kind::toggle_icon_button: {
       const auto type = kind_name(node.kind);
       const bool attached = has_attachments(node);
       output << (attached ? "    auto* widget = plainroot_ui_" : "    if (!append(plainroot_ui_")
-             << type << "_create_v1(context, label.data(), length(label), "
-             << (node.checked ? '1' : '0') << ", 0.0F,\n"
+             << type << "_create_v1(context, ";
+      if (supports_icon(node.kind)) output << icon_constant(node.icon) << ", ";
+      output << "label.data(), length(label), " << (node.checked ? '1' : '0') << ", " << node.flex << ".0F,\n"
              << "        [](void* data, plainroot_ui_widget* widget) {\n"
              << "          auto& owner = *static_cast<Host*>(data);\n"
              << "          std::uint32_t checked = 0;\n"
              << "          if (owner.toggle_changed &&\n"
-             << "              plainroot_ui_" << type << "_get_checked_v1(widget, &checked) == PLAINROOT_UI_RESULT_OK)\n"
+             << "              plainroot_ui_" << (supports_icon(node.kind) ? "icon_button" : type)
+             << "_get_checked_v1(widget, &checked) == PLAINROOT_UI_RESULT_OK)\n"
              << "            owner.toggle_changed(owner.data, " << literal(binding_id(node.id))
              << ", checked != 0);\n"
              << "        }, &host)";
@@ -688,20 +699,31 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
       break;
     }
     case Kind::button:
-      output << (appearance || header_action || has_attachments(node) ? "    auto* widget = " : "    if (!append(")
-             << "plainroot_ui_button_create_v1(context, label.data(), length(label), " << node.flex << ".0F,\n"
+    case Kind::icon_button:
+    case Kind::fab:
+    case Kind::extended_fab: {
+      const bool text_style = node.kind == Kind::button && appearance;
+      const bool named = text_style || header_action || has_attachments(node);
+      output << (named ? "    auto* widget = " : "    if (!append(")
+             << "plainroot_ui_" << kind_name(node.kind) << "_create_v1(context, ";
+      if (supports_icon(node.kind)) output << icon_constant(node.icon) << ", ";
+      output << "label.data(), length(label), ";
+      if (node.kind == Kind::fab)
+        output << (appearance ? appearance->cpp_constant : fab_sizes.front().cpp_constant) << ", ";
+      output << node.flex << ".0F,\n"
              << "        [](void* data, plainroot_ui_widget*) {\n"
              << "          auto& owner = *static_cast<Host*>(data);\n"
              << "          if (owner.action) owner.action(owner.data, " << literal(node.action) << ");\n"
              << "        }, &host)";
-      if (appearance || header_action || has_attachments(node)) output << ";\n    if (!append(widget";
+      if (named) output << ";\n    if (!append(widget";
       output << ", " << parent << ")) return nullptr;\n";
-      if (appearance) write_cpp_appearance(output, "plainroot_ui_button_set_style_v1", *appearance);
+      if (text_style) write_cpp_appearance(output, "plainroot_ui_button_set_style_v1", *appearance);
       if (has_attachments(node)) write_cpp_attachments(output, node);
       if (header_action)
         output << "    if (plainroot_ui_disclosure_set_header_action_v1(" << parent << ", widget) != PLAINROOT_UI_RESULT_OK) {\n"
                << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
       break;
+    }
     default: break;
   }
   output << "  }\n";
@@ -915,16 +937,25 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
       break;
     case Kind::toggle:
     case Kind::checkbox:
+    case Kind::toggle_icon_button:
       output << "{ type = " << literal(kind_name(node.kind)) << ", text = " << label << ", binding = "
              << literal(binding_id(node.id)) << ", checked = "
              << (node.checked ? "true" : "false");
+      if (supports_icon(node.kind)) {
+        output << ", icon = " << literal(node.icon);
+        if (node.flex != 0) output << ", flex = " << node.flex;
+      }
       write_lua_attachments(output, node);
       output << " }";
       break;
     case Kind::button:
-      output << "{ type = \"button\", text = " << label << ", action = "
+    case Kind::icon_button:
+    case Kind::fab:
+    case Kind::extended_fab:
+      output << "{ type = " << literal(kind_name(node.kind)) << ", text = " << label << ", action = "
              << literal(node.action);
-      if (!node.appearance.empty()) output << ", style = " << literal(node.appearance);
+      if (!node.icon.empty()) output << ", icon = " << literal(node.icon);
+      if (!node.appearance.empty()) output << ", " << appearance_key(node.kind) << " = " << literal(node.appearance);
       if (node.flex != 0) output << ", flex = " << node.flex;
       write_lua_attachments(output, node);
       output << " }";

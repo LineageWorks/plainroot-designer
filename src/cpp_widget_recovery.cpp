@@ -284,6 +284,47 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[3]);
     return caption(widget, args[1], args[2]);
   }
+  if (((name == "plainroot_ui_icon_button_create_v1" || name == "plainroot_ui_extended_fab_create_v1") &&
+       args.size() == 7) || ((name == "plainroot_ui_toggle_icon_button_create_v1" ||
+                            name == "plainroot_ui_fab_create_v1") && args.size() == 8)) {
+    node.kind = name == "plainroot_ui_icon_button_create_v1" ? Kind::icon_button
+        : name == "plainroot_ui_toggle_icon_button_create_v1" ? Kind::toggle_icon_button
+        : name == "plainroot_ui_fab_create_v1" ? Kind::fab : Kind::extended_fab;
+    constexpr std::string_view prefix = "PLAINROOT_UI_ICON_";
+    const auto token = bytes(args[1]);
+    if (token.starts_with(prefix)) {
+      for (char byte : token.substr(prefix.size()))
+        node.icon += byte >= 'A' && byte <= 'Z' ? static_cast<char>(byte - 'A' + 'a') : byte;
+      if (bundled_icon_id(node.icon) == 0) return false;
+    } else {
+      unsigned icon = 0;
+      if (!integer(args[1], icon, 0, PLAINROOT_UI_ICON_COUNT - 1)) return false;
+      const auto* icon_name = plainroot_ui_icon_name_v1(icon);
+      if (!icon_name && !(icon == 0 && node.kind == Kind::extended_fab)) return false;
+      if (icon_name) node.icon = icon_name;
+    }
+    std::size_t weight = 4;
+    if (node.kind == Kind::fab) {
+      const auto size = std::ranges::find(fab_sizes, bytes(args[4]), &AppearanceOption::cpp_constant);
+      if (size == fab_sizes.end()) return false;
+      node.appearance = size->token;
+      ++weight;
+    } else if (node.kind == Kind::toggle_icon_button) {
+      const auto checked = number(args[4]);
+      if (checked != 0 && checked != 1) return false;
+      node.checked = checked == 1;
+      ++weight;
+    }
+    flex(widget, args[weight]);
+    if (is_action_button(node.kind)) {
+      node.action = action(args[weight + 1]);
+      if (node.action.empty()) node.action = "imported.activate";
+      issue(widget, Issue::host_callback, range(args[weight + 1]), "action");
+    } else if (bytes(args[weight + 1]) != "nullptr") {
+      issue(widget, Issue::host_callback, range(args[weight + 1]), "binding");
+    }
+    return caption(widget, args[2], args[3]);
+  }
   if ((name == "plainroot_ui_switch_create_v1" || name == "plainroot_ui_checkbox_create_v1") &&
       args.size() == 7) {
     node.kind = name == "plainroot_ui_switch_create_v1" ? Kind::toggle : Kind::checkbox;

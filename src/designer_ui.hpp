@@ -35,6 +35,7 @@ class DesignerUi {
     add_slider, add_stepper, add_required_field, add_slot, add_paragraph, add_text_area, add_dropdown,
     add_radio_group, add_list_box, add_button_group, add_search_field, add_password_field, add_code_block,
     add_progress_indicator,
+    add_icon_button, add_toggle_icon_button, add_fab, add_extended_fab,
     add_checkbox, add_card, add_callout, add_divider, add_horizontal_scroll, add_scroll_area,
     add_fixed_grid, add_wrap, add_adaptive_box,
     add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane, add_tabs, add_tab_page,
@@ -311,6 +312,8 @@ class DesignerUi {
   Property divider_orientation_;
   Property progress_shape_;
   Property progress_key_;
+  Property icon_;
+  Property fab_size_;
   Property tooltip_text_;
   Property tooltip_support_;
   Property badge_description_;

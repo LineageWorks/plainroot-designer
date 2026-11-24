@@ -12,6 +12,7 @@ FIELD_VARIANTS = Path(sys.argv[3]).resolve()
 CODE_BLOCK = Path(sys.argv[4]).resolve()
 PROGRESS = Path(sys.argv[5]).resolve()
 ATTACHMENTS = Path(sys.argv[6]).resolve()
+ICON_ACTIONS = Path(sys.argv[7]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -205,6 +206,20 @@ def test_attachments(temporary):
     assert source.read_bytes() == original
 
 
+def test_icon_actions(temporary):
+    source = temporary / "icon-actions.ui.lua"
+    run("--export-lua", ICON_ACTIONS, source)
+    original = source.read_bytes()
+    output = temporary / "icon-actions-copy"
+    run("--import-lua", temporary, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(ICON_ACTIONS.read_bytes())["nodes"]
+    for expected, node in zip(authored, recovered, strict=True):
+        for key in ("kind", "label", "properties", "action", "checked"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -214,3 +229,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_code_block(Path(directory))
     test_progress(Path(directory))
     test_attachments(Path(directory))
+    test_icon_actions(Path(directory))

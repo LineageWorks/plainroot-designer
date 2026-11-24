@@ -140,6 +140,10 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !build_palette_button(palette, Command::add_switch, _("Switch")) ||
       !build_palette_button(palette, Command::add_checkbox, _("Checkbox")) ||
       !build_palette_button(palette, Command::add_button, _("Button")) ||
+      !build_palette_button(palette, Command::add_icon_button, _("Icon button")) ||
+      !build_palette_button(palette, Command::add_toggle_icon_button, _("Toggle icon button")) ||
+      !build_palette_button(palette, Command::add_fab, _("Floating action button")) ||
+      !build_palette_button(palette, Command::add_extended_fab, _("Extended floating action button")) ||
       !build_palette_button(palette, Command::add_markdown, _("Markdown")) ||
       !build_palette_button(palette, Command::add_row, _("Row")) ||
       !build_palette_button(palette, Command::add_column, _("Column")) ||

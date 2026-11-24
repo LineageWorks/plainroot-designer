@@ -1536,3 +1536,51 @@ msgstr ""
 #: src/designer_sheet.cpp:265
 msgid "Enter a short, single-line badge label."
 msgstr ""
+
+#: src/designer_layout.cpp:143
+msgid "Icon button"
+msgstr ""
+
+#: src/designer_layout.cpp:144
+msgid "Toggle icon button"
+msgstr ""
+
+#: src/designer_layout.cpp:145
+msgid "Floating action button"
+msgstr ""
+
+#: src/designer_layout.cpp:146
+msgid "Extended floating action button"
+msgstr ""
+
+#: src/designer_sheet.cpp:61
+msgid "No icon"
+msgstr ""
+
+#: src/designer_sheet.cpp:64
+msgid "Bundled icon"
+msgstr ""
+
+#: src/designer_sheet.cpp:65
+msgid "FAB size"
+msgstr ""
+
+#: src/designer_sheet.cpp:66
+msgid "Standard"
+msgstr ""
+
+#: src/designer_sheet.cpp:266
+msgid "Choose a bundled icon."
+msgstr ""
+
+#: src/designer_ui.cpp:391
+msgid "Search"
+msgstr ""
+
+#: src/designer_ui.cpp:397
+msgid "Favorite"
+msgstr ""
+
+#: src/designer_ui.cpp:403
+msgid "Create"
+msgstr ""

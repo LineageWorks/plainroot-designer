@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.22 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.23 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
@@ -9,6 +9,7 @@ Password clipboard protection requires UI 0.34.19.
 Keyboard paging and unwrapped source in code blocks require UI 0.34.20.
 Progress notifications and mirrored linear indicators require UI 0.34.21.
 Tooltip dismissal and placement, and viewport-aware badge placement, require UI 0.34.22.
+Bundled icon names and native icon-button and FAB sizing require UI 0.34.23.
 Toolkit Lua 0.9.0 is the baseline for the original components. Cards and
 checkboxes require Toolkit Lua 0.9.1. Callouts and dividers require Toolkit
 Lua 0.9.2. Horizontal and two-axis scroll areas require Toolkit Lua 0.9.3.
@@ -24,6 +25,7 @@ Search and password fields require Toolkit Lua 0.9.11.
 Code blocks require Toolkit Lua 0.9.12.
 Progress indicators require Toolkit Lua 0.9.13.
 Tooltips and badges require Toolkit Lua 0.9.14.
+Icon buttons, toggle icon buttons, and FABs require Toolkit Lua 0.9.15.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -58,6 +60,9 @@ view tests.
 | Progress indicator | Standard linear or circular shape, a localized accessible name, an initial percentage from 0 to 100, optional indeterminate state, flex weight, and a distinct progress binding ID. Omit the ID to derive it from the node ID. The preview shows a static sample. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired progress fixture](../tests/progress_view_test.cpp) |
 | Tooltips | Optional plain text or a title and wrapped details on action buttons, switches, and checkboxes. The text or title is a single line of up to 160 UTF-8 bytes. Optional details allow line breaks and up to 512 bytes. Each string has a stable translation context. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired tooltip and badge fixture](../tests/attachments_view_test.cpp) |
 | Badges | Action buttons accept a localized status description of up to 160 UTF-8 bytes. An optional single-line label of up to 16 bytes produces a labeled badge. A description alone produces a dot. Placement follows the reading direction. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired tooltip and badge fixture](../tests/attachments_view_test.cpp) |
+| Icon button | Bundled icon, localized accessible name, a named action, flex, and optional tooltip and badge. | [Paired icon action fixture](../tests/icon_actions_view_test.cpp) |
+| Toggle icon button | Bundled icon, localized accessible name, initial checked state, stable boolean binding, flex, and optional tooltip and badge. | [Paired icon action fixture](../tests/icon_actions_view_test.cpp) |
+| Floating action button | Bundled icon, a localized accessible name and a named action. The standard and large faces are 56 and 96 logical units. The extended form displays its localized label with an optional icon. All forms accept flex, tooltips, and badges. Use Alignment and Overlay to place a FAB over page content. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired icon action fixture](../tests/icon_actions_view_test.cpp) |
 | Divider | Horizontal or vertical orientation and the theme's outline color. Automatic uses horizontal. The outline label identifies the node in Designer. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Text field | Localized label and accessible name, initial text, and a stable string binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Text area | Localized label, accessible name and optional single-line placeholder, multiline initial text, 1–100 visible lines, 1–2048 UTF-8 bytes, and a stable string binding. The byte limit also applies to the initial text. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
@@ -288,6 +293,18 @@ The paired hosts run from the installed SDK. A Lua reload with a missing
 title or badge description, a blank badge label, or an unknown tooltip
 option leaves the current view mounted.
 
+The icon action fixture uses the bundled registry for all icon IDs and checks
+40-unit icon buttons, 56- and 96-unit FABs, and the two extended forms at the
+three reference sizes under light, dark, and high contrast. It checks RTL
+icon and label order, pointer and keyboard actions, the toggle's boolean
+event and reset, and inherited tooltip and badge descriptions. Both exports
+round-trip through the installed CLI and run against the installed SDK. The
+pinned IDE shell focus and action parity test passes against the same UI
+and Toolkit Lua versions.
+An invalid Lua reload preserves the mounted view and its current toggle state.
+The installed application exporter also rejects an icon action that references
+a missing route.
+
 Paragraph input accepts line feeds and reports unsupported characters in the
 inspector before updating the preview.
 
@@ -324,7 +341,6 @@ and a passing preview and export fixture establish the supported targets.
 | Link and rich text | Pending. UI. | Validate span and link IDs, then qualify keyboard activation and host-owned link policy. |
 | Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
 | Assist, filter, suggestion, and input chips | Pending. UI. | Model filter state and input-chip removal, with accessible captions and keyboard actions. |
-| Icon and toggle buttons, standard, large, and extended FAB | Pending. UI. | Require accessible labels and stable icon IDs. Define toggle state and separate action and visual roles. |
 | Button-group option icons and split button | Pending. UI. | Qualify bundled icon IDs for options. For split buttons, map the primary command and secondary action or menu separately and exercise both focus paths. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
 | Pagination and carousel | Pending. UI. | Define bounds and selection, then test paging under keyboard, resize, and reduced motion. |

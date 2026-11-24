@@ -57,6 +57,13 @@ void DesignerUi::appearance_selected(void* data, plainroot_ui_widget* widget) {
 }
 
 bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
+  std::array<std::string_view, PLAINROOT_UI_ICON_COUNT> icon_options{};
+  icon_options[0] = _("No icon");
+  for (std::uint32_t icon = 1; icon < icon_options.size(); ++icon)
+    icon_options[icon] = plainroot_ui_icon_name_v1(icon);
+  if (!add_appearance_field(parent, icon_, _("Bundled icon"), icon_options) ||
+      !add_appearance_field(parent, fab_size_, _("FAB size"),
+          std::array<std::string_view, 3>{_("Automatic"), _("Standard"), _("Large")})) return false;
   const std::string_view automatic = _("Automatic");
   const std::array<std::string_view, label_typography.size() / type_sizes + 1> families{
       automatic, _("Display"), _("Headline"), _("Title"), _("Body"), _("Label")};
@@ -140,6 +147,11 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
 }
 
 void DesignerUi::refresh_component_fields(const Node& node) {
+  (void)plainroot_ui_widget_set_visible_v1(icon_.group, supports_icon(node.kind));
+  if (supports_icon(node.kind)) {
+    (void)plainroot_ui_dropdown_set_value_v1(icon_.input, static_cast<std::int32_t>(bundled_icon_id(node.icon)));
+    (void)plainroot_ui_form_field_set_error_v1(icon_.group, "", 0);
+  }
   const auto refresh_text = [](const Property& field, bool visible, std::string_view text) {
     (void)plainroot_ui_widget_set_visible_v1(field.group, visible);
     if (visible) {
@@ -156,7 +168,8 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   const auto* option = appearance_option(node);
   for (const auto& [kind, field] : {std::pair{Kind::button, &button_style_},
            std::pair{Kind::card, &card_variant_}, std::pair{Kind::callout, &callout_tone_},
-           std::pair{Kind::divider, &divider_orientation_}, std::pair{Kind::progress_indicator, &progress_shape_}}) {
+           std::pair{Kind::divider, &divider_orientation_}, std::pair{Kind::progress_indicator, &progress_shape_},
+           std::pair{Kind::fab, &fab_size_}}) {
     const bool visible = node.kind == kind;
     (void)plainroot_ui_widget_set_visible_v1(field->group, visible);
     if (visible) {
@@ -246,6 +259,13 @@ bool DesignerUi::field_error(const Property& field, std::string_view message) {
 }
 
 bool DesignerUi::read_component_fields(Document& document, Node& node) {
+  if (supports_icon(node.kind)) {
+    const auto selected = choice(icon_.input);
+    const auto* name = selected > 0 ? plainroot_ui_icon_name_v1(static_cast<std::uint32_t>(selected)) : nullptr;
+    if (!name && (selected != 0 || node.kind != Kind::extended_fab))
+      return field_error(icon_, _("Choose a bundled icon."));
+    node.icon = name ? name : "";
+  }
   if (supports_tooltip(node.kind)) {
     node.tooltip.text = field_text(tooltip_text_.input);
     node.tooltip.supporting_text = field_text(tooltip_support_.input);
@@ -301,7 +321,8 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
   }
   for (const auto& [kind, field] : {std::pair{Kind::button, &button_style_},
            std::pair{Kind::card, &card_variant_}, std::pair{Kind::callout, &callout_tone_},
-           std::pair{Kind::divider, &divider_orientation_}, std::pair{Kind::progress_indicator, &progress_shape_}}) {
+           std::pair{Kind::divider, &divider_orientation_}, std::pair{Kind::progress_indicator, &progress_shape_},
+           std::pair{Kind::fab, &fab_size_}}) {
     if (kind != node.kind) continue;
     const auto options = appearance_options(kind);
     const auto selected = choice(field->input);

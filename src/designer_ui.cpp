@@ -292,12 +292,13 @@ void DesignerUi::refresh_inspector() {
   (void)plainroot_ui_form_field_set_error_v1(multiline_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(placeholder_.group, "", 0);
   (void)plainroot_ui_widget_set_visible_v1(markdown_.group, node->kind == Kind::markdown);
-  (void)plainroot_ui_widget_set_visible_v1(action_name_.group, node->kind == Kind::button);
+  (void)plainroot_ui_widget_set_visible_v1(action_name_.group, is_action_button(node->kind));
+  if (is_action_button(node->kind)) replace_text(action_name_.input, node->action);
   const bool progress = node->kind == Kind::progress_indicator;
   (void)plainroot_ui_widget_set_visible_v1(checked_, is_boolean(node->kind) || progress);
   if (is_boolean(node->kind) || progress)
     replace_text(checked_, progress ? _("Initially indeterminate")
-        : node->kind == Kind::checkbox ? _("Initially checked") : _("Initially on"));
+        : node->kind != Kind::toggle ? _("Initially checked") : _("Initially on"));
   switch (node->kind) {
     case Kind::text_field:
     case Kind::search_field:
@@ -308,9 +309,9 @@ void DesignerUi::refresh_inspector() {
       replace_text(multiline_.input, node->value);
       break;
     case Kind::markdown: replace_text(markdown_.input, node->value); break;
-    case Kind::button: replace_text(action_name_.input, node->action); break;
     case Kind::progress_indicator: (void)plainroot_ui_switch_set_checked_v1(checked_, node->indeterminate); break;
     case Kind::toggle:
+    case Kind::toggle_icon_button:
     case Kind::checkbox: (void)plainroot_ui_switch_set_checked_v1(checked_, node->checked); break;
     default: break;
   }
@@ -385,6 +386,24 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.kind = Kind::button;
       node.label = _("Apply");
       node.action = "form.apply";
+      break;
+    case Command::add_icon_button:
+      node.kind = Kind::icon_button;
+      node.label = _("Search");
+      node.icon = "search";
+      node.action = "search.open";
+      break;
+    case Command::add_toggle_icon_button:
+      node.kind = Kind::toggle_icon_button;
+      node.label = _("Favorite");
+      node.icon = "favorite";
+      break;
+    case Command::add_fab:
+    case Command::add_extended_fab:
+      node.kind = command == Command::add_fab ? Kind::fab : Kind::extended_fab;
+      node.label = _("Create");
+      node.icon = "add";
+      node.action = "item.create";
       break;
     case Command::add_markdown:
       node.kind = Kind::markdown;
@@ -471,6 +490,7 @@ void DesignerUi::apply() {
   const bool valid_caption = rename_node(document, node->id, field_text(caption_.input));
   if (has_placeholder(node->kind)) node->placeholder = field_text(placeholder_.input);
   if (is_field_variant(node->kind)) node->action = field_text(submit_action_.input);
+  if (is_action_button(node->kind)) node->action = field_text(action_name_.input);
   switch (node->kind) {
     case Kind::text_field:
     case Kind::search_field:
@@ -481,9 +501,9 @@ void DesignerUi::apply() {
       node->value = field_text(multiline_.input);
       break;
     case Kind::markdown: node->value = field_text(markdown_.input); break;
-    case Kind::button: node->action = field_text(action_name_.input); break;
     case Kind::progress_indicator:
     case Kind::toggle:
+    case Kind::toggle_icon_button:
     case Kind::checkbox: {
       std::uint32_t checked = 0;
       if (plainroot_ui_switch_get_checked_v1(checked_, &checked) != PLAINROOT_UI_RESULT_OK)
@@ -495,7 +515,7 @@ void DesignerUi::apply() {
     default: break;
   }
   const std::string_view label_error = valid_caption ? "" : _("Enter a widget label.");
-  const std::string_view action_error = node->kind != Kind::button || valid_action_id(node->action)
+  const std::string_view action_error = !is_action_button(node->kind) || valid_action_id(node->action)
       ? "" : _("Use lowercase letters, digits, dots, underscores, or hyphens.");
   (void)plainroot_ui_form_field_set_error_v1(caption_.group, label_error.data(), text_length(label_error));
   (void)plainroot_ui_form_field_set_error_v1(action_name_.group, action_error.data(), text_length(action_error));
@@ -619,6 +639,10 @@ void DesignerUi::run(Command command) {
     case Command::add_callout:
     case Command::add_divider:
     case Command::add_button:
+    case Command::add_icon_button:
+    case Command::add_toggle_icon_button:
+    case Command::add_fab:
+    case Command::add_extended_fab:
     case Command::add_markdown:
     case Command::add_row:
     case Command::add_column:

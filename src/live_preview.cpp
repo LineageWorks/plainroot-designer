@@ -206,13 +206,33 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
       return select(control.get(), node.selection.initial) == PLAINROOT_UI_RESULT_OK &&
           add_child(group.get(), control.release()) && add_child(root, group.release());
     }
-    case Kind::button: {
-      auto widget = own_widget(plainroot_ui_button_create_v1(
-          context_, node.label.data(), size, 0, nullptr, nullptr));
+    case Kind::button:
+    case Kind::icon_button:
+    case Kind::toggle_icon_button:
+    case Kind::fab:
+    case Kind::extended_fab: {
       const auto* option = appearance_option(node);
+      const auto icon = bundled_icon_id(node.icon);
+      auto widget = own_widget(nullptr);
+      if (node.kind == Kind::icon_button) {
+        widget.reset(plainroot_ui_icon_button_create_v1(context_, icon,
+            node.label.data(), size, node.flex, nullptr, nullptr));
+      } else if (node.kind == Kind::toggle_icon_button) {
+        widget.reset(plainroot_ui_toggle_icon_button_create_v1(context_, icon,
+            node.label.data(), size, node.checked, node.flex, nullptr, nullptr));
+      } else if (node.kind == Kind::fab) {
+        widget.reset(plainroot_ui_fab_create_v1(context_, icon, node.label.data(), size,
+            option ? option->value : fab_sizes.front().value, node.flex, nullptr, nullptr));
+      } else if (node.kind == Kind::extended_fab) {
+        widget.reset(plainroot_ui_extended_fab_create_v1(context_, icon,
+            node.label.data(), size, node.flex, nullptr, nullptr));
+      } else {
+        widget.reset(plainroot_ui_button_create_v1(context_, node.label.data(), size, 0, nullptr, nullptr));
+        if (option && plainroot_ui_button_set_style_v1(widget.get(), option->value) != PLAINROOT_UI_RESULT_OK)
+          return false;
+      }
       const auto& badge = node.badge;
-      return (!option || plainroot_ui_button_set_style_v1(widget.get(), option->value) ==
-          PLAINROOT_UI_RESULT_OK) && (badge.description.empty() || plainroot_ui_widget_set_badge_v1(widget.get(),
+      return widget && (badge.description.empty() || plainroot_ui_widget_set_badge_v1(widget.get(),
               badge.label.empty() ? PLAINROOT_UI_BADGE_DOT : PLAINROOT_UI_BADGE_LABEL,
               badge.label.data(), text_length(badge.label), badge.description.data(),
               text_length(badge.description)) == PLAINROOT_UI_RESULT_OK) && add_child(root, widget.release());
@@ -324,7 +344,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
       body = layout ? preview_layout(context_, *node)
           : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
       if (!add_child(frame.get(), body) ||
-          ((layout || ((has_selection_options(node->kind) || node->kind == Kind::code_block ||
+          ((layout || ((has_selection_options(node->kind) || supports_icon(node->kind) || node->kind == Kind::code_block ||
                         node->kind == Kind::progress_indicator) &&
                        node->flex != 0)) &&
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))

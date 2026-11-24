@@ -591,6 +591,29 @@ int main(int argc, char** argv) {
   if (!has_description(fixture::named(root, "Apply", PLAINROOT_UI_WIDGET_CONTAINER), "Reports include notes.") ||
       !has_description(fixture::named(root, "Apply", PLAINROOT_UI_WIDGET_BUTTON), "Three drafts pending")) return 1;
 
+  const auto icon_path = (temporary.path / "icon-actions.json").string();
+  if (write_design_file(icon_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(icon_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Floating action button", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Inspect selection")) return 1;
+  auto* icon = const_cast<plainroot_ui_widget*>(fixture::named(root, "Bundled icon", PLAINROOT_UI_WIDGET_DROPDOWN));
+  auto* fab_size = const_cast<plainroot_ui_widget*>(fixture::named(root, "FAB size", PLAINROOT_UI_WIDGET_DROPDOWN));
+  if (!icon || !fab_size || plainroot_ui_dropdown_set_value_v1(icon, 0) != PLAINROOT_UI_RESULT_OK ||
+      !act("Apply properties") || !fixture::named(root, "Choose a bundled icon.") ||
+      plainroot_ui_dropdown_set_value_v1(icon, PLAINROOT_UI_ICON_FOLDER) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_dropdown_set_value_v1(fab_size, 2) != PLAINROOT_UI_RESULT_OK ||
+      !set_property("Action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "project.create") ||
+      !act("Apply properties") || !act("Close side sheet") || !save()) return 1;
+  const auto icon_bytes = read_design_file(icon_path);
+  const auto icon_document = icon_bytes ? decode_document(*icon_bytes) : std::nullopt;
+  if (!icon_document || icon_document->nodes.size() != 1 || icon_document->nodes[0].kind != Kind::fab ||
+      icon_document->nodes[0].icon != "folder" || icon_document->nodes[0].appearance != "large" ||
+      icon_document->nodes[0].action != "project.create") return 1;
+  ui.open(icon_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !fixture::named(root, "Create", PLAINROOT_UI_WIDGET_BUTTON) ||
+      fixture::activate(root, "Create", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, PLAINROOT_UI_WIDGET_BUTTON)) return 1;
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

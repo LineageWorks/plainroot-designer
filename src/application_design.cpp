@@ -195,7 +195,7 @@ bool valid_application(const ApplicationDesign& application) {
     const auto expanded = expand_view(application, view);
     if (!expanded) return false;
     for (const auto& node : expanded->nodes) {
-      if (node.kind != Kind::button) continue;
+      if (!is_action_button(node.kind)) continue;
       for (const std::string_view prefix : {"route.", "dialog."}) {
         if (!node.action.starts_with(prefix)) continue;
         const auto target = std::ranges::find(application.views, std::string_view(node.action).substr(prefix.size()),

@@ -1552,3 +1552,51 @@ msgstr "יש לתאר את המצב שהתג מציין."
 #: src/designer_sheet.cpp:265
 msgid "Enter a short, single-line badge label."
 msgstr "יש להזין טקסט קצר לתג בשורה אחת."
+
+#: src/designer_layout.cpp:143
+msgid "Icon button"
+msgstr "לחצן סמל"
+
+#: src/designer_layout.cpp:144
+msgid "Toggle icon button"
+msgstr "לחצן החלפה עם סמל"
+
+#: src/designer_layout.cpp:145
+msgid "Floating action button"
+msgstr "לחצן פעולה צף"
+
+#: src/designer_layout.cpp:146
+msgid "Extended floating action button"
+msgstr "לחצן פעולה צף מורחב"
+
+#: src/designer_sheet.cpp:61
+msgid "No icon"
+msgstr "ללא סמל"
+
+#: src/designer_sheet.cpp:64
+msgid "Bundled icon"
+msgstr "סמל מובנה"
+
+#: src/designer_sheet.cpp:65
+msgid "FAB size"
+msgstr "גודל לחצן הפעולה הצף"
+
+#: src/designer_sheet.cpp:66
+msgid "Standard"
+msgstr "רגיל"
+
+#: src/designer_sheet.cpp:266
+msgid "Choose a bundled icon."
+msgstr "יש לבחור סמל מובנה."
+
+#: src/designer_ui.cpp:391
+msgid "Search"
+msgstr "חיפוש"
+
+#: src/designer_ui.cpp:397
+msgid "Favorite"
+msgstr "מועדף"
+
+#: src/designer_ui.cpp:403
+msgid "Create"
+msgstr "יצירה"

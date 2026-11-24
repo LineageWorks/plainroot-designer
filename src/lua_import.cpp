@@ -31,6 +31,7 @@ std::optional<Integer> integer_number(const LuaLiteral* literal) {
 
 std::optional<Kind> import_kind(std::string_view type) {
   constexpr std::array kinds{Kind::label, Kind::button, Kind::paragraph, Kind::code_block, Kind::slot, Kind::toggle,
+                             Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab,
                              Kind::progress_indicator,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
@@ -211,7 +212,8 @@ class ViewReader {
           issue(issues, Issue::unsupported_property, placeholder->range, "placeholder");
     }
     switch (node.kind) {
-      case Kind::label: case Kind::button: case Kind::toggle: case Kind::checkbox: {
+      case Kind::label: case Kind::button: case Kind::toggle: case Kind::checkbox:
+      case Kind::icon_button: case Kind::toggle_icon_button: case Kind::fab: case Kind::extended_fab: {
         const auto* field = get("text");
         const auto text = message(field, issues);
         if (valid_label(text)) node.label = text;
@@ -283,7 +285,13 @@ class ViewReader {
         break;
       default: break;
     }
-    if (node.kind == Kind::button) {
+    if (supports_icon(node.kind)) {
+      if (const auto* icon = get("icon")) {
+        node.icon = scalar(icon, Type::string);
+        if (bundled_icon_id(node.icon) == 0) return false;
+      } else if (node.kind != Kind::extended_fab) return false;
+    }
+    if (is_action_button(node.kind)) {
       node.action = scalar(get("action"), Type::string);
       if (!valid_action_id(node.action)) return false;
     } else if (is_boolean(node.kind)) {

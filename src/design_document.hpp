@@ -29,6 +29,7 @@ enum class Kind {
   checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
   alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher, disclosure,
   radio_group, list_box, button_group, search_field, password_field, code_block, progress_indicator,
+  icon_button, toggle_icon_button, fab, extended_fab,
 };
 
 struct NumericProperties {
@@ -115,6 +116,7 @@ struct Node {
   std::string progress_key{};
   TooltipProperties tooltip{};
   BadgeProperties badge{};
+  std::string icon{};
 
   bool operator==(const Node&) const = default;
 };
@@ -138,7 +140,9 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::centered_row) | kind_mask(Kind::overlay) | kind_mask(Kind::toolbar) |
     kind_mask(Kind::split_pane) | kind_mask(Kind::tabs) | kind_mask(Kind::view_switcher) |
     kind_mask(Kind::disclosure) | kind_mask(Kind::radio_group) | kind_mask(Kind::list_box) |
-    kind_mask(Kind::button_group) | kind_mask(Kind::code_block) | kind_mask(Kind::progress_indicator);
+    kind_mask(Kind::button_group) | kind_mask(Kind::code_block) | kind_mask(Kind::progress_indicator) |
+    kind_mask(Kind::icon_button) | kind_mask(Kind::toggle_icon_button) | kind_mask(Kind::fab) |
+    kind_mask(Kind::extended_fab);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -188,6 +192,8 @@ bool is_scroll_area(Kind kind);
 bool has_layout_name(Kind kind);
 bool is_numeric(Kind kind);
 bool is_boolean(Kind kind);
+bool is_action_button(Kind kind);
+bool supports_icon(Kind kind);
 bool supports_tooltip(Kind kind);
 bool supports_badge(Kind kind);
 bool valid_tooltip(const TooltipProperties& tooltip);

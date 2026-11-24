@@ -1569,3 +1569,51 @@ msgstr "Beschreiben Sie den Status, den dieses Abzeichen anzeigt."
 #: src/designer_sheet.cpp:265
 msgid "Enter a short, single-line badge label."
 msgstr "Geben Sie einen kurzen, einzeiligen Text für das Abzeichen ein."
+
+#: src/designer_layout.cpp:143
+msgid "Icon button"
+msgstr "Symbolschaltfläche"
+
+#: src/designer_layout.cpp:144
+msgid "Toggle icon button"
+msgstr "Umschaltbare Symbolschaltfläche"
+
+#: src/designer_layout.cpp:145
+msgid "Floating action button"
+msgstr "Schwebende Aktionsschaltfläche"
+
+#: src/designer_layout.cpp:146
+msgid "Extended floating action button"
+msgstr "Erweiterte schwebende Aktionsschaltfläche"
+
+#: src/designer_sheet.cpp:61
+msgid "No icon"
+msgstr "Kein Symbol"
+
+#: src/designer_sheet.cpp:64
+msgid "Bundled icon"
+msgstr "Mitgeliefertes Symbol"
+
+#: src/designer_sheet.cpp:65
+msgid "FAB size"
+msgstr "Größe der schwebenden Aktionsschaltfläche"
+
+#: src/designer_sheet.cpp:66
+msgid "Standard"
+msgstr "Standard"
+
+#: src/designer_sheet.cpp:266
+msgid "Choose a bundled icon."
+msgstr "Wählen Sie ein mitgeliefertes Symbol aus."
+
+#: src/designer_ui.cpp:391
+msgid "Search"
+msgstr "Suchen"
+
+#: src/designer_ui.cpp:397
+msgid "Favorite"
+msgstr "Favorit"
+
+#: src/designer_ui.cpp:403
+msgid "Create"
+msgstr "Erstellen"

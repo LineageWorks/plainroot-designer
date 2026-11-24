@@ -1564,3 +1564,51 @@ msgstr "Опишите состояние, которое обозначает �
 #: src/designer_sheet.cpp:265
 msgid "Enter a short, single-line badge label."
 msgstr "Введите короткий текст значка в одну строку."
+
+#: src/designer_layout.cpp:143
+msgid "Icon button"
+msgstr "Кнопка со значком"
+
+#: src/designer_layout.cpp:144
+msgid "Toggle icon button"
+msgstr "Переключатель со значком"
+
+#: src/designer_layout.cpp:145
+msgid "Floating action button"
+msgstr "Плавающая кнопка действия"
+
+#: src/designer_layout.cpp:146
+msgid "Extended floating action button"
+msgstr "Расширенная плавающая кнопка действия"
+
+#: src/designer_sheet.cpp:61
+msgid "No icon"
+msgstr "Без значка"
+
+#: src/designer_sheet.cpp:64
+msgid "Bundled icon"
+msgstr "Встроенный значок"
+
+#: src/designer_sheet.cpp:65
+msgid "FAB size"
+msgstr "Размер плавающей кнопки действия"
+
+#: src/designer_sheet.cpp:66
+msgid "Standard"
+msgstr "Стандартный"
+
+#: src/designer_sheet.cpp:266
+msgid "Choose a bundled icon."
+msgstr "Выберите встроенный значок."
+
+#: src/designer_ui.cpp:391
+msgid "Search"
+msgstr "Поиск"
+
+#: src/designer_ui.cpp:397
+msgid "Favorite"
+msgstr "Избранное"
+
+#: src/designer_ui.cpp:403
+msgid "Create"
+msgstr "Создать"
