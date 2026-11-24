@@ -683,6 +683,33 @@ int main(int argc, char** argv) {
       area.content_width != 800 || area.content_height != 600 || scroll_design->nodes[1].parent != area.id)
     return 1;
 
+  const auto grid_path = (temporary.path / "fixed-grid.json").string();
+  if (write_design_file(grid_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(grid_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !act("Fixed grid", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !set_dimension("Columns", "000") || !act("Apply properties") ||
+      !fixture::named(root, "Enter a whole number from 1 to 12.") ||
+      !set_dimension("Columns", "002") || !set_dimension("Spacing", "014") ||
+      !set_dimension("Row spacing", "020") || !set_dimension("Flex weight", "003") ||
+      !act("Apply properties") || !act("Close side sheet") ||
+      !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+    std::cerr << "The fixed grid must accept bounded column and spacing settings\n";
+    return 1;
+  }
+  const auto grid_bytes = read_design_file(grid_path);
+  const auto grid_design = grid_bytes ? decode_document(*grid_bytes) : std::nullopt;
+  if (!grid_design || grid_design->nodes.size() != 2) return 1;
+  const auto& grid = grid_design->nodes.front();
+  if (grid.kind != Kind::grid || grid.columns != 2 || grid.spacing != 14 ||
+      grid.row_spacing != 20 || grid.flex != 3 || grid_design->nodes[1].parent != grid.id)
+    return 1;
+  ui.open(grid_path);
+  if (!fixture::layout(context.get(), 1366, 768)) return 1;
+  const auto* grid_preview = fixture::named(root, "Rendered design");
+  if (!fixture::named(fixture::named(grid_preview, "Fixed grid"), "Label", PLAINROOT_UI_WIDGET_LABEL))
+    return 1;
+
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;

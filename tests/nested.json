@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 16,
+  "next_id": 26,
   "root": {
     "kind": "column",
     "spacing": 12
@@ -181,6 +181,21 @@
       "properties": {
         "required_message": "Enter a session name."
       }
-    }
+    },
+    {"id":16,"kind":"grid","label":"Summary grid","value":"","action":"","checked":false,"parent":0,
+      "properties":{"columns":2,"spacing":14,"row_spacing":20}},
+    {"id":17,"kind":"label","label":"Summary one","value":"","action":"","checked":false,"parent":16,"properties":{}},
+    {"id":18,"kind":"label","label":"Summary two","value":"","action":"","checked":false,"parent":16,"properties":{}},
+    {"id":19,"kind":"label","label":"Summary three","value":"","action":"","checked":false,"parent":16,"properties":{}},
+    {"id":20,"kind":"wrap","label":"Wrapping topics","value":"","action":"","checked":false,"parent":0,
+      "properties":{"spacing":16,"row_spacing":18}},
+    {"id":21,"kind":"label","label":"Alpha WWWWWWWWWWWWWWWWWW","value":"","action":"","checked":false,"parent":20,
+      "properties":{}},
+    {"id":22,"kind":"label","label":"Beta WWWWWWWWWWWWWWWWWW","value":"","action":"","checked":false,"parent":20,
+      "properties":{}},
+    {"id":23,"kind":"adaptive_box","label":"Layout controls","value":"","action":"","checked":false,"parent":0,
+      "properties":{"spacing":24,"breakpoint":600}},
+    {"id":24,"kind":"button","label":"First control","value":"","action":"first","checked":false,"parent":23,"properties":{}},
+    {"id":25,"kind":"button","label":"Second control","value":"","action":"second","checked":false,"parent":23,"properties":{}}
   ]
 }

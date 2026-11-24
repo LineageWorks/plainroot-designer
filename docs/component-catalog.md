@@ -7,6 +7,7 @@ and paging in the new scroll areas require UI 0.34.17.
 Toolkit Lua 0.9.0 is the baseline for the original components. Cards and
 checkboxes require Toolkit Lua 0.9.1. Callouts and dividers require Toolkit
 Lua 0.9.2. Horizontal and two-axis scroll areas require Toolkit Lua 0.9.3.
+Fixed grid, wrap, and adaptive box require Toolkit Lua 0.9.4.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -23,6 +24,9 @@ view tests.
 | Horizontal scroll area | One child at its intrinsic width, a preferred viewport width, a localized accessible name, and keyboard paging when content overflows. | [Scroll fixture](../tests/scroll_view_test.cpp) |
 | Two-axis scroll area | One child, preferred viewport dimensions, and an optional fixed content extent. Set both content dimensions in 1–4096 logical units or use zero for both. Overflow supports keyboard paging on both axes. | [Scroll fixture](../tests/scroll_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Adaptive grid | Spacing, minimum column width, maximum columns, and ordered children. | [Nested layout fixture](../tests/nested.json) |
+| Fixed grid | 1–12 equal columns, ordered children, horizontal and row spacing from 0 to 256 logical units, and flex weight. Columns follow the reading direction. | [Nested layout fixture](../tests/nested_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
+| Wrap | Ordered children start new rows as space runs out. Set horizontal and row spacing independently and adjust the flex weight. | [Nested layout fixture](../tests/nested_view_test.cpp) |
+| Adaptive box | The same children stack below the compact breakpoint and form a row at or above it. Edit spacing, breakpoint, and flex weight. The native box retains child identity and focus on resize. | [Nested layout fixture](../tests/nested_view_test.cpp) |
 | Responsive view | Compact and wide children, with a logical-width breakpoint. | [Nested layout fixture](../tests/nested_view_test.cpp) |
 | Label | Localized text and 15 typography roles across Display, Headline, Title, Body, and Label. Choose a family and size in the inspector, or leave the native default with Automatic. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
@@ -91,6 +95,18 @@ on the tablet profile. Its CLI reproduced both fixture exports and
 recovered scroll kinds, names, extents, and nesting from each file.
 [Scroll fixture](../tests/scroll.json) · [Paired host test](../tests/scroll_view_test.cpp)
 
+The nested layout fixture checks the fixed grid's column widths and row
+spacing, wrapping based on the laid-out text widths, and the adaptive box
+at 599 and 600 logical units. Both generated hosts retain focus through the
+adaptive layout change and dispatch the focused button's action once. The
+fixture runs at all three reference sizes under light, dark, and high-contrast
+themes in English and Arabic. The installed 390×844 preview showed the
+compact stack and mirrored cell placement on the English laptop and Arabic
+tablet profiles. Both installed import paths recovered the three layouts,
+their settings, and ordered children. The authoring workflow rejects a
+zero column count before saving and reopening a valid grid.
+[Nested fixture](../tests/nested.json) · [Paired host test](../tests/nested_view_test.cpp)
+
 Rows, columns, padding, cards, labels, and buttons accept a whole-number flex weight
 from 0 to 100 in the inspector. In a linear parent, positive weights let
 children share excess space and shrink when the available extent decreases.
@@ -131,8 +147,7 @@ and a passing preview and export fixture establish the supported targets.
 | Capability | Disposition and dependency | Qualification needed |
 | --- | --- | --- |
 | Alignment and centered row | Pending. UI. | Define logical alignment and stretch, including direction-aware placement. |
-| Fixed grid | Pending. UI. | Validate cell placement, dimensions, and overflow against authored child bounds. |
-| Adaptive box and wrap | Pending. UI. | Validate logical spacing and wrapping at resize thresholds. |
+| Adaptive box axis overrides | Pending. UI. | Designer qualifies the vertical-to-horizontal combination. Other axis pairs need an inspector mapping and parity fixture. |
 | Generic form field | Pending beyond the qualified required text field. UI and Toolkit Lua. | Allow a typed input child and map helper and error text, validation, and focus. |
 | Radio group and radio button | Pending. UI. | Define stable option values and enforce single selection and child roles. |
 | Search and password fields | Pending. UI. | Define accessible captions and value/submit behavior. Password fixtures need synthetic input and masked display. |

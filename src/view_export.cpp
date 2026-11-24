@@ -233,6 +233,19 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
              << ".0F, " << node.columns << ", " << node.spacing << ".0F, " << node.spacing
              << ".0F, 0.0F)";
       break;
+    case Kind::grid:
+      output << "plainroot_ui_grid_create_v1(context, " << node.columns << ", " << node.spacing
+             << ".0F, " << node.row_spacing << ".0F, " << node.flex << ".0F)";
+      break;
+    case Kind::wrap:
+      output << "plainroot_ui_wrap_create_v1(context, " << node.spacing << ".0F, "
+             << node.row_spacing << ".0F, " << node.flex << ".0F)";
+      break;
+    case Kind::adaptive_box:
+      output << "plainroot_ui_adaptive_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, "
+             << "PLAINROOT_UI_AXIS_HORIZONTAL, " << node.breakpoint << ".0F, " << node.spacing
+             << ".0F, " << node.flex << ".0F)";
+      break;
     case Kind::responsive:
       output << "plainroot_ui_responsive_view_create_v1(context, 0.0F)";
       break;
@@ -481,8 +494,13 @@ void write_lua_layout(std::ostringstream& output, const Document& document, cons
     output << " }";
     return;
   }
-  if (node.kind == Kind::row || node.kind == Kind::column || node.kind == Kind::adaptive_grid)
+  if (node.kind == Kind::row || node.kind == Kind::column || node.kind == Kind::adaptive_grid ||
+      node.kind == Kind::grid || node.kind == Kind::wrap || node.kind == Kind::adaptive_box)
     output << ", spacing = " << node.spacing;
+  if (node.kind == Kind::grid || node.kind == Kind::wrap)
+    output << ", row_spacing = " << node.row_spacing;
+  if (node.kind == Kind::grid) output << ", columns = " << node.columns;
+  if (node.kind == Kind::adaptive_box) output << ", breakpoint = " << node.breakpoint;
   if (node.kind == Kind::padding) output << ", padding = " << node.padding;
   if (!node.appearance.empty())
     output << ", " << appearance_key(node.kind) << " = " << literal(node.appearance);

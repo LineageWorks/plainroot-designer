@@ -529,8 +529,8 @@ msgid "Padding size"
 msgstr "Größe des Innenabstands"
 
 #: src/designer_sheet.cpp:27
-msgid "Maximum columns"
-msgstr "Maximale Spaltenzahl"
+msgid "Columns"
+msgstr "Spalten"
 
 #: src/designer_sheet.cpp:27
 msgid "Minimum column width"
@@ -1324,3 +1324,15 @@ msgstr "Feste Inhaltshöhe"
 
 msgid "Set both fixed content dimensions, or use zero for both."
 msgstr "Legen Sie beide festen Inhaltsmaße fest oder geben Sie für beide null ein."
+
+msgid "Fixed grid"
+msgstr "Festes Raster"
+
+msgid "Wrap"
+msgstr "Umbruchlayout"
+
+msgid "Adaptive box"
+msgstr "Adaptiver Container"
+
+msgid "Row spacing"
+msgstr "Zeilenabstand"

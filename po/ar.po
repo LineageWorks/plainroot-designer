@@ -516,8 +516,8 @@ msgid "Padding size"
 msgstr "مقدار الحشوة الداخلية"
 
 #: src/designer_sheet.cpp:27
-msgid "Maximum columns"
-msgstr "أقصى عدد للأعمدة"
+msgid "Columns"
+msgstr "الأعمدة"
 
 #: src/designer_sheet.cpp:27
 msgid "Minimum column width"
@@ -1305,3 +1305,15 @@ msgstr "ارتفاع المحتوى الثابت"
 
 msgid "Set both fixed content dimensions, or use zero for both."
 msgstr "اضبط بُعدَي المحتوى الثابتين أو استخدم الصفر لكليهما."
+
+msgid "Fixed grid"
+msgstr "شبكة ثابتة"
+
+msgid "Wrap"
+msgstr "تخطيط ملتف"
+
+msgid "Adaptive box"
+msgstr "حاوية متكيفة"
+
+msgid "Row spacing"
+msgstr "التباعد بين الصفوف"

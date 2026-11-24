@@ -23,7 +23,7 @@ constexpr std::array kinds{
     Kind::row, Kind::column, Kind::padding, Kind::scroll, Kind::adaptive_grid, Kind::responsive,
     Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot, Kind::paragraph, Kind::text_area,
     Kind::dropdown, Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::horizontal_scroll,
-    Kind::scroll_area};
+    Kind::scroll_area, Kind::grid, Kind::wrap, Kind::adaptive_box};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -150,6 +150,9 @@ std::string_view kind_name(Kind kind) {
     case Kind::horizontal_scroll: return "horizontal_scroll";
     case Kind::scroll_area: return "scroll_area";
     case Kind::adaptive_grid: return "adaptive_grid";
+    case Kind::grid: return "grid";
+    case Kind::wrap: return "wrap";
+    case Kind::adaptive_box: return "adaptive_box";
     case Kind::responsive: return "responsive_view";
     case Kind::slider: return "slider";
     case Kind::number_stepper: return "number_stepper";
@@ -176,6 +179,9 @@ std::size_t child_limit(Kind kind) {
     case Kind::column:
     case Kind::card:
     case Kind::callout:
+    case Kind::grid:
+    case Kind::wrap:
+    case Kind::adaptive_box:
     case Kind::adaptive_grid: return maximum_nodes;
     case Kind::padding:
     case Kind::scroll:

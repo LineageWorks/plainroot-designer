@@ -378,6 +378,9 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_scroll_area:
       node.kind = Kind::scroll_area; node.label = _("Two-axis scroll area"); break;
     case Command::add_grid: node.kind = Kind::adaptive_grid; node.label = _("Adaptive grid"); break;
+    case Command::add_fixed_grid: node.kind = Kind::grid; node.label = _("Fixed grid"); break;
+    case Command::add_wrap: node.kind = Kind::wrap; node.label = _("Wrap"); break;
+    case Command::add_adaptive_box: node.kind = Kind::adaptive_box; node.label = _("Adaptive box"); break;
     case Command::add_responsive: node.kind = Kind::responsive; node.label = _("Responsive view"); break;
     case Command::add_slider: node.kind = Kind::slider; node.label = _("Slider"); break;
     case Command::add_stepper: node.kind = Kind::number_stepper; node.label = _("Number stepper"); break;
@@ -560,6 +563,9 @@ void DesignerUi::run(Command command) {
     case Command::add_scroll:
     case Command::add_horizontal_scroll:
     case Command::add_scroll_area:
+    case Command::add_fixed_grid:
+    case Command::add_wrap:
+    case Command::add_adaptive_box:
     case Command::add_grid:
     case Command::add_responsive:
     case Command::add_slider:

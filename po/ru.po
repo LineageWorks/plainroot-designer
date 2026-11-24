@@ -525,8 +525,8 @@ msgid "Padding size"
 msgstr "Размер внутреннего отступа"
 
 #: src/designer_sheet.cpp:27
-msgid "Maximum columns"
-msgstr "Максимум столбцов"
+msgid "Columns"
+msgstr "Столбцы"
 
 #: src/designer_sheet.cpp:27
 msgid "Minimum column width"
@@ -1319,3 +1319,15 @@ msgstr "Фиксированная высота содержимого"
 
 msgid "Set both fixed content dimensions, or use zero for both."
 msgstr "Укажите оба фиксированных размера содержимого или задайте ноль для обоих."
+
+msgid "Fixed grid"
+msgstr "Фиксированная сетка"
+
+msgid "Wrap"
+msgstr "Контейнер с переносом"
+
+msgid "Adaptive box"
+msgstr "Адаптивный контейнер"
+
+msgid "Row spacing"
+msgstr "Интервал между строками"

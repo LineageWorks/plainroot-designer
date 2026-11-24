@@ -49,6 +49,13 @@ plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& n
     case Kind::adaptive_grid:
       return plainroot_ui_adaptive_grid_create_v1(context, node.minimum_width, node.columns,
                                                   node.spacing, node.spacing, 1);
+    case Kind::grid:
+      return plainroot_ui_grid_create_v1(context, node.columns, node.spacing, node.row_spacing, 0);
+    case Kind::wrap:
+      return plainroot_ui_wrap_create_v1(context, node.spacing, node.row_spacing, 0);
+    case Kind::adaptive_box:
+      return plainroot_ui_adaptive_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL,
+          PLAINROOT_UI_AXIS_HORIZONTAL, node.breakpoint, node.spacing, 0);
     case Kind::responsive:
       return plainroot_ui_view_switcher_create_v1(context, 1);
     default: return nullptr;

@@ -162,6 +162,24 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     return integer(args[1], node.minimum_width, 80, 4096) && integer(args[2], node.columns, 1, 12) &&
         integer(args[3], node.spacing) && number(args[4]) == node.spacing;
   }
+  if (name == "plainroot_ui_grid_create_v1" && args.size() == 5) {
+    node.kind = Kind::grid;
+    flex(widget, args[4]);
+    return integer(args[1], node.columns, 1, 12) && integer(args[2], node.spacing) &&
+        integer(args[3], node.row_spacing);
+  }
+  if (name == "plainroot_ui_wrap_create_v1" && args.size() == 4) {
+    node.kind = Kind::wrap;
+    flex(widget, args[3]);
+    return integer(args[1], node.spacing) && integer(args[2], node.row_spacing);
+  }
+  if (name == "plainroot_ui_adaptive_box_create_v1" && args.size() == 6) {
+    node.kind = Kind::adaptive_box;
+    if (bytes(args[1]) != "PLAINROOT_UI_AXIS_VERTICAL" || bytes(args[2]) != "PLAINROOT_UI_AXIS_HORIZONTAL")
+      return false;
+    flex(widget, args[5]);
+    return integer(args[3], node.breakpoint, 240, 3840) && integer(args[4], node.spacing);
+  }
   if (name == "plainroot_ui_label_create_v1" && args.size() == 5) {
     node.kind = Kind::label;
     if (bytes(args[3]) != "PLAINROOT_UI_COLOR_ON_SURFACE_V3")

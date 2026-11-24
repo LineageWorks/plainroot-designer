@@ -144,7 +144,10 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !build_palette_button(palette, Command::add_scroll, _("Vertical scroll area")) ||
       !build_palette_button(palette, Command::add_horizontal_scroll, _("Horizontal scroll area")) ||
       !build_palette_button(palette, Command::add_scroll_area, _("Two-axis scroll area")) ||
+      !build_palette_button(palette, Command::add_fixed_grid, _("Fixed grid")) ||
       !build_palette_button(palette, Command::add_grid, _("Adaptive grid")) ||
+      !build_palette_button(palette, Command::add_wrap, _("Wrap")) ||
+      !build_palette_button(palette, Command::add_adaptive_box, _("Adaptive box")) ||
       !build_palette_button(palette, Command::add_responsive, _("Responsive view")) ||
       !build_palette_button(palette, Command::add_slider, _("Slider")) ||
       !build_palette_button(palette, Command::add_stepper, _("Number stepper")) ||
@@ -179,7 +182,7 @@ void DesignerUi::palette_changed(void* data, plainroot_ui_widget* widget) {
   const auto query = folded(field_text(widget));
   bool found = false;
   for (auto index = static_cast<std::size_t>(Command::add_label);
-       index <= static_cast<std::size_t>(Command::add_scroll_area); ++index) {
+       index <= static_cast<std::size_t>(Command::add_adaptive_box); ++index) {
     auto* button = self.buttons_[index];
     plainroot_ui_accessibility_info_v1 info{};
     info.struct_size = sizeof(info);

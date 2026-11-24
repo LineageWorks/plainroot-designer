@@ -24,7 +24,7 @@ using NodeId = std::int32_t;
 enum class Kind {
   label, text_field, toggle, button, markdown, row, column, padding, scroll, adaptive_grid,
   responsive, slider, number_stepper, validated_text, slot, paragraph, text_area, dropdown,
-  checkbox, card, callout, divider, horizontal_scroll, scroll_area,
+  checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
 };
 
 struct NumericProperties {
@@ -76,6 +76,7 @@ struct Node {
   unsigned viewport_height = 0;
   unsigned content_width = 0;
   unsigned content_height = 0;
+  unsigned row_spacing = 12;
 
   bool operator==(const Node&) const = default;
 };
@@ -85,24 +86,27 @@ struct IntegerProperty {
   unsigned Node::*value;
   unsigned minimum;
   unsigned maximum;
-  unsigned kinds;
+  std::uint64_t kinds;
   bool omit_zero = false;
 };
 
-constexpr unsigned kind_mask(Kind kind) { return 1u << static_cast<unsigned>(kind); }
+constexpr std::uint64_t kind_mask(Kind kind) { return std::uint64_t{1} << static_cast<unsigned>(kind); }
 
 inline constexpr unsigned maximum_flex_weight = 100;
-inline constexpr unsigned flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column) |
+inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column) |
     kind_mask(Kind::padding) | kind_mask(Kind::label) | kind_mask(Kind::button) |
-    kind_mask(Kind::card) | kind_mask(Kind::callout);
+    kind_mask(Kind::card) | kind_mask(Kind::callout) | kind_mask(Kind::grid) |
+    kind_mask(Kind::wrap) | kind_mask(Kind::adaptive_box);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
-        kind_mask(Kind::row) | kind_mask(Kind::column) | kind_mask(Kind::adaptive_grid)},
+        kind_mask(Kind::row) | kind_mask(Kind::column) | kind_mask(Kind::adaptive_grid) |
+        kind_mask(Kind::grid) | kind_mask(Kind::wrap) | kind_mask(Kind::adaptive_box)},
     IntegerProperty{"padding", &Node::padding, 0, 256, kind_mask(Kind::padding)},
-    IntegerProperty{"columns", &Node::columns, 1, 12, kind_mask(Kind::adaptive_grid)},
+    IntegerProperty{"columns", &Node::columns, 1, 12, kind_mask(Kind::adaptive_grid) | kind_mask(Kind::grid)},
     IntegerProperty{"minimum_width", &Node::minimum_width, 80, 4096, kind_mask(Kind::adaptive_grid)},
-    IntegerProperty{"breakpoint", &Node::breakpoint, 240, 3840, kind_mask(Kind::responsive)},
+    IntegerProperty{"breakpoint", &Node::breakpoint, 240, 3840,
+        kind_mask(Kind::responsive) | kind_mask(Kind::adaptive_box)},
     IntegerProperty{"visible_lines", &Node::visible_lines, 1, 100, kind_mask(Kind::text_area)},
     IntegerProperty{"max_bytes", &Node::max_bytes, 1, maximum_value_bytes, kind_mask(Kind::text_area)},
     IntegerProperty{"flex", &Node::flex, 0, maximum_flex_weight, flex_kinds, true},
@@ -114,6 +118,7 @@ inline constexpr std::array integer_properties{
         kind_mask(Kind::scroll_area), true},
     IntegerProperty{"content_height", &Node::content_height, 0, maximum_scroll_extent,
         kind_mask(Kind::scroll_area), true},
+    IntegerProperty{"row_spacing", &Node::row_spacing, 0, 256, kind_mask(Kind::grid) | kind_mask(Kind::wrap)},
 };
 
 bool integer_property_applies(const IntegerProperty& property, Kind kind);
