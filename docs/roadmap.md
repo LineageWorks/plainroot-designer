@@ -24,6 +24,21 @@ Use a first-frame median of 400 ms, median RSS of 225 MiB, and insertion plus
 layout median of 16 ms as initial regression targets for the same fixture and
 host. The per-view limit remains 32 nodes.
 
+The reference captures open the unedited five-widget settings fixture in
+installed Designer `a15c9e7` using Desktop `c6e0c36` and the light theme.
+Start the Designer with that fixture in each private Wayland display
+profile, set **Viewport size** to the matching preset, and select
+**Fit to window** under **Zoom**. [Settings fixture](../tests/settings.json)
+
+- Phone portrait at 390×844. [Capture](images/settings-phone.png)
+- Tablet portrait at 768×1024. [Capture](images/settings-tablet.png)
+- Laptop landscape at 1366×768. [Capture](images/settings-laptop.png)
+
+A first launch in the fresh laptop session reached the Toolkit frame at
+330.2 ms and 230.6 MiB peak RSS. Five subsequent launches in that session
+had medians of 264.1 ms and 200.9 MiB. The five-run medians were within
+the original startup budgets.
+
 | Gate | Evidence |
 | --- | --- |
 | Baseline | The legacy settings form remains in `tests/settings.json` and runs in both generated hosts. The component inventory and target dispositions are in the family study. |
