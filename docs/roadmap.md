@@ -189,7 +189,36 @@ the native Markdown subtree detaching before Canvas rendered. Enter on a
 Canvas line returned focus to the editor at that line. Saving produced the
 expected two-line Git diff, and the chooser opened a second workspace. The
 regenerated layout passed the same sequence with the same handwritten host.
-The candidate awaits integration into the Dev Tools IDE pin.
+
+The Dev Tools branch `designer-gate-4-verified` pins IDE `8a422fd`. This
+candidate applies the native tabs and export check to IDE `4f077b3` with
+the Codex pane and project creation by folder path. The primary Dev Tools
+IDE pin still tracks that work while coordination with the IDE thread
+is pending.
+
+On Desktop `c6e0c36`, the staged SDK used Designer `a15c9e7`, UI 0.34.31,
+Toolkit 0.22.21, Toolkit Lua 0.9.28, Render 0.16.4, Markdown viewer 0.1.1,
+Plainroot Source 0.1.2, and Plainroot Net 0.1.0. All 30 IDE Meson tests
+passed with `-Dconnections=enabled -Ddesigner_export_check=enabled`.
+The Designer `designer native document slot lifecycle` and
+`designer generated application composition` tests passed with both
+targets on the same SDK.
+
+Open a writable copy of `design/workbench.json` in the installed Designer.
+Select **Project tasks** in the outline, activate **Move up**, and save.
+The IDE freshness test reported both stale exports. After regenerating
+with `plainroot-designer --export-application`, the freshness and C++ and
+Lua shell parity tests passed. The changes were limited to the order of
+the two slots in the project and its generated C++ header and Lua view.
+Both staged IDE builds passed the installed laptop workflow described
+above with GLib criticals fatal.
+
+The installed IDE also opened the nested Markdown fixture in German,
+Russian, Arabic, and Hebrew. Its accessibility tree exposed the localized
+**Document views** and Markdown and Canvas names. The keyboard run
+switched tabs, selected the second line through Canvas, and verified that
+typing and saving changed that line in the file. Use Left to advance
+through the tabs in Arabic and Hebrew.
 
 ## Component catalog acceptance
 
