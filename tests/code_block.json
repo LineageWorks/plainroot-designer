@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "next_id": 4,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id":1,"kind":"label","label":"Project","value":"","action":"","checked":false,"parent":0,"properties":{}},
+    {"id":3,"kind":"alignment","label":"Source frame","value":"","action":"","checked":false,"parent":0,
+      "properties":{"horizontal":"start","vertical":"start"}},
+    {"id":2,"kind":"code_block","label":"Source excerpt","value":"int main() {\n    // Café — مثال\n    print(\"A long literal that should stay on the same line even when the surrounding application is narrow.\");\n    return 0;\n}\n","action":"","checked":false,"parent":3,
+      "properties":{"visible_lines":2,"viewport_width":520,"flex":1}}
+  ]
+}

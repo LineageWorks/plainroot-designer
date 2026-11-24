@@ -117,6 +117,12 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
           text_length(node.value), PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0, nullptr, 0, nullptr, nullptr) ==
           PLAINROOT_UI_RESULT_OK && add_child(root, paragraph.release());
     }
+    case Kind::code_block: {
+      auto block = own_widget(plainroot_ui_code_block_create_v1(context_, node.value.data(),
+          text_length(node.value), node.viewport_width, node.visible_lines, node.flex));
+      return block && plainroot_ui_widget_set_accessible_name_v1(block.get(), node.label.data(), size) ==
+          PLAINROOT_UI_RESULT_OK && add_child(root, block.release());
+    }
     case Kind::text_field:
     case Kind::search_field:
     case Kind::password_field:
@@ -294,7 +300,8 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
       body = layout ? preview_layout(context_, *node)
           : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
       if (!add_child(frame.get(), body) ||
-          ((layout || (has_selection_options(node->kind) && node->flex != 0)) &&
+          ((layout || ((has_selection_options(node->kind) || node->kind == Kind::code_block) &&
+                       node->flex != 0)) &&
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
         return false;
     }

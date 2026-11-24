@@ -183,7 +183,7 @@ inline plainroot_ui_result_v1 select_page(
 bool needs_content_header(const Document& document) {
   return std::ranges::any_of(document.nodes, [](const Node& node) {
     return node.kind == Kind::paragraph || node.kind == Kind::callout || node.kind == Kind::divider ||
-        node.kind == Kind::disclosure;
+        node.kind == Kind::disclosure || node.kind == Kind::code_block;
   });
 }
 
@@ -432,6 +432,17 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
              << "    if (!append(paragraph, " << parent << ")) return nullptr;\n"
              << "    if (plainroot_ui_rich_text_append_v1(paragraph, text.data(), length(text),\n"
              << "          PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0, nullptr, 0, nullptr, nullptr) !=\n"
+             << "        PLAINROOT_UI_RESULT_OK) {\n"
+             << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n"
+             << "      return nullptr;\n"
+             << "    }\n";
+      break;
+    case Kind::code_block:
+      output << "    const std::string_view source = " << literal(node.value) << ";\n"
+             << "    auto* widget = plainroot_ui_code_block_create_v1(context, source.data(), length(source), "
+             << node.viewport_width << ".0F, " << node.visible_lines << ", " << node.flex << ".0F);\n"
+             << "    if (!append(widget, " << parent << ")) return nullptr;\n"
+             << "    if (plainroot_ui_widget_set_accessible_name_v1(widget, label.data(), length(label)) !=\n"
              << "        PLAINROOT_UI_RESULT_OK) {\n"
              << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n"
              << "      return nullptr;\n"
@@ -706,6 +717,13 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
       break;
     case Kind::paragraph:
       output << "{ type = \"paragraph\", text = " << localized_lua(node.value, paragraph_context(node.id)) << " }";
+      break;
+    case Kind::code_block:
+      output << "{ type = \"code_block\", text = " << literal(node.value)
+             << ", accessible_name = " << label << ", visible_lines = " << node.visible_lines;
+      if (node.viewport_width != 0) output << ", viewport_width = " << node.viewport_width;
+      if (node.flex != 0) output << ", flex = " << node.flex;
+      output << " }";
       break;
     case Kind::markdown:
       if (!top_level) output << "{ type = \"column\", spacing = 12, children = { ";

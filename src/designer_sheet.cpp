@@ -312,6 +312,8 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
     return field_error(multiline_, _("Enter paragraph text."));
   if (node.kind == Kind::paragraph && !valid_paragraph_text(node.value))
     return field_error(multiline_, _("Use spaces and line breaks in paragraph text."));
+  if (node.kind == Kind::code_block && !valid_paragraph_text(node.value))
+    return field_error(multiline_, _("Enter source code using spaces and line breaks."));
   if (has_placeholder(node.kind)) {
     if (node.value.size() > node.max_bytes)
       return field_error(node.kind == Kind::text_area ? multiline_ : sample_, _("The text exceeds the byte limit."));

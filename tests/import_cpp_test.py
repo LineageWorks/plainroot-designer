@@ -15,6 +15,7 @@ SWITCHER = Path(sys.argv[7]).resolve()
 DISCLOSURE = Path(sys.argv[8]).resolve()
 SELECTION = Path(sys.argv[9]).resolve()
 FIELD_VARIANTS = Path(sys.argv[10]).resolve()
+CODE_BLOCK = Path(sys.argv[11]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -260,6 +261,20 @@ def test_field_variants(project):
     assert source.read_text() == original
 
 
+def test_code_block(project):
+    source = project / "code.hpp"
+    run("--export-cpp", CODE_BLOCK, source)
+    original = source.read_bytes()
+    output = project / "code-copy"
+    run("--import-cpp", project, source.name, "create", output)
+    nodes, report = bundle(output)
+    expected = json.loads(CODE_BLOCK.read_bytes())["nodes"][-1]
+    for key in ("kind", "label", "value", "properties"):
+        assert nodes[-1][key] == expected[key], (key, nodes[-1], expected)
+    assert report["nodes"][-1]["status"] != "opaque"
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -273,6 +288,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_disclosure(project)
         test_selection_controls(project)
         test_field_variants(project)
+        test_code_block(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

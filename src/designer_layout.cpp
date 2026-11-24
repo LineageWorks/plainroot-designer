@@ -128,6 +128,7 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !add_child(palette_scroll_, palette) ||
       !build_palette_button(palette, Command::add_label, _("Label")) ||
       !build_palette_button(palette, Command::add_paragraph, _("Paragraph")) ||
+      !build_palette_button(palette, Command::add_code_block, _("Code block")) ||
       !build_palette_button(palette, Command::add_field, _("Text field")) ||
       !build_palette_button(palette, Command::add_text_area, _("Text area")) ||
       !build_palette_button(palette, Command::add_search_field, _("Search field")) ||

@@ -282,7 +282,9 @@ void DesignerUi::refresh_inspector() {
   (void)plainroot_ui_widget_set_visible_v1(sample_.group,
       node->kind == Kind::text_field || node->kind == Kind::validated_text || node->kind == Kind::search_field);
   (void)plainroot_ui_widget_set_visible_v1(multiline_.group,
-      node->kind == Kind::paragraph || node->kind == Kind::text_area);
+      node->kind == Kind::paragraph || node->kind == Kind::text_area || node->kind == Kind::code_block);
+  (void)plainroot_ui_widget_set_text_direction_v1(multiline_.input,
+      node->kind == Kind::code_block ? PLAINROOT_UI_TEXT_LTR : PLAINROOT_UI_TEXT_DIRECTION_INHERIT);
   (void)plainroot_ui_widget_set_visible_v1(placeholder_.group, has_placeholder(node->kind));
   (void)plainroot_ui_widget_set_visible_v1(submit_action_.group, is_field_variant(node->kind));
   if (has_placeholder(node->kind)) replace_text(placeholder_.input, node->placeholder);
@@ -298,7 +300,8 @@ void DesignerUi::refresh_inspector() {
     case Kind::text_field:
     case Kind::search_field:
     case Kind::validated_text: replace_text(sample_.input, node->value); break;
-    case Kind::paragraph: replace_text(multiline_.input, node->value); break;
+    case Kind::paragraph:
+    case Kind::code_block:
     case Kind::text_area:
       replace_text(multiline_.input, node->value);
       break;
@@ -351,6 +354,11 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.kind = Kind::paragraph;
       node.label = _("Paragraph");
       node.value = _("Paragraph text");
+      break;
+    case Command::add_code_block:
+      node.kind = Kind::code_block;
+      node.label = _("Code block");
+      node.value = "return 0;";
       break;
     case Command::add_field: node.kind = Kind::text_field; node.label = _("Text field"); break;
     case Command::add_text_area: node.kind = Kind::text_area; node.label = _("Text area"); break;
@@ -459,7 +467,8 @@ void DesignerUi::apply() {
     case Kind::text_field:
     case Kind::search_field:
     case Kind::validated_text: node->value = field_text(sample_.input); break;
-    case Kind::paragraph: node->value = field_text(multiline_.input); break;
+    case Kind::paragraph:
+    case Kind::code_block:
     case Kind::text_area:
       node->value = field_text(multiline_.input);
       break;
@@ -626,6 +635,7 @@ void DesignerUi::run(Command command) {
     case Command::add_required_field:
     case Command::add_slot:
     case Command::add_paragraph:
+    case Command::add_code_block:
     case Command::add_text_area:
     case Command::add_search_field:
     case Command::add_password_field:

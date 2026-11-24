@@ -27,7 +27,7 @@ constexpr std::array kinds{
     Kind::scroll_area, Kind::grid, Kind::wrap, Kind::adaptive_box, Kind::alignment, Kind::centered_row,
     Kind::overlay, Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher,
     Kind::disclosure, Kind::radio_group, Kind::list_box, Kind::button_group,
-    Kind::search_field, Kind::password_field};
+    Kind::search_field, Kind::password_field, Kind::code_block};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -198,6 +198,7 @@ std::string_view kind_name(Kind kind) {
     case Kind::validated_text: return "validated_text";
     case Kind::slot: return "slot";
     case Kind::paragraph: return "paragraph";
+    case Kind::code_block: return "code_block";
     case Kind::text_area: return "text_area";
     case Kind::dropdown: return "dropdown";
     case Kind::radio_group: return "radio_group";
@@ -375,7 +376,7 @@ bool valid_document(const Document& document) {
   std::set<std::string> page_keys;
   for (const auto& node : document.nodes) {
     const bool multiline = node.kind == Kind::markdown || node.kind == Kind::paragraph ||
-        node.kind == Kind::text_area;
+        node.kind == Kind::text_area || node.kind == Kind::code_block;
     if (node.id <= 0 || node.id >= document.next_id || !seen.insert(node.id).second ||
         kind_name(node.kind).empty() || !valid_label(node.label) ||
         !valid_text(node.value, maximum_value_bytes, multiline))
@@ -388,7 +389,8 @@ bool valid_document(const Document& document) {
          node.kind != Kind::search_field &&
          !multiline && node.kind != Kind::slot))
       return false;
-    if (node.kind == Kind::paragraph && !valid_paragraph_text(node.value)) return false;
+    if ((node.kind == Kind::paragraph || node.kind == Kind::code_block) &&
+        !valid_paragraph_text(node.value)) return false;
     if (has_placeholder(node.kind) && node.value.size() > node.max_bytes) return false;
     if (!node.placeholder.empty() && (!has_placeholder(node.kind) || !valid_label(node.placeholder)))
       return false;

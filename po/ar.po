@@ -1478,3 +1478,11 @@ msgstr "حقل كلمة المرور"
 #: src/designer_sheet.cpp:402
 msgid "Enter action ID"
 msgstr "معرّف إجراء مفتاح الإدخال"
+
+#: src/designer_layout.cpp:131 src/designer_ui.cpp:360
+msgid "Code block"
+msgstr "كتلة شيفرة"
+
+#: src/designer_sheet.cpp:316
+msgid "Enter source code using spaces and line breaks."
+msgstr "أدخل الشيفرة المصدرية باستخدام المسافات وفواصل الأسطر."

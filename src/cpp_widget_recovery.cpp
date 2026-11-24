@@ -358,6 +358,18 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[2]);
     return true;
   }
+  if (name == "plainroot_ui_code_block_create_v1" && args.size() == 6) {
+    node.kind = Kind::code_block;
+    const auto source = counted_text(args[1], args[2]);
+    unsigned rows = 0;
+    if (!source || source->translated || !valid_paragraph_text(source->value) ||
+        !integer(args[3], node.viewport_width, 0, maximum_scroll_extent) ||
+        !integer(args[4], rows, 0, 100)) return false;
+    node.value = source->value;
+    node.visible_lines = rows == 0 ? 6 : rows;
+    flex(widget, args[5]);
+    return true;
+  }
   return false;
 }
 
@@ -401,7 +413,8 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
     }
   } else if (name == "plainroot_ui_widget_set_accessible_name_v1" &&
              (item.node.kind == Kind::text_field || has_placeholder(item.node.kind) ||
-              has_layout_name(item.node.kind) || has_selection_options(item.node.kind)) &&
+              has_layout_name(item.node.kind) || has_selection_options(item.node.kind) ||
+              item.node.kind == Kind::code_block) &&
              args.size() == 3 && caption(item, args[1], args[2])) {
     return;
   } else if (name == "plainroot_ui_text_field_set_submit_callback_v1" && is_field_variant(item.node.kind) &&

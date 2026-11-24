@@ -1497,3 +1497,11 @@ msgstr "Passwortfeld"
 #: src/designer_sheet.cpp:402
 msgid "Enter action ID"
 msgstr "Aktions-ID für die Eingabetaste"
+
+#: src/designer_layout.cpp:131 src/designer_ui.cpp:360
+msgid "Code block"
+msgstr "Codeblock"
+
+#: src/designer_sheet.cpp:316
+msgid "Enter source code using spaces and line breaks."
+msgstr "Geben Sie Quellcode mit Leerzeichen und Zeilenumbrüchen ein."

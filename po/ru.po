@@ -1492,3 +1492,11 @@ msgstr "Поле пароля"
 #: src/designer_sheet.cpp:402
 msgid "Enter action ID"
 msgstr "Идентификатор действия по Enter"
+
+#: src/designer_layout.cpp:131 src/designer_ui.cpp:360
+msgid "Code block"
+msgstr "Блок кода"
+
+#: src/designer_sheet.cpp:316
+msgid "Enter source code using spaces and line breaks."
+msgstr "Введите исходный код с пробелами и переносами строк."

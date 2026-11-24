@@ -29,7 +29,7 @@ std::optional<Integer> integer_number(const LuaLiteral* literal) {
 }
 
 std::optional<Kind> import_kind(std::string_view type) {
-  constexpr std::array kinds{Kind::label, Kind::button, Kind::paragraph, Kind::slot, Kind::toggle,
+  constexpr std::array kinds{Kind::label, Kind::button, Kind::paragraph, Kind::code_block, Kind::slot, Kind::toggle,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
                              Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::scroll,
@@ -220,6 +220,12 @@ class ViewReader {
         node.value = message(get("text"), issues);
         if (!valid_paragraph_text(node.value)) return false;
         break;
+      case Kind::code_block: {
+        node.label = message(get("accessible_name"), issues);
+        node.value = scalar(get("text"), Type::string);
+        if (!valid_label(node.label) || !valid_paragraph_text(node.value)) return false;
+        break;
+      }
       case Kind::text_field: case Kind::text_area: case Kind::search_field: case Kind::password_field: {
         const auto* name = get("accessible_name");
         const auto label = message(name, issues);

@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 DESIGNER = Path(sys.argv[1]).resolve()
 SELECTION = Path(sys.argv[2]).resolve()
 FIELD_VARIANTS = Path(sys.argv[3]).resolve()
+CODE_BLOCK = Path(sys.argv[4]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -161,9 +162,23 @@ def test_field_variants(temporary):
     assert source.read_text() == original
 
 
+def test_code_block(temporary):
+    source = temporary / "code.ui.lua"
+    run("--export-lua", CODE_BLOCK, source)
+    original = source.read_bytes()
+    output = temporary / "code-copy"
+    run("--import-lua", temporary, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][-1]
+    expected = json.loads(CODE_BLOCK.read_bytes())["nodes"][-1]
+    for key in ("kind", "label", "value", "properties"):
+        assert recovered[key] == expected[key], (key, recovered, expected)
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
     test_invalid_tab_contents(Path(directory))
     test_selection_controls(Path(directory))
     test_field_variants(Path(directory))
+    test_code_block(Path(directory))

@@ -1,11 +1,12 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.19 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.20 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
 Disclosure focus recovery and accessibility tree updates require UI 0.34.18.
 Password clipboard protection requires UI 0.34.19.
+Keyboard paging and unwrapped source in code blocks require UI 0.34.20.
 Toolkit Lua 0.9.0 is the baseline for the original components. Cards and
 checkboxes require Toolkit Lua 0.9.1. Callouts and dividers require Toolkit
 Lua 0.9.2. Horizontal and two-axis scroll areas require Toolkit Lua 0.9.3.
@@ -18,6 +19,7 @@ View switcher bindings require Toolkit Lua 0.9.8.
 Disclosure requires Toolkit Lua 0.9.9.
 Radio groups, list boxes, and button groups require Toolkit Lua 0.9.10.
 Search and password fields require Toolkit Lua 0.9.11.
+Code blocks require Toolkit Lua 0.9.12.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -48,6 +50,7 @@ view tests.
 | Responsive view | Compact and wide children, with a logical-width breakpoint. | [Nested layout fixture](../tests/nested_view_test.cpp) |
 | Label | Localized text and 15 typography roles across Display, Headline, Title, Body, and Label. Choose a family and size in the inspector, or leave the native default with Automatic. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
+| Code block | Read-only UTF-8 source of up to 2048 bytes with spaces and line feeds, a localized accessible name, 1–100 preferred visible lines, 0–4096 logical units of preferred viewport width, and flex weight. Zero width uses the native default. Long lines retain their indentation and can be selected and scrolled in the generated host. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired code block fixture](../tests/code_block_view_test.cpp) |
 | Divider | Horizontal or vertical orientation and the theme's outline color. Automatic uses horizontal. The outline label identifies the node in Designer. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Text field | Localized label and accessible name, initial text, and a stable string binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Text area | Localized label, accessible name and optional single-line placeholder, multiline initial text, 1–100 visible lines, 1–2048 UTF-8 bytes, and a stable string binding. The byte limit also applies to the initial text. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
@@ -244,6 +247,17 @@ Render 0.16.3 qualifies the wrapped bidirectional paragraph case. The Render
 regression test checks word, space, and punctuation order across soft line
 breaks. The installed Designer preview of [content.json](../tests/content.json)
 was also reviewed at 390×844 in Arabic and Hebrew with the corrected library.
+Code block source stays byte-for-byte across both exports and static imports.
+The localized accessible name uses the widget's stable message context. Code
+blocks use the UI code styling. Language-specific styles belong to the host's
+source-view integration. The paired host fixture checks narrow-window
+allocation, horizontal and vertical keyboard paging, and source selection in
+light, dark, and high contrast in both reading directions.
+The installed CLI reproduces both fixture outputs and imports them into new
+designs with the source files intact. The paired host compiles from the installed
+headers and loads the Lua descriptor through the installed adapter. Application
+message extraction includes the caption and preserves the source as literal text.
+
 Paragraph input accepts line feeds and reports unsupported characters in the
 inspector before updating the preview.
 
@@ -278,7 +292,6 @@ and a passing preview and export fixture establish the supported targets.
 | List and list item | Pending. UI. | Define static content templates with stable keys and selectable item behavior. |
 | Table and repeat | Pending. UI table API and Toolkit Lua collection support. | Specify typed host data, stable item keys, and parity for reorder, selection, and removal. |
 | Link and rich text | Pending. UI. | Validate span and link IDs, then qualify keyboard activation and host-owned link policy. |
-| Code block | Pending. UI. | Define immutable text, scrolling bounds, and source-mode ownership before enabling syntax styles. |
 | Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
 | Assist, filter, suggestion, and input chips | Pending. UI. | Model filter state and input-chip removal, with accessible captions and keyboard actions. |
 | Icon and toggle buttons, standard, large, and extended FAB | Pending. UI. | Require accessible labels and stable icon IDs. Define toggle state and separate action and visual roles. |

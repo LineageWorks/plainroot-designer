@@ -507,22 +507,32 @@ int main(int argc, char** argv) {
       !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "First line\tSecond line") ||
       !act("Apply properties") || !fixture::named(root, "Use spaces and line breaks in paragraph text.") ||
       !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "First line\nSecond line") ||
+      !act("Apply properties") || !act("Close side sheet") ||
+      !act("Code block", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "\treturn 0;") ||
+      !act("Apply properties") || !fixture::named(root, "Enter source code using spaces and line breaks.") ||
+      !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "int main() {\n    return 0;\n}") ||
+      !set_property("Visible lines", PLAINROOT_UI_WIDGET_TEXT_FIELD, "2") ||
+      !set_property("Scroll viewport width", PLAINROOT_UI_WIDGET_TEXT_FIELD, "260") ||
       !act("Apply properties") || !act("Close side sheet") || !save()) {
     std::cerr << "Authoring multiline content must retain valid text and show byte-limit errors\n";
     return 1;
   }
   const auto content_bytes = read_design_file(content_path);
   const auto content = content_bytes ? decode_document(*content_bytes) : std::nullopt;
-  if (!content || content->nodes.size() != 2 || content->nodes[0].kind != Kind::text_area ||
+  if (!content || content->nodes.size() != 3 || content->nodes[0].kind != Kind::text_area ||
       content->nodes[0].value != "A\né" || content->nodes[0].max_bytes != 4 ||
       content->nodes[0].visible_lines != 5 || content->nodes[0].placeholder != "Add notes" ||
-      content->nodes[1].kind != Kind::paragraph || content->nodes[1].value != "First line\nSecond line") {
-    std::cerr << "Saving must preserve the authored paragraph and the text area's input properties\n";
+      content->nodes[1].kind != Kind::paragraph || content->nodes[1].value != "First line\nSecond line" ||
+      content->nodes[2].kind != Kind::code_block || content->nodes[2].value != "int main() {\n    return 0;\n}" ||
+      content->nodes[2].visible_lines != 2 || content->nodes[2].viewport_width != 260) {
+    std::cerr << "Saving must preserve authored content and input properties\n";
     return 1;
   }
   ui.open(content_path);
   if (!fixture::layout(context.get(), 1366, 768) ||
       !fixture::named(root, "First line\nSecond line", PLAINROOT_UI_WIDGET_RICH_TEXT) ||
+      !fixture::named(root, "int main() {\n    return 0;\n}", PLAINROOT_UI_WIDGET_RICH_TEXT) ||
       !fixture::named(root, "Text area", PLAINROOT_UI_WIDGET_TEXT_AREA))
     return 1;
 

@@ -26,7 +26,7 @@ enum class Kind {
   responsive, slider, number_stepper, validated_text, slot, paragraph, text_area, dropdown,
   checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
   alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher, disclosure,
-  radio_group, list_box, button_group, search_field, password_field,
+  radio_group, list_box, button_group, search_field, password_field, code_block,
 };
 
 struct NumericProperties {
@@ -117,7 +117,7 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::centered_row) | kind_mask(Kind::overlay) | kind_mask(Kind::toolbar) |
     kind_mask(Kind::split_pane) | kind_mask(Kind::tabs) | kind_mask(Kind::view_switcher) |
     kind_mask(Kind::disclosure) | kind_mask(Kind::radio_group) | kind_mask(Kind::list_box) |
-    kind_mask(Kind::button_group);
+    kind_mask(Kind::button_group) | kind_mask(Kind::code_block);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -129,12 +129,14 @@ inline constexpr std::array integer_properties{
     IntegerProperty{"minimum_width", &Node::minimum_width, 80, 4096, kind_mask(Kind::adaptive_grid)},
     IntegerProperty{"breakpoint", &Node::breakpoint, 240, 3840,
         kind_mask(Kind::responsive) | kind_mask(Kind::adaptive_box)},
-    IntegerProperty{"visible_lines", &Node::visible_lines, 1, 100, kind_mask(Kind::text_area)},
+    IntegerProperty{"visible_lines", &Node::visible_lines, 1, 100,
+        kind_mask(Kind::text_area) | kind_mask(Kind::code_block)},
     IntegerProperty{"max_bytes", &Node::max_bytes, 1, maximum_value_bytes,
         kind_mask(Kind::text_area) | kind_mask(Kind::search_field) | kind_mask(Kind::password_field)},
     IntegerProperty{"flex", &Node::flex, 0, maximum_flex_weight, flex_kinds, true},
     IntegerProperty{"viewport_width", &Node::viewport_width, 0, maximum_scroll_extent,
-        kind_mask(Kind::scroll) | kind_mask(Kind::horizontal_scroll) | kind_mask(Kind::scroll_area), true},
+        kind_mask(Kind::scroll) | kind_mask(Kind::horizontal_scroll) | kind_mask(Kind::scroll_area) |
+        kind_mask(Kind::code_block), true},
     IntegerProperty{"viewport_height", &Node::viewport_height, 0, maximum_scroll_extent,
         kind_mask(Kind::scroll) | kind_mask(Kind::scroll_area), true},
     IntegerProperty{"content_width", &Node::content_width, 0, maximum_scroll_extent,
