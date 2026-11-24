@@ -29,6 +29,7 @@ LIST = Path(sys.argv[21]).resolve()
 TABLE = Path(sys.argv[22]).resolve()
 REPEAT = Path(sys.argv[23]).resolve()
 DRAWER = Path(sys.argv[24]).resolve()
+CHROME = Path(sys.argv[25]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -477,6 +478,20 @@ def test_drawer(project):
     assert source.read_bytes() == original
 
 
+def test_chrome(project):
+    source = project / "chrome.hpp"
+    run("--export-cpp", CHROME, source)
+    original = source.read_bytes()
+    output = project / "chrome-cpp-copy"
+    run("--import-cpp", project, source.name, "create", output)
+    document = json.loads((output / "view.json").read_bytes())
+    labels = [node["label"] for node in document["nodes"]]
+    assert labels.count("[app_bar]") == 1 and labels.count("[menu_button]") == 2, labels
+    report = json.loads((output / "import-report.json").read_bytes())
+    assert sum(node["status"] == "opaque" for node in report["nodes"]) >= 3
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -514,6 +529,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_table(project)
         test_repeat(project)
         test_drawer(project)
+        test_chrome(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

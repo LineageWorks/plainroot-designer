@@ -1,4 +1,5 @@
 src/main.cpp
+src/chrome_preview.cpp
 src/designer_drag.cpp
 src/designer_dropdown.cpp
 src/designer_files.cpp

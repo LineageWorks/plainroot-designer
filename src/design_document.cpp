@@ -33,7 +33,8 @@ constexpr std::array kinds{
     Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field,
     Kind::pagination, Kind::carousel, Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
     Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text, Kind::image, Kind::icon,
-    Kind::list, Kind::list_item, Kind::table, Kind::repeat, Kind::row_selection, Kind::navigation_drawer};
+    Kind::list, Kind::list_item, Kind::table, Kind::repeat, Kind::row_selection, Kind::navigation_drawer,
+    Kind::app_bar, Kind::app_bar_action, Kind::menu_button, Kind::menu_item, Kind::menu_separator, Kind::submenu};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -148,7 +149,9 @@ Json encode_properties(const Node& node) {
         if (!(picker.*property.value).empty()) properties[property.key] = picker.*property.value;
     }
   }
-  if (node.header_action != 0) properties["header_action"] = node.header_action;
+  if (node.header_action != 0)
+    properties[node.kind == Kind::app_bar ? "leading_action" : "header_action"] = node.header_action;
+  if (node.disabled) properties["enabled"] = false;
   if (node.expanded) properties["expanded"] = true;
   if (node.indeterminate) properties["indeterminate"] = true;
   if (!node.progress_key.empty()) properties["progress_binding"] = node.progress_key;
@@ -344,8 +347,13 @@ void decode_properties(Node& node, const Json& properties) {
       node.page_key = value.get<std::string>();
       continue;
     }
-    if (node.kind == Kind::disclosure && key == "header_action") {
+    if ((node.kind == Kind::disclosure && key == "header_action") ||
+        (node.kind == Kind::app_bar && key == "leading_action")) {
       node.header_action = static_cast<NodeId>(unsigned_value(value, 0, std::numeric_limits<NodeId>::max()));
+      continue;
+    }
+    if (key == "enabled" && (is_bar_action(node.kind) || node.kind == Kind::menu_item || node.kind == Kind::submenu)) {
+      node.disabled = !value.get<bool>();
       continue;
     }
     if (node.kind == Kind::disclosure && key == "expanded") {
@@ -437,6 +445,12 @@ std::string_view kind_name(Kind kind) {
     case Kind::repeat: return "repeat";
     case Kind::row_selection: return "row_selection";
     case Kind::navigation_drawer: return "navigation_drawer";
+    case Kind::app_bar: return "app_bar";
+    case Kind::app_bar_action: return "app_bar_action";
+    case Kind::menu_button: return "menu_button";
+    case Kind::menu_item: return "menu_item";
+    case Kind::menu_separator: return "menu_separator";
+    case Kind::submenu: return "submenu";
     case Kind::code_block: return "code_block";
     case Kind::progress_indicator: return "progress_indicator";
     case Kind::text_area: return "text_area";
@@ -473,7 +487,10 @@ std::size_t child_limit(Kind kind) {
     case Kind::disclosure:
     case Kind::list:
     case Kind::list_item:
+    case Kind::menu_button:
+    case Kind::submenu:
     case Kind::adaptive_grid: return maximum_nodes;
+    case Kind::app_bar:
     case Kind::centered_row: return 3;
     case Kind::padding:
     case Kind::alignment:
@@ -492,6 +509,10 @@ std::size_t child_limit(Kind kind) {
 bool is_layout(Kind kind) { return child_limit(kind) != 0; }
 
 bool accepts_child(Kind parent, Kind child) {
+  if (parent == Kind::app_bar) return is_bar_action(child);
+  if (is_menu_container(parent) || is_menu_entry(child))
+    return is_menu_container(parent) && is_menu_entry(child);
+  if (child == Kind::app_bar_action) return false;
   if (parent == Kind::form_field) return child == Kind::text_field || child == Kind::text_area;
   if (parent == Kind::list || child == Kind::list_item)
     return parent == Kind::list && child == Kind::list_item;
@@ -554,11 +575,37 @@ bool is_action_button(Kind kind) {
       (is_chip(kind) && kind != Kind::filter_chip);
 }
 
-bool has_primary_action(Kind kind) { return is_action_button(kind) || kind == Kind::link || kind == Kind::row_selection; }
+bool has_primary_action(Kind kind) {
+  return is_action_button(kind) || kind == Kind::link || kind == Kind::row_selection ||
+      kind == Kind::app_bar_action || kind == Kind::menu_item;
+}
 
 bool supports_icon(Kind kind) {
-  return kind == Kind::icon || kind == Kind::icon_button || kind == Kind::toggle_icon_button ||
+  return is_bar_action(kind) || kind == Kind::icon || kind == Kind::icon_button || kind == Kind::toggle_icon_button ||
       kind == Kind::fab || kind == Kind::extended_fab;
+}
+
+bool supports_disabled(const Document& document, const Node& node) {
+  const auto* parent = find_node(document, node.parent);
+  return node.kind == Kind::app_bar_action || node.kind == Kind::menu_item || node.kind == Kind::submenu ||
+      (node.kind == Kind::menu_button && parent && parent->kind == Kind::app_bar);
+}
+
+bool menu_has_commands(const Document& document, NodeId menu) {
+  return std::ranges::any_of(children_of(document, menu), [&](const Node* child) {
+    return !child->disabled && (child->kind == Kind::menu_item ||
+        (child->kind == Kind::submenu && menu_has_commands(document, child->id)));
+  });
+}
+
+std::size_t menu_level(const Document& document, const Node& node) {
+  auto level = std::size_t{1};
+  const auto* parent = find_node(document, node.parent);
+  while (parent && is_menu_container(parent->kind) && level <= maximum_menu_levels) {
+    ++level;
+    parent = find_node(document, parent->parent);
+  }
+  return level;
 }
 
 bool supports_tooltip(Kind kind) { return is_action_button(kind) || is_boolean(kind); }
@@ -813,8 +860,14 @@ bool valid_document(const Document& document) {
             : !node.secondary_action.empty()) return false;
     if (node.hide_selection_indicator && node.kind != Kind::filter_chip) return false;
     if (!node.appearance.empty() && !appearance_option(node)) return false;
+    const auto* container = find_node(document, node.parent);
+    const bool menu_in_bar = node.kind == Kind::menu_button && container && container->kind == Kind::app_bar;
+    const bool needs_icon = supports_icon(node.kind) && node.kind != Kind::extended_fab &&
+        (node.kind != Kind::menu_button || menu_in_bar);
     if ((!node.icon.empty() && (!supports_icon(node.kind) || bundled_icon_id(node.icon) == 0)) ||
-        (node.icon.empty() && supports_icon(node.kind) && node.kind != Kind::extended_fab)) return false;
+        (node.icon.empty() && needs_icon) || (menu_in_bar && node.flex != 0) ||
+        (node.disabled && !supports_disabled(document, node)) ||
+        (node.kind == Kind::submenu && menu_level(document, node) > maximum_menu_levels)) return false;
     if (supports_tooltip(node.kind) ? !valid_tooltip(node.tooltip) : node.tooltip != TooltipProperties{}) return false;
     if (supports_badge(node.kind) ? !valid_badge(node.badge) : node.badge != BadgeProperties{}) return false;
     for (const auto& property : layout_choices) {
@@ -828,8 +881,9 @@ bool valid_document(const Document& document) {
     }
     if (node.header_action != 0) {
       const auto* action = find_node(document, node.header_action);
-      if (node.kind != Kind::disclosure || !action || action->parent != node.id || action->kind != Kind::button)
-        return false;
+      if (!action || action->parent != node.id ||
+          !(node.kind == Kind::disclosure ? action->kind == Kind::button
+            : node.kind == Kind::app_bar && is_bar_action(action->kind))) return false;
     }
     if (node.expanded && node.kind != Kind::disclosure) return false;
     if (node.kind == Kind::progress_indicator) {
@@ -858,7 +912,6 @@ bool valid_document(const Document& document) {
                                        : value != Node{}.*property.value)
         return false;
     }
-    const auto* container = find_node(document, node.parent);
     if ((node.parent && !container) ||
         !accepts_child(container ? container->kind : Kind::column, node.kind))
       return false;
@@ -869,7 +922,8 @@ bool valid_document(const Document& document) {
       parent = ancestor->parent;
     }
     const auto child_count = children_of(document, node.id).size();
-    if (child_count > child_limit(node.kind) || (node.kind == Kind::form_field && child_count != 1)) return false;
+    if (child_count > child_limit(node.kind) || (node.kind == Kind::form_field && child_count != 1) ||
+        (node.kind == Kind::app_bar && node.header_action == 0 && child_count > 2)) return false;
   }
   return true;
 }

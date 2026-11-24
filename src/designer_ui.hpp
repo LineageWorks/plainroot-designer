@@ -41,6 +41,7 @@ class DesignerUi {
     add_fixed_grid, add_wrap, add_adaptive_box,
     add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane, add_tabs, add_tab_page,
     add_list, add_list_item, add_table, add_repeat, add_row_selection, add_navigation_drawer,
+    add_app_bar, add_app_bar_action, add_menu_button, add_menu_item, add_menu_separator, add_submenu,
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
     add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
     move_up, move_down, remove, apply, export_source,
@@ -385,6 +386,7 @@ class DesignerUi {
   Property initial_page_{};
   Property page_key_{};
   Property header_action_{};
+  Property leading_action_{};
   std::array<Property, 4> numeric_fields_{};
   Property numeric_key_;
   Property required_message_;
@@ -400,6 +402,7 @@ class DesignerUi {
   plainroot_ui_widget* checked_ = nullptr;
   plainroot_ui_widget* selection_indicator_ = nullptr;
   plainroot_ui_widget* initially_expanded_ = nullptr;
+  plainroot_ui_widget* action_enabled_ = nullptr;
   plainroot_ui_widget* code_host_ = nullptr;
   plainroot_ui_widget* code_ = nullptr;
   plainroot_ui_widget* stage_ = nullptr;

@@ -25,6 +25,7 @@ inline constexpr std::size_t maximum_document_bytes = 256 * 1024;
 inline constexpr std::size_t maximum_selection_options = 64;
 inline constexpr std::size_t maximum_rich_spans = 32;
 inline constexpr std::size_t maximum_table_columns = 32;
+inline constexpr std::size_t maximum_menu_levels = 3;
 inline constexpr std::array table_key_types{std::string_view("text"), std::string_view("i64"), std::string_view("u64")};
 inline constexpr std::array table_key_constants{
     std::string_view("PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT"),
@@ -45,6 +46,7 @@ enum class Kind {
   date_picker, time_picker,
   link, rich_text,
   image, icon, list, list_item, table, repeat, row_selection, navigation_drawer,
+  app_bar, app_bar_action, menu_button, menu_item, menu_separator, submenu,
 };
 
 struct NumericProperties {
@@ -179,6 +181,7 @@ struct Node {
   std::string page_transition{};
   NodeId header_action = 0;
   bool expanded = false;
+  bool disabled = false;
   unsigned progress_percent = 0;
   bool indeterminate = false;
   std::string progress_key{};
@@ -237,7 +240,8 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::link) | kind_mask(Kind::rich_text) |
     kind_mask(Kind::image) | kind_mask(Kind::icon) |
     kind_mask(Kind::list) | kind_mask(Kind::list_item) | kind_mask(Kind::table) |
-    kind_mask(Kind::repeat) | kind_mask(Kind::row_selection);
+    kind_mask(Kind::repeat) | kind_mask(Kind::row_selection) |
+    kind_mask(Kind::app_bar) | kind_mask(Kind::menu_button);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -299,6 +303,14 @@ bool is_action_button(Kind kind);
 constexpr bool is_media(Kind kind) { return kind == Kind::image || kind == Kind::icon; }
 bool has_primary_action(Kind kind);
 bool supports_icon(Kind kind);
+constexpr bool is_menu_container(Kind kind) { return kind == Kind::menu_button || kind == Kind::submenu; }
+constexpr bool is_menu_entry(Kind kind) {
+  return kind == Kind::menu_item || kind == Kind::menu_separator || kind == Kind::submenu;
+}
+constexpr bool is_bar_action(Kind kind) { return kind == Kind::app_bar_action || kind == Kind::menu_button; }
+bool supports_disabled(const Document& document, const Node& node);
+bool menu_has_commands(const Document& document, NodeId menu);
+std::size_t menu_level(const Document& document, const Node& node);
 bool supports_tooltip(Kind kind);
 bool supports_badge(Kind kind);
 bool valid_tooltip(const TooltipProperties& tooltip);

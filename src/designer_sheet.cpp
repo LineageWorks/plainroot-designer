@@ -117,10 +117,15 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
       page_caption.data(), text_length(page_caption), nullptr, 0, 4, 0);
   const std::string_view header = _("Header action");
   header_action_.group = plainroot_ui_form_field_create_v1(context_, header.data(), text_length(header), nullptr, 0, 4, 0);
+  const std::string_view leading = _("Leading action");
+  leading_action_.group = plainroot_ui_form_field_create_v1(context_, leading.data(), text_length(leading), nullptr, 0, 4, 0);
   const std::string_view expanded = _("Initially expanded");
   initially_expanded_ = plainroot_ui_switch_create_v1(context_, expanded.data(), text_length(expanded), 0, 0, nullptr, nullptr);
+  const std::string_view enabled = _("Action enabled");
+  action_enabled_ = plainroot_ui_switch_create_v1(context_, enabled.data(), text_length(enabled), 1, 0, nullptr, nullptr);
   if (!add_child(parent, initial_tab_.group) || !add_child(parent, initial_page_.group) ||
       !add_child(parent, header_action_.group) || !add_child(parent, initially_expanded_) ||
+      !add_child(parent, leading_action_.group) || !add_child(parent, action_enabled_) ||
       !add_property(parent, page_key_, _("Page binding"), maximum_action_bytes) ||
       plainroot_ui_widget_set_text_direction_v1(page_key_.input, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK)
     return false;
@@ -159,6 +164,16 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
 }
 
 void DesignerUi::refresh_component_fields(const Node& node) {
+  const auto& document = history_.document();
+  const auto* parent = find_node(document, node.parent);
+  const bool menu_in_bar = node.kind == Kind::menu_button && parent && parent->kind == Kind::app_bar;
+  const bool enabled_field = supports_disabled(document, node);
+  (void)plainroot_ui_widget_set_visible_v1(leading_action_.group, node.kind == Kind::app_bar);
+  (void)plainroot_ui_widget_set_visible_v1(action_enabled_, enabled_field);
+  if (enabled_field) (void)plainroot_ui_switch_set_checked_v1(action_enabled_, !node.disabled);
+  if (node.kind == Kind::app_bar &&
+      !refresh_child_choice(leading_action_, node, _("Leading action"), _("No leading action"), node.header_action))
+    status(_("Could not update the design view."));
   refresh_picker_fields(node);
   refresh_rich_text_fields(node);
   refresh_table_fields(node);
@@ -224,7 +239,8 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   for (std::size_t index = 0; index < integer_properties.size(); ++index) {
     const auto& descriptor = integer_properties[index];
     const auto& field = integer_fields_[index];
-    const bool visible = integer_property_applies(descriptor, node.kind);
+    const bool visible = integer_property_applies(descriptor, node.kind) &&
+        !(menu_in_bar && descriptor.value == &Node::flex);
     (void)plainroot_ui_widget_set_visible_v1(field.group, visible);
     if (visible) {
       replace_text(field.input, std::to_string(node.*descriptor.value));
@@ -293,6 +309,8 @@ bool DesignerUi::field_error(const Property& field, std::string_view message) {
 }
 
 bool DesignerUi::read_component_fields(Document& document, Node& node) {
+  const auto* parent = find_node(document, node.parent);
+  const bool menu_in_bar = node.kind == Kind::menu_button && parent && parent->kind == Kind::app_bar;
   if (!read_repeat_fields(document, node)) return false;
   if (node.kind == Kind::table && !read_table_fields(node)) return false;
   if (is_media(node.kind) && !read_media_fields(node)) return false;
@@ -304,9 +322,21 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
   if (supports_icon(node.kind)) {
     const auto selected = choice(icon_.input);
     const auto* name = selected > 0 ? plainroot_ui_icon_name_v1(static_cast<std::uint32_t>(selected)) : nullptr;
-    if (!name && (selected != 0 || node.kind != Kind::extended_fab))
+    const bool optional = node.kind == Kind::extended_fab || (node.kind == Kind::menu_button && !menu_in_bar);
+    if (!name && (selected != 0 || !optional))
       return field_error(icon_, _("Choose a bundled icon."));
     node.icon = name ? name : "";
+  }
+  if (supports_disabled(document, node)) {
+    std::uint32_t enabled = 0;
+    if (plainroot_ui_switch_get_checked_v1(action_enabled_, &enabled) != PLAINROOT_UI_RESULT_OK) return false;
+    node.disabled = enabled == 0;
+  }
+  if (node.kind == Kind::app_bar) {
+    const auto action = choice(leading_action_.input);
+    if (action < 0 || (action == 0 && children_of(document, node.id).size() > 2))
+      return field_error(leading_action_, _("Choose a leading action before adding a third app bar action."));
+    node.header_action = action;
   }
   if (node.kind == Kind::filter_chip) {
     std::uint32_t show = 0;
@@ -396,7 +426,8 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
   }
   for (std::size_t index = 0; index < integer_properties.size(); ++index) {
     const auto& descriptor = integer_properties[index];
-    if (!integer_property_applies(descriptor, node.kind)) continue;
+    if (!integer_property_applies(descriptor, node.kind) || (menu_in_bar && descriptor.value == &Node::flex))
+      continue;
     const auto& field = integer_fields_[index];
     const auto text = field_text(field.input);
     unsigned amount = 0;
@@ -586,7 +617,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
                        required_message_.input, form_description_.input, slot_name_.input,
                        previous_label_.input, next_label_.input,
                        tooltip_text_.input, tooltip_support_.input, badge_description_.input, badge_label_.input,
-                       checked_, selection_indicator_, initially_expanded_, outlines_, apply, close}) {
+                       checked_, selection_indicator_, initially_expanded_, action_enabled_, outlines_, apply, close}) {
     if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK)
       return false;

@@ -2180,3 +2180,55 @@ msgstr "درج التنقل"
 #: src/designer_ui.cpp:392
 msgid "Home"
 msgstr "الرئيسية"
+
+#: src/designer_layout.cpp:148 src/designer_ui.cpp:392
+msgid "App bar"
+msgstr "شريط التطبيق"
+
+#: src/designer_layout.cpp:149 src/designer_ui.cpp:400
+msgid "App bar action"
+msgstr "إجراء في شريط التطبيق"
+
+#: src/designer_layout.cpp:150 src/designer_ui.cpp:406
+msgid "Action menu"
+msgstr "قائمة الإجراءات"
+
+#: src/designer_layout.cpp:151 src/designer_ui.cpp:422
+msgid "Menu item"
+msgstr "عنصر قائمة"
+
+#: src/designer_layout.cpp:152 src/designer_ui.cpp:426
+msgid "Menu separator"
+msgstr "فاصل القائمة"
+
+#: src/designer_layout.cpp:153 src/designer_ui.cpp:429
+msgid "Submenu"
+msgstr "قائمة فرعية"
+
+#: src/designer_sheet.cpp:120 src/designer_sheet.cpp:175
+msgid "Leading action"
+msgstr "الإجراء في بداية الشريط"
+
+#: src/designer_sheet.cpp:124
+msgid "Action enabled"
+msgstr "الإجراء مفعّل"
+
+#: src/designer_sheet.cpp:175
+msgid "No leading action"
+msgstr "بلا إجراء في بداية الشريط"
+
+#: src/designer_sheet.cpp:338 src/designer_ui.cpp:624
+msgid "Choose a leading action before adding a third app bar action."
+msgstr "اختر إجراءً في بداية شريط التطبيق قبل إضافة إجراء ثالث."
+
+#: src/designer_ui.cpp:396
+msgid "Select an app bar to add an action."
+msgstr "حدّد شريط التطبيق لإضافة إجراء."
+
+#: src/designer_ui.cpp:413
+msgid "Select a menu or submenu to add an entry."
+msgstr "حدّد قائمة أو قائمة فرعية لإضافة عنصر."
+
+#: src/designer_ui.cpp:417
+msgid "Menus can have up to three levels."
+msgstr "يمكن أن تحتوي القوائم على ثلاثة مستويات كحد أقصى."

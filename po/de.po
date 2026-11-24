@@ -2199,3 +2199,55 @@ msgstr "Navigationsleiste"
 #: src/designer_ui.cpp:392
 msgid "Home"
 msgstr "Startseite"
+
+#: src/designer_layout.cpp:148 src/designer_ui.cpp:392
+msgid "App bar"
+msgstr "App-Leiste"
+
+#: src/designer_layout.cpp:149 src/designer_ui.cpp:400
+msgid "App bar action"
+msgstr "Aktion in der App-Leiste"
+
+#: src/designer_layout.cpp:150 src/designer_ui.cpp:406
+msgid "Action menu"
+msgstr "Aktionsmenü"
+
+#: src/designer_layout.cpp:151 src/designer_ui.cpp:422
+msgid "Menu item"
+msgstr "Menüeintrag"
+
+#: src/designer_layout.cpp:152 src/designer_ui.cpp:426
+msgid "Menu separator"
+msgstr "Menütrenner"
+
+#: src/designer_layout.cpp:153 src/designer_ui.cpp:429
+msgid "Submenu"
+msgstr "Untermenü"
+
+#: src/designer_sheet.cpp:120 src/designer_sheet.cpp:175
+msgid "Leading action"
+msgstr "Aktion am Anfang"
+
+#: src/designer_sheet.cpp:124
+msgid "Action enabled"
+msgstr "Aktion aktiviert"
+
+#: src/designer_sheet.cpp:175
+msgid "No leading action"
+msgstr "Keine Aktion am Anfang"
+
+#: src/designer_sheet.cpp:338 src/designer_ui.cpp:624
+msgid "Choose a leading action before adding a third app bar action."
+msgstr "Wählen Sie eine Aktion am Anfang der App-Leiste aus, bevor Sie eine dritte Aktion hinzufügen."
+
+#: src/designer_ui.cpp:396
+msgid "Select an app bar to add an action."
+msgstr "Wählen Sie eine App-Leiste aus, um eine Aktion hinzuzufügen."
+
+#: src/designer_ui.cpp:413
+msgid "Select a menu or submenu to add an entry."
+msgstr "Wählen Sie ein Menü oder Untermenü aus, um einen Eintrag hinzuzufügen."
+
+#: src/designer_ui.cpp:417
+msgid "Menus can have up to three levels."
+msgstr "Menüs können bis zu drei Ebenen haben."

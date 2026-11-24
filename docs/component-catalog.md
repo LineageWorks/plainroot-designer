@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.31, Toolkit 0.22.19, and Image
+Designer builds against Plainroot UI 0.34.31, Toolkit 0.22.21, and Image
 0.5.0 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
@@ -51,6 +51,9 @@ Lua export requires Toolkit Lua 0.9.25 for authored key types.
 Repeat requires Toolkit 0.22.19 for key-only collections and Toolkit
 Lua 0.9.26 for row selection and the authored repeat key type.
 Navigation drawer and compact rail export require Toolkit Lua 0.9.27.
+App bar and action menu exports use UI 0.34.31 for popup ownership,
+Toolkit 0.22.21 for the complete icon catalog, and Toolkit Lua 0.9.28
+for matching native composition.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -588,6 +591,7 @@ authored media properties. [Fixture](../tests/media.json) ·
 | About, dialog and modal sheets | Application composition exports About metadata and dialog fragments. Toolkit 0.22.15 owns presentation and focus. The host opens dialogs and sheets, supplies About extras, and chooses dismissal policy. |
 | Navigation and shortcuts | Toolkit 0.22.15 owns route transitions and shortcut dispatch. Toolkit Lua 0.9.0 loads generated routes and shortcuts. The host registers command targets and owns layout, user overrides, and persistence. |
 | Task feedback | Toolkit 0.22.15 owns window feedback presentation. The host owns asynchronous tasks, status messages, progress, and snackbar deadlines and actions. |
+| Snackbar | Toolkit 0.22.15 presents the window-scoped popup. The host chooses when to show or dismiss it and owns its deadline, localized message, and optional action. |
 
 ## Navigation drawer
 
@@ -628,27 +632,48 @@ in a two-page application and generated the same Lua view.
 [Paired test](../tests/navigation_drawer_test.cpp) ·
 [Authoring workflow](../tests/design_workflow_test.cpp)
 
-## Pending authoring and qualification
+## App bar and action menus
 
-The table records the dependency floors used for the audit and what remains
-before exposing these controls in Designer. The UI floor is 0.34.14, the
-Toolkit floor is 0.22.15, and the Toolkit Lua floor is 0.9.0. Native APIs
-and Lua parser entries are integration points. A Designer property mapping
-and a passing preview and export fixture establish the supported targets.
+Add **App bar** for a localized title, optional leading action, and up
+to two trailing actions. Add an **App bar action** for a bundled icon,
+accessible label, named command, and enabled state. Choose **Leading action**
+in the bar inspector to assign one child to logical start. The other actions
+retain their outline order at logical end. The choice follows the stable
+widget ID through reorder.
 
-| Capability | Disposition and dependency | Qualification needed |
-| --- | --- | --- |
-| App bar | Runtime available in Toolkit 0.22.20 and Toolkit Lua 0.9.28. | Map Designer's title, named action slots, icons, and overflow menu to the native bar. |
-| Action menus, items, separators and submenus | Runtime available in UI 0.34.31 and Toolkit Lua 0.9.28. | Map Designer's ordered command items and bounded nesting, then qualify Preview and both exports. |
-| Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
+Add **Action menu** as an app bar child for an icon-triggered overflow
+menu, or add it on its own with an icon or text trigger. A menu contains
+ordered **Menu item**, **Menu separator**, and **Submenu** nodes. Command
+items have localized labels, named actions, and an enabled state.
+Submenus accept up to two levels below their root menu. Empty menus and
+branches with no available command have disabled triggers. In Preview,
+select a menu or one of its entries to see the read-only menu layout beneath
+the trigger. The generated hosts open native popups from those triggers.
 
-The Toolkit Lua app bar and menu fixture passed with the installed SDK.
-It exercises leading and trailing commands, nested overflow, a standalone
-menu, focus return, LTR and RTL at all three reference sizes, and reload
-while a popup is open. Designer's workbench menus use the same UI
-ownership contract to follow their triggers. At 390×844 in the installed
-workbench, Escape returned focus to File and reopening the menu and
-choosing Save wrote the edited drawer fixture.
+Both exports dispatch the same command IDs, including routed commands
+using `route.<id>`. Escape closes a submenu and focuses its parent item.
+Activating a command closes the menu and returns focus to the trigger.
+The paired fixture verifies logical placement, disabled entry and separator
+skipping, focus return, command parity, and view teardown at three reference
+sizes in light, dark, high-contrast, LTR, and RTL. Lua static import recovers
+the title, leading slot, icons, and ordered menu tree. C++ static import
+reports compiled bar and popup construction as source-linked placeholders.
+
+In the staged Wayland install, open the fixture and inspect the
+`Workspace` app bar. Change its title to `workbench`, apply, save, and
+export both targets. The saved design and exports matched at 390×844 in
+English, 768×1024 in Arabic, and 1366×768 in English. Both generated
+hosts passed against installed libraries. The C++ fixture links Toolkit
+and UI directly. A two-route application export compiled and emitted the
+same workspace Lua view.
+
+Select **More actions** in the Arabic tablet Preview and check the
+overflow at logical end, including its separator and nested entries.
+The current RTL text renderer displays the English fixture label `C++`
+as `++C`. Menu placement and keyboard behavior follow the reading direction.
+
+[Fixture](../tests/chrome.json) · [Paired test](../tests/chrome_view_test.cpp) ·
+[Authoring workflow](../tests/design_workflow_test.cpp)
 
 ## Dependency and export diagnostics
 
@@ -664,3 +689,8 @@ to `--export-application-file` and an unsupported component kind to
 `--export-application`. Both requests report an error and preserve their
 inputs. The member check also preserves an existing export. The test passed
 with and without the optional Markdown viewer.
+
+The completed app bar and menus batch repeated both diagnostics with
+UI 0.34.31, Toolkit 0.22.21 and Toolkit Lua 0.9.28. The isolated build
+located the Lua adapter and C++ parser, reported the absent Markdown viewer,
+and passed the workbench and unsupported-export tests.

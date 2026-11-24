@@ -98,9 +98,131 @@ class ViewReader {
     return scalar(field->field("message"), Type::string);
   }
 
+  static bool only_keys(const LuaLiteral& literal, std::initializer_list<std::string_view> keys) {
+    return literal.type == Type::table && std::ranges::all_of(literal.fields, [&](const LuaLiteral& field) {
+      return std::ranges::find(keys, field.key) != keys.end();
+    });
+  }
+
+  static bool read_enabled(const LuaLiteral& literal, Node& node) {
+    const auto* field = literal.field("enabled");
+    if (!field) return true;
+    if (field->type != Type::boolean) return false;
+    node.disabled = field->text == "false";
+    return true;
+  }
+
+  NodeId append_chrome(const LuaLiteral& literal, Node node, std::vector<ImportIssue> issues, std::size_t depth) {
+    if (document_.nodes.size() == maximum_nodes || depth > maximum_layout_depth || !valid_label(node.label)) return 0;
+    node.id = document_.next_id++;
+    const auto bytes = source_.substr(literal.range.start, literal.range.end - literal.range.start);
+    report_.nodes.push_back({node.id, issues.empty() ? Recovery::complete : Recovery::partial,
+        literal.range, node.label, source_fingerprint(bytes), std::move(issues)});
+    document_.nodes.push_back(std::move(node));
+    return document_.nodes.back().id;
+  }
+
+  bool recover_entries(const LuaLiteral* entries, NodeId parent, std::size_t depth, std::size_t levels) {
+    if (levels == 0 || !entries || entries->type != Type::table) return false;
+    for (const auto& entry : entries->fields) {
+      if (!entry.key.empty()) return false;
+      const auto type = scalar(entry.field("type"), Type::string);
+      Node node{};
+      node.parent = parent;
+      std::vector<ImportIssue> issues;
+      if (type == "separator") {
+        if (!only_keys(entry, {"type"})) return false;
+        node.kind = Kind::menu_separator;
+        node.label = "Menu separator";
+      } else if (type == "item") {
+        if (!only_keys(entry, {"type", "label", "action", "enabled"}) || !read_enabled(entry, node)) return false;
+        node.kind = Kind::menu_item;
+        node.label = message(entry.field("label"), issues);
+        node.action = scalar(entry.field("action"), Type::string);
+        if (!valid_action_id(node.action)) return false;
+      } else if (type == "submenu") {
+        if (!only_keys(entry, {"type", "label", "items", "enabled"}) || !read_enabled(entry, node)) return false;
+        node.kind = Kind::submenu;
+        node.label = message(entry.field("label"), issues);
+      } else return false;
+      const auto id = append_chrome(entry, std::move(node), std::move(issues), depth);
+      if (!id || (type == "submenu" && !recover_entries(entry.field("items"), id, depth + 1, levels - 1)))
+        return false;
+    }
+    return true;
+  }
+
+  bool recover_chrome(const LuaLiteral& literal, std::string_view type, NodeId parent, std::size_t depth) {
+    Node node{};
+    node.parent = parent;
+    node.kind = type == "app_bar" ? Kind::app_bar : Kind::menu_button;
+    const auto* container = find_node(document_, parent);
+    if ((container && (!accepts_child(container->kind, node.kind) || container->kind == Kind::app_bar)) ||
+        containing_repeat(document_, node)) return false;
+    std::vector<ImportIssue> issues;
+    if (const auto* flex = literal.field("flex")) {
+      const auto value = integer_number(flex);
+      if (!value || *value > maximum_flex_weight) return false;
+      node.flex = *value;
+    }
+    if (node.kind == Kind::menu_button) {
+      if (!only_keys(literal, {"type", "text", "items", "icon", "flex"})) return false;
+      node.label = message(literal.field("text"), issues);
+      if (const auto* icon = literal.field("icon")) {
+        node.icon = scalar(icon, Type::string);
+        if (!bundled_icon_id(node.icon)) return false;
+      }
+      const auto id = append_chrome(literal, std::move(node), std::move(issues), depth);
+      return id && recover_entries(literal.field("items"), id, depth + 1, maximum_menu_levels);
+    }
+    if (!only_keys(literal, {"type", "title", "leading", "actions", "flex"})) return false;
+    node.label = message(literal.field("title"), issues);
+    const auto position = document_.nodes.size();
+    const auto id = append_chrome(literal, std::move(node), std::move(issues), depth);
+    if (!id) return false;
+    std::set<std::uint32_t> ids;
+    const auto recover_action = [&](const LuaLiteral& source, bool leading) {
+      if (!source.key.empty() && (!leading || source.key != "leading")) return false;
+      if (!only_keys(source, {"id", "label", "icon", "enabled", "action", "menu"})) return false;
+      const auto original = integer_number<std::uint32_t>(source.field("id"));
+      const auto* menu = source.field("menu");
+      if (!original || !*original || !ids.insert(*original).second ||
+          (menu != nullptr) == (source.field("action") != nullptr)) return false;
+      Node action{};
+      action.kind = menu ? Kind::menu_button : Kind::app_bar_action;
+      action.parent = id;
+      std::vector<ImportIssue> diagnostics;
+      action.label = message(source.field("label"), diagnostics);
+      action.icon = scalar(source.field("icon"), Type::string);
+      action.action = scalar(source.field("action"), Type::string);
+      if (!bundled_icon_id(action.icon) || (!menu && !valid_action_id(action.action)) ||
+          !read_enabled(source, action)) return false;
+      const auto action_id = append_chrome(source, std::move(action), std::move(diagnostics), depth + 1);
+      if (!action_id) return false;
+      if (leading) document_.nodes[position].header_action = action_id;
+      return !menu || recover_entries(menu, action_id, depth + 2, maximum_menu_levels);
+    };
+    if (const auto* leading = literal.field("leading"); leading && !recover_action(*leading, true)) return false;
+    if (const auto* actions = literal.field("actions")) {
+      if (actions->type != Type::table || actions->fields.size() > 2 ||
+          !std::ranges::all_of(actions->fields, [&](const auto& action) { return recover_action(action, false); }))
+        return false;
+    }
+    return true;
+  }
+
   bool recover(const LuaLiteral& literal, NodeId parent, std::size_t depth) {
     if (document_.nodes.size() == maximum_nodes || depth > maximum_layout_depth) return false;
     const auto type = scalar(literal.field("type"), Type::string);
+    if (type == "app_bar" || type == "menu_button") {
+      const auto previous_size = document_.nodes.size();
+      const auto previous_id = document_.next_id;
+      const auto previous_reports = report_.nodes.size();
+      if (recover_chrome(literal, type, parent, depth)) return true;
+      document_.nodes.resize(previous_size);
+      document_.next_id = previous_id;
+      report_.nodes.resize(previous_reports);
+    }
     const auto kind = import_kind(type);
     const auto* children = literal.field("children");
     if (parent && kind == Kind::column && source_.starts_with("-- Generated by Plainroot Designer.") &&

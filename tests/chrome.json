@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "next_id": 13,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id": 1, "kind": "app_bar", "label": "Workspace", "value": "", "action": "", "checked": false, "parent": 0,
+      "properties": {"leading_action": 2}},
+    {"id": 2, "kind": "app_bar_action", "label": "Back", "value": "", "action": "route.back", "checked": false, "parent": 1,
+      "properties": {"icon": "arrow_back"}},
+    {"id": 3, "kind": "app_bar_action", "label": "Save", "value": "", "action": "project.save", "checked": false, "parent": 1,
+      "properties": {"icon": "folder"}},
+    {"id": 4, "kind": "menu_button", "label": "More actions", "value": "", "action": "", "checked": false, "parent": 1,
+      "properties": {"icon": "more"}},
+    {"id": 5, "kind": "menu_item", "label": "Disabled", "value": "", "action": "unused", "checked": false, "parent": 4,
+      "properties": {"enabled": false}},
+    {"id": 6, "kind": "menu_separator", "label": "Menu separator", "value": "", "action": "", "checked": false, "parent": 4,
+      "properties": {}},
+    {"id": 7, "kind": "submenu", "label": "Export", "value": "", "action": "", "checked": false, "parent": 4,
+      "properties": {}},
+    {"id": 8, "kind": "menu_item", "label": "C++", "value": "", "action": "export.cpp", "checked": false, "parent": 7,
+      "properties": {}},
+    {"id": 9, "kind": "menu_item", "label": "Lua", "value": "", "action": "export.lua", "checked": false, "parent": 7,
+      "properties": {}},
+    {"id": 10, "kind": "menu_button", "label": "File actions", "value": "", "action": "", "checked": false, "parent": 0,
+      "properties": {}},
+    {"id": 11, "kind": "menu_item", "label": "Open", "value": "", "action": "project.open", "checked": false, "parent": 10,
+      "properties": {}},
+    {"id": 12, "kind": "menu_button", "label": "Empty menu", "value": "", "action": "", "checked": false, "parent": 0,
+      "properties": {"icon": "more"}}
+  ]
+}

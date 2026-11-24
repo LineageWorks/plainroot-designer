@@ -85,6 +85,34 @@ int main() {
   navigation_project.views.pop_back();
   if (!check(!generate_application(navigation_project), "Drawer cannot target a missing application page")) return 1;
 
+  Document menu{{
+      {1, Kind::app_bar, "Workspace", {}, {}, false},
+      {2, Kind::app_bar_action, "Back", {}, "route.back", false, 1},
+      {3, Kind::app_bar_action, "Save", {}, "project.save", false, 1},
+      {4, Kind::menu_button, "More", {}, {}, false, 1},
+      {5, Kind::submenu, "Export", {}, {}, false, 4},
+      {6, Kind::submenu, "Formats", {}, {}, false, 5},
+      {7, Kind::menu_item, "Lua", {}, "export.lua", false, 6},
+  }, 8};
+  menu.nodes[0].header_action = 2;
+  menu.nodes[1].icon = "arrow_back";
+  menu.nodes[2].icon = "check";
+  menu.nodes[3].icon = "more";
+  const auto menu_bytes = encode_document(menu);
+  if (!check(menu_bytes && decode_document(*menu_bytes) == menu && menu_has_commands(menu, 4),
+             "App bar and nested action menus round-trip")) return 1;
+  auto invalid_menu = menu;
+  invalid_menu.nodes[0].header_action = 0;
+  if (!check(!encode_document(invalid_menu), "App bar allows at most two trailing actions")) return 1;
+  invalid_menu = menu;
+  invalid_menu.nodes[3].icon.clear();
+  if (!check(!encode_document(invalid_menu), "App bar overflow requires a bundled icon")) return 1;
+  invalid_menu = menu;
+  invalid_menu.nodes[6].kind = Kind::submenu;
+  invalid_menu.nodes[6].action.clear();
+  if (!check(!encode_document(invalid_menu) && !move_node(menu, 7, 0, 0),
+             "Menu entries stay in scope and submenus stop at three levels")) return 1;
+
   Document split_buttons{{{1, Kind::split_button, "Publish", {}, "route.preview", false}}, 2};
   auto& split = split_buttons.nodes.front();
   split.secondary_action = "dialog.options";

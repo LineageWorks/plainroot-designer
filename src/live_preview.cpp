@@ -429,8 +429,11 @@ void LivePreview::set_selection(NodeId id) {
 
 void LivePreview::reveal_selection() const {
   std::vector<NodeId> open_disclosures;
+  const plainroot_ui_widget* selected_menu = nullptr;
   auto current = std::ranges::find(items_, selected_, &DesignWidget::id);
-  while (current != items_.end() && current->parent != 0) {
+  while (current != items_.end()) {
+    if (current->menu_details) selected_menu = current->menu_details;
+    if (current->parent == 0) break;
     const auto parent = std::ranges::find(items_, current->parent, &DesignWidget::id);
     if (parent == items_.end()) break;
     if (has_authored_pages(parent->kind)) {
@@ -443,10 +446,13 @@ void LivePreview::reveal_selection() const {
       open_disclosures.push_back(parent->id);
     current = parent;
   }
-  for (const auto& item : items_)
+  for (const auto& item : items_) {
     if (item.kind == Kind::disclosure)
       (void)plainroot_ui_disclosure_set_expanded_v1(item.widget,
           item.expanded || std::ranges::find(open_disclosures, item.id) != open_disclosures.end());
+    if (item.menu_details)
+      (void)plainroot_ui_widget_set_visible_v1(item.menu_details, item.menu_details == selected_menu);
+  }
 }
 
 void LivePreview::set_drop_indicator(plainroot_ui_widget* widget, bool active) const {
@@ -458,6 +464,11 @@ void LivePreview::style_frame(const DesignWidget& item, bool dropping) const {
   const std::string_view classes = dropping ? "drop-target"
       : item.id == selected_ ? "widget-selected"
       : show_outlines_ ? "widget-outline" : "";
+  if (item.kind == Kind::app_bar) {
+    const std::string decorated = classes.empty() ? "app-bar" : "app-bar " + std::string(classes);
+    (void)plainroot_ui_widget_set_style_classes_v1(item.widget, decorated.data(), text_length(decorated));
+    return;
+  }
   (void)plainroot_ui_widget_set_style_classes_v1(item.widget, classes.data(), text_length(classes));
 }
 
@@ -467,6 +478,11 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
   const auto* parent_node = find_node(document, parent_id);
   const bool form_input = parent_node && parent_node->kind == Kind::form_field;
   for (const Node* node : children_of(document, parent_id)) {
+    if (node->kind == Kind::app_bar || node->kind == Kind::menu_button) {
+      if (!append_chrome(parent, document, *node, items, parent_node && parent_node->kind == Kind::carousel))
+        return false;
+      continue;
+    }
     const bool layout = is_layout(node->kind);
     const bool divider = node->kind == Kind::divider;
     const bool direct_layout = has_layout_name(node->kind);

@@ -14,6 +14,7 @@ struct DesignWidget {
   Kind kind = Kind::label;
   NodeId header_action = 0;
   bool expanded = false;
+  plainroot_ui_widget* menu_details = nullptr;
 };
 
 class LivePreview {
@@ -45,6 +46,13 @@ class LivePreview {
   bool append_nodes(plainroot_ui_widget* parent, const Document& document, NodeId parent_id,
                     std::vector<DesignWidget>& items, std::vector<ResponsiveBranch>& branches);
   bool append_node(plainroot_ui_widget* root, const Node& node);
+  bool append_chrome(plainroot_ui_widget* parent, const Document& document, const Node& node,
+                     std::vector<DesignWidget>& items, bool carousel);
+  bool append_menu_details(plainroot_ui_widget* parent, const Document& document, const Node& node,
+                           std::vector<DesignWidget>& items, bool at_end);
+  bool append_menu_entries(plainroot_ui_widget* parent, const Document& document, NodeId menu,
+                           std::vector<DesignWidget>& items);
+  bool register_chrome_widget(const Node& node, plainroot_ui_widget* widget, std::vector<DesignWidget>& items);
   void resolve_emphasis(const Document& design);
   void style_frame(const DesignWidget& item, bool dropping) const;
   void reveal_selection() const;

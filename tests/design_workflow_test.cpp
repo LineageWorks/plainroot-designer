@@ -1081,9 +1081,8 @@ int main(int argc, char** argv) {
     }
     const auto bytes = read_design_file(path);
     const auto document = bytes ? decode_document(*bytes) : std::nullopt;
-    if (!document || document->nodes.size() != 1 ||
-        document->nodes.front().selection != SelectionProperties{
-            {{2, "Settings", "", "settings"}, {1, "Home", "home", "workspace"}}, 1, true}) {
+    const SelectionProperties expected{{{2, "Settings", "", "settings"}, {1, "Home", "home", "workspace"}}, 1, true};
+    if (!document || document->nodes.size() != 1 || document->nodes.front().selection != expected) {
       std::cerr << "Unexpected saved navigation drawer: " << bytes.value_or("") << '\n';
       return 1;
     }
@@ -1091,6 +1090,52 @@ int main(int argc, char** argv) {
     if (!fixture::layout(context.get(), 1366, 768) ||
         !fixture::named(root, "Home", PLAINROOT_UI_WIDGET_NAVIGATION_DRAWER_ITEM) ||
         !fixture::named(root, "Settings", PLAINROOT_UI_WIDGET_NAVIGATION_DRAWER_ITEM)) return 1;
+  }
+
+  {
+    const auto path = (temporary.path / "app_bar.json").string();
+    if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+    ui.open(path);
+    const auto add = [&](std::string_view name) { return act(name, PLAINROOT_UI_WIDGET_BUTTON); };
+    const auto add_successfully = [&](std::string_view name) {
+      if (add(name) && fixture::named(root, "Widget added.")) return true;
+      std::cerr << "Could not add " << name << " to the outline\n";
+      return false;
+    };
+    const auto select = [&](std::string_view name) { return act(name, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION); };
+    if (!fixture::layout(context.get(), 1366, 768) || !add("Menu item") ||
+        !fixture::named(root, "Select a menu or submenu to add an entry.") ||
+        !add_successfully("App bar") || !add_successfully("App bar action") || !add_successfully("Action menu") ||
+        !add_successfully("Menu separator") || !add_successfully("Submenu") || !add_successfully("Menu item") ||
+        !act("Inspect selection") || !set_property("Action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "workspace.export") ||
+        !act("Action enabled", PLAINROOT_UI_WIDGET_SWITCH) ||
+        !act("Apply properties") || !act("Close side sheet") || !select("App bar") || !act("Inspect selection")) {
+      std::cerr << "App bar authoring must create a nested menu and edit its command\n";
+      return 1;
+    }
+    auto* leading = const_cast<plainroot_ui_widget*>(
+        fixture::named(root, "Leading action", PLAINROOT_UI_WIDGET_DROPDOWN));
+    if (!leading || plainroot_ui_dropdown_set_value_v1(leading, 2) != PLAINROOT_UI_RESULT_OK ||
+        !act("Apply properties") || !act("Close side sheet") || !undo() || !redo() || !save()) {
+      std::cerr << "App bar leading selection must be undoable and persist\n";
+      return 1;
+    }
+    const auto bytes = read_design_file(path);
+    const auto document = bytes ? decode_document(*bytes) : std::nullopt;
+    if (!document || document->nodes.size() != 6 || document->nodes.front().header_action != 2 ||
+        document->nodes.back().action != "workspace.export" || !document->nodes.back().disabled ||
+        document->nodes.back().parent != 5) {
+      std::cerr << "Unexpected saved app bar or menu: " << bytes.value_or("") << '\n';
+      return 1;
+    }
+    ui.open(path);
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !fixture::named(root, "App bar", PLAINROOT_UI_WIDGET_LABEL) || !select("Action menu") ||
+        !fixture::named(root, "Menu item", PLAINROOT_UI_WIDGET_MENU_ITEM) ||
+        !fixture::named(root, "Menu separator", PLAINROOT_UI_WIDGET_MENU_SEPARATOR)) {
+      std::cerr << "Selecting a reopened menu must reveal its read-only layout\n";
+      return 1;
+    }
   }
 
   const auto dropdown_path = (temporary.path / "dropdown.json").string();

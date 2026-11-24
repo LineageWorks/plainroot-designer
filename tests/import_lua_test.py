@@ -23,6 +23,7 @@ LIST = Path(sys.argv[14]).resolve()
 TABLE = Path(sys.argv[15]).resolve()
 REPEAT = Path(sys.argv[16]).resolve()
 DRAWER = Path(sys.argv[17]).resolve()
+CHROME = Path(sys.argv[18]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -395,6 +396,26 @@ def test_drawer(project):
     assert source.read_bytes() == original
 
 
+def test_chrome(project):
+    source = project / "chrome.ui.lua"
+    run("--export-lua", CHROME, source)
+    original = source.read_bytes()
+    output = project / "chrome-lua-copy"
+    run("--import-lua", project, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(CHROME.read_bytes())["nodes"]
+    offset = recovered[0]["id"] - authored[0]["id"]
+    for expected, node in zip(authored, recovered, strict=True):
+        properties = expected["properties"].copy()
+        if "leading_action" in properties:
+            properties["leading_action"] += offset
+        assert node["parent"] == expected["parent"] + offset
+        assert node["properties"] == properties
+        for key in ("kind", "label", "action"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -426,3 +447,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_table(project)
     test_repeat(project)
     test_drawer(project)
+    test_chrome(project)

@@ -361,6 +361,7 @@ void DesignerUi::add_widget(Command command, Insertion position) {
   Node node;
   node.id = id;
   node.parent = position.parent;
+  const auto* target = find_node(document, position.parent);
   switch (command) {
     case Command::add_label: node.kind = Kind::label; node.label = _("Label"); break;
     case Command::add_paragraph:
@@ -386,6 +387,48 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_radio_group: node.kind = Kind::radio_group; node.label = _("Radio group"); break;
     case Command::add_list_box: node.kind = Kind::list_box; node.label = _("List box"); break;
     case Command::add_button_group: node.kind = Kind::button_group; node.label = _("Button group"); break;
+    case Command::add_app_bar:
+      node.kind = Kind::app_bar;
+      node.label = _("App bar");
+      break;
+    case Command::add_app_bar_action:
+      if (!target || target->kind != Kind::app_bar) {
+        status(_("Select an app bar to add an action."));
+        return;
+      }
+      node.kind = Kind::app_bar_action;
+      node.label = _("App bar action");
+      node.action = "view.settings";
+      node.icon = "settings";
+      break;
+    case Command::add_menu_button:
+      node.kind = Kind::menu_button;
+      node.label = _("Action menu");
+      if (target && target->kind == Kind::app_bar) node.icon = "more";
+      break;
+    case Command::add_menu_item:
+    case Command::add_menu_separator:
+    case Command::add_submenu:
+      if (!target || !is_menu_container(target->kind)) {
+        status(_("Select a menu or submenu to add an entry."));
+        return;
+      }
+      if (command == Command::add_submenu && menu_level(document, *target) >= maximum_menu_levels) {
+        status(_("Menus can have up to three levels."));
+        return;
+      }
+      if (command == Command::add_menu_item) {
+        node.kind = Kind::menu_item;
+        node.label = _("Menu item");
+        node.action = "menu.choose";
+      } else if (command == Command::add_menu_separator) {
+        node.kind = Kind::menu_separator;
+        node.label = _("Menu separator");
+      } else {
+        node.kind = Kind::submenu;
+        node.label = _("Submenu");
+      }
+      break;
     case Command::add_navigation_drawer:
       node.kind = Kind::navigation_drawer;
       node.label = _("Navigation drawer");
@@ -575,6 +618,11 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.value = "slot_" + std::to_string(id);
       break;
     default: return;
+  }
+  if (target && target->kind == Kind::app_bar && is_bar_action(node.kind) &&
+      !target->header_action && children_of(document, target->id).size() == 2) {
+    status(_("Choose a leading action before adding a third app bar action."));
+    return;
   }
   if (has_selection_options(node.kind) && node.selection.options.empty())
     node.selection = {{{1, _("First option")}, {2, _("Second option")}}, 1};
@@ -860,6 +908,12 @@ void DesignerUi::run(Command command) {
     case Command::add_radio_group:
     case Command::add_list_box:
     case Command::add_navigation_drawer:
+    case Command::add_app_bar:
+    case Command::add_app_bar_action:
+    case Command::add_menu_button:
+    case Command::add_menu_item:
+    case Command::add_menu_separator:
+    case Command::add_submenu:
     case Command::add_button_group: add_widget(command, insertion_for_selection()); break;
     case Command::add_option:
     case Command::update_option:

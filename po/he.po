@@ -2182,3 +2182,55 @@ msgstr "מגירת ניווט"
 #: src/designer_ui.cpp:392
 msgid "Home"
 msgstr "דף הבית"
+
+#: src/designer_layout.cpp:148 src/designer_ui.cpp:392
+msgid "App bar"
+msgstr "סרגל היישום"
+
+#: src/designer_layout.cpp:149 src/designer_ui.cpp:400
+msgid "App bar action"
+msgstr "פעולה בסרגל היישום"
+
+#: src/designer_layout.cpp:150 src/designer_ui.cpp:406
+msgid "Action menu"
+msgstr "תפריט פעולות"
+
+#: src/designer_layout.cpp:151 src/designer_ui.cpp:422
+msgid "Menu item"
+msgstr "פריט בתפריט"
+
+#: src/designer_layout.cpp:152 src/designer_ui.cpp:426
+msgid "Menu separator"
+msgstr "מפריד בתפריט"
+
+#: src/designer_layout.cpp:153 src/designer_ui.cpp:429
+msgid "Submenu"
+msgstr "תפריט משנה"
+
+#: src/designer_sheet.cpp:120 src/designer_sheet.cpp:175
+msgid "Leading action"
+msgstr "פעולה בתחילת הסרגל"
+
+#: src/designer_sheet.cpp:124
+msgid "Action enabled"
+msgstr "הפעולה מופעלת"
+
+#: src/designer_sheet.cpp:175
+msgid "No leading action"
+msgstr "ללא פעולה בתחילת הסרגל"
+
+#: src/designer_sheet.cpp:338 src/designer_ui.cpp:624
+msgid "Choose a leading action before adding a third app bar action."
+msgstr "יש לבחור פעולה לתחילת סרגל היישום לפני הוספת פעולה שלישית."
+
+#: src/designer_ui.cpp:396
+msgid "Select an app bar to add an action."
+msgstr "יש לבחור סרגל יישום כדי להוסיף פעולה."
+
+#: src/designer_ui.cpp:413
+msgid "Select a menu or submenu to add an entry."
+msgstr "יש לבחור תפריט או תפריט משנה כדי להוסיף פריט."
+
+#: src/designer_ui.cpp:417
+msgid "Menus can have up to three levels."
+msgstr "בתפריטים אפשר להשתמש בשלוש רמות לכל היותר."

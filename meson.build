@@ -8,7 +8,7 @@ project(
   default_options: ['cpp_std=c++23', 'warning_level=3'],
 )
 
-toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.22.19', method: 'pkg-config')
+toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.22.21', method: 'pkg-config')
 ui_dep = dependency('plainroot-ui', version: '>= 0.34.31', method: 'pkg-config')
 image_dep = dependency('plainroot-image', version: '>= 0.5.0', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
@@ -66,6 +66,7 @@ if markdown_dep.found()
 endif
 
 designer_ui = static_library('designer-ui', [
+  'src/chrome_preview.cpp',
   'src/design_files.cpp',
   'src/designer_drag.cpp',
   'src/designer_dropdown.cpp',
@@ -108,7 +109,7 @@ test('designer static Lua source import', python,
     files('tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
       'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json', 'tests/table.json',
-      'tests/repeat.json', 'tests/navigation_drawer.json')])
+      'tests/repeat.json', 'tests/navigation_drawer.json', 'tests/chrome.json')])
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
@@ -117,7 +118,7 @@ test('designer static C++ source import', python,
       'tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
       'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json', 'tests/table.json',
-      'tests/repeat.json', 'tests/navigation_drawer.json')])
+      'tests/repeat.json', 'tests/navigation_drawer.json', 'tests/chrome.json')])
 
 subdir('po')
 
@@ -130,7 +131,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.27', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.28', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -561,6 +562,24 @@ drawer_test = executable('designer-navigation-drawer-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated navigation drawer and rail', drawer_test, args: drawer_args)
+
+chrome_cpp = custom_target('app bar and menus C++ test view',
+  input: 'tests/chrome.json', output: 'chrome_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+chrome_args = []
+if lua_dep.found()
+  chrome_args += custom_target('app bar and menus Lua test view',
+    input: 'tests/chrome.json', output: 'chrome_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+    build_by_default: true,
+  )
+endif
+chrome_test = executable('designer-chrome-view-test',
+  ['tests/chrome_view_test.cpp', chrome_cpp], dependencies: host_deps,
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated app bar and action menus', chrome_test, args: chrome_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

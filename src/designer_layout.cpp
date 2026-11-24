@@ -145,6 +145,12 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !build_palette_button(palette, Command::add_list_box, _("List box")) ||
       !build_palette_button(palette, Command::add_button_group, _("Button group")) ||
       !build_palette_button(palette, Command::add_navigation_drawer, _("Navigation drawer")) ||
+      !build_palette_button(palette, Command::add_app_bar, _("App bar")) ||
+      !build_palette_button(palette, Command::add_app_bar_action, _("App bar action")) ||
+      !build_palette_button(palette, Command::add_menu_button, _("Action menu")) ||
+      !build_palette_button(palette, Command::add_menu_item, _("Menu item")) ||
+      !build_palette_button(palette, Command::add_menu_separator, _("Menu separator")) ||
+      !build_palette_button(palette, Command::add_submenu, _("Submenu")) ||
       !build_palette_button(palette, Command::add_switch, _("Switch")) ||
       !build_palette_button(palette, Command::add_checkbox, _("Checkbox")) ||
       !build_palette_button(palette, Command::add_button, _("Button")) ||

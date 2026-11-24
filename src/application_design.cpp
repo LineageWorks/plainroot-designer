@@ -201,7 +201,7 @@ bool valid_application(const ApplicationDesign& application) {
           if (target == application.views.end() || target->role != ViewRole::page) return false;
         }
       }
-      if (!is_action_button(node.kind)) continue;
+      if (!is_action_button(node.kind) && node.kind != Kind::app_bar_action && node.kind != Kind::menu_item) continue;
       for (const auto action : {std::string_view(node.action), std::string_view(node.secondary_action)}) {
         for (const std::string_view prefix : {"route.", "dialog."}) {
           if (!action.starts_with(prefix)) continue;

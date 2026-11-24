@@ -111,6 +111,7 @@ namespace {
 
 bool native_constructor(std::string_view name) {
   return name == "plainroot_toolkit_model_table_create_v1" ||
+      name == "plainroot_toolkit_app_bar_get_widget_v1" ||
       (name.starts_with("plainroot_ui_") && !name.starts_with("plainroot_ui_context_") &&
        name.contains("_create_v"));
 }
@@ -167,8 +168,14 @@ std::size_t Reader::widget(TSNode expression) {
   const auto name = call(expression);
   if (name == "plainroot_toolkit_model_repeat_get_root_v1") {
     opaque(item, "repeat", Issue::unsupported_widget);
+  } else if (name == "plainroot_toolkit_app_bar_get_widget_v1") {
+    opaque(item, "app_bar", Issue::unsupported_widget);
   } else if (native_constructor(name)) {
-    if (!known_widget(item, name, children(field(expression, "arguments")))) {
+    const auto arguments = children(field(expression, "arguments"));
+    if (generated_append_ && (name == "plainroot_ui_button_create_v1" || name == "plainroot_ui_icon_button_create_v1") &&
+        arguments.size() >= 2 && bytes(arguments[arguments.size() - 2]) == "toggle_menu") {
+      opaque(item, "menu_button", Issue::unsupported_widget);
+    } else if (!known_widget(item, name, arguments)) {
       const std::string_view prefix = name.starts_with("plainroot_toolkit_model_")
           ? "plainroot_toolkit_model_" : "plainroot_ui_";
       const auto kind = std::string_view(name).substr(prefix.size(), name.rfind("_create_v") - prefix.size());

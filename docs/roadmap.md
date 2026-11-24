@@ -191,6 +191,16 @@ expected two-line Git diff, and the chooser opened a second workspace. The
 regenerated layout passed the same sequence with the same handwritten host.
 The candidate awaits integration into the Dev Tools IDE pin.
 
+## Component catalog acceptance
+
+Gate 5 passed on the staged SDK with UI 0.34.31, Toolkit 0.22.21, and
+Toolkit Lua 0.9.28. The catalog records the supported properties,
+dependencies, and host-owned operations. The app bar and menus batch
+finished with matching installed C++ and Lua fixtures and keyboard
+authoring at the three reference sizes. A separate build omitted the
+Markdown viewer and passed the preview and unsupported-export diagnostics.
+[Component catalog and reproduction steps](component-catalog.md)
+
 ## 1. Ship one editable native form
 
 Build a Designer window with a component palette, document outline, property
