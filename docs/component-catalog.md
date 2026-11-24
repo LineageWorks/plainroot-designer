@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.30, Toolkit 0.22.19, and Image
+Designer builds against Plainroot UI 0.34.31, Toolkit 0.22.19, and Image
 0.5.0 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
@@ -638,9 +638,17 @@ and a passing preview and export fixture establish the supported targets.
 
 | Capability | Disposition and dependency | Qualification needed |
 | --- | --- | --- |
-| App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
-| Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |
+| App bar | Runtime available in Toolkit 0.22.20 and Toolkit Lua 0.9.28. | Map Designer's title, named action slots, icons, and overflow menu to the native bar. |
+| Action menus, items, separators and submenus | Runtime available in UI 0.34.31 and Toolkit Lua 0.9.28. | Map Designer's ordered command items and bounded nesting, then qualify Preview and both exports. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
+
+The Toolkit Lua app bar and menu fixture passed with the installed SDK.
+It exercises leading and trailing commands, nested overflow, a standalone
+menu, focus return, LTR and RTL at all three reference sizes, and reload
+while a popup is open. Designer's workbench menus use the same UI
+ownership contract to follow their triggers. At 390×844 in the installed
+workbench, Escape returned focus to File and reopening the menu and
+choosing Save wrote the edited drawer fixture.
 
 ## Dependency and export diagnostics
 

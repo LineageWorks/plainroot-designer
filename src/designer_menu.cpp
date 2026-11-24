@@ -72,7 +72,8 @@ bool DesignerUi::add_menu_anchor(plainroot_ui_widget* parent, MenuAnchor& anchor
     return false;
   }
   anchor.menu = plainroot_ui_menu_create_v1(context_, anchor.button, 0);
-  return anchor.menu && name_widget(anchor.menu, name);
+  return anchor.menu && name_widget(anchor.menu, name) &&
+      plainroot_ui_menu_set_owner_v1(anchor.menu, anchor.button) == PLAINROOT_UI_RESULT_OK;
 }
 
 bool DesignerUi::add_menu_item(MenuAnchor& anchor, Command command, std::string_view name) {

@@ -9,7 +9,7 @@ project(
 )
 
 toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.22.19', method: 'pkg-config')
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.30', method: 'pkg-config')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.31', method: 'pkg-config')
 image_dep = dependency('plainroot-image', version: '>= 0.5.0', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')

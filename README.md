@@ -115,7 +115,7 @@ both exporters support.
 
 ## Build and run
 
-Configure with `plainroot-toolkit` 0.22.19, `plainroot-ui` 0.34.30, and
+Configure with `plainroot-toolkit` 0.22.19, `plainroot-ui` 0.34.31, and
 `plainroot-image` 0.5.0 or later. The build also requires `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
