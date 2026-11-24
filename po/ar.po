@@ -1602,3 +1602,15 @@ msgstr "إنشاء"
 #: src/designer_dropdown.cpp
 msgid "Option icon"
 msgstr "أيقونة الخيار"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Split button"
+msgstr "زر منقسم"
+
+#: src/designer_sheet.cpp
+msgid "Secondary action ID"
+msgstr "معرّف الإجراء الثانوي"
+
+#: src/designer_ui.cpp
+msgid "Choose a different secondary action ID."
+msgstr "اختر معرّفًا مختلفًا للإجراء الثانوي."

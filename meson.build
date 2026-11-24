@@ -9,7 +9,7 @@ project(
 )
 
 toolkit_dep = dependency('plainroot-toolkit', method: 'pkg-config')
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.23', method: 'pkg-config')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.24', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
@@ -118,7 +118,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.16', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.17', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []

@@ -28,7 +28,7 @@ constexpr std::array kinds{
     Kind::overlay, Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher,
     Kind::disclosure, Kind::radio_group, Kind::list_box, Kind::button_group,
     Kind::search_field, Kind::password_field, Kind::code_block, Kind::progress_indicator,
-    Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab};
+    Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -82,6 +82,7 @@ Json encode_properties(const Node& node) {
   }
   if (!node.appearance.empty()) properties[appearance_key(node.kind)] = node.appearance;
   if (!node.icon.empty()) properties["icon"] = node.icon;
+  if (!node.secondary_action.empty()) properties["secondary_action"] = node.secondary_action;
   if (has_placeholder(node.kind) && !node.placeholder.empty())
     properties["placeholder"] = node.placeholder;
   if (node.initial_page != 0)
@@ -156,6 +157,10 @@ void decode_properties(Node& node, const Json& properties) {
       if (node.icon.empty()) throw std::invalid_argument("invalid icon name");
       continue;
     }
+    if (key == "secondary_action" && node.kind == Kind::split_button) {
+      node.secondary_action = value.get<std::string>();
+      continue;
+    }
     if (key == "tooltip" && supports_tooltip(node.kind)) {
       node.tooltip.text = value.at("text").get<std::string>();
       node.tooltip.supporting_text = value.value("supporting_text", std::string{});
@@ -224,6 +229,7 @@ std::string_view kind_name(Kind kind) {
     case Kind::toggle_icon_button: return "toggle_icon_button";
     case Kind::fab: return "fab";
     case Kind::extended_fab: return "extended_fab";
+    case Kind::split_button: return "split_button";
     case Kind::markdown: return "markdown";
     case Kind::row: return "row";
     case Kind::column: return "column";
@@ -337,7 +343,8 @@ bool is_boolean(Kind kind) {
 }
 
 bool is_action_button(Kind kind) {
-  return kind == Kind::button || kind == Kind::icon_button || kind == Kind::fab || kind == Kind::extended_fab;
+  return kind == Kind::button || kind == Kind::icon_button || kind == Kind::fab ||
+      kind == Kind::extended_fab || kind == Kind::split_button;
 }
 
 bool supports_icon(Kind kind) {
@@ -493,6 +500,9 @@ bool valid_document(const Document& document) {
                                           : !node.required_message.empty()) return false;
     if (has_selection_options(node.kind) ? !valid_selection(node.kind, node.selection)
                                     : node.selection != SelectionProperties{}) return false;
+    if (node.kind == Kind::split_button
+            ? !valid_action_id(node.secondary_action) || node.secondary_action == node.action
+            : !node.secondary_action.empty()) return false;
     if (!node.appearance.empty() && !appearance_option(node)) return false;
     if ((!node.icon.empty() && (!supports_icon(node.kind) || bundled_icon_id(node.icon) == 0)) ||
         (node.icon.empty() && supports_icon(node.kind) && node.kind != Kind::extended_fab)) return false;

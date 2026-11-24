@@ -701,10 +701,12 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
       break;
     }
     case Kind::button:
+    case Kind::split_button:
     case Kind::icon_button:
     case Kind::fab:
     case Kind::extended_fab: {
-      const bool text_style = node.kind == Kind::button && appearance;
+      const bool split = node.kind == Kind::split_button;
+      const bool text_style = (node.kind == Kind::button || split) && appearance;
       const bool named = text_style || header_action || has_attachments(node);
       output << (named ? "    auto* widget = " : "    if (!append(")
              << "plainroot_ui_" << kind_name(node.kind) << "_create_v1(context, ";
@@ -712,11 +714,19 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
       output << "label.data(), length(label), ";
       if (node.kind == Kind::fab)
         output << (appearance ? appearance->cpp_constant : fab_sizes.front().cpp_constant) << ", ";
-      output << node.flex << ".0F,\n"
-             << "        [](void* data, plainroot_ui_widget*) {\n"
-             << "          auto& owner = *static_cast<Host*>(data);\n"
-             << "          if (owner.action) owner.action(owner.data, " << literal(node.action) << ");\n"
-             << "        }, &host)";
+      const auto callback = [&](std::string_view action) {
+        output << "        [](void* data, plainroot_ui_widget*) {\n"
+               << "          auto& owner = *static_cast<Host*>(data);\n"
+               << "          if (owner.action) owner.action(owner.data, " << literal(action) << ");\n"
+               << "        },";
+      };
+      output << node.flex << ".0F,\n";
+      callback(node.action);
+      if (split) {
+        output << '\n';
+        callback(node.secondary_action);
+      }
+      output << " &host)";
       if (named) output << ";\n    if (!append(widget";
       output << ", " << parent << ")) return nullptr;\n";
       if (text_style) write_cpp_appearance(output, "plainroot_ui_button_set_style_v1", *appearance);
@@ -954,11 +964,13 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
       output << " }";
       break;
     case Kind::button:
+    case Kind::split_button:
     case Kind::icon_button:
     case Kind::fab:
     case Kind::extended_fab:
       output << "{ type = " << literal(kind_name(node.kind)) << ", text = " << label << ", action = "
              << literal(node.action);
+      if (node.kind == Kind::split_button) output << ", secondary_action = " << literal(node.secondary_action);
       if (!node.icon.empty()) output << ", icon = " << literal(node.icon);
       if (!node.appearance.empty()) output << ", " << appearance_key(node.kind) << " = " << literal(node.appearance);
       if (node.flex != 0) output << ", flex = " << node.flex;

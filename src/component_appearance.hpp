@@ -75,7 +75,7 @@ inline constexpr std::array fab_sizes{
 
 inline std::string_view appearance_key(Kind kind) {
   if (kind == Kind::label) return "typography";
-  if (kind == Kind::button) return "style";
+  if (kind == Kind::button || kind == Kind::split_button) return "style";
   if (kind == Kind::card) return "variant";
   if (kind == Kind::callout) return "tone";
   if (kind == Kind::divider) return "orientation";
@@ -86,7 +86,7 @@ inline std::string_view appearance_key(Kind kind) {
 
 inline std::span<const AppearanceOption> appearance_options(Kind kind) {
   if (kind == Kind::label) return label_typography;
-  if (kind == Kind::button) return button_styles;
+  if (kind == Kind::button || kind == Kind::split_button) return button_styles;
   if (kind == Kind::card) return card_variants;
   if (kind == Kind::callout) return callout_tones;
   if (kind == Kind::divider) return divider_orientations;

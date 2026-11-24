@@ -1621,3 +1621,15 @@ msgstr "Erstellen"
 #: src/designer_dropdown.cpp
 msgid "Option icon"
 msgstr "Optionssymbol"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Split button"
+msgstr "Geteilte Schaltfläche"
+
+#: src/designer_sheet.cpp
+msgid "Secondary action ID"
+msgstr "ID der sekundären Aktion"
+
+#: src/designer_ui.cpp
+msgid "Choose a different secondary action ID."
+msgstr "Wählen Sie für die sekundäre Aktion eine andere ID."

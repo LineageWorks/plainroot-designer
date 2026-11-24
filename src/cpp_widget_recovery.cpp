@@ -293,6 +293,20 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[4]);
     return caption(widget, args[1], args[2]);
   }
+  if (name == "plainroot_ui_split_button_create_v1" && args.size() == 7) {
+    node.kind = Kind::split_button;
+    node.action = action(args[4]);
+    node.secondary_action = action(args[5]);
+    if (node.action.empty())
+      node.action = node.secondary_action == "imported.activate" ? "imported.primary" : "imported.activate";
+    if (node.secondary_action.empty())
+      node.secondary_action = node.action == "imported.options" ? "imported.secondary" : "imported.options";
+    if (node.action == node.secondary_action) return false;
+    issue(widget, Issue::host_callback, range(args[4]), "action");
+    issue(widget, Issue::host_callback, range(args[5]), "secondary_action");
+    flex(widget, args[3]);
+    return caption(widget, args[1], args[2]);
+  }
   if (name == "plainroot_ui_button_create_v1" && args.size() == 6) {
     node.kind = Kind::button;
     node.action = action(args[4]);
@@ -483,7 +497,8 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
       return;
     }
   } else if ((name == "plainroot_ui_label_set_typography_v1" && item.node.kind == Kind::label) ||
-      (name == "plainroot_ui_button_set_style_v1" && item.node.kind == Kind::button)) {
+      (name == "plainroot_ui_button_set_style_v1" &&
+       (item.node.kind == Kind::button || item.node.kind == Kind::split_button))) {
     if (args.size() == 2) {
       const auto value = std::ranges::find(options, bytes(args[1]), &AppearanceOption::cpp_constant);
       if (value != options.end()) {

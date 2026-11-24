@@ -1616,3 +1616,15 @@ msgstr "Создать"
 #: src/designer_dropdown.cpp
 msgid "Option icon"
 msgstr "Значок варианта"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Split button"
+msgstr "Разделённая кнопка"
+
+#: src/designer_sheet.cpp
+msgid "Secondary action ID"
+msgstr "Идентификатор дополнительного действия"
+
+#: src/designer_ui.cpp
+msgid "Choose a different secondary action ID."
+msgstr "Выберите другой идентификатор дополнительного действия."

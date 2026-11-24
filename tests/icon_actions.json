@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 7,
+  "next_id": 8,
   "root": {"kind":"column","spacing":12},
   "nodes": [
     {"id":1,"kind":"icon_button","label":"Go back","value":"","action":"nav.back","checked":false,"parent":0,
@@ -14,6 +14,8 @@
     {"id":5,"kind":"extended_fab","label":"Create document","value":"","action":"doc.create","checked":false,"parent":0,
       "properties":{"icon":"insert_drive_file"}},
     {"id":6,"kind":"extended_fab","label":"Write notes","value":"","action":"notes.write","checked":false,"parent":0,
-      "properties":{}}
+      "properties":{}},
+    {"id":7,"kind":"split_button","label":"Publish","value":"","action":"doc.publish","checked":false,"parent":0,
+      "properties":{"secondary_action":"doc.options","style":"tonal","badge":{"description":"Draft updated"}}}
   ]
 }

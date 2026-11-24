@@ -63,6 +63,29 @@ int main() {
   group.selection.options.front().icon = "external-image";
   if (!check(!encode_document(button_options), "Button groups reject unknown icon names")) return 1;
 
+  Document split_buttons{{{1, Kind::split_button, "Publish", {}, "route.preview", false}}, 2};
+  auto& split = split_buttons.nodes.front();
+  split.secondary_action = "dialog.options";
+  split.appearance = "tonal";
+  split.flex = 1;
+  const auto split_bytes = encode_document(split_buttons);
+  if (!check(split_bytes && decode_document(*split_bytes) == split_buttons,
+             "Split buttons must preserve both action IDs, flex and style")) return 1;
+  split.secondary_action = split.action;
+  if (!check(!encode_document(split_buttons), "Split buttons reject duplicate actions")) return 1;
+  split.secondary_action.clear();
+  if (!check(!encode_document(split_buttons), "Split buttons require a secondary action")) return 1;
+  split.secondary_action = "dialog.options";
+  ApplicationDesign split_project{"org.plainroot.split", "Publishing", "1", {}, "workspace", {
+      {"workspace", "Workspace", ViewRole::page, split_buttons, {}, {}},
+      {"preview", "Preview", ViewRole::page, {}, {}, {}},
+      {"options", "Options", ViewRole::dialog, {}, {}, {}},
+  }, {}};
+  if (!check(generate_application(split_project).has_value(),
+             "The two split actions can dispatch a page route and a dialog independently")) return 1;
+  split_project.views.pop_back();
+  if (!check(!generate_application(split_project), "Missing secondary dialog rejects an application export")) return 1;
+
   Document card_form{{
       {1, Kind::card, "Options", {}, {}, false},
       {2, Kind::checkbox, "Share draft", {}, {}, true, 1},

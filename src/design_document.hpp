@@ -29,7 +29,7 @@ enum class Kind {
   checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
   alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher, disclosure,
   radio_group, list_box, button_group, search_field, password_field, code_block, progress_indicator,
-  icon_button, toggle_icon_button, fab, extended_fab,
+  icon_button, toggle_icon_button, fab, extended_fab, split_button,
 };
 
 struct NumericProperties {
@@ -118,6 +118,7 @@ struct Node {
   TooltipProperties tooltip{};
   BadgeProperties badge{};
   std::string icon{};
+  std::string secondary_action{};
 
   bool operator==(const Node&) const = default;
 };
@@ -143,7 +144,7 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::disclosure) | kind_mask(Kind::radio_group) | kind_mask(Kind::list_box) |
     kind_mask(Kind::button_group) | kind_mask(Kind::code_block) | kind_mask(Kind::progress_indicator) |
     kind_mask(Kind::icon_button) | kind_mask(Kind::toggle_icon_button) | kind_mask(Kind::fab) |
-    kind_mask(Kind::extended_fab);
+    kind_mask(Kind::extended_fab) | kind_mask(Kind::split_button);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,

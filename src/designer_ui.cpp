@@ -276,6 +276,7 @@ void DesignerUi::refresh_inspector() {
 
   (void)plainroot_ui_form_field_set_error_v1(caption_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(action_name_.group, "", 0);
+  (void)plainroot_ui_form_field_set_error_v1(secondary_action_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(submit_action_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(sample_.group, "", 0);
   replace_text(caption_.input, node->label);
@@ -294,6 +295,9 @@ void DesignerUi::refresh_inspector() {
   (void)plainroot_ui_widget_set_visible_v1(markdown_.group, node->kind == Kind::markdown);
   (void)plainroot_ui_widget_set_visible_v1(action_name_.group, is_action_button(node->kind));
   if (is_action_button(node->kind)) replace_text(action_name_.input, node->action);
+  const bool split = node->kind == Kind::split_button;
+  (void)plainroot_ui_widget_set_visible_v1(secondary_action_.group, split);
+  if (split) replace_text(secondary_action_.input, node->secondary_action);
   const bool progress = node->kind == Kind::progress_indicator;
   (void)plainroot_ui_widget_set_visible_v1(checked_, is_boolean(node->kind) || progress);
   if (is_boolean(node->kind) || progress)
@@ -404,6 +408,12 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.label = _("Create");
       node.icon = "add";
       node.action = "item.create";
+      break;
+    case Command::add_split_button:
+      node.kind = Kind::split_button;
+      node.label = _("Split button");
+      node.action = "item.create";
+      node.secondary_action = "item.options";
       break;
     case Command::add_markdown:
       node.kind = Kind::markdown;
@@ -525,6 +535,17 @@ void DesignerUi::apply() {
     status(label_error.empty() ? action_error : label_error);
     return;
   }
+  if (node->kind == Kind::split_button) {
+    node->secondary_action = field_text(secondary_action_.input);
+    if (!valid_action_id(node->secondary_action)) {
+      field_error(secondary_action_, _("Use lowercase letters, digits, dots, underscores, or hyphens."));
+      return;
+    }
+    if (node->secondary_action == node->action) {
+      field_error(secondary_action_, _("Choose a different secondary action ID."));
+      return;
+    }
+  }
   if (!read_component_fields(document, *node)) return;
   if (!encode_document(document)) {
     status(valid_document(document) ? _("The design exceeds the saved file size limit.")
@@ -643,6 +664,7 @@ void DesignerUi::run(Command command) {
     case Command::add_toggle_icon_button:
     case Command::add_fab:
     case Command::add_extended_fab:
+    case Command::add_split_button:
     case Command::add_markdown:
     case Command::add_row:
     case Command::add_column:

@@ -1588,3 +1588,15 @@ msgstr ""
 #: src/designer_dropdown.cpp
 msgid "Option icon"
 msgstr ""
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Split button"
+msgstr ""
+
+#: src/designer_sheet.cpp
+msgid "Secondary action ID"
+msgstr ""
+
+#: src/designer_ui.cpp
+msgid "Choose a different secondary action ID."
+msgstr ""

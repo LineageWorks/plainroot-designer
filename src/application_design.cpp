@@ -196,12 +196,13 @@ bool valid_application(const ApplicationDesign& application) {
     if (!expanded) return false;
     for (const auto& node : expanded->nodes) {
       if (!is_action_button(node.kind)) continue;
-      for (const std::string_view prefix : {"route.", "dialog."}) {
-        if (!node.action.starts_with(prefix)) continue;
-        const auto target = std::ranges::find(application.views, std::string_view(node.action).substr(prefix.size()),
-                                               &ApplicationView::id);
-        if (target == application.views.end() || target->role !=
-            (prefix == "route." ? ViewRole::page : ViewRole::dialog)) return false;
+      for (const auto action : {std::string_view(node.action), std::string_view(node.secondary_action)}) {
+        for (const std::string_view prefix : {"route.", "dialog."}) {
+          if (!action.starts_with(prefix)) continue;
+          const auto target = std::ranges::find(application.views, action.substr(prefix.size()), &ApplicationView::id);
+          if (target == application.views.end() || target->role !=
+              (prefix == "route." ? ViewRole::page : ViewRole::dialog)) return false;
+        }
       }
     }
   }

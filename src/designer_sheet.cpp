@@ -174,7 +174,7 @@ void DesignerUi::refresh_component_fields(const Node& node) {
            std::pair{Kind::card, &card_variant_}, std::pair{Kind::callout, &callout_tone_},
            std::pair{Kind::divider, &divider_orientation_}, std::pair{Kind::progress_indicator, &progress_shape_},
            std::pair{Kind::fab, &fab_size_}}) {
-    const bool visible = node.kind == kind;
+    const bool visible = node.kind == kind || (kind == Kind::button && node.kind == Kind::split_button);
     (void)plainroot_ui_widget_set_visible_v1(field->group, visible);
     if (visible) {
       const auto options = appearance_options(kind);
@@ -327,7 +327,7 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
            std::pair{Kind::card, &card_variant_}, std::pair{Kind::callout, &callout_tone_},
            std::pair{Kind::divider, &divider_orientation_}, std::pair{Kind::progress_indicator, &progress_shape_},
            std::pair{Kind::fab, &fab_size_}}) {
-    if (kind != node.kind) continue;
+    if (kind != node.kind && !(kind == Kind::button && node.kind == Kind::split_button)) continue;
     const auto options = appearance_options(kind);
     const auto selected = choice(field->input);
     if (selected < 0 || static_cast<std::size_t>(selected) > options.size()) return false;
@@ -473,6 +473,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !add_property(properties_, placeholder_, _("Placeholder"), maximum_label_bytes) ||
       !add_property(properties_, markdown_, _("Sample Markdown"), maximum_value_bytes, true) ||
       !add_property(properties_, action_name_, _("Action ID"), maximum_action_bytes) ||
+      !add_property(properties_, secondary_action_, _("Secondary action ID"), maximum_action_bytes) ||
       !add_property(properties_, submit_action_, _("Enter action ID"), maximum_action_bytes) ||
       !add_property(properties_, progress_key_, _("Progress binding"), maximum_action_bytes) ||
       !add_property(properties_, tooltip_text_, _("Tooltip text or title"), maximum_label_bytes) ||
@@ -482,6 +483,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !add_component_fields(properties_) || !build_selection_fields(properties_))
     return false;
   (void)plainroot_ui_widget_set_text_direction_v1(action_name_.input, PLAINROOT_UI_TEXT_LTR);
+  (void)plainroot_ui_widget_set_text_direction_v1(secondary_action_.input, PLAINROOT_UI_TEXT_LTR);
   (void)plainroot_ui_widget_set_text_direction_v1(submit_action_.input, PLAINROOT_UI_TEXT_LTR);
   (void)plainroot_ui_widget_set_text_direction_v1(progress_key_.input, PLAINROOT_UI_TEXT_LTR);
   const std::string_view checked = _("Initially on");
@@ -495,7 +497,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   auto* close = buttons_[static_cast<std::size_t>(Command::close_sheet)];
   (void)plainroot_ui_widget_set_flex_v1(apply, 0);
   for (auto* widget : {sheet_surface_, caption_.input, sample_.input, multiline_.input, placeholder_.input, markdown_.input,
-                       action_name_.input, submit_action_.input, progress_key_.input, numeric_key_.input,
+                       action_name_.input, secondary_action_.input, submit_action_.input, progress_key_.input, numeric_key_.input,
                        required_message_.input, slot_name_.input,
                        tooltip_text_.input, tooltip_support_.input, badge_description_.input, badge_label_.input,
                        checked_, initially_expanded_, outlines_, apply, close}) {

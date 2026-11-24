@@ -7,6 +7,7 @@
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 #endif
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <iostream>
@@ -72,6 +73,35 @@ bool label_order(plainroot_ui_context* context, const plainroot_ui_widget* exten
   return icon_x >= 0 && label_x >= 0 && (rtl ? label_x < icon_x : icon_x < label_x);
 }
 
+bool pointer(plainroot_ui_context* context, float x, float y) {
+  for (const uint32_t type : {PLAINROOT_UI_EVENT_POINTER_DOWN, PLAINROOT_UI_EVENT_POINTER_UP}) {
+    const plainroot_ui_event_v1 event{sizeof(event), type, 0, 0, x, y};
+    if (plainroot_ui_context_handle_event_v1(context, &event) != PLAINROOT_UI_RESULT_OK ||
+        !fixture::layout(context, 390, 844)) return false;
+  }
+  return true;
+}
+
+bool exercise_split(plainroot_ui_context* context, plainroot_ui_widget* split, Events& events, bool rtl) {
+  if (!split || (accessibility(split).state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) == 0 ||
+      description(split) != "Draft updated") return false;
+  const auto start = events.actions.size();
+  const auto rect = bounds(split);
+  const float trailing = rtl ? rect.x + 8.0F : rect.x + rect.width - 8.0F;
+  const float leading = rtl ? rect.x + rect.width - 8.0F : rect.x + 8.0F;
+  const float y = rect.y + rect.height / 2;
+  if (!key(context, PLAINROOT_UI_KEY_ENTER) || !key(context, PLAINROOT_UI_KEY_DOWN) ||
+      !pointer(context, leading, y) || !pointer(context, trailing, y) ||
+      plainroot_ui_widget_accessibility_perform_action_v1(split, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_accessibility_perform_action_v1(split, PLAINROOT_UI_ACCESSIBILITY_ACTION_EXPAND) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_accessibility_perform_action_v1(split, PLAINROOT_UI_ACCESSIBILITY_ACTION_COLLAPSE) !=
+          PLAINROOT_UI_RESULT_INVALID_ARGUMENT) return false;
+  constexpr std::array expected{"doc.publish", "doc.options", "doc.publish", "doc.options", "doc.publish", "doc.options"};
+  return std::equal(expected.begin(), expected.end(), events.actions.begin() + start, events.actions.end());
+}
+
 bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, Events& events, bool rtl) {
   constexpr std::array names{"Go back", "Favorite document", "Create item", "Create project", "Create document", "Write notes"};
   std::array<const plainroot_ui_widget*, names.size()> buttons{};
@@ -106,13 +136,15 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, Ev
   const std::vector<std::string> expected{"nav.back", "item.create", "project.create", "doc.create", "notes.write"};
   if (events.actions != expected || events.toggles != 1 || events.checked ||
       (accessibility(buttons[1]).state & PLAINROOT_UI_WIDGET_STATE_CHECKED) != 0) return false;
-  const auto point = bounds(buttons[0]);
-  for (const uint32_t type : {PLAINROOT_UI_EVENT_POINTER_DOWN, PLAINROOT_UI_EVENT_POINTER_UP}) {
-    const plainroot_ui_event_v1 event{sizeof(event), type, 0, 0, point.x + point.width / 2, point.y + point.height / 2};
-    if (plainroot_ui_context_handle_event_v1(context, &event) != PLAINROOT_UI_RESULT_OK ||
-        !fixture::layout(context, 390, 844)) return false;
+  auto* split = const_cast<plainroot_ui_widget*>(fixture::named(root, "Publish", PLAINROOT_UI_WIDGET_SPLIT_BUTTON));
+  if (!key(context, PLAINROOT_UI_KEY_TAB) || !exercise_split(context, split, events, rtl)) {
+    std::cerr << "Split button must dispatch separate keyboard, pointer, and accessibility actions\n";
+    return false;
   }
-  return events.actions.size() == expected.size() + 1 && events.actions.back() == "nav.back";
+  const auto rect = bounds(buttons[0]);
+  const auto before = events.actions.size();
+  return pointer(context, rect.x + rect.width / 2, rect.y + rect.height / 2) &&
+      events.actions.size() == before + 1 && events.actions.back() == "nav.back";
 }
 
 fixture::Context context_for(bool rtl) {
@@ -141,11 +173,29 @@ bool run_lua(const char* path, bool rtl) {
   plainroot_toolkit_lua_view_options_v1 options{};
   options.struct_size = sizeof(options);
   options.user_data = &events;
-  options.action = [](void* data, const char* key, uint32_t length) {
-    static_cast<Events*>(data)->actions.emplace_back(key, length);
+  options.action_event = [](void* data, const plainroot_toolkit_lua_action_event_v1* event) {
+    static_cast<Events*>(data)->actions.emplace_back(event->action_id_utf8, event->action_id_length);
   };
+  constexpr std::array<std::string_view, 7> actions{
+      "nav.back", "item.create", "project.create", "doc.create", "notes.write", "doc.publish", "doc.options"};
+  std::array<plainroot_toolkit_lua_action_definition_v1, actions.size()> definitions{};
+  for (std::size_t index = 0; index < actions.size(); ++index) {
+    auto& definition = definitions[index];
+    definition.struct_size = sizeof(definition);
+    definition.action_id_utf8 = actions[index].data();
+    definition.action_id_length = static_cast<uint32_t>(actions[index].size());
+  }
+  options.action_definitions = definitions.data();
+  options.action_definition_count = definitions.size() - 1;
   plainroot_toolkit_lua_view* view = nullptr;
   std::array<char, 512> error{};
+  if (plainroot_toolkit_lua_view_create_v1(context.get(), root, path, &options, &view, error.data(), error.size()) !=
+          PLAINROOT_TOOLKIT_LUA_RESULT_INVALID_DOCUMENT ||
+      !std::string_view(error.data()).contains("secondary action 'doc.options'")) {
+    std::cerr << "An unregistered Lua split action must be rejected: " << error.data() << '\n';
+    return false;
+  }
+  options.action_definition_count = definitions.size();
   if (plainroot_toolkit_lua_view_create_v1(context.get(), root, path, &options, &view,
         error.data(), error.size()) != PLAINROOT_TOOLKIT_LUA_RESULT_OK) {
     std::cerr << error.data() << '\n';
@@ -162,7 +212,13 @@ bool run_lua(const char* path, bool rtl) {
       plainroot_toolkit_lua_view_reset_binding_v1(view, "value_2", 7, nullptr, 0) == PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
       (accessibility(fixture::named(root, "Favorite document", PLAINROOT_UI_WIDGET_BUTTON)).state &
           PLAINROOT_UI_WIDGET_STATE_CHECKED) != 0;
-  return plainroot_toolkit_lua_view_destroy_v1(view, nullptr, 0) == PLAINROOT_TOOLKIT_LUA_RESULT_OK && passed;
+  const bool reloaded = passed && plainroot_toolkit_lua_view_reload_v1(view, error.data(), error.size()) ==
+      PLAINROOT_TOOLKIT_LUA_RESULT_OK && fixture::layout(context.get(), 390, 844) &&
+      fixture::activate(root, "Publish", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_SPLIT_BUTTON) &&
+      exercise_split(context.get(),
+          const_cast<plainroot_ui_widget*>(fixture::named(root, "Publish", PLAINROOT_UI_WIDGET_SPLIT_BUTTON)),
+          events, rtl);
+  return plainroot_toolkit_lua_view_destroy_v1(view, nullptr, 0) == PLAINROOT_TOOLKIT_LUA_RESULT_OK && reloaded;
 }
 #endif
 

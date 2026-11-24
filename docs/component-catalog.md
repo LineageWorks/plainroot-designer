@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.23 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.24 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
@@ -27,6 +27,8 @@ Progress indicators require Toolkit Lua 0.9.13.
 Tooltips and badges require Toolkit Lua 0.9.14.
 Icon buttons, toggle icon buttons, and FABs require Toolkit Lua 0.9.15.
 Button-group option icons require Toolkit Lua 0.9.16.
+Split-button accessibility dispatch requires UI 0.34.24. Its Lua export
+requires Toolkit Lua 0.9.17.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -63,6 +65,7 @@ view tests.
 | Badges | Action buttons accept a localized status description of up to 160 UTF-8 bytes. An optional single-line label of up to 16 bytes produces a labeled badge. A description alone produces a dot. Placement follows the reading direction. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired tooltip and badge fixture](../tests/attachments_view_test.cpp) |
 | Icon button | Bundled icon, localized accessible name, a named action, flex, and optional tooltip and badge. | [Paired icon action fixture](../tests/icon_actions_view_test.cpp) |
 | Toggle icon button | Bundled icon, localized accessible name, initial checked state, stable boolean binding, flex, and optional tooltip and badge. | [Paired icon action fixture](../tests/icon_actions_view_test.cpp) |
+| Split button | A localized caption, separate primary and secondary action IDs, button style, flex, and an optional tooltip and badge. Enter or Space and the leading segment dispatch the primary action. Down and the trailing segment dispatch the secondary action. The host provides the options menu or other destination. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired action fixture](../tests/icon_actions_view_test.cpp) |
 | Floating action button | Bundled icon, a localized accessible name and a named action. The standard and large faces are 56 and 96 logical units. The extended form displays its localized label with an optional icon. All forms accept flex, tooltips, and badges. Use Alignment and Overlay to place a FAB over page content. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired icon action fixture](../tests/icon_actions_view_test.cpp) |
 | Divider | Horizontal or vertical orientation and the theme's outline color. Automatic uses horizontal. The outline label identifies the node in Designer. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Text field | Localized label and accessible name, initial text, and a stable string binding. | [Settings fixture](../tests/generated_view_test.cpp) |
@@ -311,6 +314,15 @@ An invalid Lua reload preserves the mounted view and its current toggle state.
 The installed application exporter also rejects an icon action that references
 a missing route.
 
+The split-button fixture exercises tab focus, Enter and Down, leading and
+trailing pointer activation, and the accessibility Default and Expand
+actions in English and Arabic at 390×844. It checks the exact command
+sequence for C++ and Lua. The Lua host rejects an unregistered secondary
+command and dispatches both registered commands after reload. The authoring
+workflow checks duplicate-action validation, save, and reopen. Both static
+importers recover the two action IDs. The application validator checks
+route and dialog targets referenced by either ID.
+
 Paragraph input accepts line feeds and reports unsupported characters in the
 inspector before updating the preview.
 
@@ -347,7 +359,6 @@ and a passing preview and export fixture establish the supported targets.
 | Link and rich text | Pending. UI. | Validate span and link IDs, then qualify keyboard activation and host-owned link policy. |
 | Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
 | Assist, filter, suggestion, and input chips | Pending. UI. | Model filter state and input-chip removal, with accessible captions and keyboard actions. |
-| Split button | Pending. UI. | Map the primary command and secondary action or menu separately and exercise both focus paths. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
 | Pagination and carousel | Pending. UI. | Define bounds and selection, then test paging under keyboard, resize, and reduced motion. |
 | Date picker and time picker | Pending. UI. | Define civil date and wall-clock values, calendar and time bounds, and localized labels. The host owns timezone policy. |

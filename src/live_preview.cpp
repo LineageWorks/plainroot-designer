@@ -211,6 +211,7 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
           add_child(group.get(), control.release()) && add_child(root, group.release());
     }
     case Kind::button:
+    case Kind::split_button:
     case Kind::icon_button:
     case Kind::toggle_icon_button:
     case Kind::fab:
@@ -230,11 +231,14 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
       } else if (node.kind == Kind::extended_fab) {
         widget.reset(plainroot_ui_extended_fab_create_v1(context_, icon,
             node.label.data(), size, node.flex, nullptr, nullptr));
+      } else if (node.kind == Kind::split_button) {
+        widget.reset(plainroot_ui_split_button_create_v1(context_, node.label.data(), size, node.flex,
+            nullptr, [](void*, plainroot_ui_widget*) {}, nullptr));
       } else {
         widget.reset(plainroot_ui_button_create_v1(context_, node.label.data(), size, 0, nullptr, nullptr));
-        if (option && plainroot_ui_button_set_style_v1(widget.get(), option->value) != PLAINROOT_UI_RESULT_OK)
-          return false;
       }
+      if ((node.kind == Kind::button || node.kind == Kind::split_button) && option &&
+          plainroot_ui_button_set_style_v1(widget.get(), option->value) != PLAINROOT_UI_RESULT_OK) return false;
       const auto& badge = node.badge;
       return widget && (badge.description.empty() || plainroot_ui_widget_set_badge_v1(widget.get(),
               badge.label.empty() ? PLAINROOT_UI_BADGE_DOT : PLAINROOT_UI_BADGE_LABEL,

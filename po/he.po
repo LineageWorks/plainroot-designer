@@ -1604,3 +1604,15 @@ msgstr "יצירה"
 #: src/designer_dropdown.cpp
 msgid "Option icon"
 msgstr "סמל האפשרות"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Split button"
+msgstr "כפתור מפוצל"
+
+#: src/designer_sheet.cpp
+msgid "Secondary action ID"
+msgstr "מזהה פעולה משנית"
+
+#: src/designer_ui.cpp
+msgid "Choose a different secondary action ID."
+msgstr "יש לבחור מזהה אחר לפעולה המשנית."

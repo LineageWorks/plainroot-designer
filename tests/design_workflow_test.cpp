@@ -5,6 +5,7 @@
 
 #include <plainroot/ui/content.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -613,6 +614,24 @@ int main(int argc, char** argv) {
   if (!fixture::layout(context.get(), 1366, 768) ||
       !fixture::named(root, "Create", PLAINROOT_UI_WIDGET_BUTTON) ||
       fixture::activate(root, "Create", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, PLAINROOT_UI_WIDGET_BUTTON)) return 1;
+
+  if (!act("Split button", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !set_property("Action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "project.publish") ||
+      !set_property("Secondary action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "project.publish") ||
+      !act("Apply properties") || !fixture::named(root, "Choose a different secondary action ID.") ||
+      !set_property("Secondary action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "project.options") ||
+      !act("Apply properties") || !act("Close side sheet") || !save()) return 1;
+  const auto split_button_bytes = read_design_file(icon_path);
+  const auto split_document = split_button_bytes ? decode_document(*split_button_bytes) : std::nullopt;
+  if (!split_document || split_document->nodes.size() != 2) return 1;
+  const auto split_button = std::ranges::find(split_document->nodes, Kind::split_button, &Node::kind);
+  if (split_button == split_document->nodes.end() || split_button->action != "project.publish" ||
+      split_button->secondary_action != "project.options") return 1;
+  ui.open(icon_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !fixture::named(root, "Split button", PLAINROOT_UI_WIDGET_SPLIT_BUTTON) ||
+      fixture::activate(root, "Split button", PLAINROOT_UI_ACCESSIBILITY_ACTION_EXPAND, PLAINROOT_UI_WIDGET_SPLIT_BUTTON))
+    return 1;
 
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
