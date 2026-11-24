@@ -24,6 +24,7 @@ PAGING = Path(sys.argv[16]).resolve()
 CHIPS = Path(sys.argv[17]).resolve()
 DATE_TIME = Path(sys.argv[18]).resolve()
 RICH_TEXT = Path(sys.argv[19]).resolve()
+MEDIA = Path(sys.argv[20]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -399,6 +400,20 @@ def test_rich_text(project):
     assert source.read_bytes() == original
 
 
+def test_media(project):
+    source = project / "media.hpp"
+    run("--export-cpp", MEDIA, source)
+    original = source.read_bytes()
+    output = project / "media-cpp-copy"
+    run("--import-cpp", project, source.name, "create", output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(MEDIA.read_bytes())["nodes"]
+    for expected, node in zip(authored, recovered, strict=True):
+        for key in ("kind", "label", "properties"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -431,6 +446,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
                 assert node[key] == expected[key], (key, node, expected)
         assert source.read_bytes() == original
         test_rich_text(project)
+        test_media(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

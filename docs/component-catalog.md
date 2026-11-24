@@ -1,6 +1,7 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.29 and Toolkit 0.22.16 or later.
+Designer builds against Plainroot UI 0.34.30, Toolkit 0.22.16, and Image
+0.5.0 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
@@ -41,6 +42,8 @@ Lua 0.9.21.
 Links and rich text reuse the native UI controls. UI 0.34.29 and Toolkit
 0.22.16 resolve styled fonts on demand. The Lua controls require Toolkit
 Lua 0.9.22.
+Image and standalone Icon use the native controls with explicit decorative
+semantics. Lua export requires Toolkit Lua 0.9.23.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -423,6 +426,40 @@ build measured medians of 265 ms and 191.4 MiB. The build with deferred font
 resolution measured 264 ms and 191.9 MiB, within the 400 ms and 225 MiB
 baseline targets.
 
+## Images and standalone icons
+
+| Component | Authored properties and behavior | Evidence |
+| --- | --- | --- |
+| Image | Host resource ID, width and height from 1 to 4096 logical units, contain, cover or stretch fit, flex weight, and either a localized accessible name or decorative treatment. | [Paired media fixture](../tests/media_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
+| Icon | Bundled symbol, size from 1 to 4096 logical units, semantic color, flex weight, and either a localized accessible name or decorative treatment. Directional glyphs follow the reading direction. | [Paired media fixture](../tests/media_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
+
+Apply the image resource ID before choosing a preview sample. The sample
+fills every Preview image with that ID for the current project session.
+Changing or clearing the sample leaves the saved design and exports
+identical. The design stores resource IDs only. A decorative image or icon
+omits its Designer label from exported accessibility metadata and locale
+messages. Static import gives it the default component label.
+
+After mounting a generated view, the consuming host resolves resource IDs
+and registers renderer image handles and pixel dimensions with the C++
+`set_image_resource` helper or the Lua
+`plainroot_toolkit_lua_view_set_image_resource_v1` function. Use one C++
+`Host` per live view. Reapply values after rebuilding a view or refreshing
+a Lua collection. The host keeps its handles available through the last frame
+that references them. A resource awaiting resolution reserves its layout
+geometry.
+
+The installed Designer was exercised in a nested Wayland session at
+1366×768 with `tests/media.json`. Open the inspector for Sample artwork,
+choose a local raster sample, and replace it with a sample of a different
+aspect ratio. Both images that share the `artwork` ID render the sample in
+their authored fit modes. Clear the sample, save, and export C++ again to
+check that the two preview operations leave the export byte-identical.
+The paired fixture checks C++ and Lua rendering and accessibility in
+both reading directions. Installed static imports recover the same
+authored media properties. [Fixture](../tests/media.json) ·
+[Paired media test](../tests/media_view_test.cpp)
+
 ## Host slots
 
 | Capability | Baseline and ownership |
@@ -452,7 +489,6 @@ and a passing preview and export fixture establish the supported targets.
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |
 | List and list item | Pending. UI. | Define static content templates with stable keys and selectable item behavior. |
 | Table and repeat | Pending. UI table API and Toolkit Lua collection support. | Specify typed host data, stable item keys, and parity for reorder, selection, and removal. |
-| Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
 
 ## Dependency and export diagnostics

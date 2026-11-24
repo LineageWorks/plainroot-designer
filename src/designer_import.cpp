@@ -120,6 +120,7 @@ bool DesignerUi::import_source(const std::string& project, const std::string& re
   const auto result = first == nodes.end() && imported->report.issues.empty() ? 0 :
       static_cast<std::size_t>(first - nodes.begin());
   selection_ = result < nodes.size() ? nodes[result].id : imported->design.nodes.front().id;
+  reset_image_previews();
   history_.reset(std::move(imported->design));
   sync_agent_document(true);
   imported_ = ImportSession{std::move(imported->report), std::move(*source), result, false};

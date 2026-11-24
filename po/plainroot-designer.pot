@@ -1908,3 +1908,83 @@ msgstr ""
 #: src/designer_ui.cpp:490
 msgid "Sample text"
 msgstr ""
+
+#: src/designer_files.cpp:123
+msgid "Choose a preview image"
+msgstr ""
+
+#: src/designer_layout.cpp:133 src/designer_ui.cpp:494
+msgid "Image"
+msgstr ""
+
+#: src/designer_layout.cpp:134 src/designer_ui.cpp:501
+msgid "Icon"
+msgstr ""
+
+#: src/designer_media.cpp:10
+msgid "Decorative"
+msgstr ""
+
+#: src/designer_media.cpp:13
+msgid "Choose preview image"
+msgstr ""
+
+#: src/designer_media.cpp:14
+msgid "Clear preview image"
+msgstr ""
+
+#: src/designer_media.cpp:15
+msgid "Image resource ID"
+msgstr ""
+
+#: src/designer_media.cpp:16
+msgid "Image fit"
+msgstr ""
+
+#: src/designer_media.cpp:17
+msgid "Fit inside"
+msgstr ""
+
+#: src/designer_media.cpp:17
+msgid "Crop to fill"
+msgstr ""
+
+#: src/designer_media.cpp:18
+msgid "Icon color"
+msgstr ""
+
+#: src/designer_media.cpp:19
+msgid "On surface"
+msgstr ""
+
+#: src/designer_media.cpp:19
+msgid "Primary"
+msgstr ""
+
+#: src/designer_media.cpp:19
+msgid "Secondary"
+msgstr ""
+
+#: src/designer_media.cpp:88
+msgid "Could not load the preview image."
+msgstr ""
+
+#: src/designer_media.cpp:93
+msgid "Preview image loaded."
+msgstr ""
+
+#: src/designer_media.cpp:102
+msgid "Preview image cleared."
+msgstr ""
+
+#: src/designer_sheet.cpp:130
+msgid "Image width"
+msgstr ""
+
+#: src/designer_sheet.cpp:130
+msgid "Image height"
+msgstr ""
+
+#: src/designer_sheet.cpp:130
+msgid "Icon size"
+msgstr ""

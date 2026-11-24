@@ -489,6 +489,18 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.label = _("Rich text");
       node.spans.push_back({"span_1", _("Sample text")});
       break;
+    case Command::add_image:
+      node.kind = Kind::image;
+      node.label = _("Image");
+      node.image_resource = "image_" + std::to_string(id);
+      node.image_width = 240;
+      node.image_height = 160;
+      break;
+    case Command::add_icon:
+      node.kind = Kind::icon;
+      node.label = _("Icon");
+      node.icon = "info";
+      break;
     case Command::add_time_picker:
       node.kind = Kind::time_picker;
       node.label = _("Time picker");
@@ -778,6 +790,8 @@ void DesignerUi::run(Command command) {
     case Command::add_time_picker:
     case Command::add_link:
     case Command::add_rich_text:
+    case Command::add_image:
+    case Command::add_icon:
     case Command::add_view_switcher:
     case Command::add_disclosure:
     case Command::add_grid:
@@ -806,6 +820,8 @@ void DesignerUi::run(Command command) {
     case Command::remove_span:
     case Command::move_span_up:
     case Command::move_span_down: edit_span(command); break;
+    case Command::choose_image_preview: choose_image_preview(); break;
+    case Command::clear_image_preview: clear_image_preview(); break;
     case Command::move_up:
     case Command::move_down:
     case Command::remove: edit_order(command); break;

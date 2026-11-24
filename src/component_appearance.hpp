@@ -88,6 +88,17 @@ inline constexpr std::array fab_sizes{
     APPEARANCE("standard", PLAINROOT_UI_FAB_SIZE_STANDARD),
     APPEARANCE("large", PLAINROOT_UI_FAB_SIZE_LARGE),
 };
+inline constexpr std::array image_fits{
+    APPEARANCE("contain", PLAINROOT_UI_IMAGE_FIT_CONTAIN),
+    APPEARANCE("cover", PLAINROOT_UI_IMAGE_FIT_COVER),
+    APPEARANCE("stretch", PLAINROOT_UI_IMAGE_FIT_STRETCH),
+};
+inline constexpr std::array icon_colors{
+    APPEARANCE("on_surface", PLAINROOT_UI_COLOR_ON_SURFACE_V3),
+    APPEARANCE("primary", PLAINROOT_UI_COLOR_PRIMARY_V3),
+    APPEARANCE("secondary", PLAINROOT_UI_COLOR_SECONDARY_V3),
+    APPEARANCE("error", PLAINROOT_UI_COLOR_ERROR_V3),
+};
 #undef APPEARANCE
 
 inline std::string_view appearance_key(Kind kind) {
@@ -98,6 +109,8 @@ inline std::string_view appearance_key(Kind kind) {
   if (kind == Kind::divider) return "orientation";
   if (kind == Kind::progress_indicator) return "shape";
   if (kind == Kind::fab) return "size";
+  if (kind == Kind::image) return "fit";
+  if (kind == Kind::icon) return "color";
   return {};
 }
 
@@ -109,6 +122,8 @@ inline std::span<const AppearanceOption> appearance_options(Kind kind) {
   if (kind == Kind::divider) return divider_orientations;
   if (kind == Kind::progress_indicator) return progress_shapes;
   if (kind == Kind::fab) return fab_sizes;
+  if (kind == Kind::image) return image_fits;
+  if (kind == Kind::icon) return icon_colors;
   return {};
 }
 

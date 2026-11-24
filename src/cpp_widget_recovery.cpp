@@ -615,6 +615,37 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     }
     return caption(widget, args[1], args[2]);
   }
+  const bool image = name == "plainroot_ui_image_create_v1" || name == "plainroot_ui_image_create_v2";
+  const bool icon = name == "plainroot_ui_icon_create_v1" || name == "plainroot_ui_icon_create_v2";
+  if (image || icon) {
+    const bool v2 = name.ends_with("_v2");
+    const std::size_t label = image ? 7 : 4;
+    if (args.size() != (label + (v2 ? 4 : 3))) return false;
+    node.kind = image ? Kind::image : Kind::icon;
+    if (v2) {
+      unsigned decorative = 0;
+      if (!integer(args[label + 2], decorative, 0, 1)) return false;
+      node.decorative = decorative != 0;
+    }
+    flex(widget, args.back());
+    const auto styles = appearance_options(node.kind);
+    const auto style = std::ranges::find(styles, bytes(args[label - 1]), &AppearanceOption::cpp_constant);
+    if (style == styles.end()) return false;
+    if (style != styles.begin()) node.appearance = style->token;
+    if (image) {
+      if (!integer(args[4], node.image_width, 1, maximum_scroll_extent) ||
+          !integer(args[5], node.image_height, 1, maximum_scroll_extent)) return false;
+      node.image_resource = "image";
+      if (!generated_append_ || number(args[1]) != 0)
+        issue(widget, Issue::unsupported_property, range(args[1]), "host image resource");
+    } else {
+      const auto glyph = bundled_icon(args[1]);
+      if (!glyph || !integer(args[2], node.icon_size, 1, maximum_scroll_extent)) return false;
+      node.icon = *glyph;
+    }
+    if (node.decorative) return bytes(args[label]) == "nullptr" && number(args[label + 1]) == 0;
+    return caption(widget, args[label], args[label + 1]);
+  }
   if (name == "plainroot_ui_rich_text_create_v1" && args.size() == 3) {
     node.kind = Kind::paragraph;
     if (number(args[1]) != 0) issue(widget, Issue::unsupported_property, range(args[1]), "width");
@@ -787,6 +818,11 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
   } else if (name == "record_picker" && is_date_time_picker(item.node.kind) && args.size() == 2) {
     if (const auto key = literal(args[1]); key && !key->value.empty() && valid_numeric_key(key->value)) {
       item.node.picker.binding = key->value;
+      return;
+    }
+  } else if (name == "record_image" && item.node.kind == Kind::image && args.size() == 2) {
+    if (const auto key = literal(args[1]); key && !key->value.empty() && valid_numeric_key(key->value)) {
+      item.node.image_resource = key->value;
       return;
     }
   } else if (name == "plainroot_ui_date_picker_set_calendar_system_v1" &&

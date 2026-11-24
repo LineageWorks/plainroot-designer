@@ -35,6 +35,7 @@ enum class Kind {
   assist_chip, filter_chip, suggestion_chip, input_chip,
   date_picker, time_picker,
   link, rich_text,
+  image, icon,
 };
 
 struct NumericProperties {
@@ -159,6 +160,11 @@ struct Node {
   bool hide_selection_indicator = false;
   PickerProperties picker{};
   std::vector<RichSpan> spans{};
+  std::string image_resource{};
+  unsigned image_width = 0;
+  unsigned image_height = 0;
+  unsigned icon_size = 24;
+  bool decorative = false;
 
   bool operator==(const Node&) const = default;
 };
@@ -188,7 +194,8 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::pagination) | kind_mask(Kind::carousel) | kind_mask(Kind::assist_chip) |
     kind_mask(Kind::filter_chip) | kind_mask(Kind::suggestion_chip) | kind_mask(Kind::input_chip) |
     kind_mask(Kind::date_picker) | kind_mask(Kind::time_picker) |
-    kind_mask(Kind::link) | kind_mask(Kind::rich_text);
+    kind_mask(Kind::link) | kind_mask(Kind::rich_text) |
+    kind_mask(Kind::image) | kind_mask(Kind::icon);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -223,6 +230,9 @@ inline constexpr std::array integer_properties{
     IntegerProperty{"percent", &Node::progress_percent, 0, 100, kind_mask(Kind::progress_indicator)},
     IntegerProperty{"page_count", &Node::page_count, 0, UINT32_MAX, kind_mask(Kind::pagination)},
     IntegerProperty{"page_index", &Node::page_index, 0, UINT32_MAX, kind_mask(Kind::pagination)},
+    IntegerProperty{"width", &Node::image_width, 1, maximum_scroll_extent, kind_mask(Kind::image)},
+    IntegerProperty{"height", &Node::image_height, 1, maximum_scroll_extent, kind_mask(Kind::image)},
+    IntegerProperty{"size", &Node::icon_size, 1, maximum_scroll_extent, kind_mask(Kind::icon)},
 };
 
 bool integer_property_applies(const IntegerProperty& property, Kind kind);
@@ -243,6 +253,7 @@ bool is_numeric(Kind kind);
 bool is_boolean(Kind kind);
 bool is_chip(Kind kind);
 bool is_action_button(Kind kind);
+constexpr bool is_media(Kind kind) { return kind == Kind::image || kind == Kind::icon; }
 bool has_primary_action(Kind kind);
 bool supports_icon(Kind kind);
 bool supports_tooltip(Kind kind);

@@ -1924,3 +1924,83 @@ msgstr "מקטע חדש"
 #: src/designer_ui.cpp:490
 msgid "Sample text"
 msgstr "טקסט לדוגמה"
+
+#: src/designer_files.cpp:123
+msgid "Choose a preview image"
+msgstr "בחירת תמונה לתצוגה מקדימה"
+
+#: src/designer_layout.cpp:133 src/designer_ui.cpp:494
+msgid "Image"
+msgstr "תמונה"
+
+#: src/designer_layout.cpp:134 src/designer_ui.cpp:501
+msgid "Icon"
+msgstr "סמל"
+
+#: src/designer_media.cpp:10
+msgid "Decorative"
+msgstr "לקישוט"
+
+#: src/designer_media.cpp:13
+msgid "Choose preview image"
+msgstr "בחירת תמונה לתצוגה מקדימה"
+
+#: src/designer_media.cpp:14
+msgid "Clear preview image"
+msgstr "הסרת תמונת התצוגה המקדימה"
+
+#: src/designer_media.cpp:15
+msgid "Image resource ID"
+msgstr "מזהה משאב התמונה"
+
+#: src/designer_media.cpp:16
+msgid "Image fit"
+msgstr "התאמת התמונה"
+
+#: src/designer_media.cpp:17
+msgid "Fit inside"
+msgstr "התאמה למסגרת"
+
+#: src/designer_media.cpp:17
+msgid "Crop to fill"
+msgstr "מילוי בחיתוך"
+
+#: src/designer_media.cpp:18
+msgid "Icon color"
+msgstr "צבע הסמל"
+
+#: src/designer_media.cpp:19
+msgid "On surface"
+msgstr "על משטח"
+
+#: src/designer_media.cpp:19
+msgid "Primary"
+msgstr "ראשי"
+
+#: src/designer_media.cpp:19
+msgid "Secondary"
+msgstr "משני"
+
+#: src/designer_media.cpp:88
+msgid "Could not load the preview image."
+msgstr "לא ניתן לטעון את תמונת התצוגה המקדימה."
+
+#: src/designer_media.cpp:93
+msgid "Preview image loaded."
+msgstr "תמונת התצוגה המקדימה נטענה."
+
+#: src/designer_media.cpp:102
+msgid "Preview image cleared."
+msgstr "תמונת התצוגה המקדימה הוסרה."
+
+#: src/designer_sheet.cpp:130
+msgid "Image width"
+msgstr "רוחב התמונה"
+
+#: src/designer_sheet.cpp:130
+msgid "Image height"
+msgstr "גובה התמונה"
+
+#: src/designer_sheet.cpp:130
+msgid "Icon size"
+msgstr "גודל הסמל"

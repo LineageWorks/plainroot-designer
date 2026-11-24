@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "next_id": 6,
+  "root": {"kind":"column","spacing":12},
+  "nodes": [
+    {"id":1,"kind":"image","label":"Sample artwork","value":"","action":"","checked":false,"parent":0,
+      "properties":{"resource":"artwork","width":240,"height":80}},
+    {"id":2,"kind":"image","label":"image","value":"","action":"","checked":false,"parent":0,
+      "properties":{"resource":"artwork","width":200,"height":96,"fit":"cover","decorative":true}},
+    {"id":3,"kind":"image","label":"Image detail","value":"","action":"","checked":false,"parent":0,
+      "properties":{"resource":"detail","width":200,"height":64,"fit":"stretch"}},
+    {"id":4,"kind":"icon","label":"Previous section","value":"","action":"","checked":false,"parent":0,
+      "properties":{"icon":"arrow_back","size":40,"color":"primary","flex":1}},
+    {"id":5,"kind":"icon","label":"icon","value":"","action":"","checked":false,"parent":0,
+      "properties":{"icon":"check","size":24,"color":"secondary","decorative":true}}
+  ]
+}

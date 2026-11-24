@@ -121,6 +121,7 @@ void DesignerUi::project_view_selected(void* data, plainroot_ui_widget* widget) 
 }
 
 void DesignerUi::load_project(ApplicationDesign project, bool saved) {
+  reset_image_previews();
   const auto current = std::ranges::find(project.views, project.initial_route, &ApplicationView::id);
   const auto index = static_cast<std::size_t>(current - project.views.begin());
   auto original = saved ? encode_application(project) : std::nullopt;

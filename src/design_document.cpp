@@ -32,7 +32,7 @@ constexpr std::array kinds{
     Kind::search_field, Kind::password_field, Kind::code_block, Kind::progress_indicator,
     Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field,
     Kind::pagination, Kind::carousel, Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
-    Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text};
+    Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text, Kind::image, Kind::icon};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -90,6 +90,8 @@ Json encode_properties(const Node& node) {
   }
   if (!node.appearance.empty()) properties[appearance_key(node.kind)] = node.appearance;
   if (!node.icon.empty()) properties["icon"] = node.icon;
+  if (node.kind == Kind::image) properties["resource"] = node.image_resource;
+  if (node.decorative) properties["decorative"] = true;
   if (!node.secondary_action.empty()) properties["secondary_action"] = node.secondary_action;
   if (node.hide_selection_indicator) properties["show_selection_indicator"] = false;
   if (has_placeholder(node.kind) && !node.placeholder.empty())
@@ -230,6 +232,14 @@ void decode_properties(Node& node, const Json& properties) {
       if (node.icon.empty()) throw std::invalid_argument("invalid icon name");
       continue;
     }
+    if (key == "resource" && node.kind == Kind::image) {
+      node.image_resource = value.get<std::string>();
+      continue;
+    }
+    if (key == "decorative" && is_media(node.kind)) {
+      node.decorative = value.get<bool>();
+      continue;
+    }
     if (node.kind == Kind::form_field && key == "description") {
       node.form_description = value.get<std::string>();
       continue;
@@ -362,6 +372,8 @@ std::string_view kind_name(Kind kind) {
     case Kind::paragraph: return "paragraph";
     case Kind::link: return "link";
     case Kind::rich_text: return "rich_text";
+    case Kind::image: return "image";
+    case Kind::icon: return "icon";
     case Kind::code_block: return "code_block";
     case Kind::progress_indicator: return "progress_indicator";
     case Kind::text_area: return "text_area";
@@ -476,7 +488,7 @@ bool is_action_button(Kind kind) {
 bool has_primary_action(Kind kind) { return is_action_button(kind) || kind == Kind::link; }
 
 bool supports_icon(Kind kind) {
-  return kind == Kind::icon_button || kind == Kind::toggle_icon_button ||
+  return kind == Kind::icon || kind == Kind::icon_button || kind == Kind::toggle_icon_button ||
       kind == Kind::fab || kind == Kind::extended_fab;
 }
 
@@ -627,6 +639,9 @@ bool valid_document(const Document& document) {
         !valid_paragraph_text(node.value)) return false;
     if (node.kind == Kind::rich_text ? !valid_rich_spans(node.spans) : !node.spans.empty())
       return false;
+    if ((node.decorative && !is_media(node.kind)) ||
+        (node.kind == Kind::image ? node.image_resource.empty() || !valid_numeric_key(node.image_resource)
+                                  : !node.image_resource.empty())) return false;
     if (has_placeholder(node.kind) && node.value.size() > node.max_bytes) return false;
     if (!node.placeholder.empty() && (!has_placeholder(node.kind) || !valid_label(node.placeholder)))
       return false;

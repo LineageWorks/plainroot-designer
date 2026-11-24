@@ -1,6 +1,7 @@
 #pragma once
 
 #include "design_document.hpp"
+#include "preview_image.hpp"
 
 #include <plainroot/ui/widgets.h>
 
@@ -26,11 +27,20 @@ class LivePreview {
   void set_show_outlines(bool show);
   void set_drop_indicator(plainroot_ui_widget* widget, bool active) const;
   const std::vector<DesignWidget>& items() const { return items_; }
+  bool set_image_sample(plainroot_toolkit_window* window, std::string key, const std::string& path);
+  bool has_image_sample(std::string_view key) const;
+  void clear_image_sample(std::string_view key);
+  void clear_image_samples();
 
  private:
   struct ResponsiveBranch {
     plainroot_ui_widget* widget;
     unsigned breakpoint;
+  };
+  struct ImageSample {
+    std::string resource;
+    PreviewImage image;
+    bool used = false;
   };
   bool append_nodes(plainroot_ui_widget* parent, const Document& document, NodeId parent_id,
                     std::vector<DesignWidget>& items, std::vector<ResponsiveBranch>& branches);
@@ -52,6 +62,7 @@ class LivePreview {
   NodeId selected_ = 0;
   std::string language_;
   std::array<bool, 3> attempted_emphasis_{};
+  std::array<ImageSample, maximum_nodes> image_samples_{};
 };
 
 }  // namespace plainroot::designer

@@ -41,7 +41,7 @@ class DesignerUi {
     add_fixed_grid, add_wrap, add_adaptive_box,
     add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane, add_tabs, add_tab_page,
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
-    add_date_picker, add_time_picker, add_link, add_rich_text,
+    add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
     move_up, move_down, remove, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,
@@ -50,12 +50,13 @@ class DesignerUi {
     insert_partial, assign_shortcut,
     add_option, update_option, remove_option, move_option_up, move_option_down,
     add_span, remove_span, move_span_up, move_span_down,
+    choose_image_preview, clear_image_preview,
     import_lua_view, import_cpp_view, show_import_report, previous_import_result, next_import_result,
     view_import_source, back_to_import_report, save_import_copy,
     review_proposal, accept_proposal, reject_proposal,
     count,
   };
-  enum class Chooser { none, open, save, cpp, lua, application, import_project, import_view, import_copy };
+  enum class Chooser { none, open, save, cpp, lua, application, import_project, import_view, import_copy, image_preview };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, code };
   enum class Sheet { closed, view_settings, properties, application, import_report, proposal };
@@ -122,6 +123,13 @@ class DesignerUi {
   void refresh_picker_fields(const Node& node);
   bool read_picker_fields(const Document& document, Node& node);
   bool add_rich_text_fields(plainroot_ui_widget* parent);
+  bool add_media_fields(plainroot_ui_widget* parent);
+  void refresh_media_fields(const Node& node);
+  bool read_media_fields(Node& node);
+  void choose_image_preview();
+  void clear_image_preview();
+  void load_image_preview(std::string path);
+  void reset_image_previews();
   void refresh_rich_text_fields(const Node& node);
   bool rebuild_span_choices();
   void show_span();
@@ -324,6 +332,9 @@ class DesignerUi {
   plainroot_ui_widget* rich_text_fields_ = nullptr;
   Property span_choice_, span_text_, span_style_, span_action_;
   std::vector<RichSpan> span_draft_;
+  Property image_resource_, image_fit_, icon_color_;
+  plainroot_ui_widget* decorative_ = nullptr;
+  std::string pending_image_resource_;
   std::size_t selected_span_ = 0;
   Property action_name_, secondary_action_;
   Property typography_;

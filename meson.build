@@ -9,7 +9,8 @@ project(
 )
 
 toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.22.16', method: 'pkg-config')
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.29', method: 'pkg-config')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.30', method: 'pkg-config')
+image_dep = dependency('plainroot-image', version: '>= 0.5.0', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
@@ -57,7 +58,7 @@ proposal_test = executable('designer-proposal-test', 'tests/proposals_test.cpp',
 )
 test('designer MCP proposal transactions', proposal_test)
 
-designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, i18n_dep, icu_dep]
+designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, i18n_dep, icu_dep, image_dep]
 designer_args = []
 if markdown_dep.found()
   designer_deps += markdown_dep
@@ -72,6 +73,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_import.cpp',
   'src/designer_layout.cpp',
   'src/designer_menu.cpp',
+  'src/designer_media.cpp',
   'src/designer_pickers.cpp',
   'src/designer_project.cpp',
   'src/designer_proposals.cpp',
@@ -81,6 +83,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_viewport.cpp',
   'src/live_preview.cpp',
   'src/mcp_local.cpp',
+  'src/preview_image.cpp',
 ], dependencies: designer_deps, cpp_args: designer_args)
 designer_ui_dep = declare_dependency(link_with: designer_ui, dependencies: designer_deps)
 designer = executable('plainroot-designer', 'src/main.cpp',
@@ -102,7 +105,7 @@ test('designer static Lua source import', python,
   args: [files('tests/import_lua_test.py'), designer,
     files('tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
-      'tests/date_time.json', 'tests/rich_text.json')])
+      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json')])
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
@@ -110,7 +113,7 @@ test('designer static C++ source import', python,
       'tests/tabs.json', 'tests/switcher.json', 'tests/disclosure.json',
       'tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
-      'tests/date_time.json', 'tests/rich_text.json')])
+      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json')])
 
 subdir('po')
 
@@ -123,7 +126,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.22', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.23', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -464,6 +467,24 @@ rich_text_test = executable('designer-rich-text-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated links and rich text', rich_text_test, args: rich_text_args)
+
+media_cpp = custom_target('media C++ test view',
+  input: 'tests/media.json', output: 'media_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+media_args = []
+if lua_dep.found()
+  media_args += custom_target('media Lua test view',
+    input: 'tests/media.json', output: 'media_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+    build_by_default: true,
+  )
+endif
+media_test = executable('designer-media-view-test',
+  ['tests/media_view_test.cpp', media_cpp], dependencies: host_deps + [render_dep],
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated images and icons', media_test, args: media_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

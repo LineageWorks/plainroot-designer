@@ -221,7 +221,7 @@ bool Reader::direct_call(TSNode expression) {
     set_root(widget(args[1]));
   } else if ((name.starts_with("plainroot_ui_") || name == "host.slot" ||
               ((name == "record_page" || name == "record_progress" || name == "record_form_rule" ||
-                name == "record_paged" || name == "record_picker" ||
+                name == "record_paged" || name == "record_picker" || name == "record_image" ||
                 name == "append_rich_span") && generated_append_)) && !args.empty()) {
     if (name == "host.slot" && generated_append_ && args.size() == 3) mount_slot(known(2), args[1], expression);
     else property(name, known(0), args, expression);

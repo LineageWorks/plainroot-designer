@@ -1936,3 +1936,83 @@ msgstr "Новый фрагмент"
 #: src/designer_ui.cpp:490
 msgid "Sample text"
 msgstr "Пример текста"
+
+#: src/designer_files.cpp:123
+msgid "Choose a preview image"
+msgstr "Выберите изображение для предпросмотра"
+
+#: src/designer_layout.cpp:133 src/designer_ui.cpp:494
+msgid "Image"
+msgstr "Изображение"
+
+#: src/designer_layout.cpp:134 src/designer_ui.cpp:501
+msgid "Icon"
+msgstr "Значок"
+
+#: src/designer_media.cpp:10
+msgid "Decorative"
+msgstr "Декоративный элемент"
+
+#: src/designer_media.cpp:13
+msgid "Choose preview image"
+msgstr "Выбрать изображение для предпросмотра"
+
+#: src/designer_media.cpp:14
+msgid "Clear preview image"
+msgstr "Убрать изображение предпросмотра"
+
+#: src/designer_media.cpp:15
+msgid "Image resource ID"
+msgstr "Идентификатор ресурса изображения"
+
+#: src/designer_media.cpp:16
+msgid "Image fit"
+msgstr "Вписывание изображения"
+
+#: src/designer_media.cpp:17
+msgid "Fit inside"
+msgstr "Вписать целиком"
+
+#: src/designer_media.cpp:17
+msgid "Crop to fill"
+msgstr "Заполнить с обрезкой"
+
+#: src/designer_media.cpp:18
+msgid "Icon color"
+msgstr "Цвет значка"
+
+#: src/designer_media.cpp:19
+msgid "On surface"
+msgstr "На поверхности"
+
+#: src/designer_media.cpp:19
+msgid "Primary"
+msgstr "Основной"
+
+#: src/designer_media.cpp:19
+msgid "Secondary"
+msgstr "Дополнительный"
+
+#: src/designer_media.cpp:88
+msgid "Could not load the preview image."
+msgstr "Не удалось загрузить изображение предпросмотра."
+
+#: src/designer_media.cpp:93
+msgid "Preview image loaded."
+msgstr "Изображение предпросмотра загружено."
+
+#: src/designer_media.cpp:102
+msgid "Preview image cleared."
+msgstr "Изображение предпросмотра убрано."
+
+#: src/designer_sheet.cpp:130
+msgid "Image width"
+msgstr "Ширина изображения"
+
+#: src/designer_sheet.cpp:130
+msgid "Image height"
+msgstr "Высота изображения"
+
+#: src/designer_sheet.cpp:130
+msgid "Icon size"
+msgstr "Размер значка"

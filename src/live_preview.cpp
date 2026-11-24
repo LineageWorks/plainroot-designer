@@ -144,6 +144,24 @@ bool LivePreview::initialize(plainroot_ui_context* context, plainroot_ui_widget*
 bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   const auto size = text_length(node.label);
   switch (node.kind) {
+    case Kind::image: {
+      const auto sample = std::ranges::find(image_samples_, node.image_resource, &ImageSample::resource);
+      const auto info = sample == image_samples_.end() ? PreviewImage{} : sample->image;
+      const auto* fit = appearance_option(node);
+      if (info.id == 0 && plainroot_ui_widget_set_surface_color_role_v1(
+              root, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3) != PLAINROOT_UI_RESULT_OK)
+        return false;
+      return add_child(root, plainroot_ui_image_create_v2(context_, info.id, info.width,
+          info.height, node.image_width, node.image_height,
+          (fit ? fit : &image_fits.front())->value,
+          node.decorative ? nullptr : node.label.data(), node.decorative ? 0 : size, node.decorative, node.flex));
+    }
+    case Kind::icon: {
+      const auto* color = appearance_option(node);
+      return add_child(root, plainroot_ui_icon_create_v2(context_, bundled_icon_id(node.icon),
+          node.icon_size, (color ? color : &icon_colors.front())->value,
+          node.decorative ? nullptr : node.label.data(), node.decorative ? 0 : size, node.decorative, node.flex));
+    }
     case Kind::link:
       return add_child(root, plainroot_ui_link_create_v1(context_, node.label.data(), size,
           node.action.data(), text_length(node.action), node.flex,
@@ -426,7 +444,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
                         node->kind == Kind::code_block ||
                         node->kind == Kind::progress_indicator || node->kind == Kind::pagination ||
                         is_date_time_picker(node->kind) || node->kind == Kind::link ||
-                        node->kind == Kind::rich_text) &&
+                        node->kind == Kind::rich_text || is_media(node->kind)) &&
                        node->flex != 0)) &&
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
         return false;
@@ -516,10 +534,45 @@ bool LivePreview::update(const Document& design, NodeId selection) {
       !add_child(next.get(), label(context_, _("Add a widget to preview it here."))))
     return false;
   if (!replace_child(host_, content_, next.release())) return false;
+  for (auto& sample : image_samples_)
+    sample.used = !sample.resource.empty() && std::ranges::any_of(design.nodes, [&](const Node& node) {
+      return node.kind == Kind::image && node.image_resource == sample.resource;
+    });
   items_ = std::move(items);
   branches_ = std::move(branches);
   set_selection(selection);
   return true;
+}
+
+bool LivePreview::set_image_sample(plainroot_toolkit_window* window, std::string key, const std::string& path) {
+  auto slot = std::ranges::find(image_samples_, key, &ImageSample::resource);
+  if (slot == image_samples_.end())
+    slot = std::ranges::find_if(image_samples_, [](const auto& candidate) { return !candidate.used; });
+  if (slot == image_samples_.end()) return false;
+  const auto image = upload_preview_image(window, path, slot->image.id);
+  if (!image) return false;
+  *slot = {std::move(key), *image, true};
+  return true;
+}
+
+bool LivePreview::has_image_sample(std::string_view key) const {
+  return std::ranges::find(image_samples_, key, &ImageSample::resource) != image_samples_.end();
+}
+
+void LivePreview::clear_image_sample(std::string_view key) {
+  if (const auto slot = std::ranges::find(image_samples_, key, &ImageSample::resource); slot != image_samples_.end()) {
+    slot->resource.clear();
+    slot->used = false;
+  }
+}
+
+void LivePreview::clear_image_samples() {
+  // Keep reusable renderer handles until window teardown. A submitted frame
+  // can still refer to the previous image after the preview tree is replaced.
+  for (auto& sample : image_samples_) {
+    sample.resource.clear();
+    sample.used = false;
+  }
 }
 
 }  // namespace plainroot::designer

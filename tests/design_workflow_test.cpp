@@ -880,6 +880,49 @@ int main(int argc, char** argv) {
     }
   }
 
+  {
+    const auto path = (temporary.path / "media.json").string();
+    if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+    ui.open(path);
+    const auto choose = [&](std::string_view name, int32_t value) {
+      auto* field = const_cast<plainroot_ui_widget*>(fixture::named(root, name, PLAINROOT_UI_WIDGET_DROPDOWN));
+      return plainroot_ui_dropdown_set_value_v1(field, value) == PLAINROOT_UI_RESULT_OK;
+    };
+    const auto field = [&](std::string_view name, std::string_view text) {
+      return set_property(name, PLAINROOT_UI_WIDGET_TEXT_FIELD, text);
+    };
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !act("Image", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !field("Image resource ID", "../asset.png") || !act("Apply properties") ||
+        !fixture::named(root, "Start with a letter or underscore. Use letters, digits, and underscores.") ||
+        !field("Image resource ID", "hero") || !field("Image width", "256") ||
+        !field("Image height", "112") || !choose("Image fit", 1) ||
+        !act("Apply properties") || !act("Close side sheet") ||
+        !act("Icon", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !choose("Bundled icon", PLAINROOT_UI_ICON_ARROW_BACK) || !field("Icon size", "40") ||
+        !choose("Icon color", 1) || !act("Decorative", PLAINROOT_UI_WIDGET_SWITCH) ||
+        !act("Apply properties") || !act("Close side sheet") || !save()) {
+      std::cerr << "Media authoring must validate resource keys and save the edited image and icon properties\n";
+      return 1;
+    }
+    const auto bytes = read_design_file(path);
+    const auto document = bytes ? decode_document(*bytes) : std::nullopt;
+    if (!document || document->nodes.size() != 2) return 1;
+    const auto& image = document->nodes[0];
+    const auto& icon = document->nodes[1];
+    if (image.kind != Kind::image || image.image_resource != "hero" || image.appearance != "cover" ||
+        image.image_width != 256 || image.image_height != 112 ||
+        icon.kind != Kind::icon || icon.icon != "arrow_back" || icon.icon_size != 40 ||
+        icon.appearance != "primary" || !icon.decorative) return 1;
+    ui.open(path);
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !fixture::named(root, "Image", PLAINROOT_UI_WIDGET_IMAGE) ||
+        fixture::named(root, "Icon", PLAINROOT_UI_WIDGET_ICON)) {
+      std::cerr << "Preview must retain native image geometry and hide decorative icons from the accessible tree\n";
+      return 1;
+    }
+  }
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

@@ -9,6 +9,7 @@
 namespace plainroot::designer {
 
 void DesignerUi::reset_document(bool open) {
+  reset_image_previews();
   dismiss_sheet(false);
   action_selection_ = 0;
   document_open_ = open;
@@ -32,6 +33,7 @@ void DesignerUi::open(std::string path) {
     status(_("Could not open a valid design document."));
     return;
   }
+  reset_image_previews();
   dismiss_sheet(false);
   action_selection_ = 0;
   imported_.reset();
@@ -114,10 +116,11 @@ void DesignerUi::choose(Chooser action) {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER;
     options.title_utf8 = action == Chooser::application ? _("Choose an application export folder") :
         action == Chooser::import_project ? _("Choose the source project folder") : _("Choose an import export folder");
-  } else if (action == Chooser::open || action == Chooser::import_view) {
+  } else if (action == Chooser::open || action == Chooser::import_view || action == Chooser::image_preview) {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
     const bool import_cpp = import_language_ == ImportLanguage::cpp;
     options.title_utf8 = action == Chooser::open ? _("Open design") :
+        action == Chooser::image_preview ? _("Choose a preview image") :
         import_cpp ? _("Choose a C++ view to import") : _("Choose a Lua view to import");
     if (action == Chooser::import_view) {
       options.initial_folder_bytes = chosen_import_project_.data();
@@ -148,15 +151,20 @@ void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
   const auto action = std::exchange(self.chooser_, Chooser::none);
   const auto project = action == Chooser::import_view ?
       std::exchange(self.chosen_import_project_, {}) : std::string{};
-  if (result == PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED) return;
+  if (result == PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED) {
+    if (action == Chooser::image_preview) self.pending_image_resource_.clear();
+    return;
+  }
   if (result != PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED || !choices || count != 1 ||
       !choices[0].local_path_bytes || choices[0].local_path_length == 0) {
+    if (action == Chooser::image_preview) self.pending_image_resource_.clear();
     self.status(_("The file chooser could not provide a local path."));
     return;
   }
   std::string path(choices[0].local_path_bytes, choices[0].local_path_length);
   switch (action) {
     case Chooser::open: self.open(std::move(path)); break;
+    case Chooser::image_preview: self.load_image_preview(std::move(path)); break;
     case Chooser::save: self.save_to(std::move(path), false); break;
     case Chooser::import_project:
       self.chosen_import_project_ = std::move(path);

@@ -36,7 +36,7 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab,
                              Kind::split_button, Kind::form_field, Kind::pagination, Kind::carousel,
                              Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
-                             Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text,
+                             Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text, Kind::image, Kind::icon,
                              Kind::progress_indicator,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
@@ -269,6 +269,27 @@ class ViewReader {
         node.action = scalar(get("action"), Type::string);
         if (!valid_label(node.label) || !valid_action_id(node.action)) return false;
         break;
+      case Kind::image:
+      case Kind::icon: {
+        if (const auto* decorative = get("decorative")) {
+          if (decorative->type != Type::boolean) return false;
+          node.decorative = decorative->text == "true";
+        }
+        const auto* name = get("accessible_name");
+        if (node.decorative) {
+          if (name) return false;
+          node.label = kind_name(node.kind);
+        } else {
+          node.label = message(name, issues);
+          if (!valid_label(node.label)) return false;
+        }
+        if (node.kind == Kind::image) {
+          node.image_resource = scalar(get("resource"), Type::string);
+          if (node.image_width == 0 || node.image_height == 0 ||
+              node.image_resource.empty() || !valid_numeric_key(node.image_resource)) return false;
+        }
+        break;
+      }
       case Kind::rich_text: {
         if (const auto* name = get("accessible_name")) {
           node.label = message(name, issues);

@@ -1922,3 +1922,83 @@ msgstr "مقطع جديد"
 #: src/designer_ui.cpp:490
 msgid "Sample text"
 msgstr "نص نموذجي"
+
+#: src/designer_files.cpp:123
+msgid "Choose a preview image"
+msgstr "اختر صورة للمعاينة"
+
+#: src/designer_layout.cpp:133 src/designer_ui.cpp:494
+msgid "Image"
+msgstr "صورة"
+
+#: src/designer_layout.cpp:134 src/designer_ui.cpp:501
+msgid "Icon"
+msgstr "أيقونة"
+
+#: src/designer_media.cpp:10
+msgid "Decorative"
+msgstr "للزينة"
+
+#: src/designer_media.cpp:13
+msgid "Choose preview image"
+msgstr "اختيار صورة المعاينة"
+
+#: src/designer_media.cpp:14
+msgid "Clear preview image"
+msgstr "إزالة صورة المعاينة"
+
+#: src/designer_media.cpp:15
+msgid "Image resource ID"
+msgstr "معرّف مورد الصورة"
+
+#: src/designer_media.cpp:16
+msgid "Image fit"
+msgstr "ملاءمة الصورة"
+
+#: src/designer_media.cpp:17
+msgid "Fit inside"
+msgstr "احتواء الصورة كاملةً"
+
+#: src/designer_media.cpp:17
+msgid "Crop to fill"
+msgstr "الملء بالاقتصاص"
+
+#: src/designer_media.cpp:18
+msgid "Icon color"
+msgstr "لون الأيقونة"
+
+#: src/designer_media.cpp:19
+msgid "On surface"
+msgstr "على السطح"
+
+#: src/designer_media.cpp:19
+msgid "Primary"
+msgstr "أساسي"
+
+#: src/designer_media.cpp:19
+msgid "Secondary"
+msgstr "ثانوي"
+
+#: src/designer_media.cpp:88
+msgid "Could not load the preview image."
+msgstr "تعذّر تحميل صورة المعاينة."
+
+#: src/designer_media.cpp:93
+msgid "Preview image loaded."
+msgstr "حُمّلت صورة المعاينة."
+
+#: src/designer_media.cpp:102
+msgid "Preview image cleared."
+msgstr "أُزيلت صورة المعاينة."
+
+#: src/designer_sheet.cpp:130
+msgid "Image width"
+msgstr "عرض الصورة"
+
+#: src/designer_sheet.cpp:130
+msgid "Image height"
+msgstr "ارتفاع الصورة"
+
+#: src/designer_sheet.cpp:130
+msgid "Icon size"
+msgstr "حجم الأيقونة"

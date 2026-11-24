@@ -18,6 +18,7 @@ PAGING = Path(sys.argv[9]).resolve()
 CHIPS = Path(sys.argv[10]).resolve()
 DATE_TIME = Path(sys.argv[11]).resolve()
 RICH_TEXT = Path(sys.argv[12]).resolve()
+MEDIA = Path(sys.argv[13]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -305,6 +306,20 @@ def test_rich_text(project):
     assert invalid.read_bytes() == duplicate
 
 
+def test_media(project):
+    source = project / "media.ui.lua"
+    run("--export-lua", MEDIA, source)
+    original = source.read_bytes()
+    output = project / "media-lua-copy"
+    run("--import-lua", project, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(MEDIA.read_bytes())["nodes"]
+    for expected, node in zip(authored, recovered, strict=True):
+        for key in ("kind", "label", "properties"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -331,3 +346,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
             assert node[key] == expected[key], (key, node, expected)
     assert source.read_bytes() == original
     test_rich_text(project)
+    test_media(project)
