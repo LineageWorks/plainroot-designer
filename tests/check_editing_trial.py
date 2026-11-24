@@ -13,6 +13,8 @@ def check_design(path, caption):
     expected = [dict(node, parent=0, properties={}) for node in original["nodes"]]
     original_ids = {node["id"] for node in expected}
     saved = json.loads(path.read_bytes())
+    if saved["version"] == original["version"]:
+        raise ValueError("The design is still in the original fixture format. Save the edited design in Designer.")
     if saved["root"] != {"kind": "column", "spacing": 12}:
         raise ValueError("The saved form changed the original root layout.")
     if [node for node in saved["nodes"] if node["id"] in original_ids] != expected:
