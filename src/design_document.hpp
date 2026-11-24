@@ -17,13 +17,14 @@ inline constexpr std::size_t maximum_value_bytes = 2048;
 inline constexpr std::size_t maximum_action_bytes = 64;
 inline constexpr std::size_t maximum_document_bytes = 256 * 1024;
 inline constexpr std::size_t maximum_dropdown_options = 64;
+inline constexpr unsigned maximum_scroll_extent = 4096;
 
 using NodeId = std::int32_t;
 
 enum class Kind {
   label, text_field, toggle, button, markdown, row, column, padding, scroll, adaptive_grid,
   responsive, slider, number_stepper, validated_text, slot, paragraph, text_area, dropdown,
-  checkbox, card, callout, divider,
+  checkbox, card, callout, divider, horizontal_scroll, scroll_area,
 };
 
 struct NumericProperties {
@@ -71,6 +72,10 @@ struct Node {
   DropdownProperties dropdown{};
   std::string appearance{};
   unsigned flex = 0;
+  unsigned viewport_width = 0;
+  unsigned viewport_height = 0;
+  unsigned content_width = 0;
+  unsigned content_height = 0;
 
   bool operator==(const Node&) const = default;
 };
@@ -81,6 +86,7 @@ struct IntegerProperty {
   unsigned minimum;
   unsigned maximum;
   unsigned kinds;
+  bool omit_zero = false;
 };
 
 constexpr unsigned kind_mask(Kind kind) { return 1u << static_cast<unsigned>(kind); }
@@ -99,7 +105,15 @@ inline constexpr std::array integer_properties{
     IntegerProperty{"breakpoint", &Node::breakpoint, 240, 3840, kind_mask(Kind::responsive)},
     IntegerProperty{"visible_lines", &Node::visible_lines, 1, 100, kind_mask(Kind::text_area)},
     IntegerProperty{"max_bytes", &Node::max_bytes, 1, maximum_value_bytes, kind_mask(Kind::text_area)},
-    IntegerProperty{"flex", &Node::flex, 0, maximum_flex_weight, flex_kinds},
+    IntegerProperty{"flex", &Node::flex, 0, maximum_flex_weight, flex_kinds, true},
+    IntegerProperty{"viewport_width", &Node::viewport_width, 0, maximum_scroll_extent,
+        kind_mask(Kind::scroll) | kind_mask(Kind::horizontal_scroll) | kind_mask(Kind::scroll_area), true},
+    IntegerProperty{"viewport_height", &Node::viewport_height, 0, maximum_scroll_extent,
+        kind_mask(Kind::scroll) | kind_mask(Kind::scroll_area), true},
+    IntegerProperty{"content_width", &Node::content_width, 0, maximum_scroll_extent,
+        kind_mask(Kind::scroll_area), true},
+    IntegerProperty{"content_height", &Node::content_height, 0, maximum_scroll_extent,
+        kind_mask(Kind::scroll_area), true},
 };
 
 bool integer_property_applies(const IntegerProperty& property, Kind kind);
@@ -114,6 +128,7 @@ struct Document {
 
 std::string_view kind_name(Kind kind);
 bool is_layout(Kind kind);
+bool is_scroll_area(Kind kind);
 bool is_numeric(Kind kind);
 bool is_boolean(Kind kind);
 bool valid_numeric(const NumericProperties& range);

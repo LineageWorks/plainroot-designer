@@ -232,8 +232,8 @@ msgid "Padding"
 msgstr "Innenabstand"
 
 #: src/designer_layout.cpp:135 src/designer_ui.cpp:341
-msgid "Scroll area"
-msgstr "Scrollbereich"
+msgid "Vertical scroll area"
+msgstr "Vertikaler Scrollbereich"
 
 #: src/designer_layout.cpp:136 src/designer_ui.cpp:342
 msgid "Adaptive grid"
@@ -1303,3 +1303,24 @@ msgstr "Warnung"
 
 msgid "Error"
 msgstr "Fehler"
+
+msgid "Horizontal scroll area"
+msgstr "Horizontaler Scrollbereich"
+
+msgid "Two-axis scroll area"
+msgstr "Zweiachsiger Scrollbereich"
+
+msgid "Scroll viewport width"
+msgstr "Breite des sichtbaren Scrollbereichs"
+
+msgid "Scroll viewport height"
+msgstr "Höhe des sichtbaren Scrollbereichs"
+
+msgid "Fixed content width"
+msgstr "Feste Inhaltsbreite"
+
+msgid "Fixed content height"
+msgstr "Feste Inhaltshöhe"
+
+msgid "Set both fixed content dimensions, or use zero for both."
+msgstr "Legen Sie beide festen Inhaltsmaße fest oder geben Sie für beide null ein."

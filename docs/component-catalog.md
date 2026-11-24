@@ -1,11 +1,13 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.16 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.17 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
-accents and the workbench tab callback require UI 0.34.16.
+accents and the workbench tab callback require UI 0.34.16. Keyboard focus
+and paging in the new scroll areas require UI 0.34.17.
 Toolkit Lua 0.9.0 is the baseline for the original components. Cards and
 checkboxes require Toolkit Lua 0.9.1. Callouts and dividers require Toolkit
-Lua 0.9.2. Configure Designer with
+Lua 0.9.2. Horizontal and two-axis scroll areas require Toolkit Lua 0.9.3.
+Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
 
@@ -17,7 +19,9 @@ view tests.
 | Padding | Uniform logical inset and one child. | [Nested layout fixture](../tests/nested.json) |
 | Card | Ordered children, a flex weight from 0 to 100, and filled, outlined, or elevated style. Automatic uses filled. | [Content fixture](../tests/content.json) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Callout | Ordered children, a flex weight from 0 to 100, and information, success, warning, or error tone. Automatic uses information. Add a label or wrapping paragraph to communicate the message. The accent follows the reading direction. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
-| Vertical scroll area | One child with its own layout. | [Nested layout fixture](../tests/nested.json) |
+| Vertical scroll area | One child that reflows at the available width. Preferred viewport width and height accept 0–4096 logical units. Zero uses automatic sizing. | [Nested layout fixture](../tests/nested.json) · [Scroll fixture](../tests/scroll.json) |
+| Horizontal scroll area | One child at its intrinsic width, a preferred viewport width, a localized accessible name, and keyboard paging when content overflows. | [Scroll fixture](../tests/scroll_view_test.cpp) |
+| Two-axis scroll area | One child, preferred viewport dimensions, and an optional fixed content extent. Set both content dimensions in 1–4096 logical units or use zero for both. Overflow supports keyboard paging on both axes. | [Scroll fixture](../tests/scroll_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Adaptive grid | Spacing, minimum column width, maximum columns, and ordered children. | [Nested layout fixture](../tests/nested.json) |
 | Responsive view | Compact and wide children, with a logical-width breakpoint. | [Nested layout fixture](../tests/nested_view_test.cpp) |
 | Label | Localized text and 15 typography roles across Display, Headline, Title, Body, and Label. Choose a family and size in the inspector, or leave the native default with Automatic. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
@@ -75,6 +79,18 @@ installed import paths recovered the divider orientations, callout tones,
 and wrapped body text from the generated files. The import reports flag
 translation context metadata for review.
 
+The scroll fixture checks preferred viewport height, fixed content width,
+clipping, vertical and horizontal keyboard paging, and vertical wheel
+input inside a nested horizontal area. An empty scroll area stays out of
+the keyboard focus order. Both generated hosts run at all three reference
+sizes in English and Arabic with light, dark, and high-contrast themes.
+The authoring workflow rejects a fixed extent with only one dimension
+and saves both dimensions when supplied. The installed Designer showed
+the scrollbar placement in English on the laptop profile and in Arabic
+on the tablet profile. Its CLI reproduced both fixture exports and
+recovered scroll kinds, names, extents, and nesting from each file.
+[Scroll fixture](../tests/scroll.json) · [Paired host test](../tests/scroll_view_test.cpp)
+
 Rows, columns, padding, cards, labels, and buttons accept a whole-number flex weight
 from 0 to 100 in the inspector. In a linear parent, positive weights let
 children share excess space and shrink when the available extent decreases.
@@ -117,7 +133,6 @@ and a passing preview and export fixture establish the supported targets.
 | Alignment and centered row | Pending. UI. | Define logical alignment and stretch, including direction-aware placement. |
 | Fixed grid | Pending. UI. | Validate cell placement, dimensions, and overflow against authored child bounds. |
 | Adaptive box and wrap | Pending. UI. | Validate logical spacing and wrapping at resize thresholds. |
-| Horizontal and two-axis scrolling | Pending. UI. | Define scroll direction and content extent, then check nested clipping and keyboard scrolling. |
 | Generic form field | Pending beyond the qualified required text field. UI and Toolkit Lua. | Allow a typed input child and map helper and error text, validation, and focus. |
 | Radio group and radio button | Pending. UI. | Define stable option values and enforce single selection and child roles. |
 | Search and password fields | Pending. UI. | Define accessible captions and value/submit behavior. Password fixtures need synthetic input and masked display. |

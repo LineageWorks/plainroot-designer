@@ -78,7 +78,9 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
     return false;
   const std::array<std::string_view, integer_properties.size()> captions{
       _("Spacing"), _("Padding size"), _("Maximum columns"), _("Minimum column width"),
-      _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight")};
+      _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight"),
+      _("Scroll viewport width"), _("Scroll viewport height"), _("Fixed content width"),
+      _("Fixed content height")};
   for (std::size_t index = 0; index < captions.size(); ++index) {
     auto& field = integer_fields_[index];
     if (!add_property(parent, field, captions[index], 4) ||
@@ -201,6 +203,12 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
     }
     node.*descriptor.value = amount;
     (void)plainroot_ui_form_field_set_error_v1(field.group, "", 0);
+  }
+  if ((node.content_width == 0) != (node.content_height == 0)) {
+    const auto missing = node.content_width == 0 ? &Node::content_width : &Node::content_height;
+    const auto field = std::ranges::find(integer_properties, missing, &IntegerProperty::value);
+    return field_error(integer_fields_[static_cast<std::size_t>(field - integer_properties.begin())],
+                       _("Set both fixed content dimensions, or use zero for both."));
   }
   if (node.kind == Kind::validated_text) {
     node.required_message = field_text(required_message_.input);

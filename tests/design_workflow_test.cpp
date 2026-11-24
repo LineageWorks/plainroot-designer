@@ -662,6 +662,27 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  const auto scroll_path = (temporary.path / "scroll.json").string();
+  if (write_design_file(scroll_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(scroll_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !act("Two-axis scroll area", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !set_dimension("Scroll viewport width", "220") || !set_dimension("Scroll viewport height", "144") ||
+      !set_dimension("Fixed content width", "800") || !act("Apply properties") ||
+      !fixture::named(root, "Set both fixed content dimensions, or use zero for both.") ||
+      !set_dimension("Fixed content height", "600") || !act("Apply properties") ||
+      !act("Close side sheet") || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+    std::cerr << "The scroll properties must reject a missing dimension and save a valid pair\n";
+    return 1;
+  }
+  const auto scroll_bytes = read_design_file(scroll_path);
+  const auto scroll_design = scroll_bytes ? decode_document(*scroll_bytes) : std::nullopt;
+  if (!scroll_design || scroll_design->nodes.size() != 2) return 1;
+  const auto& area = scroll_design->nodes.front();
+  if (area.kind != Kind::scroll_area || area.viewport_width != 220 || area.viewport_height != 144 ||
+      area.content_width != 800 || area.content_height != 600 || scroll_design->nodes[1].parent != area.id)
+    return 1;
+
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;

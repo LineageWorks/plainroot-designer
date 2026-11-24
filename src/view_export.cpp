@@ -217,7 +217,16 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
       break;
     }
     case Kind::scroll:
-      output << "plainroot_ui_vertical_scroll_area_create_v1(context, 0.0F, 0.0F, 1.0F)";
+      output << "plainroot_ui_vertical_scroll_area_create_v1(context, "
+             << node.viewport_width << ".0F, " << node.viewport_height << ".0F, 1.0F)";
+      break;
+    case Kind::horizontal_scroll:
+      output << "plainroot_ui_horizontal_scroll_area_create_v1(context, "
+             << node.viewport_width << ".0F, 0.0F)";
+      break;
+    case Kind::scroll_area:
+      output << "plainroot_ui_scroll_area_create_v1(context, "
+             << node.viewport_width << ".0F, " << node.viewport_height << ".0F, 0.0F)";
       break;
     case Kind::adaptive_grid:
       output << "plainroot_ui_adaptive_grid_create_v1(context, " << node.minimum_width
@@ -230,6 +239,19 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
     default: return;
   }
   output << ";\n    if (!append(" << name << ", " << parent << ")) return nullptr;\n";
+  if (is_scroll_area(node.kind) && node.kind != Kind::scroll) {
+    output << "    const auto scroll_name = translate(" << literal(node.label) << ", "
+           << literal(message_context(node.id)) << ");\n"
+           << "    if (plainroot_ui_scroll_area_set_keyboard_navigation_v1(" << name
+           << ", 1) != PLAINROOT_UI_RESULT_OK ||\n"
+           << "        plainroot_ui_widget_set_accessible_name_v1(" << name
+           << ", scroll_name.data(), length(scroll_name)) != PLAINROOT_UI_RESULT_OK";
+    if (node.content_width != 0)
+      output << " ||\n        plainroot_ui_scroll_area_set_content_size_v1(" << name << ", "
+             << node.content_width << ".0F, " << node.content_height << ".0F) != PLAINROOT_UI_RESULT_OK";
+    output << ") {\n      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n"
+           << "      return nullptr;\n    }\n";
+  }
   const auto children = children_of(document, node.id);
   if (node.kind == Kind::responsive) {
     for (std::size_t index = 0; index < std::max<std::size_t>(children.size(), 1); ++index) {
@@ -252,7 +274,7 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
     }
     return;
   }
-  if (children.empty() && (node.kind == Kind::padding || node.kind == Kind::scroll))
+  if (children.empty() && (node.kind == Kind::padding || is_scroll_area(node.kind)))
     output << "    if (!append(plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 0), "
            << name << ")) return nullptr;\n";
   for (const auto* child : children) write_cpp_node(output, document, *child, name);
@@ -465,11 +487,19 @@ void write_lua_layout(std::ostringstream& output, const Document& document, cons
   if (!node.appearance.empty())
     output << ", " << appearance_key(node.kind) << " = " << literal(node.appearance);
   if (node.kind == Kind::scroll) output << ", flex = 1";
+  if (is_scroll_area(node.kind)) {
+    if (node.kind != Kind::scroll)
+      output << ", accessible_name = " << localized_lua(node.label, message_context(node.id));
+    if (node.viewport_width != 0) output << ", viewport_width = " << node.viewport_width;
+    if (node.viewport_height != 0) output << ", viewport_height = " << node.viewport_height;
+    if (node.content_width != 0)
+      output << ", content_width = " << node.content_width << ", content_height = " << node.content_height;
+  }
   if (node.flex != 0) output << ", flex = " << node.flex;
   if (node.kind == Kind::adaptive_grid)
     output << ", min_column_width = " << node.minimum_width << ", max_columns = " << node.columns;
   output << ", children = {";
-  if (children.empty() && (node.kind == Kind::padding || node.kind == Kind::scroll))
+  if (children.empty() && (node.kind == Kind::padding || is_scroll_area(node.kind)))
     output << " { type = \"column\" }";
   for (const auto* child : children) {
     output << " ";
@@ -649,6 +679,8 @@ std::optional<ApplicationBundle> generate_application(const ApplicationDesign& a
     std::vector<std::string> form_fields;
     for (const auto& node : document->nodes) {
       if (node.kind == Kind::paragraph) add_message(paragraph_context(node.id), node.value);
+      else if (is_scroll_area(node.kind) && node.kind != Kind::scroll)
+        add_message(message_context(node.id), node.label);
       else if (!is_layout(node.kind) && node.kind != Kind::slot && node.kind != Kind::divider)
         add_message(message_context(node.id), node.label);
       if (node.kind == Kind::text_area)

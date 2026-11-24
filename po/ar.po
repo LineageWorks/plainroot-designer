@@ -223,8 +223,8 @@ msgid "Padding"
 msgstr "حشوة داخلية"
 
 #: src/designer_layout.cpp:135 src/designer_ui.cpp:341
-msgid "Scroll area"
-msgstr "منطقة تمرير"
+msgid "Vertical scroll area"
+msgstr "منطقة تمرير عمودي"
 
 #: src/designer_layout.cpp:136 src/designer_ui.cpp:342
 msgid "Adaptive grid"
@@ -1284,3 +1284,24 @@ msgstr "تحذير"
 
 msgid "Error"
 msgstr "خطأ"
+
+msgid "Horizontal scroll area"
+msgstr "منطقة تمرير أفقي"
+
+msgid "Two-axis scroll area"
+msgstr "منطقة تمرير بمحورين"
+
+msgid "Scroll viewport width"
+msgstr "عرض منطقة التمرير المرئية"
+
+msgid "Scroll viewport height"
+msgstr "ارتفاع منطقة التمرير المرئية"
+
+msgid "Fixed content width"
+msgstr "عرض المحتوى الثابت"
+
+msgid "Fixed content height"
+msgstr "ارتفاع المحتوى الثابت"
+
+msgid "Set both fixed content dimensions, or use zero for both."
+msgstr "اضبط بُعدَي المحتوى الثابتين أو استخدم الصفر لكليهما."

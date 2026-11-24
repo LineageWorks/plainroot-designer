@@ -216,7 +216,7 @@ msgid "Padding"
 msgstr ""
 
 #: src/designer_layout.cpp:135 src/designer_ui.cpp:341
-msgid "Scroll area"
+msgid "Vertical scroll area"
 msgstr ""
 
 #: src/designer_layout.cpp:136 src/designer_ui.cpp:342
@@ -1269,4 +1269,25 @@ msgid "Warning"
 msgstr ""
 
 msgid "Error"
+msgstr ""
+
+msgid "Horizontal scroll area"
+msgstr ""
+
+msgid "Two-axis scroll area"
+msgstr ""
+
+msgid "Scroll viewport width"
+msgstr ""
+
+msgid "Scroll viewport height"
+msgstr ""
+
+msgid "Fixed content width"
+msgstr ""
+
+msgid "Fixed content height"
+msgstr ""
+
+msgid "Set both fixed content dimensions, or use zero for both."
 msgstr ""

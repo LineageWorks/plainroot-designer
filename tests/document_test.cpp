@@ -86,6 +86,24 @@ int main() {
   feedback.nodes[2].appearance = "horizontal";
   feedback.nodes[0].appearance = "purple";
   if (!check(!generate_views(feedback), "A callout rejects arbitrary tones")) return 1;
+  Document scroll{{
+      {1, Kind::scroll_area, "Canvas", {}, {}, false},
+      {2, Kind::label, "Content", {}, {}, false, 1},
+  }, 3};
+  auto& area = scroll.nodes.front();
+  area.viewport_width = 220;
+  area.viewport_height = 144;
+  area.content_width = 1800;
+  if (!check(!encode_document(scroll), "A fixed scroll extent requires both dimensions")) return 1;
+  area.content_height = 1400;
+  const auto scroll_bytes = encode_document(scroll);
+  if (!check(scroll_bytes && decode_document(*scroll_bytes) == scroll,
+             "The viewport and fixed extent reopen with their authored dimensions")) return 1;
+  area.content_height = maximum_scroll_extent + 1;
+  if (!check(!generate_views(scroll), "Reject fixed content beyond the authored range")) return 1;
+  area.content_height = 1400;
+  area.kind = Kind::horizontal_scroll;
+  if (!check(!generate_views(scroll), "Horizontal-only areas reject a fixed two-axis extent")) return 1;
   History history;
   if (!check(history.commit(design) && history.undo() &&
                  history.document().nodes.empty() && history.document().next_id == 6 &&

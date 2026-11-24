@@ -22,7 +22,8 @@ constexpr std::array kinds{
     Kind::label, Kind::text_field, Kind::toggle, Kind::button, Kind::markdown,
     Kind::row, Kind::column, Kind::padding, Kind::scroll, Kind::adaptive_grid, Kind::responsive,
     Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot, Kind::paragraph, Kind::text_area,
-    Kind::dropdown, Kind::checkbox, Kind::card, Kind::callout, Kind::divider};
+    Kind::dropdown, Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::horizontal_scroll,
+    Kind::scroll_area};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -84,7 +85,7 @@ Json encode_properties(const Node& node) {
   if (node.kind == Kind::text_area && !node.placeholder.empty())
     properties["placeholder"] = node.placeholder;
   for (const auto& property : integer_properties)
-    if (applies(property, node.kind) && (property.value != &Node::flex || node.flex != 0))
+    if (applies(property, node.kind) && (!property.omit_zero || node.*property.value != 0))
       properties[property.key] = node.*property.value;
   return properties;
 }
@@ -146,6 +147,8 @@ std::string_view kind_name(Kind kind) {
     case Kind::column: return "column";
     case Kind::padding: return "padding";
     case Kind::scroll: return "scroll";
+    case Kind::horizontal_scroll: return "horizontal_scroll";
+    case Kind::scroll_area: return "scroll_area";
     case Kind::adaptive_grid: return "adaptive_grid";
     case Kind::responsive: return "responsive_view";
     case Kind::slider: return "slider";
@@ -175,13 +178,19 @@ std::size_t child_limit(Kind kind) {
     case Kind::callout:
     case Kind::adaptive_grid: return maximum_nodes;
     case Kind::padding:
-    case Kind::scroll: return 1;
+    case Kind::scroll:
+    case Kind::horizontal_scroll:
+    case Kind::scroll_area: return 1;
     case Kind::responsive: return 2;
     default: return 0;
   }
 }
 
 bool is_layout(Kind kind) { return child_limit(kind) != 0; }
+
+bool is_scroll_area(Kind kind) {
+  return kind == Kind::scroll || kind == Kind::horizontal_scroll || kind == Kind::scroll_area;
+}
 
 bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }
 
@@ -281,6 +290,7 @@ bool valid_document(const Document& document) {
     if (node.kind == Kind::dropdown ? !valid_dropdown(node.dropdown)
                                     : node.dropdown != DropdownProperties{}) return false;
     if (!node.appearance.empty() && !appearance_option(node)) return false;
+    if ((node.content_width == 0) != (node.content_height == 0)) return false;
     if (is_numeric(node.kind)) {
       if (!valid_numeric(node.numeric) || !valid_numeric_key(node.numeric.key)) return false;
       if (!node.numeric.key.empty() && std::ranges::any_of(document.nodes, [&](const Node& peer) {

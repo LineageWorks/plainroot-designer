@@ -32,6 +32,15 @@ rule between columns. Add a **Callout** and put a Label or Paragraph inside
 it. **Callout tone** sets the accent, and the child text communicates the
 message.
 
+The palette has vertical, horizontal, and two-axis scroll areas. Add one
+child to each area, such as a column or a row. In **Properties**, set the
+preferred scroll viewport dimensions, or use zero for automatic sizing.
+A two-axis area can also hold an exact content extent. Set both fixed
+content dimensions or leave both at zero for content-sized layout.
+In the generated view, Tab to an overflowing horizontal or two-axis area.
+Page Up and Page Down scroll on the primary axis. Use Shift with those
+keys to scroll horizontally in the two-axis area.
+
 Use **Preview** and **Code** at the end of the workspace toolbar to switch
 between the rendered layout and the selectable C++ and Lua output. In Preview,
 the toolbar shows the layout's
@@ -55,10 +64,10 @@ both exporters support.
 
 ## Build and run
 
-Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.16 or later, `plainroot-core`,
+Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.17 or later, `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
-also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.2 or
+also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.3 or
 later is installed. Use `-Dlua_export_tests=enabled` to require the adapter.
 
 ```sh

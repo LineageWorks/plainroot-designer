@@ -140,12 +140,21 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[5]);
     return true;
   }
-  if (name == "plainroot_ui_vertical_scroll_area_create_v1" && args.size() == 4) {
-    node.kind = Kind::scroll;
-    for (std::size_t index = 1; index <= 2; ++index)
-      if (number(args[index]) != 0) issue(widget, Issue::unsupported_property, range(args[index]), "extent");
-    flex(widget, args[3], 1);
+  if ((name == "plainroot_ui_vertical_scroll_area_create_v1" ||
+       name == "plainroot_ui_scroll_area_create_v1") && args.size() == 4) {
+    const bool vertical = name == "plainroot_ui_vertical_scroll_area_create_v1";
+    node.kind = vertical ? Kind::scroll : Kind::scroll_area;
+    flex(widget, args[3], vertical ? 1 : 0);
+    if (!integer(args[1], node.viewport_width, 0, maximum_scroll_extent))
+      issue(widget, Issue::unsupported_property, range(args[1]), "viewport_width");
+    if (!integer(args[2], node.viewport_height, 0, maximum_scroll_extent))
+      issue(widget, Issue::unsupported_property, range(args[2]), "viewport_height");
     return true;
+  }
+  if (name == "plainroot_ui_horizontal_scroll_area_create_v1" && args.size() == 3) {
+    node.kind = Kind::horizontal_scroll;
+    flex(widget, args[2]);
+    return integer(args[1], node.viewport_width, 0, maximum_scroll_extent);
   }
   if (name == "plainroot_ui_adaptive_grid_create_v1" && args.size() == 6) {
     node.kind = Kind::adaptive_grid;
@@ -276,9 +285,23 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
       return;
     }
   } else if (name == "plainroot_ui_widget_set_accessible_name_v1" &&
-             (item.node.kind == Kind::text_field || item.node.kind == Kind::text_area) &&
+             (item.node.kind == Kind::text_field || item.node.kind == Kind::text_area ||
+              item.node.kind == Kind::horizontal_scroll || item.node.kind == Kind::scroll_area) &&
              args.size() == 3 && caption(item, args[1], args[2])) {
     return;
+  } else if (name == "plainroot_ui_scroll_area_set_keyboard_navigation_v1" &&
+             is_scroll_area(item.node.kind) && item.node.kind != Kind::scroll &&
+             args.size() == 2 && number(args[1]) == 1) {
+    return;
+  } else if (name == "plainroot_ui_scroll_area_set_content_size_v1" &&
+             item.node.kind == Kind::scroll_area && args.size() == 3) {
+    unsigned width = 0, height = 0;
+    if (integer(args[1], width, 0, maximum_scroll_extent) &&
+        integer(args[2], height, 0, maximum_scroll_extent) && (width == 0) == (height == 0)) {
+      item.node.content_width = width;
+      item.node.content_height = height;
+      return;
+    }
   } else if (name == "plainroot_ui_widget_destroy_subtree_v1") {
     return;
   }

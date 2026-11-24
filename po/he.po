@@ -224,8 +224,8 @@ msgid "Padding"
 msgstr "ריווח פנימי"
 
 #: src/designer_layout.cpp:135 src/designer_ui.cpp:341
-msgid "Scroll area"
-msgstr "אזור גלילה"
+msgid "Vertical scroll area"
+msgstr "אזור גלילה אנכי"
 
 #: src/designer_layout.cpp:136 src/designer_ui.cpp:342
 msgid "Adaptive grid"
@@ -1286,3 +1286,24 @@ msgstr "אזהרה"
 
 msgid "Error"
 msgstr "שגיאה"
+
+msgid "Horizontal scroll area"
+msgstr "אזור גלילה אופקי"
+
+msgid "Two-axis scroll area"
+msgstr "אזור גלילה בשני צירים"
+
+msgid "Scroll viewport width"
+msgstr "רוחב אזור הגלילה הגלוי"
+
+msgid "Scroll viewport height"
+msgstr "גובה אזור הגלילה הגלוי"
+
+msgid "Fixed content width"
+msgstr "רוחב קבוע של התוכן"
+
+msgid "Fixed content height"
+msgstr "גובה קבוע של התוכן"
+
+msgid "Set both fixed content dimensions, or use zero for both."
+msgstr "יש להגדיר את שני ממדי התוכן הקבועים או להזין אפס בשניהם."

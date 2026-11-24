@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "next_id": 12,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id":1,"kind":"scroll_area","label":"Large canvas","value":"","action":"","checked":false,"parent":0,
+      "properties":{"viewport_width":220,"viewport_height":144,"content_width":1800,"content_height":1400}},
+    {"id":2,"kind":"label","label":"Canvas content","value":"","action":"","checked":false,"parent":1,
+      "properties":{}},
+    {"id":3,"kind":"scroll","label":"Stack","value":"","action":"","checked":false,"parent":0,
+      "properties":{"viewport_width":240,"viewport_height":200}},
+    {"id":4,"kind":"column","label":"Stack content","value":"","action":"","checked":false,"parent":3,
+      "properties":{"spacing":256}},
+    {"id":5,"kind":"horizontal_scroll","label":"Wide inventory","value":"","action":"","checked":false,"parent":4,
+      "properties":{"viewport_width":180}},
+    {"id":6,"kind":"label","label":"WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+      "value":"","action":"","checked":false,"parent":5,"properties":{}},
+    {"id":7,"kind":"label","label":"First marker","value":"","action":"","checked":false,"parent":4,"properties":{}},
+    {"id":8,"kind":"label","label":"Second marker","value":"","action":"","checked":false,"parent":4,"properties":{}},
+    {"id":9,"kind":"label","label":"Third marker","value":"","action":"","checked":false,"parent":4,"properties":{}},
+    {"id":10,"kind":"label","label":"Last marker","value":"","action":"","checked":false,"parent":4,"properties":{}},
+    {"id":11,"kind":"horizontal_scroll","label":"Empty track","value":"","action":"","checked":false,"parent":0,
+      "properties":{}}
+  ]
+}

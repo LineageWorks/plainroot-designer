@@ -9,7 +9,7 @@ project(
 )
 
 toolkit_dep = dependency('plainroot-toolkit', method: 'pkg-config')
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.16', method: 'pkg-config')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.17', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
@@ -111,7 +111,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.2', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.3', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -161,6 +161,23 @@ content_test = executable('designer-content-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated content and dropdown', content_test, args: content_args)
+
+scroll_cpp = custom_target('scroll C++ test view',
+  input: 'tests/scroll.json', output: 'scroll_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+scroll_args = []
+if lua_dep.found()
+  scroll_args += custom_target('scroll Lua test view',
+    input: 'tests/scroll.json', output: 'scroll_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+  )
+endif
+scroll_test = executable('designer-scroll-view-test',
+  ['tests/scroll_view_test.cpp', scroll_cpp], dependencies: host_deps + [render_dep],
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated scroll areas', scroll_test, args: scroll_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

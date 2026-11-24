@@ -228,8 +228,8 @@ msgid "Padding"
 msgstr "Внутренний отступ"
 
 #: src/designer_layout.cpp:135 src/designer_ui.cpp:341
-msgid "Scroll area"
-msgstr "Область прокрутки"
+msgid "Vertical scroll area"
+msgstr "Область вертикальной прокрутки"
 
 #: src/designer_layout.cpp:136 src/designer_ui.cpp:342
 msgid "Adaptive grid"
@@ -1298,3 +1298,24 @@ msgstr "Предупреждение"
 
 msgid "Error"
 msgstr "Ошибка"
+
+msgid "Horizontal scroll area"
+msgstr "Область горизонтальной прокрутки"
+
+msgid "Two-axis scroll area"
+msgstr "Область прокрутки по двум осям"
+
+msgid "Scroll viewport width"
+msgstr "Ширина области просмотра"
+
+msgid "Scroll viewport height"
+msgstr "Высота области просмотра"
+
+msgid "Fixed content width"
+msgstr "Фиксированная ширина содержимого"
+
+msgid "Fixed content height"
+msgstr "Фиксированная высота содержимого"
+
+msgid "Set both fixed content dimensions, or use zero for both."
+msgstr "Укажите оба фиксированных размера содержимого или задайте ноль для обоих."
