@@ -1434,3 +1434,23 @@ msgstr "اختر صفحة أولية."
 
 msgid "Use a unique page binding with letters, digits, and underscores."
 msgstr "استخدم ارتباط صفحة فريدًا يتكوّن من حروف وأرقام وشرطات سفلية."
+
+#: src/designer_layout.cpp:159
+msgid "Disclosure"
+msgstr "قسم قابل للتوسيع"
+
+#: src/designer_sheet.cpp:102 src/designer_sheet.cpp:215
+msgid "Header action"
+msgstr "إجراء في رأس القسم"
+
+#: src/designer_sheet.cpp:215
+msgid "No header action"
+msgstr "بلا إجراء في رأس القسم"
+
+#: src/designer_sheet.cpp:104
+msgid "Initially expanded"
+msgstr "موسّع عند الفتح"
+
+#: src/designer_sheet.cpp:232
+msgid "Choose a header action."
+msgstr "اختر إجراءً لرأس القسم."

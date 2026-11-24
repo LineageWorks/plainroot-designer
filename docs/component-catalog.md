@@ -1,9 +1,10 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.17 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.18 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
+Disclosure focus recovery and accessibility tree updates require UI 0.34.18.
 Toolkit Lua 0.9.0 is the baseline for the original components. Cards and
 checkboxes require Toolkit Lua 0.9.1. Callouts and dividers require Toolkit
 Lua 0.9.2. Horizontal and two-axis scroll areas require Toolkit Lua 0.9.3.
@@ -13,6 +14,7 @@ Lua 0.9.5.
 Toolbar and split pane require Toolkit Lua 0.9.6.
 Tabs and tab pages require Toolkit Lua 0.9.7.
 View switcher bindings require Toolkit Lua 0.9.8.
+Disclosure requires Toolkit Lua 0.9.9.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -39,6 +41,7 @@ view tests.
 | Split pane | Two ordered children, a horizontal or vertical axis, first-pane share from 0–100%, minimums from 0–4096 logical units, divider size from 1–64, and flex weight. Horizontal splits place the first pane at logical start. Empty positions in a draft export as empty containers. | [Shell layout fixture](../tests/shell_layout_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Tabs and tab pages | A named group, ordered tab pages, a choice of initial tab, and flex weight. Pages have a localized label and one content child. Add Tabs to start with one page. Select a page or its content in the outline to reveal it in the preview. | [Tab fixture](../tests/tabs_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | View switcher | A named group whose direct children are pages. The initial page follows its stable ID across reorder. Set a unique page binding, flex weight, and either an instant change or a 200 ms crossfade. Select a page in the outline to preview it. | [View switcher fixture](../tests/switcher_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
+| Disclosure | A localized heading, ordered body children, a flex weight, an initial expanded state, and an optional direct button child as the header action. The action stays visible at the logical end when collapsed. Select a body widget in the outline to reveal it in Preview. | [Disclosure fixture](../tests/disclosure_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Responsive view | Compact and wide children, with a logical-width breakpoint. | [Nested layout fixture](../tests/nested_view_test.cpp) |
 | Label | Localized text and 15 typography roles across Display, Headline, Title, Body, and Label. Choose a family and size in the inspector, or leave the native default with Automatic. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
@@ -174,6 +177,21 @@ the mounted view. An empty binding field generates `page_<node ID>`.
 Hosts select pages by zero-based index and supply any navigation controls.
 [Switcher fixture](../tests/switcher.json) · [Paired host test](../tests/switcher_view_test.cpp)
 
+The disclosure fixture checks both initial states, keyboard expansion,
+dispatch of the header action while collapsed, focus returning to the header,
+draft retention after reopening, and the exposed accessibility children.
+Both generated hosts run at all three reference sizes in English and Arabic
+under light, dark, and high-contrast themes. The authoring workflow saves
+the selected header action and expanded state. The document test verifies
+that the button follows its stable ID through reorder and partial expansion,
+and that moving it out or deleting it clears the reference. Installed previews
+showed the header action on the logical end and both authored states in
+Hebrew at phone size, Arabic at tablet size, and English at laptop size.
+The installed C++ and Lua importers recovered the header button's style and
+command and both expanded states. The Lua host rejected a body child and
+an out-of-range index as header actions.
+[Disclosure fixture](../tests/disclosure.json) · [Paired host test](../tests/disclosure_view_test.cpp)
+
 Rows, columns, padding, cards, labels, and buttons accept a whole-number flex weight
 from 0 to 100 in the inspector. In a linear parent, positive weights let
 children share excess space and shrink when the available extent decreases.
@@ -222,7 +240,6 @@ and a passing preview and export fixture establish the supported targets.
 | List and list item | Pending. UI. | Define static content templates with stable keys and selectable item behavior. |
 | List box and options | Pending. UI. | Define stable option identities and test keyboard selection across changes. |
 | Table and repeat | Pending. UI table API and Toolkit Lua collection support. | Specify typed host data, stable item keys, and parity for reorder, selection, and removal. |
-| Disclosure | Pending. UI. | Define expanded state, content and header action children, and focus when closing. |
 | Link and rich text | Pending. UI. | Validate span and link IDs, then qualify keyboard activation and host-owned link policy. |
 | Code block | Pending. UI. | Define immutable text, scrolling bounds, and source-mode ownership before enabling syntax styles. |
 | Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |

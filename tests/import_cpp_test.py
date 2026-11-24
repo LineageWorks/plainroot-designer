@@ -12,6 +12,7 @@ CONTENT = Path(sys.argv[4]).resolve()
 SHELL_LAYOUT = Path(sys.argv[5]).resolve()
 TABS = Path(sys.argv[6]).resolve()
 SWITCHER = Path(sys.argv[7]).resolve()
+DISCLOSURE = Path(sys.argv[8]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -200,6 +201,24 @@ def test_switcher(project):
     assert source.read_bytes() == original
 
 
+def test_disclosure(project):
+    source = project / "disclosure.hpp"
+    run("--export-cpp", DISCLOSURE, source)
+    original = source.read_bytes()
+    output = project / "disclosure"
+    run("--import-cpp", project, source.name, "create", output)
+    nodes, report = bundle(output)
+    by_label = {node["label"]: node for node in nodes}
+    advanced = by_label["Advanced"]
+    header = by_label["Reset"]
+    assert advanced["properties"] == {"header_action": header["id"]}
+    assert header["parent"] == advanced["id"] and header["action"] == "draft.reset"
+    assert header["properties"] == {"style": "text"}
+    assert by_label["More options"]["properties"] == {"expanded": True}
+    assert all(entry["status"] != "opaque" for entry in report["nodes"])
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -210,6 +229,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_shell_layout(project)
         test_tabs(project)
         test_switcher(project)
+        test_disclosure(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

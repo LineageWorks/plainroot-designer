@@ -36,7 +36,7 @@ class DesignerUi {
     add_checkbox, add_card, add_callout, add_divider, add_horizontal_scroll, add_scroll_area,
     add_fixed_grid, add_wrap, add_adaptive_box,
     add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane, add_tabs, add_tab_page,
-    add_view_switcher,
+    add_view_switcher, add_disclosure,
     move_up, move_down, remove, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,
@@ -136,6 +136,8 @@ class DesignerUi {
   bool read_component_fields(Document& document, Node& node);
   void refresh_component_fields(const Node& node);
   bool refresh_initial_page(const Node& node);
+  bool refresh_child_choice(Property& field, const Node& node, std::string_view title,
+                            std::string_view fallback, NodeId value, std::optional<Kind> filter = {});
   bool field_error(const Property& field, std::string_view message);
   bool build_palette_button(plainroot_ui_widget* parent, Command command, std::string_view caption);
   bool build_app_bar(plainroot_ui_widget* parent);
@@ -309,6 +311,7 @@ class DesignerUi {
   Property initial_tab_{};
   Property initial_page_{};
   Property page_key_{};
+  Property header_action_{};
   std::array<Property, 4> numeric_fields_{};
   Property numeric_key_;
   Property required_message_;
@@ -321,6 +324,7 @@ class DesignerUi {
   Property partial_id_, parameter_id_, parameter_property_, override_value_;
   Property shortcut_scope_, shortcut_command_, shortcut_chord_;
   plainroot_ui_widget* checked_ = nullptr;
+  plainroot_ui_widget* initially_expanded_ = nullptr;
   plainroot_ui_widget* code_host_ = nullptr;
   plainroot_ui_widget* code_ = nullptr;
   plainroot_ui_widget* stage_ = nullptr;

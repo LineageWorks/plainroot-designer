@@ -25,7 +25,7 @@ enum class Kind {
   label, text_field, toggle, button, markdown, row, column, padding, scroll, adaptive_grid,
   responsive, slider, number_stepper, validated_text, slot, paragraph, text_area, dropdown,
   checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
-  alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher,
+  alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher, disclosure,
 };
 
 struct NumericProperties {
@@ -91,6 +91,8 @@ struct Node {
   NodeId initial_page = 0;
   std::string page_key{};
   std::string page_transition{};
+  NodeId header_action = 0;
+  bool expanded = false;
 
   bool operator==(const Node&) const = default;
 };
@@ -112,7 +114,8 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::card) | kind_mask(Kind::callout) | kind_mask(Kind::grid) |
     kind_mask(Kind::wrap) | kind_mask(Kind::adaptive_box) | kind_mask(Kind::alignment) |
     kind_mask(Kind::centered_row) | kind_mask(Kind::overlay) | kind_mask(Kind::toolbar) |
-    kind_mask(Kind::split_pane) | kind_mask(Kind::tabs) | kind_mask(Kind::view_switcher);
+    kind_mask(Kind::split_pane) | kind_mask(Kind::tabs) | kind_mask(Kind::view_switcher) |
+    kind_mask(Kind::disclosure);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,

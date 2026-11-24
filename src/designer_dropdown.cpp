@@ -78,21 +78,25 @@ bool DesignerUi::refresh_initial_page(const Node& node) {
   (void)plainroot_ui_widget_set_visible_v1(initial_tab_.group, tabs);
   (void)plainroot_ui_widget_set_visible_v1(initial_page_.group, node.kind == Kind::view_switcher);
   if (!has_authored_pages(node.kind)) return true;
-  auto& field = tabs ? initial_tab_ : initial_page_;
-  const std::string_view title = tabs ? _("Initial tab") : _("Initial page");
+  return refresh_child_choice(tabs ? initial_tab_ : initial_page_, node, tabs ? _("Initial tab") : _("Initial page"),
+                              tabs ? _("First tab") : _("First page"), node.initial_page);
+}
+
+bool DesignerUi::refresh_child_choice(Property& field, const Node& node, std::string_view title,
+                                      std::string_view fallback, NodeId value, std::optional<Kind> filter) {
   auto dropdown = own_widget(plainroot_ui_dropdown_create_v1(
       context_, title.data(), text_length(title), 0, nullptr, nullptr));
   const auto append = [&](std::string_view caption, NodeId id) {
     return add_child(dropdown.get(), plainroot_ui_list_box_option_create_v1(
         context_, caption.data(), text_length(caption), id, 0));
   };
-  if (!name_widget(dropdown.get(), title) || !append(tabs ? _("First tab") : _("First page"), 0) ||
+  if (!name_widget(dropdown.get(), title) || !append(fallback, 0) ||
       plainroot_ui_widget_set_input_callbacks_v1(dropdown.get(), overlay_input, nullptr, nullptr, this) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
   for (const auto* page : children_of(history_.document(), node.id))
-    if (!append(page->label, page->id)) return false;
-  return plainroot_ui_dropdown_set_value_v1(dropdown.get(), node.initial_page) == PLAINROOT_UI_RESULT_OK &&
+    if ((!filter || page->kind == *filter) && !append(page->label, page->id)) return false;
+  return plainroot_ui_dropdown_set_value_v1(dropdown.get(), value) == PLAINROOT_UI_RESULT_OK &&
       replace_child(field.group, field.input, dropdown.release());
 }
 

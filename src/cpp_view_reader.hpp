@@ -18,6 +18,7 @@ struct Widget {
   std::vector<std::size_t> children;
   std::size_t parent = no_widget;
   std::optional<unsigned> initial_index{};
+  std::size_t header_action = no_widget;
 };
 
 struct Text {

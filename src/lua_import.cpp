@@ -33,7 +33,8 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::scroll,
                              Kind::horizontal_scroll, Kind::scroll_area, Kind::grid, Kind::wrap,
                              Kind::adaptive_box, Kind::alignment, Kind::centered_row, Kind::overlay,
-                             Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher};
+                             Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher,
+                             Kind::disclosure};
   for (const auto kind : kinds)
     if (type == kind_name(kind)) return kind;
   return std::nullopt;
@@ -90,6 +91,8 @@ class ViewReader {
     const auto* children = literal.field("children");
     const auto* initial = kind && has_authored_pages(*kind) ? literal.field("initial_index") : nullptr;
     const auto initial_index = unsigned_number(initial);
+    const auto* header = kind == Kind::disclosure ? literal.field("header_action_index") : nullptr;
+    const auto header_index = unsigned_number(header);
     bool opaque = !kind;
     if (kind) {
       node.kind = *kind;
@@ -97,6 +100,8 @@ class ViewReader {
       if ((node.kind == Kind::tab_page && (!container || container->kind != Kind::tabs)) ||
           (node.kind == Kind::tabs && children && !std::ranges::all_of(children->fields, valid_tab_record)) ||
           (initial && (!initial_index || !children || *initial_index >= children->fields.size())) ||
+          (header && (!header_index || !children || *header_index >= children->fields.size() ||
+           scalar(children->fields[*header_index].field("type"), Type::string) != "button")) ||
           !recover_properties(literal, node, issues) ||
           ((child_limit(node.kind) == 1 || node.kind == Kind::split_pane) &&
            (!children || children->fields.size() != child_limit(node.kind))) ||
@@ -120,7 +125,18 @@ class ViewReader {
       const auto id = document_.nodes.back().id;
       for (std::size_t index = 0; index < children->fields.size(); ++index) {
         if (initial_index == index) document_.nodes[position].initial_page = document_.next_id;
+        const auto child_position = document_.nodes.size();
         if (!recover(children->fields[index], id, depth + 1)) return false;
+        if (header_index == index) {
+          const auto& child = document_.nodes[child_position];
+          if (child.kind == Kind::button) {
+            document_.nodes[position].header_action = child.id;
+          } else {
+            auto& report = report_.nodes[position];
+            report.recovery = Recovery::partial;
+            issue(report.issues, Issue::invalid_properties, header->range, "header action");
+          }
+        }
       }
     }
     return true;
@@ -204,12 +220,20 @@ class ViewReader {
       node.page_key = scalar(get("page_binding"), Type::string);
       if (node.page_key.empty() || !valid_numeric_key(node.page_key)) return false;
     }
+    if (node.kind == Kind::disclosure) {
+      (void)get("header_action_index");
+      if (const auto* expanded = get("expanded")) {
+        if (expanded->type != Type::boolean) return false;
+        node.expanded = expanded->text == "true";
+      }
+    }
     if (has_layout_name(node.kind)) {
-      if (const auto* name = get(node.kind == Kind::tab_page ? "label" : "accessible_name")) {
+      const bool titled = node.kind == Kind::tab_page || node.kind == Kind::disclosure;
+      if (const auto* name = get(titled ? "label" : "accessible_name")) {
         const auto text = message(name, issues);
         if (!valid_label(text)) return false;
         node.label = text;
-      } else if (node.kind == Kind::toolbar || node.kind == Kind::tab_page) {
+      } else if (node.kind == Kind::toolbar || titled) {
         return false;
       }
     }

@@ -175,6 +175,34 @@ int main() {
   page_project.views.back().document.nodes.front().page_key.clear();
   if (!check(expand_view(page_project, page_project.views.front()).has_value(),
              "Two partial instances receive independent automatic page bindings")) return 1;
+  Document disclosure{{
+      {1, Kind::disclosure, "Advanced", {}, {}, false},
+      {2, Kind::label, "Body", {}, {}, false, 1},
+      {3, Kind::button, "Reset", {}, "draft.reset", false, 1},
+  }, 4};
+  disclosure.nodes.front().expanded = true;
+  disclosure.nodes.front().header_action = 2;
+  if (!check(!encode_document(disclosure), "Disclosure header actions must be direct button children")) return 1;
+  disclosure.nodes.front().header_action = 3;
+  disclosure.nodes.front().flex = 2;
+  const auto disclosure_bytes = encode_document(disclosure);
+  ApplicationDesign disclosure_project{};
+  disclosure_project.views = {
+      {"workspace", "Workspace", ViewRole::page, {}, {{9, "panel", 0, 0, {}}}, {}},
+      {"panel", "Panel", ViewRole::partial, disclosure, {}, {}},
+  };
+  const auto cloned_disclosure = expand_view(disclosure_project, disclosure_project.views.front());
+  const auto* cloned_header = cloned_disclosure && cloned_disclosure->nodes.size() == 4
+      ? find_node(*cloned_disclosure, cloned_disclosure->nodes[1].header_action) : nullptr;
+  if (!check(disclosure_bytes && decode_document(*disclosure_bytes) == disclosure &&
+                 cloned_header && cloned_header->kind == Kind::button && cloned_header->id != 3 &&
+                 move_node(disclosure, 3, 1, 2) && find_node(disclosure, 1)->header_action == 3 &&
+                 move_node(disclosure, 3, 0, 0) && find_node(disclosure, 1)->header_action == 0,
+             "Disclosure header actions survive reorder and clone, then clear on reparent")) return 1;
+  auto removed_action = *decode_document(*disclosure_bytes);
+  remove_subtree(removed_action, 3);
+  if (!check(valid_document(removed_action) && find_node(removed_action, 1)->header_action == 0,
+             "Deleting the header button clears its reference")) return 1;
   History history;
   if (!check(history.commit(design) && history.undo() &&
                  history.document().nodes.empty() && history.document().next_id == 6 &&

@@ -156,6 +156,7 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !build_palette_button(palette, Command::add_tabs, _("Tabs")) ||
       !build_palette_button(palette, Command::add_tab_page, _("Tab page")) ||
       !build_palette_button(palette, Command::add_view_switcher, _("View switcher")) ||
+      !build_palette_button(palette, Command::add_disclosure, _("Disclosure")) ||
       !build_palette_button(palette, Command::add_responsive, _("Responsive view")) ||
       !build_palette_button(palette, Command::add_slider, _("Slider")) ||
       !build_palette_button(palette, Command::add_stepper, _("Number stepper")) ||

@@ -1453,3 +1453,23 @@ msgstr "Wählen Sie eine Startseite."
 
 msgid "Use a unique page binding with letters, digits, and underscores."
 msgstr "Verwenden Sie eine eindeutige Seitenbindung mit Buchstaben, Ziffern und Unterstrichen."
+
+#: src/designer_layout.cpp:159
+msgid "Disclosure"
+msgstr "Aufklappbarer Abschnitt"
+
+#: src/designer_sheet.cpp:102 src/designer_sheet.cpp:215
+msgid "Header action"
+msgstr "Aktion in der Kopfzeile"
+
+#: src/designer_sheet.cpp:215
+msgid "No header action"
+msgstr "Keine Aktion in der Kopfzeile"
+
+#: src/designer_sheet.cpp:104
+msgid "Initially expanded"
+msgstr "Anfangs aufgeklappt"
+
+#: src/designer_sheet.cpp:232
+msgid "Choose a header action."
+msgstr "Wählen Sie eine Aktion für die Kopfzeile."

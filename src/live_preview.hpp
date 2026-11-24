@@ -11,6 +11,8 @@ struct DesignWidget {
   plainroot_ui_widget* widget;
   NodeId parent = 0;
   Kind kind = Kind::label;
+  NodeId header_action = 0;
+  bool expanded = false;
 };
 
 class LivePreview {
@@ -33,7 +35,7 @@ class LivePreview {
                     std::vector<DesignWidget>& items, std::vector<ResponsiveBranch>& branches);
   bool append_node(plainroot_ui_widget* root, const Node& node);
   void style_frame(const DesignWidget& item, bool dropping) const;
-  void reveal_selected_page() const;
+  void reveal_selection() const;
 
   plainroot_ui_context* context_ = nullptr;
   plainroot_ui_widget* host_ = nullptr;

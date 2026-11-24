@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "next_id": 6,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id":1,"kind":"disclosure","label":"Advanced","value":"","action":"","checked":false,"parent":0,
+      "properties":{"header_action":3}},
+    {"id":2,"kind":"text_field","label":"Draft","value":"Seed","action":"","checked":false,"parent":1,
+      "properties":{}},
+    {"id":3,"kind":"button","label":"Reset","value":"","action":"draft.reset","checked":false,"parent":1,
+      "properties":{"style":"text"}},
+    {"id":4,"kind":"disclosure","label":"More options","value":"","action":"","checked":false,"parent":0,
+      "properties":{"expanded":true}},
+    {"id":5,"kind":"label","label":"Visible by default","value":"","action":"","checked":false,"parent":4,
+      "properties":{}}
+  ]
+}

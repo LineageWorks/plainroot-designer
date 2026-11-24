@@ -388,6 +388,7 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_split_pane: node.kind = Kind::split_pane; node.label = _("Split pane"); break;
     case Command::add_tabs: node.kind = Kind::tabs; node.label = _("Tabs"); break;
     case Command::add_view_switcher: node.kind = Kind::view_switcher; node.label = _("View switcher"); break;
+    case Command::add_disclosure: node.kind = Kind::disclosure; node.label = _("Disclosure"); break;
     case Command::add_tab_page: {
       const auto* container = find_node(document, position.parent);
       while (container && container->kind != Kind::tabs)
@@ -607,6 +608,7 @@ void DesignerUi::run(Command command) {
     case Command::add_tabs:
     case Command::add_tab_page:
     case Command::add_view_switcher:
+    case Command::add_disclosure:
     case Command::add_grid:
     case Command::add_responsive:
     case Command::add_slider:

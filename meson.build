@@ -9,7 +9,7 @@ project(
 )
 
 toolkit_dep = dependency('plainroot-toolkit', method: 'pkg-config')
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.17', method: 'pkg-config')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.18', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
@@ -99,7 +99,8 @@ test('designer static Lua source import', python, args: [files('tests/import_lua
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
-    files('tests/settings.json', 'tests/content.json', 'tests/shell_layout.json', 'tests/tabs.json', 'tests/switcher.json')])
+    files('tests/settings.json', 'tests/content.json', 'tests/shell_layout.json',
+      'tests/tabs.json', 'tests/switcher.json', 'tests/disclosure.json')])
 
 subdir('po')
 
@@ -112,7 +113,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.8', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.9', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -247,6 +248,23 @@ switcher_test = executable('designer-switcher-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated view switcher and motion policy', switcher_test, args: switcher_args)
+
+disclosure_cpp = custom_target('disclosure C++ test view',
+  input: 'tests/disclosure.json', output: 'disclosure_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+disclosure_args = []
+if lua_dep.found()
+  disclosure_args += custom_target('disclosure Lua test view',
+    input: 'tests/disclosure.json', output: 'disclosure_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+  )
+endif
+disclosure_test = executable('designer-disclosure-view-test',
+  ['tests/disclosure_view_test.cpp', disclosure_cpp], dependencies: host_deps,
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated disclosure and header action', disclosure_test, args: disclosure_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

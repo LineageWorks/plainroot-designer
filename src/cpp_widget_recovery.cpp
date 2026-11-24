@@ -216,6 +216,16 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[1]);
     return true;
   }
+  if (name == "plainroot_ui_disclosure_create_v1" && args.size() == 7) {
+    node.kind = Kind::disclosure;
+    const auto expanded = number(args[3]);
+    if (expanded != 0 && expanded != 1) return false;
+    node.expanded = expanded == 1;
+    flex(widget, args[4]);
+    if (bytes(args[5]) != "nullptr")
+      issue(widget, Issue::unsupported_property, range(args[5]), "expanded callback");
+    return caption(widget, args[1], args[2]);
+  }
   if (name == "plainroot_ui_tab_create_v1" && args.size() == 3) {
     node.kind = Kind::tab_page;
     return caption(widget, args[1], args[2]);
@@ -382,6 +392,21 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
       item.node.page_key = key->value;
       item.node.page_transition = crossfade == 1 ? "crossfade" : "";
       return;
+    }
+  } else if (name == "plainroot_ui_disclosure_set_expanded_v1" && item.node.kind == Kind::disclosure &&
+             args.size() == 2 && (number(args[1]) == 0 || number(args[1]) == 1)) {
+    item.node.expanded = number(args[1]) == 1;
+    return;
+  } else if (name == "plainroot_ui_disclosure_set_header_action_v1" && item.node.kind == Kind::disclosure &&
+             args.size() == 2 && item.header_action == no_widget) {
+    if (bytes(args[1]) == "nullptr") return;
+    const auto child = binding(ref(args[1])).widget;
+    if (child != no_widget && widgets_[child].node.kind == Kind::button) {
+      if (widgets_[child].parent == no_widget) attach(target, args[1], at);
+      if (widgets_[child].parent == target) {
+        item.header_action = child;
+        return;
+      }
     }
   } else if (name == "plainroot_ui_scroll_area_set_content_size_v1" &&
              item.node.kind == Kind::scroll_area && args.size() == 3) {

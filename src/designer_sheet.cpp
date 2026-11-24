@@ -99,7 +99,12 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
   const std::string_view page_caption = _("Initial page");
   initial_page_.group = plainroot_ui_form_field_create_v1(context_,
       page_caption.data(), text_length(page_caption), nullptr, 0, 4, 0);
+  const std::string_view header = _("Header action");
+  header_action_.group = plainroot_ui_form_field_create_v1(context_, header.data(), text_length(header), nullptr, 0, 4, 0);
+  const std::string_view expanded = _("Initially expanded");
+  initially_expanded_ = plainroot_ui_switch_create_v1(context_, expanded.data(), text_length(expanded), 0, 0, nullptr, nullptr);
   if (!add_child(parent, initial_tab_.group) || !add_child(parent, initial_page_.group) ||
+      !add_child(parent, header_action_.group) || !add_child(parent, initially_expanded_) ||
       !add_property(parent, page_key_, _("Page binding"), maximum_action_bytes) ||
       plainroot_ui_widget_set_text_direction_v1(page_key_.input, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK)
     return false;
@@ -202,6 +207,15 @@ void DesignerUi::refresh_component_fields(const Node& node) {
     (void)plainroot_ui_form_field_set_error_v1(page_key_.group, "", 0);
   }
   if (!refresh_initial_page(node)) status(_("Could not update the design view."));
+  const bool disclosure = node.kind == Kind::disclosure;
+  (void)plainroot_ui_widget_set_visible_v1(header_action_.group, disclosure);
+  (void)plainroot_ui_widget_set_visible_v1(initially_expanded_, disclosure);
+  if (disclosure) {
+    (void)plainroot_ui_switch_set_checked_v1(initially_expanded_, node.expanded);
+    if (!refresh_child_choice(header_action_, node, _("Header action"), _("No header action"),
+                              node.header_action, Kind::button))
+      status(_("Could not update the design view."));
+  }
 }
 
 bool DesignerUi::field_error(const Property& field, std::string_view message) {
@@ -213,6 +227,14 @@ bool DesignerUi::field_error(const Property& field, std::string_view message) {
 }
 
 bool DesignerUi::read_component_fields(Document& document, Node& node) {
+  if (node.kind == Kind::disclosure) {
+    const auto action = choice(header_action_.input);
+    if (action < 0) return field_error(header_action_, _("Choose a header action."));
+    std::uint32_t expanded = 0;
+    if (plainroot_ui_switch_get_checked_v1(initially_expanded_, &expanded) != PLAINROOT_UI_RESULT_OK) return false;
+    node.header_action = action;
+    node.expanded = expanded != 0;
+  }
   if (has_authored_pages(node.kind)) {
     const bool tabs = node.kind == Kind::tabs;
     const auto& initial = tabs ? initial_tab_ : initial_page_;
@@ -390,7 +412,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   (void)plainroot_ui_widget_set_flex_v1(apply, 0);
   for (auto* widget : {sheet_surface_, caption_.input, sample_.input, multiline_.input, placeholder_.input, markdown_.input,
                        action_name_.input, numeric_key_.input, required_message_.input, slot_name_.input,
-                       checked_, outlines_, apply, close}) {
+                       checked_, initially_expanded_, outlines_, apply, close}) {
     if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK)
       return false;

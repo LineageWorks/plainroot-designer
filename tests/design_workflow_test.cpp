@@ -3,6 +3,8 @@
 #include "designer_ui.hpp"
 #include "ui_fixture.hpp"
 
+#include <plainroot/ui/content.h>
+
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -859,6 +861,42 @@ int main(int argc, char** argv) {
   if (!fixture::layout(context.get(), 1366, 768) || plainroot_ui_view_switcher_get_active_v1(
           preview_switcher(), &page_index) != PLAINROOT_UI_RESULT_OK || page_index != 1) {
     std::cerr << "Reopening must show the authored initial page\n";
+    return 1;
+  }
+
+  const auto disclosure_path = (temporary.path / "disclosure.json").string();
+  if (write_design_file(disclosure_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(disclosure_path);
+  constexpr auto disclosure_role = PLAINROOT_UI_WIDGET_DISCLOSURE;
+  const auto disclosure = [&] {
+    return fixture::named(fixture::named(root, "Rendered design"), "Disclosure", disclosure_role);
+  };
+  const auto is_expanded = [&](uint32_t expected) {
+    uint32_t state = 0;
+    return plainroot_ui_disclosure_get_expanded_v1(disclosure(), &state) == PLAINROOT_UI_RESULT_OK && state == expected;
+  };
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Disclosure", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !is_expanded(0) || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !is_expanded(1) ||
+      !act("Button", PLAINROOT_UI_WIDGET_BUTTON) || !is_expanded(1) ||
+      !act("Disclosure", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) || !is_expanded(0) || !act("Inspect selection")) {
+    std::cerr << "Preview must reveal the selected disclosure body and restore the authored default\n";
+    return 1;
+  }
+  auto* header_action = const_cast<plainroot_ui_widget*>(
+      fixture::named(root, "Header action", PLAINROOT_UI_WIDGET_DROPDOWN));
+  if (plainroot_ui_dropdown_set_value_v1(header_action, 3) != PLAINROOT_UI_RESULT_OK ||
+      !act("Initially expanded", PLAINROOT_UI_WIDGET_SWITCH) || !act("Apply properties") ||
+      !act("Close side sheet") || !save()) {
+    std::cerr << "Disclosure must save its expanded default and header action\n";
+    return 1;
+  }
+  ui.open(disclosure_path);
+  const auto disclosure_bytes = read_design_file(disclosure_path);
+  const auto saved_disclosure = disclosure_bytes ? decode_document(*disclosure_bytes) : std::nullopt;
+  if (!saved_disclosure || saved_disclosure->nodes.size() != 3 ||
+      saved_disclosure->nodes.front().header_action != saved_disclosure->nodes.back().id ||
+      !fixture::layout(context.get(), 1366, 768) || !is_expanded(1)) {
+    std::cerr << "Reopening must restore the authored disclosure properties\n";
     return 1;
   }
 

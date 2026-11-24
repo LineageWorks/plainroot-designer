@@ -182,7 +182,8 @@ inline plainroot_ui_result_v1 select_page(
 
 bool needs_content_header(const Document& document) {
   return std::ranges::any_of(document.nodes, [](const Node& node) {
-    return node.kind == Kind::paragraph || node.kind == Kind::callout || node.kind == Kind::divider;
+    return node.kind == Kind::paragraph || node.kind == Kind::callout || node.kind == Kind::divider ||
+        node.kind == Kind::disclosure;
   });
 }
 
@@ -231,13 +232,13 @@ void write_cpp_appearance(std::ostringstream& output, std::string_view setter,
 }
 
 void write_cpp_node(std::ostringstream& output, const Document& document, const Node& node,
-                    std::string_view parent);
+                    std::string_view parent, bool header_action = false);
 
 void write_cpp_layout(std::ostringstream& output, const Document& document, const Node& node,
                       std::string_view parent) {
   const std::string name = "layout_" + std::to_string(node.id);
   if (node.kind == Kind::toolbar || node.kind == Kind::split_pane || has_authored_pages(node.kind) ||
-      node.kind == Kind::tab_page)
+      node.kind == Kind::tab_page || node.kind == Kind::disclosure)
     output << "    const auto layout_name = translate(" << literal(node.label) << ", "
            << literal(message_context(node.id)) << ");\n";
   output << "    auto* " << name << " = ";
@@ -327,6 +328,10 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
     case Kind::view_switcher:
       output << "plainroot_ui_view_switcher_create_v1(context, " << node.flex << ".0F)";
       break;
+    case Kind::disclosure:
+      output << "plainroot_ui_disclosure_create_v1(context, layout_name.data(), length(layout_name), "
+             << (node.expanded ? '1' : '0') << ", " << node.flex << ".0F, nullptr, nullptr)";
+      break;
     case Kind::responsive:
       output << "plainroot_ui_responsive_view_create_v1(context, 0.0F)";
       break;
@@ -379,7 +384,7 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
   if (children.empty() && child_limit(node.kind) == 1)
     output << "    if (!append(plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 0), "
            << name << ")) return nullptr;\n";
-  for (const auto* child : children) write_cpp_node(output, document, *child, name);
+  for (const auto* child : children) write_cpp_node(output, document, *child, name, child->id == node.header_action);
   if (has_authored_pages(node.kind) && node.initial_page != 0)
     output << "    if (plainroot_ui_" << kind_name(node.kind) << "_set_active_v1("
            << name << ", " << initial_page_index(document, node)
@@ -395,7 +400,7 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
 }
 
 void write_cpp_node(std::ostringstream& output, const Document& document, const Node& node,
-                    std::string_view parent) {
+                    std::string_view parent, bool header_action) {
   output << "\n  {  // Widget " << node.id << "\n";
   if (is_layout(node.kind)) {
     write_cpp_layout(output, document, node, parent);
@@ -562,15 +567,18 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
       break;
     }
     case Kind::button:
-      output << (appearance ? "    auto* widget = " : "    if (!append(")
+      output << (appearance || header_action ? "    auto* widget = " : "    if (!append(")
              << "plainroot_ui_button_create_v1(context, label.data(), length(label), " << node.flex << ".0F,\n"
              << "        [](void* data, plainroot_ui_widget*) {\n"
              << "          auto& owner = *static_cast<Host*>(data);\n"
              << "          if (owner.action) owner.action(owner.data, " << literal(node.action) << ");\n"
              << "        }, &host)";
-      if (appearance) output << ";\n    if (!append(widget";
+      if (appearance || header_action) output << ";\n    if (!append(widget";
       output << ", " << parent << ")) return nullptr;\n";
       if (appearance) write_cpp_appearance(output, "plainroot_ui_button_set_style_v1", *appearance);
+      if (header_action)
+        output << "    if (plainroot_ui_disclosure_set_header_action_v1(" << parent << ", widget) != PLAINROOT_UI_RESULT_OK) {\n"
+               << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
       break;
     default: break;
   }
@@ -610,7 +618,7 @@ void write_lua_layout(std::ostringstream& output, const Document& document, cons
   if (!node.appearance.empty())
     output << ", " << appearance_key(node.kind) << " = " << literal(node.appearance);
   if (node.kind == Kind::scroll) output << ", flex = 1";
-  if (node.kind == Kind::tab_page)
+  if (node.kind == Kind::tab_page || node.kind == Kind::disclosure)
     output << ", label = " << localized_lua(node.label, message_context(node.id));
   else if (has_layout_name(node.kind))
     output << ", accessible_name = " << localized_lua(node.label, message_context(node.id));
@@ -618,6 +626,11 @@ void write_lua_layout(std::ostringstream& output, const Document& document, cons
     output << ", initial_index = " << initial_page_index(document, node);
   if (node.kind == Kind::view_switcher)
     output << ", page_binding = " << literal(page_binding(node));
+  if (node.kind == Kind::disclosure) {
+    if (node.expanded) output << ", expanded = true";
+    if (node.header_action != 0)
+      output << ", header_action_index = " << (std::ranges::find(children, node.header_action, &Node::id) - children.begin());
+  }
   if (node.kind == Kind::split_pane)
     output << ", first_percent = " << node.first_percent << ", first_minimum = " << node.first_minimum
            << ", second_minimum = " << node.second_minimum << ", divider_size = " << node.divider_size;

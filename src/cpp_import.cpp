@@ -278,8 +278,18 @@ bool Reader::checked_failure(TSNode consequence) const {
   if (values.size() != 1 || (bytes(values.front()) != "nullptr" && bytes(values.front()) != "false"))
     return false;
   statements.pop_back();
-  for (const auto statement : statements)
-    if (dynamic_ui(statement)) return false;
+  for (const auto statement : statements) {
+    if (!dynamic_ui(statement)) continue;
+    const auto expressions = children(statement);
+    if (!generated_append_ || !is(statement, "expression_statement") || expressions.size() != 1)
+      return false;
+    auto cleanup = expressions.front();
+    if (is(cleanup, "cast_expression") && bytes(field(cleanup, "type")) == "void")
+      cleanup = field(cleanup, "value");
+    const auto args = children(field(cleanup, "arguments"));
+    if (call(cleanup) != "append" || args.size() != 1 || bytes(args.front()) != "nullptr")
+      return false;
+  }
   return true;
 }
 
@@ -373,6 +383,7 @@ bool Reader::emit(ImportedView& view, std::size_t index, NodeId parent, std::siz
   if (!item.opaque) {
     for (std::size_t index = 0; index < item.children.size(); ++index) {
       if (item.initial_index == index) view.design.nodes[position].initial_page = view.design.next_id;
+      if (item.children[index] == item.header_action) view.design.nodes[position].header_action = view.design.next_id;
       if (!emit(view, item.children[index], id, depth + 1, slots)) return false;
     }
   }
