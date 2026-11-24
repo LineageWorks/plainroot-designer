@@ -536,6 +536,30 @@ int main(int argc, char** argv) {
       !fixture::named(root, "Text area", PLAINROOT_UI_WIDGET_TEXT_AREA))
     return 1;
 
+  const auto progress_path = (temporary.path / "progress.json").string();
+  if (write_design_file(progress_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(progress_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Progress indicator", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Inspect selection") || !set_property("Initial percentage", PLAINROOT_UI_WIDGET_TEXT_FIELD, "101") ||
+      !act("Apply properties") || !fixture::named(root, "Enter a whole number from 0 to 100.") ||
+      !set_property("Initial percentage", PLAINROOT_UI_WIDGET_TEXT_FIELD, "45") ||
+      !set_property("Progress binding", PLAINROOT_UI_WIDGET_TEXT_FIELD, "refresh") ||
+      !act("Initially indeterminate", PLAINROOT_UI_WIDGET_SWITCH)) {
+    std::cerr << "Progress properties must validate percentages and allow indeterminate state\n";
+    return 1;
+  }
+  auto* shape = const_cast<plainroot_ui_widget*>(fixture::named(root, "Progress shape", PLAINROOT_UI_WIDGET_DROPDOWN));
+  if (!shape || plainroot_ui_dropdown_set_value_v1(shape, 2) != PLAINROOT_UI_RESULT_OK ||
+      !act("Apply properties") || !act("Close side sheet") || !save()) return 1;
+  const auto progress_bytes = read_design_file(progress_path);
+  const auto progress = progress_bytes ? decode_document(*progress_bytes) : std::nullopt;
+  if (!progress || progress->nodes.size() != 1 || progress->nodes[0].kind != Kind::progress_indicator ||
+      progress->nodes[0].progress_percent != 45 || progress->nodes[0].progress_key != "refresh" ||
+      progress->nodes[0].appearance != "circular" || !progress->nodes[0].indeterminate) return 1;
+  ui.open(progress_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !fixture::named(root, "Progress indicator", PLAINROOT_UI_WIDGET_PROGRESS_INDICATOR)) return 1;
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

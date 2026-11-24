@@ -1472,3 +1472,35 @@ msgstr ""
 #: src/designer_sheet.cpp:316
 msgid "Enter source code using spaces and line breaks."
 msgstr ""
+
+#: src/designer_layout.cpp:170 src/designer_ui.cpp:368
+msgid "Progress indicator"
+msgstr ""
+
+#: src/designer_sheet.cpp:78
+msgid "Progress shape"
+msgstr ""
+
+#: src/designer_sheet.cpp:79
+msgid "Linear"
+msgstr ""
+
+#: src/designer_sheet.cpp:79
+msgid "Circular"
+msgstr ""
+
+#: src/designer_sheet.cpp:118
+msgid "Initial percentage"
+msgstr ""
+
+#: src/designer_ui.cpp:299
+msgid "Initially indeterminate"
+msgstr ""
+
+#: src/designer_sheet.cpp:423
+msgid "Progress binding"
+msgstr ""
+
+#: src/designer_sheet.cpp:291
+msgid "This progress binding is already in use."
+msgstr ""

@@ -167,6 +167,7 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !build_palette_button(palette, Command::add_slider, _("Slider")) ||
       !build_palette_button(palette, Command::add_stepper, _("Number stepper")) ||
       !build_palette_button(palette, Command::add_required_field, _("Required text field")) ||
+      !build_palette_button(palette, Command::add_progress_indicator, _("Progress indicator")) ||
       !build_palette_button(palette, Command::add_slot, _("Native slot")) ||
       !add_child(column, palette_empty_) ||
       plainroot_ui_widget_set_visible_v1(palette_empty_, 0) != PLAINROOT_UI_RESULT_OK ||

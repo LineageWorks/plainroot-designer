@@ -1500,3 +1500,35 @@ msgstr "Блок кода"
 #: src/designer_sheet.cpp:316
 msgid "Enter source code using spaces and line breaks."
 msgstr "Введите исходный код с пробелами и переносами строк."
+
+#: src/designer_layout.cpp:170 src/designer_ui.cpp:368
+msgid "Progress indicator"
+msgstr "Индикатор выполнения"
+
+#: src/designer_sheet.cpp:78
+msgid "Progress shape"
+msgstr "Форма индикатора"
+
+#: src/designer_sheet.cpp:79
+msgid "Linear"
+msgstr "Линейная"
+
+#: src/designer_sheet.cpp:79
+msgid "Circular"
+msgstr "Круглая"
+
+#: src/designer_sheet.cpp:118
+msgid "Initial percentage"
+msgstr "Начальное значение в процентах"
+
+#: src/designer_ui.cpp:299
+msgid "Initially indeterminate"
+msgstr "Изначально без точного прогресса"
+
+#: src/designer_sheet.cpp:423
+msgid "Progress binding"
+msgstr "Привязка индикатора"
+
+#: src/designer_sheet.cpp:291
+msgid "This progress binding is already in use."
+msgstr "Эта привязка индикатора уже используется."

@@ -123,6 +123,16 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
       return block && plainroot_ui_widget_set_accessible_name_v1(block.get(), node.label.data(), size) ==
           PLAINROOT_UI_RESULT_OK && add_child(root, block.release());
     }
+    case Kind::progress_indicator: {
+      const auto* shape = appearance_option(node);
+      auto progress = own_widget(plainroot_ui_progress_indicator_create_v1(context_,
+          shape ? shape->value : progress_shapes.front().value, !node.indeterminate,
+          static_cast<float>(node.progress_percent) / 100.0F, node.flex));
+      return progress && plainroot_ui_widget_set_accessible_name_v1(progress.get(), node.label.data(), size) ==
+          PLAINROOT_UI_RESULT_OK &&
+          (!node.indeterminate || plainroot_ui_progress_indicator_set_running_v1(progress.get(), 0) ==
+              PLAINROOT_UI_RESULT_OK) && add_child(root, progress.release());
+    }
     case Kind::text_field:
     case Kind::search_field:
     case Kind::password_field:
@@ -300,7 +310,8 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
       body = layout ? preview_layout(context_, *node)
           : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
       if (!add_child(frame.get(), body) ||
-          ((layout || ((has_selection_options(node->kind) || node->kind == Kind::code_block) &&
+          ((layout || ((has_selection_options(node->kind) || node->kind == Kind::code_block ||
+                        node->kind == Kind::progress_indicator) &&
                        node->flex != 0)) &&
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
         return false;

@@ -370,6 +370,22 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[5]);
     return true;
   }
+  if (name == "plainroot_ui_progress_indicator_create_v1" && args.size() == 5) {
+    node.kind = Kind::progress_indicator;
+    const auto shape = std::ranges::find(progress_shapes, bytes(args[1]), &AppearanceOption::cpp_constant);
+    const auto mode = number(args[2]);
+    const auto value = number(args[3]);
+    if (shape == progress_shapes.end() || (mode != 0 && mode != 1) || !value ||
+        !std::isfinite(*value) || *value < 0 || *value > 1)
+      return false;
+    const double percent = *value * 100.0;
+    if (std::abs(percent - std::round(percent)) > 1e-7) return false;
+    node.appearance = shape->token;
+    node.indeterminate = mode == 0;
+    node.progress_percent = static_cast<unsigned>(std::round(percent));
+    flex(widget, args[4]);
+    return true;
+  }
   return false;
 }
 
@@ -414,9 +430,14 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
   } else if (name == "plainroot_ui_widget_set_accessible_name_v1" &&
              (item.node.kind == Kind::text_field || has_placeholder(item.node.kind) ||
               has_layout_name(item.node.kind) || has_selection_options(item.node.kind) ||
-              item.node.kind == Kind::code_block) &&
+              item.node.kind == Kind::code_block || item.node.kind == Kind::progress_indicator) &&
              args.size() == 3 && caption(item, args[1], args[2])) {
     return;
+  } else if (name == "record_progress" && item.node.kind == Kind::progress_indicator && args.size() == 2) {
+    if (const auto key = literal(args[1]); key && !key->value.empty() && valid_numeric_key(key->value)) {
+      item.node.progress_key = key->value;
+      return;
+    }
   } else if (name == "plainroot_ui_text_field_set_submit_callback_v1" && is_field_variant(item.node.kind) &&
              args.size() == 3) {
     const auto submit = action(args[1]);

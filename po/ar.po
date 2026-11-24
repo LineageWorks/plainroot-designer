@@ -1486,3 +1486,35 @@ msgstr "كتلة شيفرة"
 #: src/designer_sheet.cpp:316
 msgid "Enter source code using spaces and line breaks."
 msgstr "أدخل الشيفرة المصدرية باستخدام المسافات وفواصل الأسطر."
+
+#: src/designer_layout.cpp:170 src/designer_ui.cpp:368
+msgid "Progress indicator"
+msgstr "مؤشر التقدم"
+
+#: src/designer_sheet.cpp:78
+msgid "Progress shape"
+msgstr "شكل مؤشر التقدم"
+
+#: src/designer_sheet.cpp:79
+msgid "Linear"
+msgstr "خطي"
+
+#: src/designer_sheet.cpp:79
+msgid "Circular"
+msgstr "دائري"
+
+#: src/designer_sheet.cpp:118
+msgid "Initial percentage"
+msgstr "النسبة المئوية الأولية"
+
+#: src/designer_ui.cpp:299
+msgid "Initially indeterminate"
+msgstr "غير محدد في البداية"
+
+#: src/designer_sheet.cpp:423
+msgid "Progress binding"
+msgstr "ربط مؤشر التقدم"
+
+#: src/designer_sheet.cpp:291
+msgid "This progress binding is already in use."
+msgstr "ربط مؤشر التقدم هذا مستخدم بالفعل."

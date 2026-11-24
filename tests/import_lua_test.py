@@ -10,6 +10,7 @@ DESIGNER = Path(sys.argv[1]).resolve()
 SELECTION = Path(sys.argv[2]).resolve()
 FIELD_VARIANTS = Path(sys.argv[3]).resolve()
 CODE_BLOCK = Path(sys.argv[4]).resolve()
+PROGRESS = Path(sys.argv[5]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -175,6 +176,20 @@ def test_code_block(temporary):
     assert source.read_bytes() == original
 
 
+def test_progress(temporary):
+    source = temporary / "progress.ui.lua"
+    run("--export-lua", PROGRESS, source)
+    original = source.read_bytes()
+    output = temporary / "progress-copy"
+    run("--import-lua", temporary, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][-2:]
+    authored = json.loads(PROGRESS.read_bytes())["nodes"]
+    for expected, node in zip(authored, recovered, strict=True):
+        for key in ("kind", "label", "properties"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -182,3 +197,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_selection_controls(Path(directory))
     test_field_variants(Path(directory))
     test_code_block(Path(directory))
+    test_progress(Path(directory))

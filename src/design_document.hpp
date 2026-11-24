@@ -26,7 +26,7 @@ enum class Kind {
   responsive, slider, number_stepper, validated_text, slot, paragraph, text_area, dropdown,
   checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
   alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher, disclosure,
-  radio_group, list_box, button_group, search_field, password_field, code_block,
+  radio_group, list_box, button_group, search_field, password_field, code_block, progress_indicator,
 };
 
 struct NumericProperties {
@@ -94,6 +94,9 @@ struct Node {
   std::string page_transition{};
   NodeId header_action = 0;
   bool expanded = false;
+  unsigned progress_percent = 0;
+  bool indeterminate = false;
+  std::string progress_key{};
 
   bool operator==(const Node&) const = default;
 };
@@ -117,7 +120,7 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::centered_row) | kind_mask(Kind::overlay) | kind_mask(Kind::toolbar) |
     kind_mask(Kind::split_pane) | kind_mask(Kind::tabs) | kind_mask(Kind::view_switcher) |
     kind_mask(Kind::disclosure) | kind_mask(Kind::radio_group) | kind_mask(Kind::list_box) |
-    kind_mask(Kind::button_group) | kind_mask(Kind::code_block);
+    kind_mask(Kind::button_group) | kind_mask(Kind::code_block) | kind_mask(Kind::progress_indicator);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -148,6 +151,7 @@ inline constexpr std::array integer_properties{
     IntegerProperty{"first_minimum", &Node::first_minimum, 0, 4096, kind_mask(Kind::split_pane)},
     IntegerProperty{"second_minimum", &Node::second_minimum, 0, 4096, kind_mask(Kind::split_pane)},
     IntegerProperty{"divider_size", &Node::divider_size, 1, 64, kind_mask(Kind::split_pane)},
+    IntegerProperty{"percent", &Node::progress_percent, 0, 100, kind_mask(Kind::progress_indicator)},
 };
 
 bool integer_property_applies(const IntegerProperty& property, Kind kind);
@@ -179,6 +183,7 @@ bool accepts_child(Kind parent, Kind child);
 bool has_authored_pages(Kind kind);
 std::size_t initial_page_index(const Document& document, const Node& layout);
 std::string page_binding(const Node& node);
+std::string progress_binding(const Node& node);
 const Node* find_node(const Document& document, NodeId id);
 bool rename_node(Document& document, NodeId id, std::string_view label);
 std::vector<const Node*> children_of(const Document& document, NodeId parent);

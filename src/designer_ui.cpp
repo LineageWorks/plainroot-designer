@@ -293,9 +293,11 @@ void DesignerUi::refresh_inspector() {
   (void)plainroot_ui_form_field_set_error_v1(placeholder_.group, "", 0);
   (void)plainroot_ui_widget_set_visible_v1(markdown_.group, node->kind == Kind::markdown);
   (void)plainroot_ui_widget_set_visible_v1(action_name_.group, node->kind == Kind::button);
-  (void)plainroot_ui_widget_set_visible_v1(checked_, is_boolean(node->kind));
-  if (is_boolean(node->kind))
-    replace_text(checked_, node->kind == Kind::checkbox ? _("Initially checked") : _("Initially on"));
+  const bool progress = node->kind == Kind::progress_indicator;
+  (void)plainroot_ui_widget_set_visible_v1(checked_, is_boolean(node->kind) || progress);
+  if (is_boolean(node->kind) || progress)
+    replace_text(checked_, progress ? _("Initially indeterminate")
+        : node->kind == Kind::checkbox ? _("Initially checked") : _("Initially on"));
   switch (node->kind) {
     case Kind::text_field:
     case Kind::search_field:
@@ -307,6 +309,7 @@ void DesignerUi::refresh_inspector() {
       break;
     case Kind::markdown: replace_text(markdown_.input, node->value); break;
     case Kind::button: replace_text(action_name_.input, node->action); break;
+    case Kind::progress_indicator: (void)plainroot_ui_switch_set_checked_v1(checked_, node->indeterminate); break;
     case Kind::toggle:
     case Kind::checkbox: (void)plainroot_ui_switch_set_checked_v1(checked_, node->checked); break;
     default: break;
@@ -359,6 +362,11 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.kind = Kind::code_block;
       node.label = _("Code block");
       node.value = "return 0;";
+      break;
+    case Command::add_progress_indicator:
+      node.kind = Kind::progress_indicator;
+      node.label = _("Progress indicator");
+      node.progress_percent = 35;
       break;
     case Command::add_field: node.kind = Kind::text_field; node.label = _("Text field"); break;
     case Command::add_text_area: node.kind = Kind::text_area; node.label = _("Text area"); break;
@@ -474,12 +482,14 @@ void DesignerUi::apply() {
       break;
     case Kind::markdown: node->value = field_text(markdown_.input); break;
     case Kind::button: node->action = field_text(action_name_.input); break;
+    case Kind::progress_indicator:
     case Kind::toggle:
     case Kind::checkbox: {
       std::uint32_t checked = 0;
       if (plainroot_ui_switch_get_checked_v1(checked_, &checked) != PLAINROOT_UI_RESULT_OK)
         return;
-      node->checked = checked != 0;
+      if (node->kind == Kind::progress_indicator) node->indeterminate = checked != 0;
+      else node->checked = checked != 0;
       break;
     }
     default: break;
@@ -636,6 +646,7 @@ void DesignerUi::run(Command command) {
     case Command::add_slot:
     case Command::add_paragraph:
     case Command::add_code_block:
+    case Command::add_progress_indicator:
     case Command::add_text_area:
     case Command::add_search_field:
     case Command::add_password_field:

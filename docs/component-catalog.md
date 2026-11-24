@@ -1,12 +1,13 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.20 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.21 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
 Disclosure focus recovery and accessibility tree updates require UI 0.34.18.
 Password clipboard protection requires UI 0.34.19.
 Keyboard paging and unwrapped source in code blocks require UI 0.34.20.
+Progress notifications and mirrored linear indicators require UI 0.34.21.
 Toolkit Lua 0.9.0 is the baseline for the original components. Cards and
 checkboxes require Toolkit Lua 0.9.1. Callouts and dividers require Toolkit
 Lua 0.9.2. Horizontal and two-axis scroll areas require Toolkit Lua 0.9.3.
@@ -20,6 +21,7 @@ Disclosure requires Toolkit Lua 0.9.9.
 Radio groups, list boxes, and button groups require Toolkit Lua 0.9.10.
 Search and password fields require Toolkit Lua 0.9.11.
 Code blocks require Toolkit Lua 0.9.12.
+Progress indicators require Toolkit Lua 0.9.13.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -51,6 +53,7 @@ view tests.
 | Label | Localized text and 15 typography roles across Display, Headline, Title, Body, and Label. Choose a family and size in the inspector, or leave the native default with Automatic. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
 | Code block | Read-only UTF-8 source of up to 2048 bytes with spaces and line feeds, a localized accessible name, 1–100 preferred visible lines, 0–4096 logical units of preferred viewport width, and flex weight. Zero width uses the native default. Long lines retain their indentation and can be selected and scrolled in the generated host. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired code block fixture](../tests/code_block_view_test.cpp) |
+| Progress indicator | Standard linear or circular shape, a localized accessible name, an initial percentage from 0 to 100, optional indeterminate state, flex weight, and a distinct progress binding ID. Omit the ID to derive it from the node ID. The preview shows a static sample. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired progress fixture](../tests/progress_view_test.cpp) |
 | Divider | Horizontal or vertical orientation and the theme's outline color. Automatic uses horizontal. The outline label identifies the node in Designer. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Text field | Localized label and accessible name, initial text, and a stable string binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Text area | Localized label, accessible name and optional single-line placeholder, multiline initial text, 1–100 visible lines, 1–2048 UTF-8 bytes, and a stable string binding. The byte limit also applies to the initial text. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
@@ -258,6 +261,18 @@ designs with the source files intact. The paired host compiles from the installe
 headers and loads the Lua descriptor through the installed adapter. Application
 message extraction includes the caption and preserves the source as literal text.
 
+C++ hosts obtain the indicator from `progress_indicator(host, binding)` and
+Lua hosts from `plainroot_toolkit_lua_view_get_progress_indicator_v1`.
+Both update the borrowed widget through the native UI APIs on the UI thread.
+The paired fixture checks both shapes, RTL fill, reduced motion, and the
+accessibility value and busy notifications at the three reference sizes.
+Setting a finite fraction from 0 through 1 makes the progress determinate.
+An invalid update preserves the last value, and reload restores the authored state.
+The installed CLI round-trips both generated views with the original files
+intact. Both hosts run against the installed SDK. A rejected Lua reload keeps
+the live widget and its current value when the replacement has a bad value,
+duplicate binding, unsupported shape, or invalid mode.
+
 Paragraph input accepts line feeds and reports unsupported characters in the
 inspector before updating the preview.
 
@@ -296,7 +311,6 @@ and a passing preview and export fixture establish the supported targets.
 | Assist, filter, suggestion, and input chips | Pending. UI. | Model filter state and input-chip removal, with accessible captions and keyboard actions. |
 | Icon and toggle buttons, standard, large, and extended FAB | Pending. UI. | Require accessible labels and stable icon IDs. Define toggle state and separate action and visual roles. |
 | Button-group option icons and split button | Pending. UI. | Qualify bundled icon IDs for options. For split buttons, map the primary command and secondary action or menu separately and exercise both focus paths. |
-| Progress indicator | Pending for direct authoring. UI. | Define finite bound values or indeterminate state and verify announcements and reduced motion. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
 | Badges | Pending attached property. UI. | Distinguish dot and labeled variants and require a localized accessibility description. |
 | Tooltips | Pending attached property. UI. | Validate the simple or rich text fields and verify delayed pointer and keyboard presentation. |

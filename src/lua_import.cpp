@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <set>
 
 namespace plainroot::designer {
@@ -30,6 +31,7 @@ std::optional<Integer> integer_number(const LuaLiteral* literal) {
 
 std::optional<Kind> import_kind(std::string_view type) {
   constexpr std::array kinds{Kind::label, Kind::button, Kind::paragraph, Kind::code_block, Kind::slot, Kind::toggle,
+                             Kind::progress_indicator,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
                              Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::scroll,
@@ -171,7 +173,7 @@ class ViewReader {
       if (node.kind == Kind::row || node.kind == Kind::column) node.spacing = 0;
     }
     for (const auto& property : integer_properties) {
-      if (!integer_property_applies(property, node.kind)) continue;
+      if (!integer_property_applies(property, node.kind) || property.value == &Node::progress_percent) continue;
       if (const auto* field = get(property.key)) {
         const auto value = integer_number(field);
         if (!value || *value < property.minimum || *value > property.maximum) return false;
@@ -224,6 +226,25 @@ class ViewReader {
         node.label = message(get("accessible_name"), issues);
         node.value = scalar(get("text"), Type::string);
         if (!valid_label(node.label) || !valid_paragraph_text(node.value)) return false;
+        break;
+      }
+      case Kind::progress_indicator: {
+        node.label = message(get("accessible_name"), issues);
+        node.progress_key = scalar(get("binding"), Type::string);
+        const auto value = scalar(get("value"), Type::number);
+        if (value.empty()) return false;
+        double fraction = 0;
+        const auto parsed = std::from_chars(value.data(), value.data() + value.size(), fraction);
+        if (!valid_label(node.label) || node.progress_key.empty() || !valid_numeric_key(node.progress_key) ||
+            parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size() ||
+            !std::isfinite(fraction) || fraction < 0 || fraction > 1) return false;
+        const double percent = fraction * 100.0;
+        if (std::abs(percent - std::round(percent)) > 1e-7) return false;
+        node.progress_percent = static_cast<unsigned>(std::round(percent));
+        if (const auto* indeterminate = get("indeterminate")) {
+          if (indeterminate->type != Type::boolean) return false;
+          node.indeterminate = indeterminate->text == "true";
+        }
         break;
       }
       case Kind::text_field: case Kind::text_area: case Kind::search_field: case Kind::password_field: {

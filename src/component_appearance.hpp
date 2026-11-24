@@ -58,6 +58,10 @@ inline constexpr std::array divider_orientations{
     APPEARANCE("horizontal", PLAINROOT_UI_AXIS_HORIZONTAL),
     APPEARANCE("vertical", PLAINROOT_UI_AXIS_VERTICAL),
 };
+inline constexpr std::array progress_shapes{
+    APPEARANCE("linear", PLAINROOT_UI_PROGRESS_LINEAR),
+    APPEARANCE("circular", PLAINROOT_UI_PROGRESS_CIRCULAR),
+};
 #undef APPEARANCE
 
 inline std::string_view appearance_key(Kind kind) {
@@ -66,6 +70,7 @@ inline std::string_view appearance_key(Kind kind) {
   if (kind == Kind::card) return "variant";
   if (kind == Kind::callout) return "tone";
   if (kind == Kind::divider) return "orientation";
+  if (kind == Kind::progress_indicator) return "shape";
   return {};
 }
 
@@ -75,6 +80,7 @@ inline std::span<const AppearanceOption> appearance_options(Kind kind) {
   if (kind == Kind::card) return card_variants;
   if (kind == Kind::callout) return callout_tones;
   if (kind == Kind::divider) return divider_orientations;
+  if (kind == Kind::progress_indicator) return progress_shapes;
   return {};
 }
 

@@ -74,7 +74,9 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
       !add_appearance_field(parent, button_style_, _("Button style"), styles) ||
       !add_appearance_field(parent, card_variant_, _("Card style"), variants) ||
       !add_appearance_field(parent, callout_tone_, _("Callout tone"), tones) ||
-      !add_appearance_field(parent, divider_orientation_, _("Divider orientation"), orientations))
+      !add_appearance_field(parent, divider_orientation_, _("Divider orientation"), orientations) ||
+      !add_appearance_field(parent, progress_shape_, _("Progress shape"),
+          std::array<std::string_view, 3>{_("Automatic"), _("Linear"), _("Circular")}))
     return false;
   const std::array<std::string_view, alignment_options.size()> inline_positions{
       _("Stretch"), _("Start"), _("Center"), _("End")};
@@ -113,7 +115,7 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
       _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight"),
       _("Scroll viewport width"), _("Scroll viewport height"), _("Fixed content width"),
       _("Fixed content height"), _("Row spacing"), _("First pane percentage"),
-      _("First pane minimum"), _("Second pane minimum"), _("Divider size")};
+      _("First pane minimum"), _("Second pane minimum"), _("Divider size"), _("Initial percentage")};
   for (std::size_t index = 0; index < captions.size(); ++index) {
     auto& field = integer_fields_[index];
     if (!add_property(parent, field, captions[index], 4) ||
@@ -143,7 +145,7 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   const auto* option = appearance_option(node);
   for (const auto& [kind, field] : {std::pair{Kind::button, &button_style_},
            std::pair{Kind::card, &card_variant_}, std::pair{Kind::callout, &callout_tone_},
-           std::pair{Kind::divider, &divider_orientation_}}) {
+           std::pair{Kind::divider, &divider_orientation_}, std::pair{Kind::progress_indicator, &progress_shape_}}) {
     const bool visible = node.kind == kind;
     (void)plainroot_ui_widget_set_visible_v1(field->group, visible);
     if (visible) {
@@ -151,6 +153,12 @@ void DesignerUi::refresh_component_fields(const Node& node) {
       const auto selected = option ? static_cast<std::int32_t>(option - options.data() + 1) : 0;
       (void)plainroot_ui_dropdown_set_value_v1(field->input, selected);
     }
+  }
+  const bool progress = node.kind == Kind::progress_indicator;
+  (void)plainroot_ui_widget_set_visible_v1(progress_key_.group, progress);
+  if (progress) {
+    replace_text(progress_key_.input, node.progress_key);
+    (void)plainroot_ui_form_field_set_error_v1(progress_key_.group, "", 0);
   }
   if (node.kind == Kind::label) {
     const auto index = option ? static_cast<std::int32_t>(option - label_typography.data()) : 0;
@@ -264,13 +272,23 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
   }
   for (const auto& [kind, field] : {std::pair{Kind::button, &button_style_},
            std::pair{Kind::card, &card_variant_}, std::pair{Kind::callout, &callout_tone_},
-           std::pair{Kind::divider, &divider_orientation_}}) {
+           std::pair{Kind::divider, &divider_orientation_}, std::pair{Kind::progress_indicator, &progress_shape_}}) {
     if (kind != node.kind) continue;
     const auto options = appearance_options(kind);
     const auto selected = choice(field->input);
     if (selected < 0 || static_cast<std::size_t>(selected) > options.size()) return false;
     node.appearance = selected == 0 ? std::string_view{} :
         options[static_cast<std::size_t>(selected - 1)].token;
+  }
+  if (node.kind == Kind::progress_indicator) {
+    node.progress_key = field_text(progress_key_.input);
+    if (!valid_numeric_key(node.progress_key))
+      return field_error(progress_key_, _("Start with a letter or underscore. Use letters, digits, and underscores."));
+    if (std::ranges::any_of(document.nodes, [&](const Node& peer) {
+          return peer.id != node.id && peer.kind == Kind::progress_indicator &&
+              progress_binding(peer) == progress_binding(node);
+        }))
+      return field_error(progress_key_, _("This progress binding is already in use."));
   }
   for (std::size_t index = 0; index < layout_choices.size(); ++index) {
     const auto& descriptor = layout_choices[index];
@@ -402,10 +420,12 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !add_property(properties_, markdown_, _("Sample Markdown"), maximum_value_bytes, true) ||
       !add_property(properties_, action_name_, _("Action ID"), maximum_action_bytes) ||
       !add_property(properties_, submit_action_, _("Enter action ID"), maximum_action_bytes) ||
+      !add_property(properties_, progress_key_, _("Progress binding"), maximum_action_bytes) ||
       !add_component_fields(properties_) || !build_selection_fields(properties_))
     return false;
   (void)plainroot_ui_widget_set_text_direction_v1(action_name_.input, PLAINROOT_UI_TEXT_LTR);
   (void)plainroot_ui_widget_set_text_direction_v1(submit_action_.input, PLAINROOT_UI_TEXT_LTR);
+  (void)plainroot_ui_widget_set_text_direction_v1(progress_key_.input, PLAINROOT_UI_TEXT_LTR);
   const std::string_view checked = _("Initially on");
   checked_ = plainroot_ui_switch_create_v1(context_, checked.data(), text_length(checked),
                                          0, 0, nullptr, nullptr);
@@ -417,7 +437,8 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   auto* close = buttons_[static_cast<std::size_t>(Command::close_sheet)];
   (void)plainroot_ui_widget_set_flex_v1(apply, 0);
   for (auto* widget : {sheet_surface_, caption_.input, sample_.input, multiline_.input, placeholder_.input, markdown_.input,
-                       action_name_.input, submit_action_.input, numeric_key_.input, required_message_.input, slot_name_.input,
+                       action_name_.input, submit_action_.input, progress_key_.input, numeric_key_.input,
+                       required_message_.input, slot_name_.input,
                        checked_, initially_expanded_, outlines_, apply, close}) {
     if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK)

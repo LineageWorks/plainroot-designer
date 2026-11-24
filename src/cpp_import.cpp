@@ -218,7 +218,7 @@ bool Reader::direct_call(TSNode expression) {
   } else if (name == "plainroot_ui_context_set_root_v1" && args.size() == 2) {
     set_root(widget(args[1]));
   } else if ((name.starts_with("plainroot_ui_") || name == "host.slot" ||
-              (name == "record_page" && generated_append_)) && !args.empty()) {
+              ((name == "record_page" || name == "record_progress") && generated_append_)) && !args.empty()) {
     if (name == "host.slot" && generated_append_ && args.size() == 3) mount_slot(known(2), args[1], expression);
     else property(name, known(0), args, expression);
   } else {

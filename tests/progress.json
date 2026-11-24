@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "next_id": 3,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id":1,"kind":"progress_indicator","label":"Build progress","value":"","action":"","checked":false,"parent":0,
+      "properties":{"shape":"linear","percent":35,"progress_binding":"build"}},
+    {"id":2,"kind":"progress_indicator","label":"Refreshing","value":"","action":"","checked":false,"parent":0,
+      "properties":{"shape":"circular","percent":0,"indeterminate":true,"progress_binding":"refresh","flex":1}}
+  ]
+}

@@ -1505,3 +1505,35 @@ msgstr "Codeblock"
 #: src/designer_sheet.cpp:316
 msgid "Enter source code using spaces and line breaks."
 msgstr "Geben Sie Quellcode mit Leerzeichen und Zeilenumbrüchen ein."
+
+#: src/designer_layout.cpp:170 src/designer_ui.cpp:368
+msgid "Progress indicator"
+msgstr "Fortschrittsanzeige"
+
+#: src/designer_sheet.cpp:78
+msgid "Progress shape"
+msgstr "Form der Fortschrittsanzeige"
+
+#: src/designer_sheet.cpp:79
+msgid "Linear"
+msgstr "Linear"
+
+#: src/designer_sheet.cpp:79
+msgid "Circular"
+msgstr "Kreisförmig"
+
+#: src/designer_sheet.cpp:118
+msgid "Initial percentage"
+msgstr "Anfänglicher Prozentwert"
+
+#: src/designer_ui.cpp:299
+msgid "Initially indeterminate"
+msgstr "Anfangs unbestimmt"
+
+#: src/designer_sheet.cpp:423
+msgid "Progress binding"
+msgstr "Fortschrittsbindung"
+
+#: src/designer_sheet.cpp:291
+msgid "This progress binding is already in use."
+msgstr "Diese Fortschrittsbindung wird bereits verwendet."

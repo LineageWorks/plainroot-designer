@@ -27,7 +27,7 @@ constexpr std::array kinds{
     Kind::scroll_area, Kind::grid, Kind::wrap, Kind::adaptive_box, Kind::alignment, Kind::centered_row,
     Kind::overlay, Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher,
     Kind::disclosure, Kind::radio_group, Kind::list_box, Kind::button_group,
-    Kind::search_field, Kind::password_field, Kind::code_block};
+    Kind::search_field, Kind::password_field, Kind::code_block, Kind::progress_indicator};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -84,6 +84,8 @@ Json encode_properties(const Node& node) {
   if (!node.page_key.empty()) properties["page_binding"] = node.page_key;
   if (node.header_action != 0) properties["header_action"] = node.header_action;
   if (node.expanded) properties["expanded"] = true;
+  if (node.indeterminate) properties["indeterminate"] = true;
+  if (!node.progress_key.empty()) properties["progress_binding"] = node.progress_key;
   for (const auto& property : layout_choices)
     if (property.kind == node.kind && !(node.*property.value).empty())
       properties[property.key] = node.*property.value;
@@ -147,6 +149,14 @@ void decode_properties(Node& node, const Json& properties) {
       node.expanded = value.get<bool>();
       continue;
     }
+    if (node.kind == Kind::progress_indicator && key == "indeterminate") {
+      node.indeterminate = value.get<bool>();
+      continue;
+    }
+    if (node.kind == Kind::progress_indicator && key == "progress_binding") {
+      node.progress_key = value.get<std::string>();
+      continue;
+    }
     const auto choice = std::ranges::find_if(layout_choices, [&](const auto& property) {
       return property.kind == node.kind && property.key == key;
     });
@@ -199,6 +209,7 @@ std::string_view kind_name(Kind kind) {
     case Kind::slot: return "slot";
     case Kind::paragraph: return "paragraph";
     case Kind::code_block: return "code_block";
+    case Kind::progress_indicator: return "progress_indicator";
     case Kind::text_area: return "text_area";
     case Kind::dropdown: return "dropdown";
     case Kind::radio_group: return "radio_group";
@@ -261,6 +272,10 @@ std::size_t initial_page_index(const Document& document, const Node& layout) {
 
 std::string page_binding(const Node& node) {
   return node.page_key.empty() ? "page_" + std::to_string(node.id) : node.page_key;
+}
+
+std::string progress_binding(const Node& node) {
+  return node.progress_key.empty() ? "progress_" + std::to_string(node.id) : node.progress_key;
 }
 
 bool is_scroll_area(Kind kind) {
@@ -374,6 +389,7 @@ bool valid_document(const Document& document) {
   std::set<NodeId> seen;
   std::set<std::string> slots;
   std::set<std::string> page_keys;
+  std::set<std::string> progress_keys;
   for (const auto& node : document.nodes) {
     const bool multiline = node.kind == Kind::markdown || node.kind == Kind::paragraph ||
         node.kind == Kind::text_area || node.kind == Kind::code_block;
@@ -417,6 +433,9 @@ bool valid_document(const Document& document) {
         return false;
     }
     if (node.expanded && node.kind != Kind::disclosure) return false;
+    if (node.kind == Kind::progress_indicator) {
+      if (!valid_numeric_key(node.progress_key) || !progress_keys.insert(progress_binding(node)).second) return false;
+    } else if (node.indeterminate || !node.progress_key.empty()) return false;
     if (node.kind == Kind::view_switcher) {
       if (!valid_numeric_key(node.page_key) || !page_keys.insert(page_binding(node)).second) return false;
     } else if (!node.page_key.empty()) return false;
