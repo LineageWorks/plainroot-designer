@@ -2044,3 +2044,95 @@ msgstr "Три строки"
 #: src/designer_ui.cpp:523
 msgid "Select a list to add an item."
 msgstr "Выберите список, чтобы добавить элемент."
+
+#: src/designer_layout.cpp:164 src/designer_ui.cpp:450
+msgid "Table"
+msgstr "Таблица"
+
+#: src/designer_ui.cpp:452
+msgid "Name"
+msgstr "Имя"
+
+#: src/designer_table.cpp:12 src/designer_table.cpp:62
+msgid "Column to edit"
+msgstr "Редактируемый столбец"
+
+#: src/designer_table.cpp:15
+msgid "Table columns"
+msgstr "Столбцы таблицы"
+
+#: src/designer_table.cpp:17
+msgid "Collection ID"
+msgstr "Идентификатор коллекции"
+
+#: src/designer_table.cpp:18
+msgid "Item key type"
+msgstr "Тип ключа элемента"
+
+#: src/designer_table.cpp:19
+msgid "Signed integer"
+msgstr "Целое число со знаком"
+
+#: src/designer_table.cpp:19
+msgid "Unsigned integer"
+msgstr "Целое число без знака"
+
+#: src/designer_table.cpp:21
+msgid "Add column"
+msgstr "Добавить столбец"
+
+#: src/designer_table.cpp:22
+msgid "Remove column"
+msgstr "Удалить столбец"
+
+#: src/designer_table.cpp:23
+msgid "Move column up"
+msgstr "Переместить столбец вверх"
+
+#: src/designer_table.cpp:24
+msgid "Move column down"
+msgstr "Переместить столбец вниз"
+
+#: src/designer_table.cpp:26
+msgid "Text field ID"
+msgstr "Идентификатор текстового поля"
+
+#: src/designer_table.cpp:27
+msgid "Column header"
+msgstr "Заголовок столбца"
+
+#: src/designer_table.cpp:28
+msgid "Column width weight"
+msgstr "Вес ширины столбца"
+
+#: src/designer_table.cpp:29
+msgid "Preview cell text"
+msgstr "Текст ячейки для предпросмотра"
+
+#: src/designer_table.cpp:30
+msgid "Update column"
+msgstr "Обновить столбец"
+
+#: src/designer_table.cpp:115
+msgid "Each column needs a unique text field ID."
+msgstr "Каждому столбцу нужен уникальный идентификатор текстового поля."
+
+#: src/designer_table.cpp:117
+msgid "Enter a column header."
+msgstr "Введите заголовок столбца."
+
+#: src/designer_table.cpp:122
+msgid "Enter a whole number from 0 to 100."
+msgstr "Введите целое число от 0 до 100."
+
+#: src/designer_table.cpp:125
+msgid "Enter a single line of sample text."
+msgstr "Введите одну строку примера текста."
+
+#: src/designer_table.cpp:137
+msgid "At least one column needs a positive width weight."
+msgstr "Хотя бы у одного столбца вес ширины должен быть положительным."
+
+#: src/designer_table.cpp:162
+msgid "New column"
+msgstr "Новый столбец"

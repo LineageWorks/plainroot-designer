@@ -966,6 +966,59 @@ int main(int argc, char** argv) {
     }
   }
 
+  {
+    const auto path = (temporary.path / "table.json").string();
+    if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+    ui.open(path);
+    const auto field = [&](std::string_view name, std::string_view text) {
+      return set_property(name, PLAINROOT_UI_WIDGET_TEXT_FIELD, text);
+    };
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !act("Table", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection")) {
+      std::cerr << "The table palette action must open an inspectable native table\n";
+      return 1;
+    }
+    auto* key_type = const_cast<plainroot_ui_widget*>(
+        fixture::named(root, "Item key type", PLAINROOT_UI_WIDGET_DROPDOWN));
+    if (!key_type || !field("Collection ID", "workspace_files") ||
+        plainroot_ui_dropdown_set_value_v1(key_type, 2) != PLAINROOT_UI_RESULT_OK ||
+        !act("Add column") || !field("Text field ID", "name") || !act("Apply properties") ||
+        !fixture::named(root, "Each column needs a unique text field ID.") ||
+        !field("Text field ID", "status") || !field("Column header", "State") ||
+        !field("Column width weight", "3") || !field("Preview cell text", "Preview status") ||
+        !act("Move column up") || !act("Apply properties") || !act("Close side sheet") ||
+        !undo() || !redo() || !save()) {
+      std::cerr << "Table authoring must validate collection fields and save an undoable column edit\n";
+      return 1;
+    }
+    const auto bytes = read_design_file(path);
+    const auto document = bytes ? decode_document(*bytes) : std::nullopt;
+    if (!document || document->nodes.size() != 1) {
+      std::cerr << "The table must reopen as one authored node\n";
+      return 1;
+    }
+    const auto& table = document->nodes.front().table;
+    if (table.collection != "workspace_files" || table.key_type != "u64" || table.columns.size() != 2 ||
+        table.columns[0] != TableColumn{"status", "State", 3, "Preview status"} ||
+        table.columns[1].field != "name") {
+      std::cerr << "Unexpected reopened table collection or column order: " << *bytes << '\n';
+      return 1;
+    }
+    ui.open(path);
+    if (!fixture::layout(context.get(), 1366, 768)) {
+      std::cerr << "The reopened table must lay out in the desktop workbench\n";
+      return 1;
+    }
+    const auto* preview = fixture::named(root, "Table", PLAINROOT_UI_WIDGET_TABLE);
+    const char* value = nullptr;
+    uint32_t count = 0;
+    if (plainroot_ui_table_get_cell_v1(preview, 0, 0, &value, &count) != PLAINROOT_UI_RESULT_OK ||
+        std::string_view(value, count) != "Preview status") {
+      std::cerr << "Reopening must restore the table sample cells in their new order\n";
+      return 1;
+    }
+  }
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.30, Toolkit 0.22.16, and Image
+Designer builds against Plainroot UI 0.34.30, Toolkit 0.22.17, and Image
 0.5.0 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
@@ -46,6 +46,8 @@ Image and standalone Icon use the native controls with explicit decorative
 semantics. Lua export requires Toolkit Lua 0.9.23.
 List and List item use native layout and accessibility roles. Their Lua
 export requires Toolkit Lua 0.9.24.
+Model-backed tables use the shared Toolkit snapshot contract in 0.22.17.
+Lua export requires Toolkit Lua 0.9.25 for authored key types.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -429,6 +431,44 @@ build measured medians of 265 ms and 191.4 MiB. The build with deferred font
 resolution measured 264 ms and 191.9 MiB, within the 400 ms and 225 MiB
 baseline targets.
 
+## Tables
+
+Author a collection ID, a text, signed 64-bit, or unsigned 64-bit item key,
+and up to 32 columns. A column has a distinct model text field ID, a localized
+header, and a width weight from 0 to 100. At least one weight must be
+positive. Reordering columns keeps their field IDs and translation contexts.
+Preview cell text supplies one sample row in Designer. The saved design
+retains the sample. Generated views and message catalogs contain the
+runtime projection and headers.
+
+The Table presents read-only rows in host-supplied order. It uses a
+horizontal viewport when the columns overflow. Focus the viewport and press
+Shift+Page Up or Shift+Page Down to scroll across the columns.
+Applications own row ordering and any selection or editing interactions.
+
+For generated C++, call `set_table_collection(host, "table_1", snapshot)`
+with the table's generated ID after mounting. Call it again to publish a new
+snapshot. Lua hosts register an initial collection in the view options and
+publish changes with `plainroot_toolkit_lua_view_set_collection_v1`.
+Use the shared descriptors from `plainroot/toolkit/model.h` in both hosts.
+Application bundles declare the union of projected text fields for each
+collection. Tables sharing an ID must agree on key type.
+
+The paired test covers the empty table, projection by field ID, localized
+headers, reorder, update, deletion, and rejection of duplicate or mistyped
+keys while preserving the previous rows. It exercises keyboard scrolling
+and both reading directions at the reference widths and theme presets.
+The authoring workflow reopens the saved sample and checks its column order.
+[Table fixture](../tests/table.json) · [Paired test](../tests/table_view_test.cpp) ·
+[Authoring workflow](../tests/design_workflow_test.cpp)
+
+The installed keyboard check opened the fixture on phone, tablet, and laptop
+Wayland profiles and changed the first header to `path`. Saving preserved the
+sample cells and all other properties. The three profiles produced identical
+exports. The tablet check used Arabic. The installed CLI also generated a
+routed bundle that passed Toolkit manifest validation. A separate C++ host
+compiled and ran against the installed native libraries.
+
 ## Lists
 
 Adding a List creates its first item. Select the list or a descendant
@@ -513,7 +553,7 @@ and a passing preview and export fixture establish the supported targets.
 | Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
 | App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |
-| Table and repeat | Pending. UI table API and Toolkit Lua collection support. | Specify typed host data, stable item keys, and parity for reorder, selection, and removal. |
+| Repeat | Pending. Toolkit Lua collection support and the shared Toolkit snapshot contract. | Author a repeat template and qualify C++ and Lua parity for keyed rows, selection, actions, reorder, and focus after removal. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
 
 ## Dependency and export diagnostics

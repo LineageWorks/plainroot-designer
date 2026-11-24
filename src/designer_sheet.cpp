@@ -161,6 +161,7 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
 void DesignerUi::refresh_component_fields(const Node& node) {
   refresh_picker_fields(node);
   refresh_rich_text_fields(node);
+  refresh_table_fields(node);
   refresh_media_fields(node);
   (void)plainroot_ui_widget_set_visible_v1(icon_.group, supports_icon(node.kind));
   if (supports_icon(node.kind)) {
@@ -291,6 +292,7 @@ bool DesignerUi::field_error(const Property& field, std::string_view message) {
 }
 
 bool DesignerUi::read_component_fields(Document& document, Node& node) {
+  if (node.kind == Kind::table && !read_table_fields(node)) return false;
   if (is_media(node.kind) && !read_media_fields(node)) return false;
   if (is_date_time_picker(node.kind) && !read_picker_fields(document, node)) return false;
   if (node.kind == Kind::rich_text) {
@@ -552,7 +554,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !add_property(properties_, badge_description_, _("Badge description"), maximum_label_bytes) ||
       !add_property(properties_, badge_label_, _("Badge label"), maximum_badge_label_bytes) ||
       !add_component_fields(properties_) || !add_picker_fields(properties_) || !add_rich_text_fields(properties_) ||
-      !add_media_fields(properties_) ||
+      !add_media_fields(properties_) || !add_table_fields(properties_) ||
       !build_selection_fields(properties_))
     return false;
   (void)plainroot_ui_widget_set_text_direction_v1(action_name_.input, PLAINROOT_UI_TEXT_LTR);

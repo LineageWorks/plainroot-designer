@@ -445,6 +445,12 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_row: node.kind = Kind::row; node.label = _("Row"); break;
     case Command::add_column: node.kind = Kind::column; node.label = _("Column"); break;
     case Command::add_list: node.kind = Kind::list; node.label = _("List"); break;
+    case Command::add_table:
+      node.kind = Kind::table;
+      node.label = _("Table");
+      node.table.collection = "table_" + std::to_string(id);
+      node.table.columns.push_back({"name", _("Name"), 1, _("Sample text")});
+      break;
     case Command::add_padding: node.kind = Kind::padding; node.label = _("Padding"); break;
     case Command::add_scroll: node.kind = Kind::scroll; node.label = _("Vertical scroll area"); break;
     case Command::add_horizontal_scroll:
@@ -795,6 +801,7 @@ void DesignerUi::run(Command command) {
     case Command::add_tab_page:
     case Command::add_list:
     case Command::add_list_item:
+    case Command::add_table:
     case Command::add_pagination:
     case Command::add_carousel:
     case Command::add_date_picker:
@@ -831,6 +838,11 @@ void DesignerUi::run(Command command) {
     case Command::remove_span:
     case Command::move_span_up:
     case Command::move_span_down: edit_span(command); break;
+    case Command::add_table_column:
+    case Command::update_table_column:
+    case Command::remove_table_column:
+    case Command::move_table_column_up:
+    case Command::move_table_column_down: edit_table_column(command); break;
     case Command::choose_image_preview: choose_image_preview(); break;
     case Command::clear_image_preview: clear_image_preview(); break;
     case Command::move_up:

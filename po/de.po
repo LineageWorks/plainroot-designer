@@ -2049,3 +2049,95 @@ msgstr "Drei Zeilen"
 #: src/designer_ui.cpp:523
 msgid "Select a list to add an item."
 msgstr "Wählen Sie eine Liste aus, um einen Eintrag hinzuzufügen."
+
+#: src/designer_layout.cpp:164 src/designer_ui.cpp:450
+msgid "Table"
+msgstr "Tabelle"
+
+#: src/designer_ui.cpp:452
+msgid "Name"
+msgstr "Name"
+
+#: src/designer_table.cpp:12 src/designer_table.cpp:62
+msgid "Column to edit"
+msgstr "Zu bearbeitende Spalte"
+
+#: src/designer_table.cpp:15
+msgid "Table columns"
+msgstr "Tabellenspalten"
+
+#: src/designer_table.cpp:17
+msgid "Collection ID"
+msgstr "Sammlungs-ID"
+
+#: src/designer_table.cpp:18
+msgid "Item key type"
+msgstr "Schlüsseltyp der Einträge"
+
+#: src/designer_table.cpp:19
+msgid "Signed integer"
+msgstr "Ganzzahl mit Vorzeichen"
+
+#: src/designer_table.cpp:19
+msgid "Unsigned integer"
+msgstr "Ganzzahl ohne Vorzeichen"
+
+#: src/designer_table.cpp:21
+msgid "Add column"
+msgstr "Spalte hinzufügen"
+
+#: src/designer_table.cpp:22
+msgid "Remove column"
+msgstr "Spalte entfernen"
+
+#: src/designer_table.cpp:23
+msgid "Move column up"
+msgstr "Spalte nach oben verschieben"
+
+#: src/designer_table.cpp:24
+msgid "Move column down"
+msgstr "Spalte nach unten verschieben"
+
+#: src/designer_table.cpp:26
+msgid "Text field ID"
+msgstr "Textfeld-ID"
+
+#: src/designer_table.cpp:27
+msgid "Column header"
+msgstr "Spaltenüberschrift"
+
+#: src/designer_table.cpp:28
+msgid "Column width weight"
+msgstr "Gewichtung der Spaltenbreite"
+
+#: src/designer_table.cpp:29
+msgid "Preview cell text"
+msgstr "Vorschautext der Zelle"
+
+#: src/designer_table.cpp:30
+msgid "Update column"
+msgstr "Spalte aktualisieren"
+
+#: src/designer_table.cpp:115
+msgid "Each column needs a unique text field ID."
+msgstr "Jede Spalte benötigt eine eindeutige Textfeld-ID."
+
+#: src/designer_table.cpp:117
+msgid "Enter a column header."
+msgstr "Geben Sie eine Spaltenüberschrift ein."
+
+#: src/designer_table.cpp:122
+msgid "Enter a whole number from 0 to 100."
+msgstr "Geben Sie eine Ganzzahl von 0 bis 100 ein."
+
+#: src/designer_table.cpp:125
+msgid "Enter a single line of sample text."
+msgstr "Geben Sie eine Zeile Beispieltext ein."
+
+#: src/designer_table.cpp:137
+msgid "At least one column needs a positive width weight."
+msgstr "Mindestens eine Spalte benötigt eine positive Breitengewichtung."
+
+#: src/designer_table.cpp:162
+msgid "New column"
+msgstr "Neue Spalte"

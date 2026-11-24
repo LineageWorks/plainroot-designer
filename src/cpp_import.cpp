@@ -110,8 +110,9 @@ namespace cpp {
 namespace {
 
 bool native_constructor(std::string_view name) {
-  return name.starts_with("plainroot_ui_") && !name.starts_with("plainroot_ui_context_") &&
-      name.contains("_create_v");
+  return name == "plainroot_toolkit_model_table_create_v1" ||
+      (name.starts_with("plainroot_ui_") && !name.starts_with("plainroot_ui_context_") &&
+       name.contains("_create_v"));
 }
 
 }  // namespace
@@ -166,7 +167,8 @@ std::size_t Reader::widget(TSNode expression) {
   const auto name = call(expression);
   if (native_constructor(name)) {
     if (!known_widget(item, name, children(field(expression, "arguments")))) {
-      constexpr std::string_view prefix = "plainroot_ui_";
+      const std::string_view prefix = name.starts_with("plainroot_toolkit_model_")
+          ? "plainroot_toolkit_model_" : "plainroot_ui_";
       const auto kind = std::string_view(name).substr(prefix.size(), name.rfind("_create_v") - prefix.size());
       opaque(item, kind, Issue::unsupported_widget);
     } else if (item.node.label.empty()) {
@@ -221,7 +223,7 @@ bool Reader::direct_call(TSNode expression) {
     set_root(widget(args[1]));
   } else if ((name.starts_with("plainroot_ui_") || name == "host.slot" ||
               ((name == "record_page" || name == "record_progress" || name == "record_form_rule" ||
-                name == "record_paged" || name == "record_picker" || name == "record_image" ||
+                name == "record_paged" || name == "record_picker" || name == "record_image" || name == "record_table" ||
                 name == "append_rich_span") && generated_append_)) && !args.empty()) {
     if (name == "host.slot" && generated_append_ && args.size() == 3) mount_slot(known(2), args[1], expression);
     else property(name, known(0), args, expression);
@@ -251,8 +253,17 @@ void Reader::declare(TSNode statement) {
     const auto type = bytes(field(statement, "type"));
     const bool picker = type == "plainroot_ui_date_picker_options_v1" ||
                         type == "plainroot_ui_time_picker_options_v1";
+    const bool table_records = type == "plainroot_ui_table_column_v1" ||
+                               type == "plainroot_toolkit_model_field_definition_v1";
     scope_.back()[name] = {target, literal(expression), carousel, picker ? expression : TSNode{},
-                          type == "plainroot_core_time_of_day_v1" ? expression : TSNode{}};
+                          type == "plainroot_core_time_of_day_v1" ? expression : TSNode{},
+                          table_records ? expression : TSNode{}};
+    if (target != no_widget && widgets_[target].node.kind == Kind::table) {
+      const auto args = children(field(expression, "arguments"));
+      const auto out_table = ref(field(args.back(), "argument"));
+      if (bytes(args.back()).starts_with("&") && !out_table.empty())
+        scope_.back()[out_table].widget = target;
+    }
   }
 }
 
@@ -400,6 +411,8 @@ bool Reader::emit(ImportedView& view, std::size_t index, NodeId parent, std::siz
     opaque(item, item.node.label, Issue::invalid_properties);
   if (item.node.kind == Kind::paragraph && !valid_paragraph_text(item.node.value))
     opaque(item, "rich_text", Issue::invalid_properties);
+  if (item.node.kind == Kind::table && !valid_table(item.node.table))
+    opaque(item, "table", Issue::invalid_properties);
   if (!ts_node_is_null(item.rich_text_flex) && !item.opaque)
     flex(item, item.rich_text_flex);
   if (item.node.kind == Kind::slot && !slots.insert(item.node.value).second)

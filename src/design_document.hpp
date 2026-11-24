@@ -21,6 +21,12 @@ inline constexpr std::size_t maximum_form_description_bytes = 512;
 inline constexpr std::size_t maximum_document_bytes = 256 * 1024;
 inline constexpr std::size_t maximum_selection_options = 64;
 inline constexpr std::size_t maximum_rich_spans = 32;
+inline constexpr std::size_t maximum_table_columns = 32;
+inline constexpr std::array table_key_types{std::string_view("text"), std::string_view("i64"), std::string_view("u64")};
+inline constexpr std::array table_key_constants{
+    std::string_view("PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT"),
+    std::string_view("PLAINROOT_TOOLKIT_MODEL_VALUE_I64"),
+    std::string_view("PLAINROOT_TOOLKIT_MODEL_VALUE_U64")};
 inline constexpr unsigned maximum_scroll_extent = 4096;
 
 using NodeId = std::int32_t;
@@ -35,7 +41,7 @@ enum class Kind {
   assist_chip, filter_chip, suggestion_chip, input_chip,
   date_picker, time_picker,
   link, rich_text,
-  image, icon, list, list_item,
+  image, icon, list, list_item, table,
 };
 
 struct NumericProperties {
@@ -103,6 +109,23 @@ struct RichSpan {
   bool operator==(const RichSpan&) const = default;
 };
 
+struct TableColumn {
+  std::string field;
+  std::string header;
+  unsigned width_weight = 1;
+  std::string sample{};
+
+  bool operator==(const TableColumn&) const = default;
+};
+
+struct TableProperties {
+  std::string collection;
+  std::vector<TableColumn> columns;
+  std::string key_type = "text";
+
+  bool operator==(const TableProperties&) const = default;
+};
+
 struct Node {
   NodeId id = 0;
   Kind kind = Kind::label;
@@ -165,6 +188,7 @@ struct Node {
   unsigned image_height = 0;
   unsigned icon_size = 24;
   bool decorative = false;
+  TableProperties table{};
 
   bool operator==(const Node&) const = default;
 };
@@ -196,7 +220,7 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::date_picker) | kind_mask(Kind::time_picker) |
     kind_mask(Kind::link) | kind_mask(Kind::rich_text) |
     kind_mask(Kind::image) | kind_mask(Kind::icon) |
-    kind_mask(Kind::list) | kind_mask(Kind::list_item);
+    kind_mask(Kind::list) | kind_mask(Kind::list_item) | kind_mask(Kind::table);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -237,6 +261,7 @@ inline constexpr std::array integer_properties{
 };
 
 bool integer_property_applies(const IntegerProperty& property, Kind kind);
+bool valid_table(const TableProperties& table);
 
 struct Document {
   std::vector<Node> nodes;

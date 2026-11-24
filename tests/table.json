@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "next_id": 2,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id": 1, "kind": "table", "label": "Project files", "value": "", "action": "", "checked": false, "parent": 0,
+      "properties": {"collection": "files", "key_type": "u64", "columns": [
+        {"field": "title", "header": "File", "width_weight": 3, "sample": "Preview README.md"},
+        {"field": "owner", "header": "Owner", "width_weight": 1, "sample": "Preview owner"},
+        {"field": "status", "header": "Status", "width_weight": 0}
+      ], "flex": 1}}
+  ]
+}

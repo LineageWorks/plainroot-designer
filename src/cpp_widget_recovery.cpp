@@ -276,6 +276,25 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     property.set(node, *found);
     return true;
   };
+  if (name == "plainroot_toolkit_model_table_create_v1" && args.size() == 7) {
+    const auto values = binding(ref(args[1])).table_records;
+    unsigned count = 0;
+    if (!is(values, "initializer_list") || !integer(args[2], count, 1, maximum_table_columns)) return false;
+    const auto rows = children(values);
+    if (rows.size() != count) return false;
+    for (const auto row : rows) {
+      const auto fields = children(row);
+      unsigned weight = 0;
+      if (!is(row, "initializer_list") || fields.size() != 4 || !is(fields.front(), "sizeof_expression") ||
+          !integer(fields[3], weight, 0, 100)) return false;
+      const auto header = counted_text(fields[1], fields[2]);
+      if (!header || !valid_label(header->value)) return false;
+      node.table.columns.push_back({{}, header->value, weight});
+    }
+    node.kind = Kind::table;
+    flex(widget, args[5]);
+    return caption(widget, args[3], args[4]);
+  }
   if (name == "plainroot_ui_box_create_v1" && args.size() == 4) {
     const auto axis = bytes(args[1]);
     if (axis != "PLAINROOT_UI_AXIS_HORIZONTAL" && axis != "PLAINROOT_UI_AXIS_VERTICAL") return false;
@@ -832,6 +851,36 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
     if (const auto key = literal(args[1]); key && !key->value.empty() && valid_numeric_key(key->value)) {
       item.node.picker.binding = key->value;
       return;
+    }
+  } else if (name == "record_table" && item.node.kind == Kind::table && args.size() == 6) {
+    const auto collection = literal(args[2]);
+    const auto key_type = std::ranges::find(table_key_constants, bytes(args[3]));
+    const auto values = binding(ref(args[4])).table_records;
+    auto& table = item.node.table;
+    unsigned count = 0;
+    if (collection && key_type != table_key_constants.end() && is(values, "initializer_list") &&
+        integer(args[5], count, 1, maximum_table_columns) &&
+        count == table.columns.size()) {
+      const auto rows = children(values);
+      if (rows.size() == count) {
+        auto projected = table;
+        projected.collection = collection->value;
+        projected.key_type = table_key_types[key_type - table_key_constants.begin()];
+        for (auto& column : projected.columns) column.field.clear();
+        for (std::size_t index = 0; index < rows.size(); ++index) {
+          const auto fields = children(rows[index]);
+          if (!is(rows[index], "initializer_list") || fields.size() != 4 ||
+              !is(fields.front(), "sizeof_expression") ||
+              bytes(fields[3]) != "PLAINROOT_TOOLKIT_MODEL_VALUE_TEXT") break;
+          const auto field_name = counted_text(fields[1], fields[2]);
+          if (!field_name) break;
+          projected.columns[index].field = field_name->value;
+        }
+        if (valid_table(projected)) {
+          table = std::move(projected);
+          return;
+        }
+      }
     }
   } else if (name == "record_image" && item.node.kind == Kind::image && args.size() == 2) {
     if (const auto key = literal(args[1]); key && !key->value.empty() && valid_numeric_key(key->value)) {

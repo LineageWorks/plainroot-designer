@@ -40,6 +40,7 @@ struct Binding {
   std::optional<CarouselLabels> carousel{};
   TSNode picker_options{};
   TSNode wall_time{};
+  TSNode table_records{};
 };
 
 class Reader {

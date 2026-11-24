@@ -2032,3 +2032,95 @@ msgstr "שלוש שורות"
 #: src/designer_ui.cpp:523
 msgid "Select a list to add an item."
 msgstr "יש לבחור רשימה כדי להוסיף לה פריט."
+
+#: src/designer_layout.cpp:164 src/designer_ui.cpp:450
+msgid "Table"
+msgstr "טבלה"
+
+#: src/designer_ui.cpp:452
+msgid "Name"
+msgstr "שם"
+
+#: src/designer_table.cpp:12 src/designer_table.cpp:62
+msgid "Column to edit"
+msgstr "עמודה לעריכה"
+
+#: src/designer_table.cpp:15
+msgid "Table columns"
+msgstr "עמודות הטבלה"
+
+#: src/designer_table.cpp:17
+msgid "Collection ID"
+msgstr "מזהה אוסף"
+
+#: src/designer_table.cpp:18
+msgid "Item key type"
+msgstr "סוג מפתח הפריט"
+
+#: src/designer_table.cpp:19
+msgid "Signed integer"
+msgstr "מספר שלם עם סימן"
+
+#: src/designer_table.cpp:19
+msgid "Unsigned integer"
+msgstr "מספר שלם ללא סימן"
+
+#: src/designer_table.cpp:21
+msgid "Add column"
+msgstr "הוספת עמודה"
+
+#: src/designer_table.cpp:22
+msgid "Remove column"
+msgstr "הסרת עמודה"
+
+#: src/designer_table.cpp:23
+msgid "Move column up"
+msgstr "הזזת עמודה למעלה"
+
+#: src/designer_table.cpp:24
+msgid "Move column down"
+msgstr "הזזת עמודה למטה"
+
+#: src/designer_table.cpp:26
+msgid "Text field ID"
+msgstr "מזהה שדה הטקסט"
+
+#: src/designer_table.cpp:27
+msgid "Column header"
+msgstr "כותרת העמודה"
+
+#: src/designer_table.cpp:28
+msgid "Column width weight"
+msgstr "משקל רוחב העמודה"
+
+#: src/designer_table.cpp:29
+msgid "Preview cell text"
+msgstr "טקסט התא בתצוגה המקדימה"
+
+#: src/designer_table.cpp:30
+msgid "Update column"
+msgstr "עדכון עמודה"
+
+#: src/designer_table.cpp:115
+msgid "Each column needs a unique text field ID."
+msgstr "לכל עמודה דרוש מזהה שדה טקסט ייחודי."
+
+#: src/designer_table.cpp:117
+msgid "Enter a column header."
+msgstr "יש להזין כותרת לעמודה."
+
+#: src/designer_table.cpp:122
+msgid "Enter a whole number from 0 to 100."
+msgstr "יש להזין מספר שלם בין 0 ל־100."
+
+#: src/designer_table.cpp:125
+msgid "Enter a single line of sample text."
+msgstr "יש להזין שורה אחת של טקסט לדוגמה."
+
+#: src/designer_table.cpp:137
+msgid "At least one column needs a positive width weight."
+msgstr "לפחות עמודה אחת צריכה משקל רוחב חיובי."
+
+#: src/designer_table.cpp:162
+msgid "New column"
+msgstr "עמודה חדשה"

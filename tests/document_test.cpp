@@ -221,6 +221,16 @@ int main() {
              "List items require a list parent, and list children must be list items")) return 1;
   list.nodes[1].appearance = "four_line";
   if (!check(!encode_document(list), "Reject unsupported list item variants")) return 1;
+  Document table{{{1, Kind::table, "Files", {}, {}, false}}, 2};
+  table.nodes[0].table = {"files", {{"name", "File", 2, "Preview file"}, {"state", "Status", 0}}, "u64"};
+  const auto table_bytes = encode_document(table);
+  if (!check(table_bytes && decode_document(*table_bytes) == table,
+             "Table collection metadata and preview data round-trip")) return 1;
+  table.nodes[0].table.columns.front().width_weight = 0;
+  if (!check(!generate_views(table), "A table needs positive total column weight")) return 1;
+  table.nodes[0].table.columns.front().width_weight = 2;
+  table.nodes[0].table.columns.back().field = "name";
+  if (!check(!generate_views(table), "Reject duplicate table projection fields")) return 1;
   Document tabs{{
       {1, Kind::tabs, "Document tabs", {}, {}, false},
       {2, Kind::tab_page, "First", {}, {}, false, 1},

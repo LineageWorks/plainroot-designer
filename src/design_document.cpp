@@ -33,7 +33,7 @@ constexpr std::array kinds{
     Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field,
     Kind::pagination, Kind::carousel, Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
     Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text, Kind::image, Kind::icon,
-    Kind::list, Kind::list_item};
+    Kind::list, Kind::list_item, Kind::table};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -93,6 +93,17 @@ Json encode_properties(const Node& node) {
   if (!node.icon.empty()) properties["icon"] = node.icon;
   if (node.kind == Kind::image) properties["resource"] = node.image_resource;
   if (node.decorative) properties["decorative"] = true;
+  if (node.kind == Kind::table) {
+    properties["collection"] = node.table.collection;
+    properties["key_type"] = node.table.key_type;
+    auto columns = Json::array();
+    for (const auto& column : node.table.columns) {
+      Json entry{{"field", column.field}, {"header", column.header}, {"width_weight", column.width_weight}};
+      if (!column.sample.empty()) entry["sample"] = column.sample;
+      columns.push_back(std::move(entry));
+    }
+    properties["columns"] = std::move(columns);
+  }
   if (!node.secondary_action.empty()) properties["secondary_action"] = node.secondary_action;
   if (node.hide_selection_indicator) properties["show_selection_indicator"] = false;
   if (has_placeholder(node.kind) && !node.placeholder.empty())
@@ -184,6 +195,25 @@ void decode_properties(Node& node, const Json& properties) {
     }
   }
   for (const auto& [key, value] : properties.items()) {
+    if (node.kind == Kind::table && key == "collection") {
+      node.table.collection = value.get<std::string>();
+      continue;
+    }
+    if (node.kind == Kind::table && key == "key_type") {
+      node.table.key_type = value.get<std::string>();
+      continue;
+    }
+    if (node.kind == Kind::table && key == "columns") {
+      if (!value.is_array() || value.empty() || value.size() > maximum_table_columns)
+        throw std::invalid_argument("invalid table column array");
+      for (const auto& column : value) {
+        if (!column.is_object() || column.size() != 3U + column.contains("sample"))
+          throw std::invalid_argument("invalid table column");
+        node.table.columns.push_back({column.at("field").get<std::string>(), column.at("header").get<std::string>(),
+            unsigned_value(column.at("width_weight"), 0, 100), column.value("sample", std::string{})});
+      }
+      continue;
+    }
     if (node.kind == Kind::rich_text && key == "spans") {
       if (!value.is_array() || value.empty() || value.size() > maximum_rich_spans)
         throw std::invalid_argument("invalid rich text spans");
@@ -377,6 +407,7 @@ std::string_view kind_name(Kind kind) {
     case Kind::icon: return "icon";
     case Kind::list: return "list";
     case Kind::list_item: return "list_item";
+    case Kind::table: return "table";
     case Kind::code_block: return "code_block";
     case Kind::progress_indicator: return "progress_indicator";
     case Kind::text_area: return "text_area";
@@ -595,6 +626,23 @@ bool valid_label(std::string_view label) {
   return !label.empty() && valid_text(label, maximum_label_bytes, false);
 }
 
+bool valid_table(const TableProperties& table) {
+  if (table.collection.empty() || !valid_numeric_key(table.collection) ||
+      table.columns.empty() || table.columns.size() > maximum_table_columns ||
+      std::ranges::find(table_key_types, table.key_type) == table_key_types.end())
+    return false;
+  std::set<std::string_view> fields;
+  unsigned total_weight = 0;
+  for (const auto& column : table.columns) {
+    if (column.field.empty() || !valid_numeric_key(column.field) || !fields.insert(column.field).second ||
+        !valid_label(column.header) || column.width_weight > 100 ||
+        (!column.sample.empty() && !valid_label(column.sample)))
+      return false;
+    total_weight += column.width_weight;
+  }
+  return total_weight != 0;
+}
+
 bool valid_form_description(std::string_view text) {
   return text.empty() || (text.size() <= maximum_form_description_bytes && valid_paragraph_text(text));
 }
@@ -646,6 +694,8 @@ bool valid_document(const Document& document) {
     if ((node.kind == Kind::paragraph || node.kind == Kind::code_block) &&
         !valid_paragraph_text(node.value)) return false;
     if (node.kind == Kind::rich_text ? !valid_rich_spans(node.spans) : !node.spans.empty())
+      return false;
+    if (node.kind == Kind::table ? !valid_table(node.table) : node.table != TableProperties{})
       return false;
     if ((node.decorative && !is_media(node.kind)) ||
         (node.kind == Kind::image ? node.image_resource.empty() || !valid_numeric_key(node.image_resource)

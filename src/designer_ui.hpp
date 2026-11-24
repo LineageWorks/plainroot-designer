@@ -40,7 +40,7 @@ class DesignerUi {
     add_checkbox, add_card, add_callout, add_divider, add_horizontal_scroll, add_scroll_area,
     add_fixed_grid, add_wrap, add_adaptive_box,
     add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane, add_tabs, add_tab_page,
-    add_list, add_list_item,
+    add_list, add_list_item, add_table,
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
     add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
     move_up, move_down, remove, apply, export_source,
@@ -51,6 +51,7 @@ class DesignerUi {
     insert_partial, assign_shortcut,
     add_option, update_option, remove_option, move_option_up, move_option_down,
     add_span, remove_span, move_span_up, move_span_down,
+    add_table_column, update_table_column, remove_table_column, move_table_column_up, move_table_column_down,
     choose_image_preview, clear_image_preview,
     import_lua_view, import_cpp_view, show_import_report, previous_import_result, next_import_result,
     view_import_source, back_to_import_report, save_import_copy,
@@ -127,6 +128,14 @@ class DesignerUi {
   bool add_media_fields(plainroot_ui_widget* parent);
   void refresh_media_fields(const Node& node);
   bool read_media_fields(Node& node);
+  bool add_table_fields(plainroot_ui_widget* parent);
+  void refresh_table_fields(const Node& node);
+  bool read_table_fields(Node& node);
+  bool refresh_table_column_choices();
+  void refresh_table_column_fields();
+  bool read_table_column(std::vector<TableColumn>& columns);
+  void edit_table_column(Command command);
+  static void table_column_selected(void* data, plainroot_ui_widget* widget);
   void choose_image_preview();
   void clear_image_preview();
   void load_image_preview(std::string path);
@@ -344,6 +353,16 @@ class DesignerUi {
   Property button_style_;
   Property card_variant_;
   Property list_item_variant_;
+  plainroot_ui_widget* table_fields_ = nullptr;
+  Property table_collection_;
+  Property table_key_type_;
+  Property table_column_choice_;
+  Property table_field_;
+  Property table_header_;
+  Property table_weight_;
+  Property table_sample_;
+  std::vector<TableColumn> table_columns_;
+  std::size_t table_column_index_ = 0;
   Property callout_tone_;
   Property divider_orientation_;
   Property progress_shape_;

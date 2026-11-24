@@ -37,7 +37,7 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::split_button, Kind::form_field, Kind::pagination, Kind::carousel,
                              Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
                              Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text, Kind::image, Kind::icon,
-                             Kind::list, Kind::list_item,
+                             Kind::list, Kind::list_item, Kind::table,
                              Kind::progress_indicator,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
@@ -273,6 +273,27 @@ class ViewReader {
         node.action = scalar(get("action"), Type::string);
         if (!valid_label(node.label) || !valid_action_id(node.action)) return false;
         break;
+      case Kind::table: {
+        node.label = message(get("accessible_name"), issues);
+        if (!valid_label(node.label)) return false;
+        node.table.collection = scalar(get("collection"), Type::string);
+        const auto* key_type = get("key_type");
+        if (key_type) node.table.key_type = scalar(key_type, Type::string);
+        else issue(issues, Issue::unsupported_property, literal.range, "collection key type");
+        const auto* columns = get("columns");
+        if (!columns || columns->type != Type::table || columns->fields.size() > maximum_table_columns)
+          return false;
+        for (const auto& record : columns->fields) {
+          if (!record.key.empty() || record.type != Type::table) return false;
+          const auto* weight = record.field("width_weight");
+          const auto number = weight ? integer_number(weight) : std::optional<unsigned>{1};
+          if (!number || *number > 100 || record.fields.size() != (weight ? 3U : 2U)) return false;
+          node.table.columns.push_back({std::string(scalar(record.field("field"), Type::string)),
+              std::string(message(record.field("header"), issues)), *number});
+        }
+        if (!valid_table(node.table)) return false;
+        break;
+      }
       case Kind::image:
       case Kind::icon: {
         if (const auto* decorative = get("decorative")) {

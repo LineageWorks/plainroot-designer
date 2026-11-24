@@ -26,6 +26,7 @@ DATE_TIME = Path(sys.argv[18]).resolve()
 RICH_TEXT = Path(sys.argv[19]).resolve()
 MEDIA = Path(sys.argv[20]).resolve()
 LIST = Path(sys.argv[21]).resolve()
+TABLE = Path(sys.argv[22]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -430,6 +431,22 @@ def test_list(project):
     assert source.read_bytes() == original
 
 
+def test_table(project):
+    source = project / "table.hpp"
+    run("--export-cpp", TABLE, source)
+    original = source.read_bytes()
+    output = project / "table-cpp-copy"
+    run("--import-cpp", project, source.name, "create", output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1]
+    authored = json.loads(TABLE.read_bytes())["nodes"][0]
+    for column in authored["properties"]["columns"]:
+        column.pop("sample", None)
+    for key in ("kind", "label", "properties"):
+        assert recovered[key] == authored[key], (key, recovered, authored)
+    assert b"Preview README.md" not in original
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -464,6 +481,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_rich_text(project)
         test_media(project)
         test_list(project)
+        test_table(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

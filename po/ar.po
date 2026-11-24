@@ -2030,3 +2030,95 @@ msgstr "ثلاثة أسطر"
 #: src/designer_ui.cpp:523
 msgid "Select a list to add an item."
 msgstr "حدّد قائمة لإضافة عنصر إليها."
+
+#: src/designer_layout.cpp:164 src/designer_ui.cpp:450
+msgid "Table"
+msgstr "جدول"
+
+#: src/designer_ui.cpp:452
+msgid "Name"
+msgstr "الاسم"
+
+#: src/designer_table.cpp:12 src/designer_table.cpp:62
+msgid "Column to edit"
+msgstr "العمود المراد تحريره"
+
+#: src/designer_table.cpp:15
+msgid "Table columns"
+msgstr "أعمدة الجدول"
+
+#: src/designer_table.cpp:17
+msgid "Collection ID"
+msgstr "معرّف المجموعة"
+
+#: src/designer_table.cpp:18
+msgid "Item key type"
+msgstr "نوع مفتاح العنصر"
+
+#: src/designer_table.cpp:19
+msgid "Signed integer"
+msgstr "عدد صحيح بإشارة"
+
+#: src/designer_table.cpp:19
+msgid "Unsigned integer"
+msgstr "عدد صحيح دون إشارة"
+
+#: src/designer_table.cpp:21
+msgid "Add column"
+msgstr "إضافة عمود"
+
+#: src/designer_table.cpp:22
+msgid "Remove column"
+msgstr "إزالة العمود"
+
+#: src/designer_table.cpp:23
+msgid "Move column up"
+msgstr "نقل العمود لأعلى"
+
+#: src/designer_table.cpp:24
+msgid "Move column down"
+msgstr "نقل العمود لأسفل"
+
+#: src/designer_table.cpp:26
+msgid "Text field ID"
+msgstr "معرّف الحقل النصي"
+
+#: src/designer_table.cpp:27
+msgid "Column header"
+msgstr "عنوان العمود"
+
+#: src/designer_table.cpp:28
+msgid "Column width weight"
+msgstr "الوزن النسبي لعرض العمود"
+
+#: src/designer_table.cpp:29
+msgid "Preview cell text"
+msgstr "نص الخلية في المعاينة"
+
+#: src/designer_table.cpp:30
+msgid "Update column"
+msgstr "تحديث العمود"
+
+#: src/designer_table.cpp:115
+msgid "Each column needs a unique text field ID."
+msgstr "يجب أن يكون معرّف الحقل النصي فريدًا لكل عمود."
+
+#: src/designer_table.cpp:117
+msgid "Enter a column header."
+msgstr "أدخل عنوانًا للعمود."
+
+#: src/designer_table.cpp:122
+msgid "Enter a whole number from 0 to 100."
+msgstr "أدخل عددًا صحيحًا من 0 إلى 100."
+
+#: src/designer_table.cpp:125
+msgid "Enter a single line of sample text."
+msgstr "أدخل سطرًا واحدًا من النص النموذجي."
+
+#: src/designer_table.cpp:137
+msgid "At least one column needs a positive width weight."
+msgstr "يجب أن يكون الوزن النسبي لعرض عمود واحد على الأقل موجبًا."
+
+#: src/designer_table.cpp:162
+msgid "New column"
+msgstr "عمود جديد"

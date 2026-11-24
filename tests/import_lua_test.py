@@ -20,6 +20,7 @@ DATE_TIME = Path(sys.argv[11]).resolve()
 RICH_TEXT = Path(sys.argv[12]).resolve()
 MEDIA = Path(sys.argv[13]).resolve()
 LIST = Path(sys.argv[14]).resolve()
+TABLE = Path(sys.argv[15]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -345,6 +346,22 @@ def test_list(project):
     assert report["nodes"][-1]["status"] == "opaque"
 
 
+def test_table(project):
+    source = project / "table.ui.lua"
+    run("--export-lua", TABLE, source)
+    original = source.read_bytes()
+    output = project / "table-lua-copy"
+    run("--import-lua", project, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1]
+    authored = json.loads(TABLE.read_bytes())["nodes"][0]
+    for column in authored["properties"]["columns"]:
+        column.pop("sample", None)
+    for key in ("kind", "label", "properties"):
+        assert recovered[key] == authored[key], (key, recovered, authored)
+    assert b"Preview README.md" not in original
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -373,3 +390,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_rich_text(project)
     test_media(project)
     test_list(project)
+    test_table(project)

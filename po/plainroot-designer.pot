@@ -2016,3 +2016,95 @@ msgstr ""
 #: src/designer_ui.cpp:523
 msgid "Select a list to add an item."
 msgstr ""
+
+#: src/designer_layout.cpp:164 src/designer_ui.cpp:450
+msgid "Table"
+msgstr ""
+
+#: src/designer_ui.cpp:452
+msgid "Name"
+msgstr ""
+
+#: src/designer_table.cpp:12 src/designer_table.cpp:62
+msgid "Column to edit"
+msgstr ""
+
+#: src/designer_table.cpp:15
+msgid "Table columns"
+msgstr ""
+
+#: src/designer_table.cpp:17
+msgid "Collection ID"
+msgstr ""
+
+#: src/designer_table.cpp:18
+msgid "Item key type"
+msgstr ""
+
+#: src/designer_table.cpp:19
+msgid "Signed integer"
+msgstr ""
+
+#: src/designer_table.cpp:19
+msgid "Unsigned integer"
+msgstr ""
+
+#: src/designer_table.cpp:21
+msgid "Add column"
+msgstr ""
+
+#: src/designer_table.cpp:22
+msgid "Remove column"
+msgstr ""
+
+#: src/designer_table.cpp:23
+msgid "Move column up"
+msgstr ""
+
+#: src/designer_table.cpp:24
+msgid "Move column down"
+msgstr ""
+
+#: src/designer_table.cpp:26
+msgid "Text field ID"
+msgstr ""
+
+#: src/designer_table.cpp:27
+msgid "Column header"
+msgstr ""
+
+#: src/designer_table.cpp:28
+msgid "Column width weight"
+msgstr ""
+
+#: src/designer_table.cpp:29
+msgid "Preview cell text"
+msgstr ""
+
+#: src/designer_table.cpp:30
+msgid "Update column"
+msgstr ""
+
+#: src/designer_table.cpp:115
+msgid "Each column needs a unique text field ID."
+msgstr ""
+
+#: src/designer_table.cpp:117
+msgid "Enter a column header."
+msgstr ""
+
+#: src/designer_table.cpp:122
+msgid "Enter a whole number from 0 to 100."
+msgstr ""
+
+#: src/designer_table.cpp:125
+msgid "Enter a single line of sample text."
+msgstr ""
+
+#: src/designer_table.cpp:137
+msgid "At least one column needs a positive width weight."
+msgstr ""
+
+#: src/designer_table.cpp:162
+msgid "New column"
+msgstr ""

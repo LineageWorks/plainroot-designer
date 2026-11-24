@@ -7,6 +7,7 @@
 #include "layout_choices.hpp"
 
 #include <plainroot/toolkit/toolkit.h>
+#include <plainroot/toolkit/model.h>
 #include <plainroot/ui/content.h>
 
 #include <algorithm>
@@ -38,6 +39,25 @@ plainroot_ui_widget* preview_text_input(plainroot_ui_context* context, const Nod
       : node.kind == Kind::password_field ? plainroot_ui_password_field_create_v1 : plainroot_ui_text_field_create_v1;
   return create(context, node.value.data(), text_length(node.value),
       node.placeholder.data(), text_length(node.placeholder), node.max_bytes, 0, nullptr, nullptr);
+}
+
+plainroot_ui_widget* preview_table(plainroot_ui_context* context, const Node& node) {
+  std::vector<plainroot_ui_table_column_v1> columns;
+  std::vector<plainroot_ui_table_cell_v1> cells;
+  for (const auto& column : node.table.columns) {
+    columns.push_back({sizeof(plainroot_ui_table_column_v1), column.header.data(),
+        text_length(column.header), static_cast<float>(column.width_weight)});
+    cells.push_back({sizeof(plainroot_ui_table_cell_v1), column.sample.data(), text_length(column.sample)});
+  }
+  plainroot_ui_widget* table = nullptr;
+  const auto count = static_cast<uint32_t>(columns.size());
+  auto viewport = own_widget(plainroot_toolkit_model_table_create_v1(
+      context, columns.data(), count, node.label.data(), text_length(node.label), node.flex, &table));
+  if (!viewport) return nullptr;
+  if (std::ranges::any_of(node.table.columns, [](const TableColumn& column) { return !column.sample.empty(); }) &&
+      plainroot_ui_table_set_rows_v1(table, cells.data(), 1, count) != PLAINROOT_UI_RESULT_OK)
+    return nullptr;
+  return viewport.release();
 }
 
 auto select_authored_page(Kind kind) {
@@ -154,6 +174,8 @@ bool LivePreview::initialize(plainroot_ui_context* context, plainroot_ui_widget*
 bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   const auto size = text_length(node.label);
   switch (node.kind) {
+    case Kind::table:
+      return add_child(root, preview_table(context_, node));
     case Kind::image: {
       const auto sample = std::ranges::find(image_samples_, node.image_resource, &ImageSample::resource);
       const auto info = sample == image_samples_.end() ? PreviewImage{} : sample->image;
@@ -454,7 +476,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
                         node->kind == Kind::code_block ||
                         node->kind == Kind::progress_indicator || node->kind == Kind::pagination ||
                         is_date_time_picker(node->kind) || node->kind == Kind::link ||
-                        node->kind == Kind::rich_text || is_media(node->kind)) &&
+                        node->kind == Kind::rich_text || node->kind == Kind::table || is_media(node->kind)) &&
                        node->flex != 0)) &&
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
         return false;
