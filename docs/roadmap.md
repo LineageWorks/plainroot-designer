@@ -182,8 +182,8 @@ With `-Ddesigner_export_check=enabled`, the IDE's Meson tests require an
 installed Designer. The check passed for both fresh exports and rejected
 the original C++ header and Lua view paired with the reordered project.
 Desktop `a5634b2` pins UI 0.34.16, including the native Tabs API.
-The IDE acceptance commits stay on the integration branches while the
-main IDE worktree is in use.
+These early acceptance commits stayed on integration branches while IDE
+development continued on `main`.
 
 The `designer-gate-4-current` branch reapplies the tabs and freshness check
 on top of IDE `3ee903c`, which adds document language overrides and local
@@ -233,11 +233,10 @@ Canvas line returned focus to the editor at that line. Saving produced the
 expected two-line Git diff, and the chooser opened a second workspace. The
 regenerated layout passed the same sequence with the same handwritten host.
 
-The Dev Tools branch `designer-gate-4-verified` pins IDE `8a422fd`. This
-candidate applies the native tabs and export check to IDE `4f077b3` with
-the Codex pane and project creation by folder path. The primary Dev Tools
-IDE pin still tracks that work while coordination with the IDE thread
-is pending.
+Dev Tools `64a8366` adopted IDE `8a422fd` on `main` to close Gate 4. The
+IDE advanced by one fast-forward commit from `4f077b3`, retaining the
+Codex pane and project creation by folder path. The branch
+`designer-gate-4-verified` retains the isolated verification pin.
 
 On Desktop `c6e0c36`, the staged SDK used Designer `a15c9e7`, UI 0.34.31,
 Toolkit 0.22.21, Toolkit Lua 0.9.28, Render 0.16.4, Markdown viewer 0.1.1,
@@ -246,6 +245,13 @@ passed with `-Dconnections=enabled -Ddesigner_export_check=enabled`.
 The Designer `designer native document slot lifecycle` and
 `designer generated application composition` tests passed with both
 targets on the same SDK.
+
+A fresh Meson build from IDE `main` passed all 30 tests after adoption.
+The installed laptop run opened a nested Markdown file, kept the unsaved
+edits through Undo and Redo in Markdown, and returned from Canvas to the
+selected line. It saved both edits, showed them in Git Diff, and opened a
+second workspace. The freshness test from `main` rejected the stale C++
+and Lua exports of the reordered design and accepted the regenerated files.
 
 Open a writable copy of `design/workbench.json` in the installed Designer.
 Select **Project tasks** in the outline, activate **Move up**, and save.
