@@ -99,7 +99,7 @@ test('designer static Lua source import', python, args: [files('tests/import_lua
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
-    files('tests/settings.json', 'tests/content.json', 'tests/shell_layout.json', 'tests/tabs.json')])
+    files('tests/settings.json', 'tests/content.json', 'tests/shell_layout.json', 'tests/tabs.json', 'tests/switcher.json')])
 
 subdir('po')
 
@@ -112,7 +112,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.7', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.8', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -230,6 +230,23 @@ tabs_test = executable('designer-tabs-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated tabs and page state', tabs_test, args: tabs_args)
+
+switcher_cpp = custom_target('view switcher C++ test view',
+  input: 'tests/switcher.json', output: 'switcher_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+switcher_args = []
+if lua_dep.found()
+  switcher_args += custom_target('view switcher Lua test view',
+    input: 'tests/switcher.json', output: 'switcher_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+  )
+endif
+switcher_test = executable('designer-switcher-view-test',
+  ['tests/switcher_view_test.cpp', switcher_cpp], dependencies: host_deps,
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated view switcher and motion policy', switcher_test, args: switcher_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

@@ -25,7 +25,7 @@ constexpr std::array kinds{
     Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot, Kind::paragraph, Kind::text_area,
     Kind::dropdown, Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::horizontal_scroll,
     Kind::scroll_area, Kind::grid, Kind::wrap, Kind::adaptive_box, Kind::alignment, Kind::centered_row,
-    Kind::overlay, Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page};
+    Kind::overlay, Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -86,7 +86,9 @@ Json encode_properties(const Node& node) {
   if (!node.appearance.empty()) properties[appearance_key(node.kind)] = node.appearance;
   if (node.kind == Kind::text_area && !node.placeholder.empty())
     properties["placeholder"] = node.placeholder;
-  if (node.initial_tab != 0) properties["initial_tab"] = node.initial_tab;
+  if (node.initial_page != 0)
+    properties[node.kind == Kind::tabs ? "initial_tab" : "initial_page"] = node.initial_page;
+  if (!node.page_key.empty()) properties["page_binding"] = node.page_key;
   for (const auto& property : layout_choices)
     if (property.kind == node.kind && !(node.*property.value).empty())
       properties[property.key] = node.*property.value;
@@ -133,8 +135,13 @@ void decode_properties(Node& node, const Json& properties) {
       node.placeholder = value.get<std::string>();
       continue;
     }
-    if (key == "initial_tab" && node.kind == Kind::tabs) {
-      node.initial_tab = static_cast<NodeId>(unsigned_value(value, 0, std::numeric_limits<NodeId>::max()));
+    if ((key == "initial_tab" && node.kind == Kind::tabs) ||
+        (key == "initial_page" && node.kind == Kind::view_switcher)) {
+      node.initial_page = static_cast<NodeId>(unsigned_value(value, 0, std::numeric_limits<NodeId>::max()));
+      continue;
+    }
+    if (key == "page_binding" && node.kind == Kind::view_switcher) {
+      node.page_key = value.get<std::string>();
       continue;
     }
     const auto choice = std::ranges::find_if(layout_choices, [&](const auto& property) {
@@ -178,6 +185,7 @@ std::string_view kind_name(Kind kind) {
     case Kind::split_pane: return "split_pane";
     case Kind::tabs: return "tabs";
     case Kind::tab_page: return "tab";
+    case Kind::view_switcher: return "view_switcher";
     case Kind::responsive: return "responsive_view";
     case Kind::slider: return "slider";
     case Kind::number_stepper: return "number_stepper";
@@ -210,6 +218,7 @@ std::size_t child_limit(Kind kind) {
     case Kind::overlay:
     case Kind::toolbar:
     case Kind::tabs:
+    case Kind::view_switcher:
     case Kind::adaptive_grid: return maximum_nodes;
     case Kind::centered_row: return 3;
     case Kind::padding:
@@ -230,11 +239,17 @@ bool accepts_child(Kind parent, Kind child) {
   return is_layout(parent) && (parent == Kind::tabs) == (child == Kind::tab_page);
 }
 
-std::size_t initial_tab_index(const Document& document, const Node& tabs) {
-  if (!tabs.initial_tab) return 0;
-  const auto children = children_of(document, tabs.id);
-  const auto found = std::ranges::find(children, tabs.initial_tab, &Node::id);
+bool has_authored_pages(Kind kind) { return kind == Kind::tabs || kind == Kind::view_switcher; }
+
+std::size_t initial_page_index(const Document& document, const Node& layout) {
+  if (!layout.initial_page) return 0;
+  const auto children = children_of(document, layout.id);
+  const auto found = std::ranges::find(children, layout.initial_page, &Node::id);
   return found == children.end() ? 0 : static_cast<std::size_t>(found - children.begin());
+}
+
+std::string page_binding(const Node& node) {
+  return node.page_key.empty() ? "page_" + std::to_string(node.id) : node.page_key;
 }
 
 bool is_scroll_area(Kind kind) {
@@ -243,7 +258,7 @@ bool is_scroll_area(Kind kind) {
 
 bool has_layout_name(Kind kind) {
   return kind == Kind::horizontal_scroll || kind == Kind::scroll_area || kind == Kind::toolbar ||
-      kind == Kind::split_pane || kind == Kind::tabs || kind == Kind::tab_page;
+      kind == Kind::split_pane || kind == Kind::tabs || kind == Kind::tab_page || kind == Kind::view_switcher;
 }
 
 bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }
@@ -320,6 +335,7 @@ bool valid_document(const Document& document) {
     return false;
   std::set<NodeId> seen;
   std::set<std::string> slots;
+  std::set<std::string> page_keys;
   for (const auto& node : document.nodes) {
     const bool multiline = node.kind == Kind::markdown || node.kind == Kind::paragraph ||
         node.kind == Kind::text_area;
@@ -349,10 +365,13 @@ bool valid_document(const Document& document) {
       if (property.kind != node.kind || !property.selected(node)) return false;
     }
     if ((node.content_width == 0) != (node.content_height == 0)) return false;
-    if (node.initial_tab != 0) {
-      const auto* initial = find_node(document, node.initial_tab);
-      if (node.kind != Kind::tabs || !initial || initial->parent != node.id) return false;
+    if (node.initial_page != 0) {
+      const auto* initial = find_node(document, node.initial_page);
+      if (!has_authored_pages(node.kind) || !initial || initial->parent != node.id) return false;
     }
+    if (node.kind == Kind::view_switcher) {
+      if (!valid_numeric_key(node.page_key) || !page_keys.insert(page_binding(node)).second) return false;
+    } else if (!node.page_key.empty()) return false;
     if (is_numeric(node.kind)) {
       if (!valid_numeric(node.numeric) || !valid_numeric_key(node.numeric.key)) return false;
       if (!node.numeric.key.empty() && std::ranges::any_of(document.nodes, [&](const Node& peer) {
@@ -460,7 +479,7 @@ bool move_node(Document& document, NodeId id, NodeId parent, NodeId before) {
   auto candidate = document;
   if (parent != source->parent) {
     const auto former = std::ranges::find(candidate.nodes, source->parent, &Node::id);
-    if (former != candidate.nodes.end() && former->initial_tab == id) former->initial_tab = 0;
+    if (former != candidate.nodes.end() && former->initial_page == id) former->initial_page = 0;
   }
   auto moved = *source;
   moved.parent = parent;
@@ -483,7 +502,7 @@ void remove_subtree(Document& document, NodeId id) {
   } while (expanded);
   std::erase_if(document.nodes, [&](const Node& node) { return descendants.contains(node.id); });
   for (auto& node : document.nodes)
-    if (descendants.contains(node.initial_tab)) node.initial_tab = 0;
+    if (descendants.contains(node.initial_page)) node.initial_page = 0;
 }
 
 void History::reset(Document document) {

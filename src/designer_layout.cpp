@@ -155,6 +155,7 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !build_palette_button(palette, Command::add_split_pane, _("Split pane")) ||
       !build_palette_button(palette, Command::add_tabs, _("Tabs")) ||
       !build_palette_button(palette, Command::add_tab_page, _("Tab page")) ||
+      !build_palette_button(palette, Command::add_view_switcher, _("View switcher")) ||
       !build_palette_button(palette, Command::add_responsive, _("Responsive view")) ||
       !build_palette_button(palette, Command::add_slider, _("Slider")) ||
       !build_palette_button(palette, Command::add_stepper, _("Number stepper")) ||
@@ -189,7 +190,7 @@ void DesignerUi::palette_changed(void* data, plainroot_ui_widget* widget) {
   const auto query = folded(field_text(widget));
   bool found = false;
   for (auto index = static_cast<std::size_t>(Command::add_label);
-       index <= static_cast<std::size_t>(Command::add_tab_page); ++index) {
+       index <= static_cast<std::size_t>(Command::add_view_switcher); ++index) {
     auto* button = self.buttons_[index];
     plainroot_ui_accessibility_info_v1 info{};
     info.struct_size = sizeof(info);

@@ -815,6 +815,53 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  const auto switcher_path = (temporary.path / "switcher.json").string();
+  if (write_design_file(switcher_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(switcher_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !act("View switcher", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !act("Button", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+    std::cerr << "The palette must insert a view switcher with two pages\n";
+    return 1;
+  }
+  const auto switcher_bytes = read_design_file(switcher_path);
+  const auto switcher = switcher_bytes ? decode_document(*switcher_bytes) : std::nullopt;
+  if (!switcher || switcher->nodes.size() != 3) {
+    std::cerr << "The saved switcher must include both authored pages\n";
+    return 1;
+  }
+  constexpr auto switcher_role = PLAINROOT_UI_WIDGET_VIEW_SWITCHER;
+  const auto preview_switcher = [&] {
+    return fixture::named(fixture::named(root, "Rendered design"), "View switcher", switcher_role);
+  };
+  if (plainroot_ui_view_switcher_get_active_v1(preview_switcher(), &page_index) !=
+          PLAINROOT_UI_RESULT_OK || page_index != 1) {
+    std::cerr << "The preview must show the page containing the outline selection\n";
+    return 1;
+  }
+  ui.open(switcher_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Inspect selection") ||
+      !set_property("Page binding", PLAINROOT_UI_WIDGET_TEXT_FIELD, "bad key") ||
+      !act("Apply properties") ||
+      !fixture::named(root, "Use a unique page binding with letters, digits, and underscores.") ||
+      !set_property("Page binding", PLAINROOT_UI_WIDGET_TEXT_FIELD, "workspace_mode") ||
+      !select_next("Page transition")) {
+    std::cerr << "View switcher binding and transition must be editable in the inspector\n";
+    return 1;
+  }
+  auto* start_page = const_cast<plainroot_ui_widget*>(
+      fixture::named(root, "Initial page", PLAINROOT_UI_WIDGET_DROPDOWN));
+  if (plainroot_ui_dropdown_set_value_v1(start_page, switcher->nodes.back().id) != PLAINROOT_UI_RESULT_OK ||
+      !act("Apply properties") || !act("Close side sheet") || !save()) {
+    std::cerr << "The switcher must save the selected page and binding\n";
+    return 1;
+  }
+  ui.open(switcher_path);
+  if (!fixture::layout(context.get(), 1366, 768) || plainroot_ui_view_switcher_get_active_v1(
+          preview_switcher(), &page_index) != PLAINROOT_UI_RESULT_OK || page_index != 1) {
+    std::cerr << "Reopening must show the authored initial page\n";
+    return 1;
+  }
+
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;

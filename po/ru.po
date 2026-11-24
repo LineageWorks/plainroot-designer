@@ -1421,3 +1421,30 @@ msgstr "Выберите начальную вкладку."
 
 msgid "Select a tab group to add a page."
 msgstr "Выберите группу вкладок, чтобы добавить страницу."
+
+msgid "View switcher"
+msgstr "Переключатель представлений"
+
+msgid "Instant"
+msgstr "Мгновенно"
+
+msgid "Crossfade"
+msgstr "Плавное смешивание"
+
+msgid "Page transition"
+msgstr "Переход между страницами"
+
+msgid "Page binding"
+msgstr "Привязка страницы"
+
+msgid "Initial page"
+msgstr "Начальная страница"
+
+msgid "First page"
+msgstr "Первая страница"
+
+msgid "Choose an initial page."
+msgstr "Выберите начальную страницу."
+
+msgid "Use a unique page binding with letters, digits, and underscores."
+msgstr "Используйте уникальную привязку страницы из букв, цифр и знаков подчёркивания."

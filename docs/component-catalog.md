@@ -12,6 +12,7 @@ Alignment, centered row, overlay, and editable adaptive axes require Toolkit
 Lua 0.9.5.
 Toolbar and split pane require Toolkit Lua 0.9.6.
 Tabs and tab pages require Toolkit Lua 0.9.7.
+View switcher bindings require Toolkit Lua 0.9.8.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -37,6 +38,7 @@ view tests.
 | Toolbar | Localized accessible name, ordered children, flex weight, and optional alignment of the last child to the logical end. Use a Row as the last child to keep trailing actions together. The toolbar wraps at compact widths. | [Shell layout fixture](../tests/shell_layout_test.cpp) |
 | Split pane | Two ordered children, a horizontal or vertical axis, first-pane share from 0–100%, minimums from 0–4096 logical units, divider size from 1–64, and flex weight. Horizontal splits place the first pane at logical start. Empty positions in a draft export as empty containers. | [Shell layout fixture](../tests/shell_layout_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Tabs and tab pages | A named group, ordered tab pages, a choice of initial tab, and flex weight. Pages have a localized label and one content child. Add Tabs to start with one page. Select a page or its content in the outline to reveal it in the preview. | [Tab fixture](../tests/tabs_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
+| View switcher | A named group whose direct children are pages. The initial page follows its stable ID across reorder. Set a unique page binding, flex weight, and either an instant change or a 200 ms crossfade. Select a page in the outline to preview it. | [View switcher fixture](../tests/switcher_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Responsive view | Compact and wide children, with a logical-width breakpoint. | [Nested layout fixture](../tests/nested_view_test.cpp) |
 | Label | Localized text and 15 typography roles across Display, Headline, Title, Body, and Label. Choose a family and size in the inspector, or leave the native default with Automatic. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
@@ -155,6 +157,23 @@ preserves the chosen page. Moving it to another group or deleting it
 restores the first-page default.
 [Tab fixture](../tests/tabs.json) · [Paired host test](../tests/tabs_view_test.cpp)
 
+The switcher fixture verifies the initial page, explicit and generated
+bindings, invalid selections, outgoing drawing during a crossfade, focus
+transfer, reduced motion, and draft retention. Both hosts pass at 390×844,
+768×1024, and 1366×768 in English and Arabic under light, dark, and
+high-contrast themes. The authoring workflow rejects malformed binding names,
+reveals the selected page, and reopens with the saved initial page. The
+installed Designer opened the same initial page in an English laptop session
+and an Arabic tablet session. Both installed importers recover the selected
+page, binding, and transition.
+
+Generated C++ exposes `active_page` and `select_page`. Toolkit Lua exposes
+`plainroot_toolkit_lua_view_get_active_page_v1` and
+`plainroot_toolkit_lua_view_select_page_v1`. Each takes a binding unique within
+the mounted view. An empty binding field generates `page_<node ID>`.
+Hosts select pages by zero-based index and supply any navigation controls.
+[Switcher fixture](../tests/switcher.json) · [Paired host test](../tests/switcher_view_test.cpp)
+
 Rows, columns, padding, cards, labels, and buttons accept a whole-number flex weight
 from 0 to 100 in the inspector. In a linear parent, positive weights let
 children share excess space and shrink when the available extent decreases.
@@ -197,7 +216,6 @@ and a passing preview and export fixture establish the supported targets.
 | Generic form field | Pending beyond the qualified required text field. UI and Toolkit Lua. | Allow a typed input child and map helper and error text, validation, and focus. |
 | Radio group and radio button | Pending. UI. | Define stable option values and enforce single selection and child roles. |
 | Search and password fields | Pending. UI. | Define accessible captions and value/submit behavior. Password fixtures need synthetic input and masked display. |
-| View switcher | Pending for direct authoring. UI. | Bind an active child to a named value and verify transitions, focus, and reduced motion. |
 | Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
 | App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |

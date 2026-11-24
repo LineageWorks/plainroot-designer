@@ -133,13 +133,13 @@ int main() {
       {4, Kind::label, "Body", {}, {}, false, 2},
       {5, Kind::tabs, "Other tabs", {}, {}, false},
   }, 6};
-  tabs.nodes.front().initial_tab = 3;
+  tabs.nodes.front().initial_page = 3;
   const auto tabs_bytes = encode_document(tabs);
   if (!check(tabs_bytes && decode_document(*tabs_bytes) == tabs &&
                  !move_node(tabs, 4, 1, 0) && !move_node(tabs, 2, 0, 0) &&
                  move_node(tabs, 3, 1, 2) &&
-                 find_node(tabs, 1)->initial_tab == 3 && initial_tab_index(tabs, *find_node(tabs, 1)) == 0 &&
-                 move_node(tabs, 3, 5, 0) && find_node(tabs, 1)->initial_tab == 0,
+                 find_node(tabs, 1)->initial_page == 3 && initial_page_index(tabs, *find_node(tabs, 1)) == 0 &&
+                 move_node(tabs, 3, 5, 0) && find_node(tabs, 1)->initial_page == 0,
              "Tab pages have typed parents and keep a stable initial page through reorder")) return 1;
   ApplicationDesign tabs_project{};
   tabs_project.views = {
@@ -147,14 +147,34 @@ int main() {
       {"workbench", "Workbench", ViewRole::partial, *decode_document(*tabs_bytes), {}, {}},
   };
   const auto expanded = expand_view(tabs_project, tabs_project.views.front());
-  if (!check(expanded && expanded->nodes.size() == 6 && expanded->nodes[1].initial_tab != 3 &&
-                initial_tab_index(*expanded, expanded->nodes[1]) == 1,
+  if (!check(expanded && expanded->nodes.size() == 6 && expanded->nodes[1].initial_page != 3 &&
+                initial_page_index(*expanded, expanded->nodes[1]) == 1,
              "A partial instance remaps its selected tab to the cloned page")) return 1;
   auto destination = std::ranges::find(tabs.nodes, 5, &Node::id);
-  destination->initial_tab = 3;
+  destination->initial_page = 3;
   remove_subtree(tabs, 3);
-  if (!check(valid_document(tabs) && find_node(tabs, 5)->initial_tab == 0,
+  if (!check(valid_document(tabs) && find_node(tabs, 5)->initial_page == 0,
              "Deleting a selected tab resets the authored initial page")) return 1;
+  Document switchers{{{1, Kind::view_switcher, "Pages", {}, {}, false},
+                      {2, Kind::view_switcher, "Status pages", {}, {}, false}}, 3};
+  switchers.nodes[0].page_key = "page_2";
+  if (!check(!encode_document(switchers), "An explicit binding cannot shadow an automatic page binding"))
+    return 1;
+  switchers.nodes[0].page_key = "workspace";
+  switchers.nodes[0].page_transition = "crossfade";
+  const auto switches = encode_document(switchers);
+  if (!check(switches && decode_document(*switches) == switchers,
+             "Named page binding and transition round-trip")) return 1;
+  ApplicationDesign page_project{};
+  page_project.views = {
+      {"workspace", "Workspace", ViewRole::page, {}, {{9, "panel", 0, 0, {}}, {10, "panel", 0, 0, {}}}, {}},
+      {"panel", "Panel", ViewRole::partial, switchers, {}, {}},
+  };
+  if (!check(!expand_view(page_project, page_project.views.front()),
+             "Two partial instances cannot share an explicit page binding")) return 1;
+  page_project.views.back().document.nodes.front().page_key.clear();
+  if (!check(expand_view(page_project, page_project.views.front()).has_value(),
+             "Two partial instances receive independent automatic page bindings")) return 1;
   History history;
   if (!check(history.commit(design) && history.undo() &&
                  history.document().nodes.empty() && history.document().next_id == 6 &&

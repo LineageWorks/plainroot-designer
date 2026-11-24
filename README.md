@@ -41,6 +41,13 @@ In the generated view, Tab to an overflowing horizontal or two-axis area.
 Page Up and Page Down scroll on the primary axis. Use Shift with those
 keys to scroll horizontally in the two-axis area.
 
+Use **View switcher** to author pages selected by the host. Add each page
+as a child and use a layout as the child when a page needs several widgets.
+In **Properties**, choose the initial page, a unique binding, and an instant
+change or crossfade. Select a child in the outline to show it in Preview.
+Use `select_page` in generated C++ or `plainroot_toolkit_lua_view_select_page_v1`
+in a Lua host to select a page by binding and zero-based index.
+
 Use **Preview** and **Code** at the end of the workspace toolbar to switch
 between the rendered layout and the selectable C++ and Lua output. In Preview,
 the toolbar shows the layout's
@@ -67,7 +74,7 @@ both exporters support.
 Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.17 or later, `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
-also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.7 or
+also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.8 or
 later is installed. Use `-Dlua_export_tests=enabled` to require the adapter.
 
 ```sh

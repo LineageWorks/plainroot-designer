@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "next_id": 8,
+  "root": {"kind": "column", "spacing": 8},
+  "nodes": [
+    {"id":1,"kind":"view_switcher","label":"Workspace pages","value":"","action":"","checked":false,"parent":0,
+      "properties":{"initial_page":3,"page_binding":"workspace_mode","transition":"crossfade","flex":1}},
+    {"id":2,"kind":"text_field","label":"Draft","value":"Seed","action":"","checked":false,"parent":1,
+      "properties":{}},
+    {"id":3,"kind":"button","label":"Inspect","value":"","action":"inspect","checked":false,"parent":1,
+      "properties":{}},
+    {"id":4,"kind":"view_switcher","label":"Status pages","value":"","action":"","checked":false,"parent":0,
+      "properties":{}},
+    {"id":5,"kind":"label","label":"Ready","value":"","action":"","checked":false,"parent":4,"properties":{}},
+    {"id":6,"kind":"label","label":"Busy","value":"","action":"","checked":false,"parent":4,"properties":{}},
+    {"id":7,"kind":"view_switcher","label":"Unfinished pages","value":"","action":"","checked":false,"parent":0,
+      "properties":{}}
+  ]
+}

@@ -213,7 +213,8 @@ bool Reader::direct_call(TSNode expression) {
       attach(args.size() == 1 ? binding("root").widget : known(1), args.front(), expression);
   } else if (name == "plainroot_ui_context_set_root_v1" && args.size() == 2) {
     set_root(widget(args[1]));
-  } else if ((name.starts_with("plainroot_ui_") || name == "host.slot") && !args.empty()) {
+  } else if ((name.starts_with("plainroot_ui_") || name == "host.slot" ||
+              (name == "record_page" && generated_append_)) && !args.empty()) {
     if (name == "host.slot" && generated_append_ && args.size() == 3) mount_slot(known(2), args[1], expression);
     else property(name, known(0), args, expression);
   } else {
@@ -371,7 +372,7 @@ bool Reader::emit(ImportedView& view, std::size_t index, NodeId parent, std::siz
   view.design.nodes.push_back(item.node);
   if (!item.opaque) {
     for (std::size_t index = 0; index < item.children.size(); ++index) {
-      if (item.initial_tab_index == index) view.design.nodes[position].initial_tab = view.design.next_id;
+      if (item.initial_index == index) view.design.nodes[position].initial_page = view.design.next_id;
       if (!emit(view, item.children[index], id, depth + 1, slots)) return false;
     }
   }

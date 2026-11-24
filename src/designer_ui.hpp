@@ -36,6 +36,7 @@ class DesignerUi {
     add_checkbox, add_card, add_callout, add_divider, add_horizontal_scroll, add_scroll_area,
     add_fixed_grid, add_wrap, add_adaptive_box,
     add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane, add_tabs, add_tab_page,
+    add_view_switcher,
     move_up, move_down, remove, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,
@@ -134,7 +135,7 @@ class DesignerUi {
   std::optional<std::string> encode_current() const;
   bool read_component_fields(Document& document, Node& node);
   void refresh_component_fields(const Node& node);
-  bool refresh_initial_tab(const Node& node);
+  bool refresh_initial_page(const Node& node);
   bool field_error(const Property& field, std::string_view message);
   bool build_palette_button(plainroot_ui_widget* parent, Command command, std::string_view caption);
   bool build_app_bar(plainroot_ui_widget* parent);
@@ -306,6 +307,8 @@ class DesignerUi {
   std::array<Property, integer_properties.size()> integer_fields_{};
   std::array<Property, layout_choices.size()> layout_fields_{};
   Property initial_tab_{};
+  Property initial_page_{};
+  Property page_key_{};
   std::array<Property, 4> numeric_fields_{};
   Property numeric_key_;
   Property required_message_;

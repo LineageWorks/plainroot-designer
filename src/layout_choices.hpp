@@ -18,6 +18,10 @@ inline constexpr std::array toolbar_last_item_options{
     AppearanceOption{"flow", 0, "0"},
     AppearanceOption{"end", 1, "1"},
 };
+inline constexpr std::array page_transition_options{
+    AppearanceOption{"instant", 0, "false"},
+    AppearanceOption{"crossfade", 1, "true"},
+};
 
 struct LayoutChoice {
   Kind kind;
@@ -56,7 +60,10 @@ inline constexpr LayoutChoice expanded_axis{
 inline constexpr LayoutChoice split_axis{Kind::split_pane, "axis", &Node::split_axis, axis_options, 1};
 inline constexpr LayoutChoice toolbar_last_item{
     Kind::toolbar, "last_item", &Node::toolbar_last_item, toolbar_last_item_options};
+inline constexpr LayoutChoice page_transition{
+    Kind::view_switcher, "transition", &Node::page_transition, page_transition_options};
 inline constexpr std::array layout_choices{
-    horizontal_alignment, vertical_alignment, compact_axis, expanded_axis, split_axis, toolbar_last_item};
+    horizontal_alignment, vertical_alignment, compact_axis, expanded_axis, split_axis, toolbar_last_item,
+    page_transition};
 
 }  // namespace plainroot::designer

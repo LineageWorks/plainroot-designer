@@ -1426,3 +1426,30 @@ msgstr "Wählen Sie eine anfängliche Registerkarte."
 
 msgid "Select a tab group to add a page."
 msgstr "Wählen Sie eine Registerkartengruppe aus, um eine Seite hinzuzufügen."
+
+msgid "View switcher"
+msgstr "Ansichtswechsler"
+
+msgid "Instant"
+msgstr "Sofort"
+
+msgid "Crossfade"
+msgstr "Überblenden"
+
+msgid "Page transition"
+msgstr "Seitenübergang"
+
+msgid "Page binding"
+msgstr "Seitenbindung"
+
+msgid "Initial page"
+msgstr "Startseite"
+
+msgid "First page"
+msgstr "Erste Seite"
+
+msgid "Choose an initial page."
+msgstr "Wählen Sie eine Startseite."
+
+msgid "Use a unique page binding with letters, digits, and underscores."
+msgstr "Verwenden Sie eine eindeutige Seitenbindung mit Buchstaben, Ziffern und Unterstrichen."

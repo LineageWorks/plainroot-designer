@@ -33,7 +33,7 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::scroll,
                              Kind::horizontal_scroll, Kind::scroll_area, Kind::grid, Kind::wrap,
                              Kind::adaptive_box, Kind::alignment, Kind::centered_row, Kind::overlay,
-                             Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page};
+                             Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher};
   for (const auto kind : kinds)
     if (type == kind_name(kind)) return kind;
   return std::nullopt;
@@ -88,7 +88,7 @@ class ViewReader {
     Node node = fallback;
     std::vector<ImportIssue> issues;
     const auto* children = literal.field("children");
-    const auto* initial = kind == Kind::tabs ? literal.field("initial_index") : nullptr;
+    const auto* initial = kind && has_authored_pages(*kind) ? literal.field("initial_index") : nullptr;
     const auto initial_index = unsigned_number(initial);
     bool opaque = !kind;
     if (kind) {
@@ -119,7 +119,7 @@ class ViewReader {
     if (!opaque && is_layout(*kind) && children) {
       const auto id = document_.nodes.back().id;
       for (std::size_t index = 0; index < children->fields.size(); ++index) {
-        if (initial_index == index) document_.nodes[position].initial_tab = document_.next_id;
+        if (initial_index == index) document_.nodes[position].initial_page = document_.next_id;
         if (!recover(children->fields[index], id, depth + 1)) return false;
       }
     }
@@ -199,7 +199,11 @@ class ViewReader {
       if (!field || field->type != Type::boolean) return false;
       node.checked = field->text == "true";
     }
-    if (node.kind == Kind::tabs) (void)get("initial_index");
+    if (has_authored_pages(node.kind)) (void)get("initial_index");
+    if (node.kind == Kind::view_switcher) {
+      node.page_key = scalar(get("page_binding"), Type::string);
+      if (node.page_key.empty() || !valid_numeric_key(node.page_key)) return false;
+    }
     if (has_layout_name(node.kind)) {
       if (const auto* name = get(node.kind == Kind::tab_page ? "label" : "accessible_name")) {
         const auto text = message(name, issues);

@@ -1393,3 +1393,30 @@ msgstr ""
 
 msgid "Select a tab group to add a page."
 msgstr ""
+
+msgid "View switcher"
+msgstr ""
+
+msgid "Instant"
+msgstr ""
+
+msgid "Crossfade"
+msgstr ""
+
+msgid "Page transition"
+msgstr ""
+
+msgid "Page binding"
+msgstr ""
+
+msgid "Initial page"
+msgstr ""
+
+msgid "First page"
+msgstr ""
+
+msgid "Choose an initial page."
+msgstr ""
+
+msgid "Use a unique page binding with letters, digits, and underscores."
+msgstr ""

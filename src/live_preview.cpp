@@ -80,6 +80,8 @@ plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& n
       return plainroot_ui_tabs_create_v1(context, node.flex);
     case Kind::tab_page:
       return plainroot_ui_tab_create_v1(context, node.label.data(), text_length(node.label));
+    case Kind::view_switcher:
+      return plainroot_ui_view_switcher_create_v1(context, node.flex);
     case Kind::responsive:
       return plainroot_ui_view_switcher_create_v1(context, 1);
     default: return nullptr;
@@ -196,23 +198,24 @@ void LivePreview::set_show_outlines(bool show) {
 
 void LivePreview::set_selection(NodeId id) {
   const auto previous = std::exchange(selected_, id);
-  reveal_selected_tab();
+  reveal_selected_page();
   if (previous == id) return;
   for (const auto& item : items_)
     if (item.id == previous || item.id == id) style_frame(item, false);
 }
 
-void LivePreview::reveal_selected_tab() const {
+void LivePreview::reveal_selected_page() const {
   auto current = std::ranges::find(items_, selected_, &DesignWidget::id);
   while (current != items_.end() && current->parent != 0) {
     const auto parent = std::ranges::find(items_, current->parent, &DesignWidget::id);
     if (parent == items_.end()) return;
-    uint32_t active = 0;
-    if (plainroot_ui_tabs_get_active_v1(parent->widget, &active) == PLAINROOT_UI_RESULT_OK) {
+    if (has_authored_pages(parent->kind)) {
       const auto index = std::count_if(items_.begin(), current, [&](const auto& item) {
         return item.parent == parent->id;
       });
-      (void)plainroot_ui_tabs_set_active_v1(parent->widget, static_cast<uint32_t>(index));
+      const auto select = parent->kind == Kind::tabs
+          ? plainroot_ui_tabs_set_active_v1 : plainroot_ui_view_switcher_set_active_v1;
+      (void)select(parent->widget, static_cast<uint32_t>(index));
     }
     current = parent;
   }
@@ -260,16 +263,19 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
         plainroot_ui_widget_set_input_callbacks_v1(frame.get(), input_, nullptr, nullptr, owner_) !=
             PLAINROOT_UI_RESULT_OK)
       return false;
-    items.push_back({node->id, frame.get(), node->parent});
+    items.push_back({node->id, frame.get(), node->parent, node->kind});
     style_frame(items.back(), false);
     if (layout) {
       const auto children = children_of(document, node->id);
       if (node->kind != Kind::split_pane && node->kind != Kind::tabs && children.empty() &&
           !add_child(body, label(context_, _("Empty layout")))) return false;
       if (!append_nodes(body, document, node->id, items, branches)) return false;
-      if (node->kind == Kind::tabs && !children.empty() &&
-          plainroot_ui_tabs_set_active_v1(body, static_cast<uint32_t>(initial_tab_index(document, *node))) !=
-              PLAINROOT_UI_RESULT_OK) return false;
+      if (has_authored_pages(node->kind) && !children.empty()) {
+        const auto select = node->kind == Kind::tabs
+            ? plainroot_ui_tabs_set_active_v1 : plainroot_ui_view_switcher_set_active_v1;
+        if (select(body, static_cast<uint32_t>(initial_page_index(document, *node))) != PLAINROOT_UI_RESULT_OK)
+          return false;
+      }
       if (node->kind == Kind::split_pane) {
         for (std::size_t index = children.size(); index < 2; ++index)
           if (!add_child(body, label(context_, _("Empty pane")))) return false;

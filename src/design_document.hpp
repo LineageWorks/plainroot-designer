@@ -25,7 +25,7 @@ enum class Kind {
   label, text_field, toggle, button, markdown, row, column, padding, scroll, adaptive_grid,
   responsive, slider, number_stepper, validated_text, slot, paragraph, text_area, dropdown,
   checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
-  alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page,
+  alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher,
 };
 
 struct NumericProperties {
@@ -88,7 +88,9 @@ struct Node {
   unsigned first_minimum = 0;
   unsigned second_minimum = 0;
   unsigned divider_size = 8;
-  NodeId initial_tab = 0;
+  NodeId initial_page = 0;
+  std::string page_key{};
+  std::string page_transition{};
 
   bool operator==(const Node&) const = default;
 };
@@ -110,7 +112,7 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::card) | kind_mask(Kind::callout) | kind_mask(Kind::grid) |
     kind_mask(Kind::wrap) | kind_mask(Kind::adaptive_box) | kind_mask(Kind::alignment) |
     kind_mask(Kind::centered_row) | kind_mask(Kind::overlay) | kind_mask(Kind::toolbar) |
-    kind_mask(Kind::split_pane) | kind_mask(Kind::tabs);
+    kind_mask(Kind::split_pane) | kind_mask(Kind::tabs) | kind_mask(Kind::view_switcher);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -161,7 +163,9 @@ bool valid_numeric_key(std::string_view key);
 std::string numeric_binding(const Node& node);
 std::size_t child_limit(Kind kind);
 bool accepts_child(Kind parent, Kind child);
-std::size_t initial_tab_index(const Document& document, const Node& tabs);
+bool has_authored_pages(Kind kind);
+std::size_t initial_page_index(const Document& document, const Node& layout);
+std::string page_binding(const Node& node);
 const Node* find_node(const Document& document, NodeId id);
 bool rename_node(Document& document, NodeId id, std::string_view label);
 std::vector<const Node*> children_of(const Document& document, NodeId parent);

@@ -211,6 +211,11 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[1]);
     return true;
   }
+  if (name == "plainroot_ui_view_switcher_create_v1" && args.size() == 2) {
+    node.kind = Kind::view_switcher;
+    flex(widget, args[1]);
+    return true;
+  }
   if (name == "plainroot_ui_tab_create_v1" && args.size() == 3) {
     node.kind = Kind::tab_page;
     return caption(widget, args[1], args[2]);
@@ -361,10 +366,21 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
              args.size() == 2 && (number(args[1]) == 0 || number(args[1]) == 1)) {
     toolbar_last_item.set(item.node, toolbar_last_item_options[number(args[1]) == 1 ? 1 : 0]);
     return;
-  } else if (name == "plainroot_ui_tabs_set_active_v1" && item.node.kind == Kind::tabs && args.size() == 2) {
+  } else if (((name == "plainroot_ui_tabs_set_active_v1" && item.node.kind == Kind::tabs) ||
+              (name == "plainroot_ui_view_switcher_set_active_v1" && item.node.kind == Kind::view_switcher)) &&
+             args.size() == 2) {
     unsigned index = 0;
     if (integer(args[1], index, 0, maximum_nodes - 1) && index < item.children.size()) {
-      item.initial_tab_index = index;
+      item.initial_index = index;
+      return;
+    }
+  } else if (name == "record_page" && item.node.kind == Kind::view_switcher && args.size() == 3) {
+    const auto key = literal(args[1]);
+    const auto crossfade = number(args[2]);
+    if (key && !key->value.empty() && valid_numeric_key(key->value) &&
+        (crossfade == 0 || crossfade == 1)) {
+      item.node.page_key = key->value;
+      item.node.page_transition = crossfade == 1 ? "crossfade" : "";
       return;
     }
   } else if (name == "plainroot_ui_scroll_area_set_content_size_v1" &&

@@ -83,17 +83,26 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
   const std::array<std::string_view, axis_options.size()> axes{_("Vertical"), _("Horizontal")};
   const std::array<std::string_view, toolbar_last_item_options.size()> toolbar_items{
       _("In flow"), _("Align to end")};
+  const std::array<std::string_view, page_transition_options.size()> page_transitions{
+      _("Instant"), _("Crossfade")};
   if (!add_appearance_field(parent, layout_fields_[0], _("Horizontal alignment"), inline_positions) ||
       !add_appearance_field(parent, layout_fields_[1], _("Vertical alignment"), block_positions) ||
       !add_appearance_field(parent, layout_fields_[2], _("Compact layout axis"), axes) ||
       !add_appearance_field(parent, layout_fields_[3], _("Expanded layout axis"), axes) ||
       !add_appearance_field(parent, layout_fields_[4], _("Split axis"), axes) ||
-      !add_appearance_field(parent, layout_fields_[5], _("Last toolbar item"), toolbar_items))
+      !add_appearance_field(parent, layout_fields_[5], _("Last toolbar item"), toolbar_items) ||
+      !add_appearance_field(parent, layout_fields_[6], _("Page transition"), page_transitions))
     return false;
   const std::string_view tab_caption = _("Initial tab");
   initial_tab_.group = plainroot_ui_form_field_create_v1(context_,
       tab_caption.data(), text_length(tab_caption), nullptr, 0, 4, 0);
-  if (!add_child(parent, initial_tab_.group)) return false;
+  const std::string_view page_caption = _("Initial page");
+  initial_page_.group = plainroot_ui_form_field_create_v1(context_,
+      page_caption.data(), text_length(page_caption), nullptr, 0, 4, 0);
+  if (!add_child(parent, initial_tab_.group) || !add_child(parent, initial_page_.group) ||
+      !add_property(parent, page_key_, _("Page binding"), maximum_action_bytes) ||
+      plainroot_ui_widget_set_text_direction_v1(page_key_.input, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK)
+    return false;
   const std::array<std::string_view, integer_properties.size()> captions{
       _("Spacing"), _("Padding size"), _("Columns"), _("Minimum column width"),
       _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight"),
@@ -186,7 +195,13 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   if (node.kind == Kind::slot) replace_text(slot_name_.input, node.value);
   (void)plainroot_ui_form_field_set_error_v1(slot_name_.group, "", 0);
   refresh_dropdown_fields(node);
-  if (!refresh_initial_tab(node)) status(_("Could not update the design view."));
+  const bool switcher = node.kind == Kind::view_switcher;
+  (void)plainroot_ui_widget_set_visible_v1(page_key_.group, switcher);
+  if (switcher) {
+    replace_text(page_key_.input, page_binding(node));
+    (void)plainroot_ui_form_field_set_error_v1(page_key_.group, "", 0);
+  }
+  if (!refresh_initial_page(node)) status(_("Could not update the design view."));
 }
 
 bool DesignerUi::field_error(const Property& field, std::string_view message) {
@@ -198,10 +213,24 @@ bool DesignerUi::field_error(const Property& field, std::string_view message) {
 }
 
 bool DesignerUi::read_component_fields(Document& document, Node& node) {
-  if (node.kind == Kind::tabs) {
-    const auto tab = choice(initial_tab_.input);
-    if (tab < 0) return field_error(initial_tab_, _("Choose an initial tab."));
-    node.initial_tab = tab;
+  if (has_authored_pages(node.kind)) {
+    const bool tabs = node.kind == Kind::tabs;
+    const auto& initial = tabs ? initial_tab_ : initial_page_;
+    const auto selected = choice(initial.input);
+    if (selected < 0)
+      return field_error(initial, tabs ? _("Choose an initial tab.") : _("Choose an initial page."));
+    node.initial_page = selected;
+  }
+  if (node.kind == Kind::view_switcher) {
+    const auto key = field_text(page_key_.input);
+    node.page_key = key == "page_" + std::to_string(node.id) ? std::string_view{} : key;
+    const auto binding = page_binding(node);
+    const bool used = std::ranges::any_of(document.nodes, [&](const Node& peer) {
+      return peer.id != node.id && peer.kind == Kind::view_switcher && page_binding(peer) == binding;
+    });
+    if (used || !valid_numeric_key(node.page_key))
+      return field_error(page_key_, _("Use a unique page binding with letters, digits, and underscores."));
+    (void)plainroot_ui_form_field_set_error_v1(page_key_.group, "", 0);
   }
   if (node.kind == Kind::label) {
     const auto family = choice(typography_.input);

@@ -1409,3 +1409,30 @@ msgstr "יש לבחור כרטיסייה התחלתית."
 
 msgid "Select a tab group to add a page."
 msgstr "יש לבחור קבוצת כרטיסיות כדי להוסיף דף."
+
+msgid "View switcher"
+msgstr "מחליף תצוגות"
+
+msgid "Instant"
+msgstr "מיידי"
+
+msgid "Crossfade"
+msgstr "הצלבה הדרגתית"
+
+msgid "Page transition"
+msgstr "מעבר בין דפים"
+
+msgid "Page binding"
+msgstr "קישור לדף"
+
+msgid "Initial page"
+msgstr "דף התחלתי"
+
+msgid "First page"
+msgstr "הדף הראשון"
+
+msgid "Choose an initial page."
+msgstr "יש לבחור דף התחלתי."
+
+msgid "Use a unique page binding with letters, digits, and underscores."
+msgstr "יש להשתמש בקישור ייחודי לדף המורכב מאותיות, ספרות וקווים תחתיים."

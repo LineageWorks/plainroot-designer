@@ -1407,3 +1407,30 @@ msgstr "اختر علامة تبويب أولية."
 
 msgid "Select a tab group to add a page."
 msgstr "اختر مجموعة علامات تبويب لإضافة صفحة."
+
+msgid "View switcher"
+msgstr "مبدّل العروض"
+
+msgid "Instant"
+msgstr "فوري"
+
+msgid "Crossfade"
+msgstr "تلاشي متبادل"
+
+msgid "Page transition"
+msgstr "انتقال الصفحة"
+
+msgid "Page binding"
+msgstr "ارتباط الصفحة"
+
+msgid "Initial page"
+msgstr "الصفحة الأولية"
+
+msgid "First page"
+msgstr "الصفحة الأولى"
+
+msgid "Choose an initial page."
+msgstr "اختر صفحة أولية."
+
+msgid "Use a unique page binding with letters, digits, and underscores."
+msgstr "استخدم ارتباط صفحة فريدًا يتكوّن من حروف وأرقام وشرطات سفلية."
