@@ -166,7 +166,30 @@ the Markdown and Canvas tabs, saved, inspected Git Diff, and replaced the
 workspace. The C++ and Lua shell tests passed on both layouts. The
 freshness check rejected the original C++ header and Lua view paired
 with the reordered project and accepted the regenerated files.
-The IDE pin awaits integration while IDE main is in use.
+
+The `designer-gate-4-latest` candidate brings the tab lifecycle and export
+check to IDE `f8b55b3`, the current Dev Tools IDE pin at verification.
+Commits `fea46f6` and `c8cdb47` passed all 30 tests with `connections` and
+`designer_export_check` enabled. The staged SDK used Designer `0026ea0`,
+UI 0.34.18, Toolkit Lua 0.9.9, Render 0.16.4, Markdown viewer 0.1.1,
+Plainroot Source 0.1.2, and Plainroot Net 0.1.0.
+
+Run `meson test -C build --print-errorlogs` with that SDK and a temporary
+directory outside a Git checkout. The suite includes `local project workflow`,
+`Designer workbench export freshness`, and `Designer shell focus and action
+parity`. To repeat the layout change, move Project tasks above Workspace
+content in Designer and rerun the freshness check before regenerating. It
+must flag both `application.hpp` and `view_workspace.ui.lua`. Regenerate
+both from the saved project, then rerun freshness and shell parity.
+
+Both staged laptop runs opened a folder through the Toolkit chooser, expanded
+a nested directory, edited a Markdown file, and switched to the Markdown tab
+with unsaved text. Undo and redo refreshed the preview. The trace recorded
+the native Markdown subtree detaching before Canvas rendered. Enter on a
+Canvas line returned focus to the editor at that line. Saving produced the
+expected two-line Git diff, and the chooser opened a second workspace. The
+regenerated layout passed the same sequence with the same handwritten host.
+The candidate awaits integration into the Dev Tools IDE pin.
 
 ## 1. Ship one editable native form
 
