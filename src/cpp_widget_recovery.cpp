@@ -78,6 +78,18 @@ bool Reader::integer(TSNode expression, unsigned& target, unsigned min, unsigned
   return true;
 }
 
+std::optional<std::int32_t> Reader::selection_value(TSNode expression) const {
+  auto value = number(expression);
+  if (!value && is(expression, "unary_expression") && bytes(field(expression, "operator")) == "-") {
+    value = number(field(expression, "argument"));
+    if (value) *value = -*value;
+  }
+  if (!value || *value < std::numeric_limits<std::int32_t>::min() ||
+      *value > std::numeric_limits<std::int32_t>::max() || std::trunc(*value) != *value)
+    return std::nullopt;
+  return static_cast<std::int32_t>(*value);
+}
+
 std::optional<Text> Reader::counted_text(TSNode pointer, TSNode size) const {
   const auto value = literal(pointer);
   if (!value) return std::nullopt;
@@ -213,6 +225,22 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
   }
   if (name == "plainroot_ui_view_switcher_create_v1" && args.size() == 2) {
     node.kind = Kind::view_switcher;
+    flex(widget, args[1]);
+    return true;
+  }
+  if (name == "plainroot_ui_dropdown_create_v1" && args.size() == 6) {
+    node.kind = Kind::dropdown;
+    flex(widget, args[3]);
+    return caption(widget, args[1], args[2]);
+  }
+  if ((name == "plainroot_ui_radio_group_create_v1" || name == "plainroot_ui_list_box_create_v1") &&
+      args.size() == 5) {
+    node.kind = name == "plainroot_ui_radio_group_create_v1" ? Kind::radio_group : Kind::list_box;
+    flex(widget, args[2]);
+    return integer(args[1], node.spacing);
+  }
+  if (name == "plainroot_ui_button_group_create_v1" && args.size() == 4) {
+    node.kind = Kind::button_group;
     flex(widget, args[1]);
     return true;
   }
@@ -365,9 +393,16 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
     }
   } else if (name == "plainroot_ui_widget_set_accessible_name_v1" &&
              (item.node.kind == Kind::text_field || item.node.kind == Kind::text_area ||
-              has_layout_name(item.node.kind)) &&
+              has_layout_name(item.node.kind) || has_selection_options(item.node.kind)) &&
              args.size() == 3 && caption(item, args[1], args[2])) {
     return;
+  } else if (has_selection_options(item.node.kind) && args.size() == 2 &&
+             name == "plainroot_ui_" + std::string(kind_name(item.node.kind)) + "_set_value_v1") {
+    if (const auto value = selection_value(args[1])) {
+      item.node.selection.initial = *value;
+      item.selection_initialized = true;
+      return;
+    }
   } else if (name == "plainroot_ui_scroll_area_set_keyboard_navigation_v1" &&
              is_scroll_area(item.node.kind) && item.node.kind != Kind::scroll &&
              args.size() == 2 && number(args[1]) == 1) {
@@ -421,6 +456,25 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
     return;
   }
   issue(item, Issue::unsupported_property, range(at), name);
+}
+
+void Reader::attach_selection_option(Widget& parent, TSNode expression, TSNode at) {
+  const auto constructor = "plainroot_ui_" + std::string(selection_option_name(parent.node.kind)) + "_create_v1";
+  const auto args = children(field(expression, "arguments"));
+  if (call(expression) != constructor || args.size() != 5 || number(args[4]) != 0) {
+    issue(parent, Issue::unsupported_property, range(at), "selection option");
+    return;
+  }
+  const auto title = counted_text(args[1], args[2]);
+  const auto value = selection_value(args[3]);
+  auto& options = parent.node.selection.options;
+  if (!title || !valid_label(title->value) || !value || options.size() == maximum_selection_options ||
+      std::ranges::find(options, *value, &SelectionOption::value) != options.end()) {
+    issue(parent, Issue::invalid_properties, range(expression), "selection option");
+    return;
+  }
+  options.push_back({*value, title->value});
+  if (title->translated) issue(parent, Issue::unmapped_text_metadata, range(args[1]), "context");
 }
 
 }  // namespace plainroot::designer::cpp

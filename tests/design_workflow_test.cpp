@@ -546,8 +546,8 @@ int main(int argc, char** argv) {
   }
   const auto dropdown_bytes = read_design_file(dropdown_path);
   const auto dropdown = dropdown_bytes ? decode_document(*dropdown_bytes) : std::nullopt;
-  const DropdownProperties expected{{{1, "First option"}, {2, "Second option"}, {-7, "Development"}}, -7};
-  if (!dropdown || dropdown->nodes.size() != 1 || dropdown->nodes.front().dropdown != expected) {
+  const SelectionProperties expected{{{1, "First option"}, {2, "Second option"}, {-7, "Development"}}, -7};
+  if (!dropdown || dropdown->nodes.size() != 1 || dropdown->nodes.front().selection != expected) {
     std::cerr << "Saving must preserve dropdown values, option order, and initial selection\n";
     return 1;
   }
@@ -565,6 +565,40 @@ int main(int argc, char** argv) {
       !selected_dropdown(2) || !act("Close side sheet") || !undo() || !selected_dropdown(-7)) {
     std::cerr << "Removing the initial option must choose a replacement and remain undoable\n";
     return 1;
+  }
+
+  const auto choices_path = (temporary.path / "selection.json").string();
+  if (write_design_file(choices_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(choices_path);
+  if (!fixture::layout(context.get(), 1366, 768)) return 1;
+  for (const auto* caption : {"Radio group", "List box", "Button group"}) {
+    if (!act(caption, PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection")) return 1;
+    auto* initial = const_cast<plainroot_ui_widget*>(
+        fixture::named(root, "Initial option", PLAINROOT_UI_WIDGET_DROPDOWN));
+    if (plainroot_ui_dropdown_set_value_v1(initial, 2) != PLAINROOT_UI_RESULT_OK ||
+        !act("Apply properties") || !act("Close side sheet")) return 1;
+  }
+  if (!save()) return 1;
+  const auto choices_bytes = read_design_file(choices_path);
+  const auto choices = choices_bytes ? decode_document(*choices_bytes) : std::nullopt;
+  if (!choices || choices->nodes.size() != 3 || choices->nodes[0].kind != Kind::radio_group ||
+      choices->nodes[1].kind != Kind::list_box || choices->nodes[2].kind != Kind::button_group) return 1;
+  for (const auto& node : choices->nodes)
+    if (node.selection.initial != 2) return 1;
+  ui.open(choices_path);
+  if (!fixture::layout(context.get(), 1366, 768)) return 1;
+  const auto* choices_preview = fixture::named(root, "Rendered design");
+  for (const auto& [name, role] : {std::pair{"Radio group", PLAINROOT_UI_WIDGET_RADIO_GROUP},
+                                  std::pair{"List box", PLAINROOT_UI_WIDGET_LIST_BOX},
+                                  std::pair{"Button group", PLAINROOT_UI_WIDGET_BUTTON_GROUP}}) {
+    const auto* selected = fixture::named(fixture::named(choices_preview, name, role), "Second option");
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    if (plainroot_ui_widget_accessibility_v1(selected, &info) != PLAINROOT_UI_RESULT_OK ||
+        !(info.state & PLAINROOT_UI_WIDGET_STATE_SELECTED)) {
+      std::cerr << name << " must reopen with its authored selection\n";
+      return 1;
+    }
   }
 
   const auto appearance_path = (temporary.path / "appearance.json").string();

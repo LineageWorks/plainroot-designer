@@ -15,6 +15,7 @@ Toolbar and split pane require Toolkit Lua 0.9.6.
 Tabs and tab pages require Toolkit Lua 0.9.7.
 View switcher bindings require Toolkit Lua 0.9.8.
 Disclosure requires Toolkit Lua 0.9.9.
+Radio groups, list boxes, and button groups require Toolkit Lua 0.9.10.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -49,6 +50,7 @@ view tests.
 | Text field | Localized label and accessible name, initial text, and a stable string binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Text area | Localized label, accessible name and optional single-line placeholder, multiline initial text, 1–100 visible lines, 1–2048 UTF-8 bytes, and a stable string binding. The byte limit also applies to the initial text. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Dropdown | Localized label and up to 64 ordered options, each with a localized caption and unique signed 32-bit value. The initial choice must be an available value. Reordering keeps the values, and both hosts report a change through the numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
+| Radio group, list box, and button group | One selected option, a localized group label, ordering, stable signed option values, and flex. Radio groups and list boxes add row spacing. Button groups arrange text options in reading order. Each group exposes one tab stop and reports selection changes through a numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired selection fixture](../tests/selection_view_test.cpp) |
 | Validated text field | Text field with a localized required-field message and host-triggered validation. | [Nested form fixture](../tests/nested_view_test.cpp) |
 | Switch | Localized label, initial checked state, and a stable boolean binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Checkbox | Localized label and accessible name, initial checked state, and a stable boolean binding. Keyboard activation reports the new value once. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
@@ -64,7 +66,23 @@ byte limit in both generated hosts. The dropdown check opens the list with the
 keyboard, cancels a candidate with Escape, then selects it and verifies one
 numeric binding event in the authored option order.
 
-The same fixture compares display and body label sizes and the rendered faces
+The selection fixture checks signed option values, initial selection without
+a callback, one tab stop per group, arrow and Home/End selection, mirrored
+button order, row spacing, and flex on resize. Both exports pass at the
+three reference sizes under light, dark, and high-contrast themes in English
+and Arabic. The Lua host rejects unknown and fractional updates without
+losing the previous selection. It also rejects duplicate option values,
+missing initial choices, and out-of-range spacing during load.
+
+The authoring workflow adds all three groups, sets their initial choices in
+the shared inspector, and checks the selected option after reopening.
+Installed previews showed the authored choices in Hebrew on the phone
+profile, Arabic on the tablet, and English on the laptop. Both installed
+importers recovered the options and their values, spacing, and flex.
+Application extraction records a separate gettext context for each option
+based on its stable value. [Fixture](../tests/selection.json) · [Paired host test](../tests/selection_view_test.cpp)
+
+The content fixture compares display and body label sizes and the rendered faces
 of the default filled and text buttons. It activates the text button by
 keyboard and checks the named action in both targets. The authoring workflow
 checks keyboard selection, Apply, preview, undo and redo, and save and reopen.
@@ -232,20 +250,18 @@ and a passing preview and export fixture establish the supported targets.
 | Capability | Disposition and dependency | Qualification needed |
 | --- | --- | --- |
 | Generic form field | Pending beyond the qualified required text field. UI and Toolkit Lua. | Allow a typed input child and map helper and error text, validation, and focus. |
-| Radio group and radio button | Pending. UI. | Define stable option values and enforce single selection and child roles. |
 | Search and password fields | Pending. UI. | Define accessible captions and value/submit behavior. Password fixtures need synthetic input and masked display. |
 | Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
 | App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |
 | List and list item | Pending. UI. | Define static content templates with stable keys and selectable item behavior. |
-| List box and options | Pending. UI. | Define stable option identities and test keyboard selection across changes. |
 | Table and repeat | Pending. UI table API and Toolkit Lua collection support. | Specify typed host data, stable item keys, and parity for reorder, selection, and removal. |
 | Link and rich text | Pending. UI. | Validate span and link IDs, then qualify keyboard activation and host-owned link policy. |
 | Code block | Pending. UI. | Define immutable text, scrolling bounds, and source-mode ownership before enabling syntax styles. |
 | Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
 | Assist, filter, suggestion, and input chips | Pending. UI. | Model filter state and input-chip removal, with accessible captions and keyboard actions. |
 | Icon and toggle buttons, standard, large, and extended FAB | Pending. UI. | Require accessible labels and stable icon IDs. Define toggle state and separate action and visual roles. |
-| Button group and split button | Pending. UI. | Define ordered options or separate primary/secondary commands and test their focus paths. |
+| Button-group option icons and split button | Pending. UI. | Qualify bundled icon IDs for options. For split buttons, map the primary command and secondary action or menu separately and exercise both focus paths. |
 | Progress indicator | Pending for direct authoring. UI. | Define finite bound values or indeterminate state and verify announcements and reduced motion. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
 | Badges | Pending attached property. UI. | Distinguish dot and labeled variants and require a localized accessibility description. |

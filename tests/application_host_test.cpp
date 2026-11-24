@@ -288,7 +288,7 @@ bool test_model(const char* path) {
   workspace.nodes.push_back({note_id, Kind::text_area, "Notes", "Saved draft", {}, false});
   workspace.nodes.back().placeholder = "Add notes";
   workspace.nodes.push_back({dropdown_id, Kind::dropdown, "Source", {}, {}, false});
-  workspace.nodes.back().dropdown = {{{-7, "Remote"}, {11, "Local"}}, -7};
+  workspace.nodes.back().selection = {{{-7, "Remote"}, {11, "Local"}}, -7};
   const auto content_bytes = encode_application(with_content);
   const auto content_reopened = content_bytes ? decode_application(*content_bytes) : std::nullopt;
   if (!content_reopened || encode_application(*content_reopened) != content_bytes) return false;

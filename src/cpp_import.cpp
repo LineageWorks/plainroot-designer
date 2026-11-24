@@ -182,6 +182,10 @@ void Reader::attach(std::size_t parent, TSNode child_expression, TSNode at) {
     view_issues_.push_back({Issue::unresolved_cpp, range(at), "parent"});
     return;
   }
+  if (has_selection_options(widgets_[parent].node.kind)) {
+    attach_selection_option(widgets_[parent], child_expression, at);
+    return;
+  }
   if (widgets_[parent].opaque || !is_layout(widgets_[parent].node.kind)) {
     issue(widgets_[parent], Issue::unsupported_property, range(at), "children");
     return;
@@ -230,6 +234,14 @@ void Reader::declare(TSNode statement) {
     const auto expression = field(child, "value");
     if (name.empty()) continue;
     const auto target = native_constructor(call(expression)) ? widget(expression) : no_widget;
+    if (target == no_widget && call(expression).ends_with("_set_value_v1")) {
+      const auto args = children(field(expression, "arguments"));
+      if (args.size() == 2) {
+        const auto selected = binding(ref(args.front())).widget;
+        if (selected != no_widget && has_selection_options(widgets_[selected].node.kind))
+          (void)direct_call(expression);
+      }
+    }
     scope_.back()[name] = {target, literal(expression)};
   }
 }
@@ -360,8 +372,20 @@ void Reader::compound(TSNode body) {
 bool Reader::emit(ImportedView& view, std::size_t index, NodeId parent, std::size_t depth,
           std::set<std::string>& slots) {
   if (view.design.nodes.size() >= maximum_nodes || depth > maximum_layout_depth) return false;
+  const auto& wrapper = widgets_[index];
+  if (generated_append_ && parent != 0 && wrapper.node.kind == Kind::column &&
+      wrapper.node.spacing == 4 && wrapper.children.size() == 2) {
+    const auto& label = widgets_[wrapper.children.front()];
+    const auto& selection = widgets_[wrapper.children.back()];
+    if (label.node.kind == Kind::label && label.node.label == selection.node.label &&
+        has_selection_options(selection.node.kind) && wrapper.node.flex == selection.node.flex)
+      index = wrapper.children.back();
+  }
   auto& item = widgets_[index];
   const auto id = view.design.next_id++;
+  if (has_selection_options(item.node.kind) &&
+      (!item.selection_initialized || !valid_selection(item.node.selection)))
+    opaque(item, item.node.label, Issue::invalid_properties);
   if (item.node.kind == Kind::paragraph && !valid_paragraph_text(item.node.value))
     opaque(item, "rich_text", Issue::invalid_properties);
   if (item.node.kind == Kind::slot && !slots.insert(item.node.value).second)

@@ -21,11 +21,14 @@ named region for a consumer-owned component such as an editor or Canvas.
 For a text area, set the initial text, placeholder, visible line count, and
 maximum UTF-8 bytes in **Properties**.
 
-For a dropdown, use **Option to edit** to choose a row. Edit its label and
+Dropdowns, radio groups, list boxes, and button groups share an options
+editor. Use **Option to edit** to choose a row. Edit its label and
 value, then select **Update option** before choosing another row. The option
 toolbar adds, removes, and reorders rows. **Initial option** sets the first
 selection for Preview and the generated views. **Apply properties** commits
-the option edits together as one undo step.
+the option edits together as one undo step. The generated hosts receive the
+selected integer value. Moving an option keeps its value and translation
+context.
 
 Use **Divider orientation** for a horizontal rule between rows or a vertical
 rule between columns. Add a **Callout** and put a Label or Paragraph inside
@@ -80,7 +83,7 @@ both exporters support.
 Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.18 or later, `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
-also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.9 or
+also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.10 or
 later is installed. Use `-Dlua_export_tests=enabled` to require the adapter.
 
 ```sh

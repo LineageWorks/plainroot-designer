@@ -271,7 +271,7 @@ int main() {
   if (!check(!encode_document(content), "Placeholder text must be a single line")) return 1;
 
   Document choices{{{1, Kind::dropdown, "Project source", {}, {}, false}}, 2};
-  auto& dropdown = choices.nodes.front().dropdown;
+  auto& dropdown = choices.nodes.front().selection;
   dropdown = {{{7, "Local"}, {-2147483647 - 1, "Remote"}, {2147483647, "Sample"}}, 7};
   const auto choice_bytes = encode_document(choices);
   if (!check(choice_bytes && decode_document(*choice_bytes) == choices,
@@ -288,7 +288,7 @@ int main() {
   dropdown.options.back().value = 7;
   if (!check(!encode_document(choices), "Dropdown option values must be unique")) return 1;
   dropdown.options.clear();
-  for (std::int32_t value = 1; value <= static_cast<std::int32_t>(maximum_dropdown_options); ++value)
+  for (std::int32_t value = 1; value <= static_cast<std::int32_t>(maximum_selection_options); ++value)
     dropdown.options.push_back({value, std::string(maximum_label_bytes, 'a')});
   Document oversized_choices;
   for (NodeId id = 1; id <= static_cast<NodeId>(maximum_nodes); ++id) {

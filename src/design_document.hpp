@@ -16,7 +16,7 @@ inline constexpr std::size_t maximum_label_bytes = 160;
 inline constexpr std::size_t maximum_value_bytes = 2048;
 inline constexpr std::size_t maximum_action_bytes = 64;
 inline constexpr std::size_t maximum_document_bytes = 256 * 1024;
-inline constexpr std::size_t maximum_dropdown_options = 64;
+inline constexpr std::size_t maximum_selection_options = 64;
 inline constexpr unsigned maximum_scroll_extent = 4096;
 
 using NodeId = std::int32_t;
@@ -26,6 +26,7 @@ enum class Kind {
   responsive, slider, number_stepper, validated_text, slot, paragraph, text_area, dropdown,
   checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
   alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher, disclosure,
+  radio_group, list_box, button_group,
 };
 
 struct NumericProperties {
@@ -38,18 +39,18 @@ struct NumericProperties {
   bool operator==(const NumericProperties&) const = default;
 };
 
-struct DropdownOption {
+struct SelectionOption {
   std::int32_t value;
   std::string label;
 
-  bool operator==(const DropdownOption&) const = default;
+  bool operator==(const SelectionOption&) const = default;
 };
 
-struct DropdownProperties {
-  std::vector<DropdownOption> options;
+struct SelectionProperties {
+  std::vector<SelectionOption> options;
   std::int32_t initial = 0;
 
-  bool operator==(const DropdownProperties&) const = default;
+  bool operator==(const SelectionProperties&) const = default;
 };
 
 struct Node {
@@ -70,7 +71,7 @@ struct Node {
   unsigned visible_lines = 3;
   unsigned max_bytes = maximum_value_bytes;
   std::string placeholder{};
-  DropdownProperties dropdown{};
+  SelectionProperties selection{};
   std::string appearance{};
   unsigned flex = 0;
   unsigned viewport_width = 0;
@@ -115,13 +116,14 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::wrap) | kind_mask(Kind::adaptive_box) | kind_mask(Kind::alignment) |
     kind_mask(Kind::centered_row) | kind_mask(Kind::overlay) | kind_mask(Kind::toolbar) |
     kind_mask(Kind::split_pane) | kind_mask(Kind::tabs) | kind_mask(Kind::view_switcher) |
-    kind_mask(Kind::disclosure);
+    kind_mask(Kind::disclosure) | kind_mask(Kind::radio_group) | kind_mask(Kind::list_box) |
+    kind_mask(Kind::button_group);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
         kind_mask(Kind::row) | kind_mask(Kind::column) | kind_mask(Kind::adaptive_grid) |
         kind_mask(Kind::grid) | kind_mask(Kind::wrap) | kind_mask(Kind::adaptive_box) |
-        kind_mask(Kind::centered_row)},
+        kind_mask(Kind::centered_row) | kind_mask(Kind::radio_group) | kind_mask(Kind::list_box)},
     IntegerProperty{"padding", &Node::padding, 0, 256, kind_mask(Kind::padding)},
     IntegerProperty{"columns", &Node::columns, 1, 12, kind_mask(Kind::adaptive_grid) | kind_mask(Kind::grid)},
     IntegerProperty{"minimum_width", &Node::minimum_width, 80, 4096, kind_mask(Kind::adaptive_grid)},
@@ -161,6 +163,9 @@ bool is_scroll_area(Kind kind);
 bool has_layout_name(Kind kind);
 bool is_numeric(Kind kind);
 bool is_boolean(Kind kind);
+bool has_selection_options(Kind kind);
+bool valid_selection(const SelectionProperties& selection);
+std::string_view selection_option_name(Kind kind);
 bool valid_numeric(const NumericProperties& range);
 bool valid_numeric_key(std::string_view key);
 std::string numeric_binding(const Node& node);

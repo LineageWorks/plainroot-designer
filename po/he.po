@@ -844,8 +844,8 @@ msgid "Second option"
 msgstr "אפשרות שנייה"
 
 #: src/designer_dropdown.cpp:16
-msgid "Dropdown options"
-msgstr "אפשרויות הרשימה הנפתחת"
+msgid "Selection options"
+msgstr "אפשרויות בחירה"
 
 #: src/designer_dropdown.cpp:19 src/designer_dropdown.cpp:68
 msgid "Initial option"
@@ -1456,3 +1456,15 @@ msgstr "מורחב בפתיחה"
 #: src/designer_sheet.cpp:232
 msgid "Choose a header action."
 msgstr "יש לבחור פעולה לכותרת."
+
+#: src/designer_ui.cpp:353 src/designer_layout.cpp:134
+msgid "Radio group"
+msgstr "קבוצת כפתורי בחירה"
+
+#: src/designer_ui.cpp:354 src/designer_layout.cpp:135
+msgid "List box"
+msgstr "תיבת רשימה"
+
+#: src/designer_ui.cpp:355 src/designer_layout.cpp:136
+msgid "Button group"
+msgstr "קבוצת כפתורים"

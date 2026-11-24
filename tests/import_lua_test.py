@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 
 DESIGNER = Path(sys.argv[1]).resolve()
+SELECTION = Path(sys.argv[2]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -119,7 +120,25 @@ return { api_version = 1, root = { type = 'column', children = {
     assert source.read_bytes() == original
 
 
+def test_selection_controls(temporary):
+    source = temporary / "selection.ui.lua"
+    run("--export-lua", SELECTION, source)
+    original = source.read_bytes()
+    output = temporary / "selection-copy"
+    run("--import-lua", temporary, source.name, output)
+    nodes = json.loads((output / "view.json").read_bytes())["nodes"]
+    report = json.loads((output / "import-report.json").read_bytes())["nodes"]
+    assert len(nodes) == 4
+    authored = json.loads(SELECTION.read_bytes())["nodes"]
+    for expected, recovered in zip(authored, nodes[1:], strict=True):
+        for key in ("kind", "label", "properties"):
+            assert recovered[key] == expected[key], (key, recovered, expected)
+    assert all(entry["status"] != "opaque" for entry in report)
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
     test_invalid_tab_contents(Path(directory))
+    test_selection_controls(Path(directory))

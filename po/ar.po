@@ -842,8 +842,8 @@ msgid "Second option"
 msgstr "الخيار الثاني"
 
 #: src/designer_dropdown.cpp:16
-msgid "Dropdown options"
-msgstr "خيارات القائمة المنسدلة"
+msgid "Selection options"
+msgstr "خيارات التحديد"
 
 #: src/designer_dropdown.cpp:19 src/designer_dropdown.cpp:68
 msgid "Initial option"
@@ -1454,3 +1454,15 @@ msgstr "موسّع عند الفتح"
 #: src/designer_sheet.cpp:232
 msgid "Choose a header action."
 msgstr "اختر إجراءً لرأس القسم."
+
+#: src/designer_ui.cpp:353 src/designer_layout.cpp:134
+msgid "Radio group"
+msgstr "مجموعة أزرار اختيار"
+
+#: src/designer_ui.cpp:354 src/designer_layout.cpp:135
+msgid "List box"
+msgstr "مربع قائمة"
+
+#: src/designer_ui.cpp:355 src/designer_layout.cpp:136
+msgid "Button group"
+msgstr "مجموعة أزرار"

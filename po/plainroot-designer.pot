@@ -828,7 +828,7 @@ msgid "Second option"
 msgstr ""
 
 #: src/designer_dropdown.cpp:16
-msgid "Dropdown options"
+msgid "Selection options"
 msgstr ""
 
 #: src/designer_dropdown.cpp:19 src/designer_dropdown.cpp:68
@@ -1439,4 +1439,16 @@ msgstr ""
 
 #: src/designer_sheet.cpp:232
 msgid "Choose a header action."
+msgstr ""
+
+#: src/designer_ui.cpp:353 src/designer_layout.cpp:134
+msgid "Radio group"
+msgstr ""
+
+#: src/designer_ui.cpp:354 src/designer_layout.cpp:135
+msgid "List box"
+msgstr ""
+
+#: src/designer_ui.cpp:355 src/designer_layout.cpp:136
+msgid "Button group"
 msgstr ""

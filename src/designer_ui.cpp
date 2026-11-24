@@ -349,11 +349,10 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       break;
     case Command::add_field: node.kind = Kind::text_field; node.label = _("Text field"); break;
     case Command::add_text_area: node.kind = Kind::text_area; node.label = _("Text area"); break;
-    case Command::add_dropdown:
-      node.kind = Kind::dropdown;
-      node.label = _("Dropdown");
-      node.dropdown = {{{1, _("First option")}, {2, _("Second option")}}, 1};
-      break;
+    case Command::add_dropdown: node.kind = Kind::dropdown; node.label = _("Dropdown"); break;
+    case Command::add_radio_group: node.kind = Kind::radio_group; node.label = _("Radio group"); break;
+    case Command::add_list_box: node.kind = Kind::list_box; node.label = _("List box"); break;
+    case Command::add_button_group: node.kind = Kind::button_group; node.label = _("Button group"); break;
     case Command::add_switch: node.kind = Kind::toggle; node.label = _("Switch"); break;
     case Command::add_checkbox: node.kind = Kind::checkbox; node.label = _("Checkbox"); break;
     case Command::add_card: node.kind = Kind::card; node.label = _("Card"); break;
@@ -418,6 +417,8 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       break;
     default: return;
   }
+  if (has_selection_options(node.kind))
+    node.selection = {{{1, _("First option")}, {2, _("Second option")}}, 1};
   const bool with_page = node.kind == Kind::tabs;
   if (with_page && (document.nodes.size() + 2 > maximum_nodes ||
                     document.next_id == std::numeric_limits<NodeId>::max())) {
@@ -617,12 +618,15 @@ void DesignerUi::run(Command command) {
     case Command::add_slot:
     case Command::add_paragraph:
     case Command::add_text_area:
-    case Command::add_dropdown: add_widget(command, insertion_for_selection()); break;
+    case Command::add_dropdown:
+    case Command::add_radio_group:
+    case Command::add_list_box:
+    case Command::add_button_group: add_widget(command, insertion_for_selection()); break;
     case Command::add_option:
     case Command::update_option:
     case Command::remove_option:
     case Command::move_option_up:
-    case Command::move_option_down: edit_dropdown_option(command); break;
+    case Command::move_option_down: edit_selection_option(command); break;
     case Command::move_up:
     case Command::move_down:
     case Command::remove: edit_order(command); break;

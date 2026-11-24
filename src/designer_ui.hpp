@@ -33,6 +33,7 @@ class DesignerUi {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
     add_button, add_markdown, add_row, add_column, add_padding, add_scroll, add_grid, add_responsive,
     add_slider, add_stepper, add_required_field, add_slot, add_paragraph, add_text_area, add_dropdown,
+    add_radio_group, add_list_box, add_button_group,
     add_checkbox, add_card, add_callout, add_divider, add_horizontal_scroll, add_scroll_area,
     add_fixed_grid, add_wrap, add_adaptive_box,
     add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane, add_tabs, add_tab_page,
@@ -115,12 +116,12 @@ class DesignerUi {
   bool add_appearance_field(plainroot_ui_widget* parent, Property& field,
                             std::string_view caption, std::span<const std::string_view> options);
   static void appearance_selected(void* data, plainroot_ui_widget* widget);
-  bool build_dropdown_fields(plainroot_ui_widget* parent);
-  void refresh_dropdown_fields(const Node& node);
-  bool refresh_dropdown_options();
+  bool build_selection_fields(plainroot_ui_widget* parent);
+  void refresh_selection_fields(const Node& node);
+  bool refresh_option_choices();
   void refresh_option_fields();
-  bool read_option_fields(DropdownProperties& result, std::int32_t& selected);
-  void edit_dropdown_option(Command command);
+  bool read_option_fields(SelectionProperties& result, std::int32_t& selected);
+  void edit_selection_option(Command command);
   static void dropdown_option_selected(void* data, plainroot_ui_widget* widget);
   bool build_project_settings(plainroot_ui_widget* parent);
   bool refresh_project_picker();
@@ -316,9 +317,9 @@ class DesignerUi {
   Property numeric_key_;
   Property required_message_;
   Property slot_name_;
-  plainroot_ui_widget* dropdown_fields_ = nullptr;
+  plainroot_ui_widget* selection_fields_ = nullptr;
   Property initial_option_, edit_option_, option_label_, option_value_;
-  DropdownProperties dropdown_draft_;
+  SelectionProperties selection_draft_;
   std::int32_t edited_option_ = 0;
   Property app_id_, app_name_, app_version_, app_summary_, view_title_, new_view_id_, new_view_title_;
   Property partial_id_, parameter_id_, parameter_property_, override_value_;

@@ -19,6 +19,7 @@ struct Widget {
   std::size_t parent = no_widget;
   std::optional<unsigned> initial_index{};
   std::size_t header_action = no_widget;
+  bool selection_initialized = false;
 };
 
 struct Text {
@@ -49,6 +50,7 @@ class Reader {
   std::optional<Text> literal(TSNode expression) const;
   std::optional<double> number(TSNode expression) const;
   bool integer(TSNode expression, unsigned& target, unsigned min = 0, unsigned max = 256) const;
+  std::optional<std::int32_t> selection_value(TSNode expression) const;
   std::optional<Text> counted_text(TSNode pointer, TSNode size) const;
   bool caption(Widget& widget, TSNode pointer, TSNode size) const;
   void flex(Widget& widget, TSNode argument, double expected = 0) const;
@@ -62,6 +64,7 @@ class Reader {
   std::size_t store(Widget value);
   std::size_t widget(TSNode expression);
   void attach(std::size_t parent, TSNode child_expression, TSNode at);
+  void attach_selection_option(Widget& parent, TSNode child_expression, TSNode at);
   bool direct_call(TSNode expression);
   void declare(TSNode statement);
   void expression(TSNode value);

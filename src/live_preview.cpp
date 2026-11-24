@@ -141,15 +141,39 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
     case Kind::checkbox:
       return add_child(root, plainroot_ui_checkbox_create_v1(
           context_, node.label.data(), size, node.checked, 0.0F, nullptr, nullptr));
-    case Kind::dropdown: {
-      auto group = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0));
-      auto control = own_widget(plainroot_ui_dropdown_create_v1(context_, node.label.data(), size, 0, nullptr, nullptr));
+    case Kind::dropdown:
+    case Kind::radio_group:
+    case Kind::list_box:
+    case Kind::button_group: {
+      auto group = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, node.flex));
+      auto create_option = plainroot_ui_list_box_option_create_v1;
+      auto select = plainroot_ui_dropdown_set_value_v1;
+      auto control = own_widget(nullptr);
+      switch (node.kind) {
+        case Kind::radio_group:
+          control.reset(plainroot_ui_radio_group_create_v1(context_, node.spacing, node.flex, nullptr, nullptr));
+          create_option = plainroot_ui_radio_button_create_v1;
+          select = plainroot_ui_radio_group_set_value_v1;
+          break;
+        case Kind::list_box:
+          control.reset(plainroot_ui_list_box_create_v1(context_, node.spacing, node.flex, nullptr, nullptr));
+          select = plainroot_ui_list_box_set_value_v1;
+          break;
+        case Kind::button_group:
+          control.reset(plainroot_ui_button_group_create_v1(context_, node.flex, nullptr, nullptr));
+          create_option = plainroot_ui_button_group_option_create_v1;
+          select = plainroot_ui_button_group_set_value_v1;
+          break;
+        default:
+          control.reset(plainroot_ui_dropdown_create_v1(context_, node.label.data(), size, 0, nullptr, nullptr));
+          break;
+      }
       if (!add_child(group.get(), label(context_, node.label)) || !name_widget(control.get(), node.label))
         return false;
-      for (const auto& option : node.dropdown.options)
-        if (!add_child(control.get(), plainroot_ui_list_box_option_create_v1(context_, option.label.data(),
+      for (const auto& option : node.selection.options)
+        if (!add_child(control.get(), create_option(context_, option.label.data(),
               text_length(option.label), option.value, 0))) return false;
-      return plainroot_ui_dropdown_set_value_v1(control.get(), node.dropdown.initial) == PLAINROOT_UI_RESULT_OK &&
+      return select(control.get(), node.selection.initial) == PLAINROOT_UI_RESULT_OK &&
           add_child(group.get(), control.release()) && add_child(root, group.release());
     }
     case Kind::button: {
@@ -266,7 +290,8 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
       body = layout ? preview_layout(context_, *node)
           : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
       if (!add_child(frame.get(), body) ||
-          (layout && plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
+          ((layout || (has_selection_options(node->kind) && node->flex != 0)) &&
+           plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
         return false;
     }
     if (!name_widget(frame.get(), node->label) ||

@@ -26,7 +26,7 @@ constexpr std::array kinds{
     Kind::dropdown, Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::horizontal_scroll,
     Kind::scroll_area, Kind::grid, Kind::wrap, Kind::adaptive_box, Kind::alignment, Kind::centered_row,
     Kind::overlay, Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher,
-    Kind::disclosure};
+    Kind::disclosure, Kind::radio_group, Kind::list_box, Kind::button_group};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -51,16 +51,7 @@ std::int32_t option_value(const Json& value) {
           number <= std::numeric_limits<std::int32_t>::max()) return static_cast<std::int32_t>(number);
     }
   }
-  throw std::invalid_argument("invalid dropdown option value");
-}
-
-bool valid_dropdown(const DropdownProperties& dropdown) {
-  if (dropdown.options.empty() || dropdown.options.size() > maximum_dropdown_options)
-    return false;
-  std::set<std::int32_t> values;
-  for (const auto& option : dropdown.options)
-    if (!valid_label(option.label) || !values.insert(option.value).second) return false;
-  return values.contains(dropdown.initial);
+  throw std::invalid_argument("invalid selection option value");
 }
 
 void push_snapshot(std::vector<Document>& snapshots, const Document& document) {
@@ -77,13 +68,13 @@ Json encode_properties(const Node& node) {
     return {{"min", node.numeric.minimum}, {"max", node.numeric.maximum}, {"step", node.numeric.step},
             {"initial", node.numeric.initial}, {"key", node.numeric.key}};
   if (node.kind == Kind::validated_text) return {{"required_message", node.required_message}};
-  if (node.kind == Kind::dropdown) {
-    auto options = Json::array();
-    for (const auto& option : node.dropdown.options)
-      options.push_back({{"value", option.value}, {"label", option.label}});
-    return {{"initial", node.dropdown.initial}, {"options", std::move(options)}};
-  }
   Json properties = Json::object();
+  if (has_selection_options(node.kind)) {
+    auto options = Json::array();
+    for (const auto& option : node.selection.options)
+      options.push_back({{"value", option.value}, {"label", option.label}});
+    properties = {{"initial", node.selection.initial}, {"options", std::move(options)}};
+  }
   if (!node.appearance.empty()) properties[appearance_key(node.kind)] = node.appearance;
   if (node.kind == Kind::text_area && !node.placeholder.empty())
     properties["placeholder"] = node.placeholder;
@@ -116,19 +107,19 @@ void decode_properties(Node& node, const Json& properties) {
     node.required_message = properties.at("required_message").get<std::string>();
     return;
   }
-  if (node.kind == Kind::dropdown) {
-    if (properties.size() != 2) throw std::invalid_argument("invalid dropdown properties");
-    node.dropdown.initial = option_value(properties.at("initial"));
+  const bool selection = has_selection_options(node.kind);
+  if (selection) {
+    node.selection.initial = option_value(properties.at("initial"));
     const auto& options = properties.at("options");
-    if (!options.is_array() || options.empty() || options.size() > maximum_dropdown_options)
-      throw std::invalid_argument("invalid dropdown options");
+    if (!options.is_array() || options.empty() || options.size() > maximum_selection_options)
+      throw std::invalid_argument("invalid selection options");
     for (const auto& option : options) {
-      if (!option.is_object() || option.size() != 2) throw std::invalid_argument("invalid dropdown option");
-      node.dropdown.options.push_back({option_value(option.at("value")), option.at("label").get<std::string>()});
+      if (!option.is_object() || option.size() != 2) throw std::invalid_argument("invalid selection option");
+      node.selection.options.push_back({option_value(option.at("value")), option.at("label").get<std::string>()});
     }
-    return;
   }
   for (const auto& [key, value] : properties.items()) {
+    if (selection && (key == "initial" || key == "options")) continue;
     if (key == appearance_key(node.kind) && !key.empty()) {
       node.appearance = value.get<std::string>();
       if (!appearance_option(node)) throw std::invalid_argument("unknown component appearance");
@@ -206,6 +197,9 @@ std::string_view kind_name(Kind kind) {
     case Kind::paragraph: return "paragraph";
     case Kind::text_area: return "text_area";
     case Kind::dropdown: return "dropdown";
+    case Kind::radio_group: return "radio_group";
+    case Kind::list_box: return "list_box";
+    case Kind::button_group: return "button_group";
     case Kind::checkbox: return "checkbox";
     case Kind::card: return "card";
     case Kind::callout: return "callout";
@@ -278,6 +272,28 @@ bool has_layout_name(Kind kind) {
 bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }
 
 bool is_boolean(Kind kind) { return kind == Kind::toggle || kind == Kind::checkbox; }
+
+bool has_selection_options(Kind kind) {
+  return !selection_option_name(kind).empty();
+}
+
+std::string_view selection_option_name(Kind kind) {
+  switch (kind) {
+    case Kind::dropdown:
+    case Kind::list_box: return "list_box_option";
+    case Kind::radio_group: return "radio_button";
+    case Kind::button_group: return "button_group_option";
+    default: return {};
+  }
+}
+
+bool valid_selection(const SelectionProperties& selection) {
+  if (selection.options.empty() || selection.options.size() > maximum_selection_options) return false;
+  std::set<std::int32_t> values;
+  for (const auto& option : selection.options)
+    if (!valid_label(option.label) || !values.insert(option.value).second) return false;
+  return values.contains(selection.initial);
+}
 
 bool valid_numeric(const NumericProperties& range) {
   const auto width = range.maximum - range.minimum;
@@ -371,8 +387,8 @@ bool valid_document(const Document& document) {
     if (node.kind == Kind::markdown && !slots.insert(slot_id(node.id)).second) return false;
     if (node.kind == Kind::validated_text ? !valid_label(node.required_message)
                                           : !node.required_message.empty()) return false;
-    if (node.kind == Kind::dropdown ? !valid_dropdown(node.dropdown)
-                                    : node.dropdown != DropdownProperties{}) return false;
+    if (has_selection_options(node.kind) ? !valid_selection(node.selection)
+                                    : node.selection != SelectionProperties{}) return false;
     if (!node.appearance.empty() && !appearance_option(node)) return false;
     for (const auto& property : layout_choices) {
       if ((node.*property.value).empty()) continue;

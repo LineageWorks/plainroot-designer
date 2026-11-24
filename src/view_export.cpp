@@ -520,37 +520,50 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
       break;
     }
     case Kind::dropdown:
-      output << "    auto* group = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);\n"
+    case Kind::radio_group:
+    case Kind::list_box:
+    case Kind::button_group: {
+      const auto type = kind_name(node.kind);
+      output << "    auto* group = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 4, "
+             << node.flex << ");\n"
              << "    if (!append(group, " << parent << ")) return nullptr;\n"
              << "    if (!append(plainroot_ui_label_create_v1(context, label.data(), length(label),\n"
              << "            PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F), group)) return nullptr;\n"
-             << "    auto* control = plainroot_ui_dropdown_create_v1(context, label.data(), length(label), 0,\n"
-             << "        [](void* data, plainroot_ui_widget* widget) {\n"
+             << "    auto* control = plainroot_ui_" << type << "_create_v1(context, ";
+      if (node.kind == Kind::dropdown) {
+        output << "label.data(), length(label), 0,\n";
+      } else {
+        if (node.kind != Kind::button_group) output << node.spacing << ".0F, ";
+        output << node.flex << ".0F,\n";
+      }
+      output << "        [](void* data, plainroot_ui_widget* widget) {\n"
              << "          auto& owner = *static_cast<Host*>(data);\n"
              << "          std::int32_t value = 0;\n"
              << "          std::uint32_t selected = 0;\n"
              << "          if (!owner.syncing_numbers && owner.number_changed &&\n"
-             << "              plainroot_ui_dropdown_get_value_v1(widget, &value, &selected) == PLAINROOT_UI_RESULT_OK && selected)\n"
+             << "              plainroot_ui_" << type << "_get_value_v1(widget, &value, &selected) == PLAINROOT_UI_RESULT_OK && selected)\n"
              << "            owner.number_changed(owner.data, " << literal(binding_id(node.id)) << ", value);\n"
              << "        }, &host);\n"
              << "    if (!append(control, group)) return nullptr;\n"
              << "    plainroot_ui_widget_set_accessible_name_v1(control, label.data(), length(label));\n";
-      for (const auto& option : node.dropdown.options) {
+      for (const auto& option : node.selection.options) {
         output << "    {\n"
                << "      const auto text = translate(" << literal(option.label) << ", "
                << literal(option_context(node.id, option.value)) << ");\n"
-               << "      if (!append(plainroot_ui_list_box_option_create_v1(context, text.data(), length(text), "
+               << "      if (!append(plainroot_ui_" << selection_option_name(node.kind)
+               << "_create_v1(context, text.data(), length(text), "
                << option.value << ", 0), control)) return nullptr;\n"
                << "    }\n";
       }
       output << "    host.syncing_numbers = true;\n"
-             << "    const auto initial = plainroot_ui_dropdown_set_value_v1(control, " << node.dropdown.initial << ");\n"
+             << "    const auto initial = plainroot_ui_" << type << "_set_value_v1(control, " << node.selection.initial << ");\n"
              << "    host.syncing_numbers = false;\n"
              << "    if (initial != PLAINROOT_UI_RESULT_OK) {\n"
              << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n"
              << "      return nullptr;\n"
              << "    }\n";
       break;
+    }
     case Kind::toggle:
     case Kind::checkbox: {
       const auto type = kind_name(node.kind);
@@ -726,12 +739,22 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
       break;
     }
     case Kind::dropdown:
-      output << "{ type = \"column\", spacing = 4, children = {"
+    case Kind::radio_group:
+    case Kind::list_box:
+    case Kind::button_group:
+      output << "{ type = \"column\", spacing = 4";
+      if (node.flex != 0) output << ", flex = " << node.flex;
+      output << ", children = {"
              << " { type = \"label\", text = " << label << " },"
-             << " { type = \"dropdown\", placeholder = " << label << ", accessible_name = " << label
-             << ", binding = " << literal(binding_id(node.id)) << ", value = " << node.dropdown.initial
+             << " { type = " << literal(kind_name(node.kind));
+      if (node.kind == Kind::dropdown) output << ", placeholder = " << label;
+      if (node.kind == Kind::radio_group || node.kind == Kind::list_box)
+        output << ", spacing = " << node.spacing;
+      if (node.flex != 0) output << ", flex = " << node.flex;
+      output << ", accessible_name = " << label
+             << ", binding = " << literal(binding_id(node.id)) << ", value = " << node.selection.initial
              << ", options = {";
-      for (const auto& option : node.dropdown.options)
+      for (const auto& option : node.selection.options)
         output << " { label = " << localized_lua(option.label, option_context(node.id, option.value))
                << ", value = " << option.value << " },";
       output << " } } } }";
@@ -851,8 +874,8 @@ std::optional<ApplicationBundle> generate_application(const ApplicationDesign& a
         add_message(message_context(node.id), node.label);
       if (node.kind == Kind::text_area)
         add_message(placeholder_context(node.id), node.placeholder);
-      if (node.kind == Kind::dropdown)
-        for (const auto& option : node.dropdown.options)
+      if (has_selection_options(node.kind))
+        for (const auto& option : node.selection.options)
           add_message(option_context(node.id, option.value), option.label);
       if (node.kind == Kind::validated_text) {
         add_message("Designer validation " + std::to_string(node.id), node.required_message);

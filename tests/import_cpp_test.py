@@ -13,6 +13,7 @@ SHELL_LAYOUT = Path(sys.argv[5]).resolve()
 TABS = Path(sys.argv[6]).resolve()
 SWITCHER = Path(sys.argv[7]).resolve()
 DISCLOSURE = Path(sys.argv[8]).resolve()
+SELECTION = Path(sys.argv[9]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -219,6 +220,22 @@ def test_disclosure(project):
     assert source.read_bytes() == original
 
 
+def test_selection_controls(project):
+    source = project / "selection.hpp"
+    run("--export-cpp", SELECTION, source)
+    original = source.read_bytes()
+    output = project / "selection"
+    run("--import-cpp", project, source.name, "create", output)
+    nodes, report = bundle(output)
+    assert len(nodes) == 4
+    authored = json.loads(SELECTION.read_bytes())["nodes"]
+    for expected, recovered in zip(authored, nodes[1:], strict=True):
+        for key in ("kind", "label", "properties"):
+            assert recovered[key] == expected[key], (key, recovered, expected)
+    assert all(entry["status"] != "opaque" for entry in report["nodes"])
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -230,6 +247,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_tabs(project)
         test_switcher(project)
         test_disclosure(project)
+        test_selection_controls(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "next_id": 4,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id":1,"kind":"radio_group","label":"Density","value":"","action":"","checked":false,"parent":0,
+      "properties":{"initial":-2147483648,"spacing":8,"options":[{"value":-2147483648,"label":"Compact"},
+        {"value":7,"label":"Comfortable"},{"value":2147483647,"label":"Spacious"}]}},
+    {"id":2,"kind":"list_box","label":"Status","value":"","action":"","checked":false,"parent":0,
+      "properties":{"initial":27,"spacing":3,"options":[{"value":16,"label":"New"},
+        {"value":27,"label":"Queued"},{"value":49,"label":"Done"}]}},
+    {"id":3,"kind":"button_group","label":"Thumbnail size","value":"","action":"","checked":false,"parent":0,
+      "properties":{"initial":10,"flex":1,"options":[{"value":-10,"label":"Small"},
+        {"value":10,"label":"Medium"},{"value":20,"label":"Large"}]}}
+  ]
+}

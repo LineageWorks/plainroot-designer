@@ -199,7 +199,7 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   (void)plainroot_ui_widget_set_visible_v1(slot_name_.group, node.kind == Kind::slot);
   if (node.kind == Kind::slot) replace_text(slot_name_.input, node.value);
   (void)plainroot_ui_form_field_set_error_v1(slot_name_.group, "", 0);
-  refresh_dropdown_fields(node);
+  refresh_selection_fields(node);
   const bool switcher = node.kind == Kind::view_switcher;
   (void)plainroot_ui_widget_set_visible_v1(page_key_.group, switcher);
   if (switcher) {
@@ -318,10 +318,10 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
     if (!node.placeholder.empty() && !valid_label(node.placeholder))
       return field_error(placeholder_, _("Enter a single-line placeholder."));
   }
-  if (node.kind == Kind::dropdown) {
-    node.dropdown = dropdown_draft_;
+  if (has_selection_options(node.kind)) {
+    node.selection = selection_draft_;
     auto selected = edited_option_;
-    return read_option_fields(node.dropdown, selected);
+    return read_option_fields(node.selection, selected);
   }
   if (node.kind == Kind::slot) {
     node.value = field_text(slot_name_.input);
@@ -397,7 +397,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !add_property(properties_, placeholder_, _("Placeholder"), maximum_label_bytes) ||
       !add_property(properties_, markdown_, _("Sample Markdown"), maximum_value_bytes, true) ||
       !add_property(properties_, action_name_, _("Action ID"), maximum_action_bytes) ||
-      !add_component_fields(properties_) || !build_dropdown_fields(properties_))
+      !add_component_fields(properties_) || !build_selection_fields(properties_))
     return false;
   (void)plainroot_ui_widget_set_text_direction_v1(action_name_.input, PLAINROOT_UI_TEXT_LTR);
   const std::string_view checked = _("Initially on");

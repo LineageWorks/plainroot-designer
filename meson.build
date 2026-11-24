@@ -95,12 +95,13 @@ test('designer author preview save and reopen', workflow_test,
 python = import('python').find_installation()
 test('designer rejects unsupported exports', python,
   args: [files('tests/export_diagnostics_test.py'), designer, files('tests/application.json')])
-test('designer static Lua source import', python, args: [files('tests/import_lua_test.py'), designer])
+test('designer static Lua source import', python,
+  args: [files('tests/import_lua_test.py'), designer, files('tests/selection.json')])
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
     files('tests/settings.json', 'tests/content.json', 'tests/shell_layout.json',
-      'tests/tabs.json', 'tests/switcher.json', 'tests/disclosure.json')])
+      'tests/tabs.json', 'tests/switcher.json', 'tests/disclosure.json', 'tests/selection.json')])
 
 subdir('po')
 
@@ -113,7 +114,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.9', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.10', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -265,6 +266,23 @@ disclosure_test = executable('designer-disclosure-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated disclosure and header action', disclosure_test, args: disclosure_args)
+
+selection_cpp = custom_target('selection controls C++ test view',
+  input: 'tests/selection.json', output: 'selection_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+selection_args = []
+if lua_dep.found()
+  selection_args += custom_target('selection controls Lua test view',
+    input: 'tests/selection.json', output: 'selection_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+  )
+endif
+selection_test = executable('designer-selection-view-test',
+  ['tests/selection_view_test.cpp', selection_cpp], dependencies: host_deps,
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated selection controls and bindings', selection_test, args: selection_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',
