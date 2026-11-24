@@ -743,6 +743,38 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  const auto split_path = (temporary.path / "split.json").string();
+  if (write_design_file(split_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(split_path);
+  constexpr auto split_role = PLAINROOT_UI_WIDGET_SPLIT_PANE;
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Split pane", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Inspect selection") || !set_dimension("Divider size", "000") || !act("Apply properties") ||
+      !fixture::named(root, "Enter a whole number from 1 to 64.") ||
+      !set_dimension("Divider size", "012") || !set_dimension("First pane percentage", "045") ||
+      !set_dimension("First pane minimum", "040") || !set_dimension("Second pane minimum", "070") ||
+      !set_dimension("Flex weight", "001") || !act("Apply properties") || !act("Close side sheet") ||
+      !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !act("Paragraph", PLAINROOT_UI_WIDGET_BUTTON) || !save())
+    return 1;
+  const auto split_bytes = read_design_file(split_path);
+  const auto split_design = split_bytes ? decode_document(*split_bytes) : std::nullopt;
+  if (!split_design || split_design->nodes.size() != 3) return 1;
+  const auto& split = split_design->nodes.front();
+  if (split.kind != Kind::split_pane || split.first_percent != 45 || split.first_minimum != 40 ||
+      split.second_minimum != 70 || split.divider_size != 12 || split.flex != 1 ||
+      children_of(*split_design, split.id).size() != 2)
+    return 1;
+  ui.open(split_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !fixture::activate(root, "Split pane", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, split_role) ||
+      !key(PLAINROOT_UI_KEY_RIGHT))
+    return 1;
+  float preview_ratio = 0;
+  if (plainroot_ui_split_pane_get_ratio_v1(fixture::named(root, "Split pane", split_role), &preview_ratio) !=
+          PLAINROOT_UI_RESULT_OK || std::abs(preview_ratio - 0.45F) > 0.001F) {
+    std::cerr << "Preview must keep the authored split when a divider has keyboard focus\n";
+    return 1;
+  }
+
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;

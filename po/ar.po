@@ -1356,3 +1356,36 @@ msgstr "محور التخطيط المدمج"
 
 msgid "Expanded layout axis"
 msgstr "محور التخطيط الموسع"
+
+msgid "Toolbar"
+msgstr "شريط الأدوات"
+
+msgid "Split pane"
+msgstr "جزء مقسوم"
+
+msgid "Empty pane"
+msgstr "جزء فارغ"
+
+msgid "In flow"
+msgstr "ضمن التدفق"
+
+msgid "Align to end"
+msgstr "محاذاة إلى النهاية"
+
+msgid "Split axis"
+msgstr "محور التقسيم"
+
+msgid "Last toolbar item"
+msgstr "آخر عنصر في شريط الأدوات"
+
+msgid "First pane percentage"
+msgstr "النسبة المئوية للجزء الأول"
+
+msgid "First pane minimum"
+msgstr "الحد الأدنى لحجم الجزء الأول"
+
+msgid "Second pane minimum"
+msgstr "الحد الأدنى لحجم الجزء الثاني"
+
+msgid "Divider size"
+msgstr "حجم الفاصل"

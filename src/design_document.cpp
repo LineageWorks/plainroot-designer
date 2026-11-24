@@ -25,7 +25,7 @@ constexpr std::array kinds{
     Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot, Kind::paragraph, Kind::text_area,
     Kind::dropdown, Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::horizontal_scroll,
     Kind::scroll_area, Kind::grid, Kind::wrap, Kind::adaptive_box, Kind::alignment, Kind::centered_row,
-    Kind::overlay};
+    Kind::overlay, Kind::toolbar, Kind::split_pane};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -169,6 +169,8 @@ std::string_view kind_name(Kind kind) {
     case Kind::alignment: return "alignment";
     case Kind::centered_row: return "centered_row";
     case Kind::overlay: return "overlay";
+    case Kind::toolbar: return "toolbar";
+    case Kind::split_pane: return "split_pane";
     case Kind::responsive: return "responsive_view";
     case Kind::slider: return "slider";
     case Kind::number_stepper: return "number_stepper";
@@ -199,6 +201,7 @@ std::size_t child_limit(Kind kind) {
     case Kind::wrap:
     case Kind::adaptive_box:
     case Kind::overlay:
+    case Kind::toolbar:
     case Kind::adaptive_grid: return maximum_nodes;
     case Kind::centered_row: return 3;
     case Kind::padding:
@@ -206,7 +209,8 @@ std::size_t child_limit(Kind kind) {
     case Kind::scroll:
     case Kind::horizontal_scroll:
     case Kind::scroll_area: return 1;
-    case Kind::responsive: return 2;
+    case Kind::responsive:
+    case Kind::split_pane: return 2;
     default: return 0;
   }
 }
@@ -215,6 +219,11 @@ bool is_layout(Kind kind) { return child_limit(kind) != 0; }
 
 bool is_scroll_area(Kind kind) {
   return kind == Kind::scroll || kind == Kind::horizontal_scroll || kind == Kind::scroll_area;
+}
+
+bool has_layout_name(Kind kind) {
+  return kind == Kind::horizontal_scroll || kind == Kind::scroll_area || kind == Kind::toolbar ||
+      kind == Kind::split_pane;
 }
 
 bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }

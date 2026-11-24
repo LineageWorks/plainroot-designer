@@ -9,6 +9,7 @@ DESIGNER = Path(sys.argv[1]).resolve()
 MODE = sys.argv[2]
 SETTINGS = Path(sys.argv[3]).resolve()
 CONTENT = Path(sys.argv[4]).resolve()
+SHELL_LAYOUT = Path(sys.argv[5]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -144,6 +145,26 @@ def test_feedback_content(project):
     assert source.read_bytes() == previous
 
 
+def test_shell_layout(project):
+    source = project / "shell.hpp"
+    run("--export-cpp", SHELL_LAYOUT, source)
+    original = source.read_bytes()
+    output = project / "shell"
+    run("--import-cpp", project, source.name, "create", output)
+    nodes, report = bundle(output)
+    by_label = {node["label"]: node for node in nodes}
+    assert by_label["Project commands"]["properties"] == {"last_item": "end"}
+    assert by_label["Project split"]["properties"] == {
+        "first_percent": 40, "first_minimum": 160, "second_minimum": 160,
+        "divider_size": 10, "flex": 1,
+    }
+    assert by_label["Output split"]["properties"]["axis"] == "vertical"
+    draft = by_label["Unfinished split"]["id"]
+    assert [node["kind"] for node in nodes if node["parent"] == draft] == ["label", "column"]
+    assert all(entry["status"] != "opaque" for entry in report["nodes"])
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -151,6 +172,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_selection(project)
         test_generated(project)
         test_feedback_content(project)
+        test_shell_layout(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

@@ -10,6 +10,7 @@ Lua 0.9.2. Horizontal and two-axis scroll areas require Toolkit Lua 0.9.3.
 Fixed grid, wrap, and adaptive box require Toolkit Lua 0.9.4.
 Alignment, centered row, overlay, and editable adaptive axes require Toolkit
 Lua 0.9.5.
+Toolbar and split pane require Toolkit Lua 0.9.6.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -32,6 +33,8 @@ view tests.
 | Alignment | One child, with separate horizontal and vertical placement and a flex weight. Stretch fills the available extent. Start and end follow the reading direction horizontally. Top and bottom refer to the vertical edges. | [Composition fixture](../tests/composition_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Centered row | Up to three children, in logical start, center, and end order. The center child uses the midpoint when it fits between the sides. Insert an empty column to leave an earlier position open. Edit spacing and flex weight. | [Composition fixture](../tests/composition_view_test.cpp) |
 | Overlay | Children share the available bounds and stack in insertion order. The last child appears in front. Use Alignment for placement within a layer, and the outline to select lower layers in Designer. | [Composition fixture](../tests/composition_view_test.cpp) |
+| Toolbar | Localized accessible name, ordered children, flex weight, and optional alignment of the last child to the logical end. Use a Row as the last child to keep trailing actions together. The toolbar wraps at compact widths. | [Shell layout fixture](../tests/shell_layout_test.cpp) |
+| Split pane | Two ordered children, a horizontal or vertical axis, first-pane share from 0–100%, minimums from 0–4096 logical units, divider size from 1–64, and flex weight. Horizontal splits place the first pane at logical start. Empty positions in a draft export as empty containers. | [Shell layout fixture](../tests/shell_layout_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Responsive view | Compact and wide children, with a logical-width breakpoint. | [Nested layout fixture](../tests/nested_view_test.cpp) |
 | Label | Localized text and 15 typography roles across Display, Headline, Title, Body, and Label. Choose a family and size in the inspector, or leave the native default with Automatic. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
@@ -124,6 +127,20 @@ weight distributes the available height. The installed C++ and Lua
 importers recover the alignment choices, adaptive axes, and child order.
 [Composition fixture](../tests/composition.json) · [Paired host test](../tests/composition_view_test.cpp)
 
+The shell layout fixture verifies that the toolbar wraps its trailing
+action group at 390 logical units and aligns it to the end at all three
+reference sizes. Tab order follows the authored order after wrapping.
+A 40% horizontal split honors its minimums at compact width, and the
+vertical split uses its authored divider and ratio. Arrow keys resize
+both splits in the exported hosts. The Designer workflow rejects a
+zero-size divider, saves and reopens the two panes, and preserves the
+authored ratio while the preview divider has keyboard focus.
+The installed Designer preview showed the wrapping group and mirrored
+split placement in English and Arabic. Both installed importers recovered
+the toolbar group, named split panes, authored dimensions, and the empty
+container exported for the unfinished second pane.
+[Shell layout fixture](../tests/shell_layout.json) · [Paired host test](../tests/shell_layout_test.cpp)
+
 Rows, columns, padding, cards, labels, and buttons accept a whole-number flex weight
 from 0 to 100 in the inspector. In a linear parent, positive weights let
 children share excess space and shrink when the available extent decreases.
@@ -166,8 +183,6 @@ and a passing preview and export fixture establish the supported targets.
 | Generic form field | Pending beyond the qualified required text field. UI and Toolkit Lua. | Allow a typed input child and map helper and error text, validation, and focus. |
 | Radio group and radio button | Pending. UI. | Define stable option values and enforce single selection and child roles. |
 | Search and password fields | Pending. UI. | Define accessible captions and value/submit behavior. Password fixtures need synthetic input and masked display. |
-| Toolbar | Pending for direct authoring. UI. | Define start and end controls, compact layout, and keyboard order. |
-| Split pane | Pending. UI. | Give each pane a typed child, validate size limits, and test keyboard resizing. |
 | Tabs and tab pages | Pending for direct authoring. UI. | Validate labeled page children and test initial selection and focus when changing pages. |
 | View switcher | Pending for direct authoring. UI. | Bind an active child to a named value and verify transitions, focus, and reduced motion. |
 | Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |

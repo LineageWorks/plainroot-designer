@@ -32,7 +32,8 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::text_field, Kind::text_area, Kind::column, Kind::row, Kind::padding,
                              Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::scroll,
                              Kind::horizontal_scroll, Kind::scroll_area, Kind::grid, Kind::wrap,
-                             Kind::adaptive_box, Kind::alignment, Kind::centered_row, Kind::overlay};
+                             Kind::adaptive_box, Kind::alignment, Kind::centered_row, Kind::overlay,
+                             Kind::toolbar, Kind::split_pane};
   for (const auto kind : kinds)
     if (type == kind_name(kind)) return kind;
   return std::nullopt;
@@ -82,8 +83,8 @@ class ViewReader {
     if (kind) {
       node.kind = *kind;
       if (!recover_properties(literal, node, issues) ||
-          (child_limit(node.kind) == 1 &&
-           (!children || children->fields.size() != 1)) ||
+          ((child_limit(node.kind) == 1 || node.kind == Kind::split_pane) &&
+           (!children || children->fields.size() != child_limit(node.kind))) ||
           (is_layout(node.kind) && children &&
            (children->type != Type::table || children->fields.size() > child_limit(node.kind) ||
             std::ranges::any_of(children->fields, [](const auto& child) { return !child.key.empty(); })))) {
@@ -180,15 +181,17 @@ class ViewReader {
       if (!field || field->type != Type::boolean) return false;
       node.checked = field->text == "true";
     }
+    if (has_layout_name(node.kind)) {
+      if (const auto* name = get("accessible_name")) {
+        const auto text = message(name, issues);
+        if (!valid_label(text)) return false;
+        node.label = text;
+      } else if (node.kind == Kind::toolbar) {
+        return false;
+      }
+    }
     if (is_scroll_area(node.kind)) {
       if ((node.content_width == 0) != (node.content_height == 0)) return false;
-      if (node.kind != Kind::scroll) {
-        if (const auto* name = get("accessible_name")) {
-          const auto text = message(name, issues);
-          if (!valid_label(text)) return false;
-          node.label = text;
-        }
-      }
       if (const auto* flex = get("flex")) {
         const unsigned expected = node.kind == Kind::scroll ? 1 : 0;
         if (unsigned_number(flex) != expected)

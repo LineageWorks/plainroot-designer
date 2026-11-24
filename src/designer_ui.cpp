@@ -384,6 +384,8 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_alignment: node.kind = Kind::alignment; node.label = _("Alignment"); break;
     case Command::add_centered_row: node.kind = Kind::centered_row; node.label = _("Centered row"); break;
     case Command::add_overlay: node.kind = Kind::overlay; node.label = _("Overlay"); break;
+    case Command::add_toolbar: node.kind = Kind::toolbar; node.label = _("Toolbar"); break;
+    case Command::add_split_pane: node.kind = Kind::split_pane; node.label = _("Split pane"); break;
     case Command::add_responsive: node.kind = Kind::responsive; node.label = _("Responsive view"); break;
     case Command::add_slider: node.kind = Kind::slider; node.label = _("Slider"); break;
     case Command::add_stepper: node.kind = Kind::number_stepper; node.label = _("Number stepper"); break;
@@ -572,6 +574,8 @@ void DesignerUi::run(Command command) {
     case Command::add_alignment:
     case Command::add_centered_row:
     case Command::add_overlay:
+    case Command::add_toolbar:
+    case Command::add_split_pane:
     case Command::add_grid:
     case Command::add_responsive:
     case Command::add_slider:

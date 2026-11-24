@@ -81,16 +81,21 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
   const std::array<std::string_view, alignment_options.size()> block_positions{
       _("Stretch"), _("Top"), _("Center"), _("Bottom")};
   const std::array<std::string_view, axis_options.size()> axes{_("Vertical"), _("Horizontal")};
+  const std::array<std::string_view, toolbar_last_item_options.size()> toolbar_items{
+      _("In flow"), _("Align to end")};
   if (!add_appearance_field(parent, layout_fields_[0], _("Horizontal alignment"), inline_positions) ||
       !add_appearance_field(parent, layout_fields_[1], _("Vertical alignment"), block_positions) ||
       !add_appearance_field(parent, layout_fields_[2], _("Compact layout axis"), axes) ||
-      !add_appearance_field(parent, layout_fields_[3], _("Expanded layout axis"), axes))
+      !add_appearance_field(parent, layout_fields_[3], _("Expanded layout axis"), axes) ||
+      !add_appearance_field(parent, layout_fields_[4], _("Split axis"), axes) ||
+      !add_appearance_field(parent, layout_fields_[5], _("Last toolbar item"), toolbar_items))
     return false;
   const std::array<std::string_view, integer_properties.size()> captions{
       _("Spacing"), _("Padding size"), _("Columns"), _("Minimum column width"),
       _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight"),
       _("Scroll viewport width"), _("Scroll viewport height"), _("Fixed content width"),
-      _("Fixed content height"), _("Row spacing")};
+      _("Fixed content height"), _("Row spacing"), _("First pane percentage"),
+      _("First pane minimum"), _("Second pane minimum"), _("Divider size")};
   for (std::size_t index = 0; index < captions.size(); ++index) {
     auto& field = integer_fields_[index];
     if (!add_property(parent, field, captions[index], 4) ||

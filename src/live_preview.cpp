@@ -64,6 +64,18 @@ plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& n
       return plainroot_ui_centered_row_create_v1(context, node.spacing, 0);
     case Kind::overlay:
       return plainroot_ui_overlay_create_v1(context, 0);
+    case Kind::toolbar: {
+      auto toolbar = own_widget(plainroot_ui_toolbar_create_v1(context,
+          node.label.data(), text_length(node.label), node.flex));
+      if (!toolbar || plainroot_ui_toolbar_set_end_slot_v1(
+            toolbar.get(), toolbar_last_item.selected(node)->value) != PLAINROOT_UI_RESULT_OK)
+        return nullptr;
+      return toolbar.release();
+    }
+    case Kind::split_pane:
+      return plainroot_ui_split_pane_create_v1(context, split_axis.selected(node)->value,
+          node.first_percent / 100.0F, node.first_minimum, node.second_minimum,
+          node.divider_size, node.flex);
     case Kind::responsive:
       return plainroot_ui_view_switcher_create_v1(context, 1);
     default: return nullptr;
@@ -203,20 +215,20 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
   for (const Node* node : children_of(document, parent_id)) {
     const bool layout = is_layout(node->kind);
     const bool divider = node->kind == Kind::divider;
-    const bool direct_scroll = is_scroll_area(node->kind) && node->kind != Kind::scroll;
+    const bool direct_layout = has_layout_name(node->kind);
     const auto* axis = divider ? appearance_option(*node) : nullptr;
     auto frame = own_widget(nullptr);
     if (divider) {
       frame.reset(plainroot_ui_divider_create_v1(context_,
           axis ? axis->value : divider_orientations.front().value, PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, 0));
-    } else if (direct_scroll) {
+    } else if (direct_layout) {
       frame.reset(preview_layout(context_, *node));
     } else {
       frame.reset(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0,
                                             node->kind == Kind::scroll ? 1 : node->flex));
     }
     auto* body = frame.get();
-    if (!divider && !direct_scroll) {
+    if (!divider && !direct_layout) {
       body = layout ? preview_layout(context_, *node)
           : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
       if (!add_child(frame.get(), body) ||
@@ -231,8 +243,13 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
     style_frame(items.back(), false);
     if (layout) {
       const auto children = children_of(document, node->id);
-      if (children.empty() && !add_child(body, label(context_, _("Empty layout")))) return false;
+      if (node->kind != Kind::split_pane && children.empty() &&
+          !add_child(body, label(context_, _("Empty layout")))) return false;
       if (!append_nodes(body, document, node->id, items, branches)) return false;
+      if (node->kind == Kind::split_pane) {
+        for (std::size_t index = children.size(); index < 2; ++index)
+          if (!add_child(body, label(context_, _("Empty pane")))) return false;
+      }
       if (node->kind == Kind::responsive && children.size() == 2) {
         branches.push_back({body, node->breakpoint});
         if (plainroot_ui_view_switcher_set_active_v1(body, viewport_width_ < node->breakpoint ? 0 : 1) !=

@@ -1370,3 +1370,36 @@ msgstr "Ось компактной компоновки"
 
 msgid "Expanded layout axis"
 msgstr "Ось широкой компоновки"
+
+msgid "Toolbar"
+msgstr "Панель инструментов"
+
+msgid "Split pane"
+msgstr "Разделённая панель"
+
+msgid "Empty pane"
+msgstr "Пустая панель"
+
+msgid "In flow"
+msgstr "В общем порядке"
+
+msgid "Align to end"
+msgstr "Выровнять по концу"
+
+msgid "Split axis"
+msgstr "Ось разделения"
+
+msgid "Last toolbar item"
+msgstr "Последний элемент панели инструментов"
+
+msgid "First pane percentage"
+msgstr "Доля первой панели в процентах"
+
+msgid "First pane minimum"
+msgstr "Минимальный размер первой панели"
+
+msgid "Second pane minimum"
+msgstr "Минимальный размер второй панели"
+
+msgid "Divider size"
+msgstr "Размер разделителя"

@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "next_id": 15,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id":1,"kind":"toolbar","label":"Project commands","value":"","action":"","checked":false,"parent":0,
+      "properties":{"last_item":"end"}},
+    {"id":2,"kind":"button","label":"Run selected project","value":"","action":"run","checked":false,"parent":1,
+      "properties":{}},
+    {"id":3,"kind":"button","label":"Check selected project","value":"","action":"check","checked":false,"parent":1,
+      "properties":{}},
+    {"id":4,"kind":"row","label":"View controls","value":"","action":"","checked":false,"parent":1,
+      "properties":{"spacing":8}},
+    {"id":5,"kind":"button","label":"Preview","value":"","action":"preview","checked":false,"parent":4,"properties":{}},
+    {"id":6,"kind":"button","label":"Generated code","value":"","action":"code","checked":false,"parent":4,"properties":{}},
+    {"id":7,"kind":"split_pane","label":"Project split","value":"","action":"","checked":false,"parent":0,
+      "properties":{"first_percent":40,"first_minimum":160,"second_minimum":160,"divider_size":10,"flex":1}},
+    {"id":8,"kind":"label","label":"Project files","value":"","action":"","checked":false,"parent":7,"properties":{}},
+    {"id":9,"kind":"label","label":"Working file","value":"","action":"","checked":false,"parent":7,"properties":{}},
+    {"id":10,"kind":"split_pane","label":"Output split","value":"","action":"","checked":false,"parent":0,
+      "properties":{"axis":"vertical","first_percent":60,"first_minimum":30,"second_minimum":30,"divider_size":12,"flex":1}},
+    {"id":11,"kind":"label","label":"Build log","value":"","action":"","checked":false,"parent":10,"properties":{}},
+    {"id":12,"kind":"label","label":"Build results","value":"","action":"","checked":false,"parent":10,"properties":{}},
+    {"id":13,"kind":"split_pane","label":"Unfinished split","value":"","action":"","checked":false,"parent":0,
+      "properties":{}},
+    {"id":14,"kind":"label","label":"Pane draft","value":"","action":"","checked":false,"parent":13,"properties":{}}
+  ]
+}

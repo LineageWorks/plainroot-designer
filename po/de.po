@@ -1375,3 +1375,36 @@ msgstr "Achse für kompaktes Layout"
 
 msgid "Expanded layout axis"
 msgstr "Achse für breites Layout"
+
+msgid "Toolbar"
+msgstr "Symbolleiste"
+
+msgid "Split pane"
+msgstr "Geteilter Bereich"
+
+msgid "Empty pane"
+msgstr "Leerer Bereich"
+
+msgid "In flow"
+msgstr "Im normalen Verlauf"
+
+msgid "Align to end"
+msgstr "Am Ende ausrichten"
+
+msgid "Split axis"
+msgstr "Teilungsachse"
+
+msgid "Last toolbar item"
+msgstr "Letztes Element der Symbolleiste"
+
+msgid "First pane percentage"
+msgstr "Anteil des ersten Bereichs in Prozent"
+
+msgid "First pane minimum"
+msgstr "Mindestgröße des ersten Bereichs"
+
+msgid "Second pane minimum"
+msgstr "Mindestgröße des zweiten Bereichs"
+
+msgid "Divider size"
+msgstr "Größe des Trenners"

@@ -86,7 +86,9 @@ std::optional<DesignerUi::Drop> DesignerUi::drop_at(float x, float y) const {
     const auto rectangle = bounds(item.widget);
     const auto* parent = find_node(document, node->parent);
     const auto* source = find_node(document, drag_.node);
-    const bool horizontal = !in_outline && parent && parent->kind == Kind::row;
+    const bool horizontal = !in_outline && parent &&
+        (parent->kind == Kind::row || parent->kind == Kind::centered_row ||
+         (parent->kind == Kind::split_pane && split_axis.selected(*parent)->value == PLAINROOT_UI_AXIS_HORIZONTAL));
     const auto rtl = text_direction_ == PLAINROOT_UI_TEXT_RTL;
     const auto fraction = horizontal ? (rtl ? rectangle.x + rectangle.width - x : x - rectangle.x) /
                                            rectangle.width
@@ -216,6 +218,11 @@ plainroot_ui_result_v1 DesignerUi::drag_input(void* data, plainroot_ui_widget* w
                               event->key == PLAINROOT_UI_KEY_SPACE)) {
         self.select_preview_node(preview_id, true);
         break;
+      }
+      if (preview_id != 0 && (event->key == PLAINROOT_UI_KEY_LEFT || event->key == PLAINROOT_UI_KEY_RIGHT ||
+                              event->key == PLAINROOT_UI_KEY_UP || event->key == PLAINROOT_UI_KEY_DOWN)) {
+        float ratio = 0;
+        if (plainroot_ui_split_pane_get_ratio_v1(widget, &ratio) == PLAINROOT_UI_RESULT_OK) break;
       }
       if (event->key == PLAINROOT_UI_KEY_ENTER) {
         const auto row = node_for(self.outline_items_, widget);

@@ -14,6 +14,10 @@ inline constexpr std::array axis_options{
     AppearanceOption{"vertical", PLAINROOT_UI_AXIS_VERTICAL, "PLAINROOT_UI_AXIS_VERTICAL"},
     AppearanceOption{"horizontal", PLAINROOT_UI_AXIS_HORIZONTAL, "PLAINROOT_UI_AXIS_HORIZONTAL"},
 };
+inline constexpr std::array toolbar_last_item_options{
+    AppearanceOption{"flow", 0, "0"},
+    AppearanceOption{"end", 1, "1"},
+};
 
 struct LayoutChoice {
   Kind kind;
@@ -49,6 +53,10 @@ inline constexpr LayoutChoice compact_axis{
     Kind::adaptive_box, "compact_axis", &Node::compact_axis, axis_options};
 inline constexpr LayoutChoice expanded_axis{
     Kind::adaptive_box, "expanded_axis", &Node::expanded_axis, axis_options, 1};
-inline constexpr std::array layout_choices{horizontal_alignment, vertical_alignment, compact_axis, expanded_axis};
+inline constexpr LayoutChoice split_axis{Kind::split_pane, "axis", &Node::split_axis, axis_options, 1};
+inline constexpr LayoutChoice toolbar_last_item{
+    Kind::toolbar, "last_item", &Node::toolbar_last_item, toolbar_last_item_options};
+inline constexpr std::array layout_choices{
+    horizontal_alignment, vertical_alignment, compact_axis, expanded_axis, split_axis, toolbar_last_item};
 
 }  // namespace plainroot::designer

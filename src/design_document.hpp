@@ -25,7 +25,7 @@ enum class Kind {
   label, text_field, toggle, button, markdown, row, column, padding, scroll, adaptive_grid,
   responsive, slider, number_stepper, validated_text, slot, paragraph, text_area, dropdown,
   checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
-  alignment, centered_row, overlay,
+  alignment, centered_row, overlay, toolbar, split_pane,
 };
 
 struct NumericProperties {
@@ -82,6 +82,12 @@ struct Node {
   std::string vertical_alignment{};
   std::string compact_axis{};
   std::string expanded_axis{};
+  std::string split_axis{};
+  std::string toolbar_last_item{};
+  unsigned first_percent = 50;
+  unsigned first_minimum = 0;
+  unsigned second_minimum = 0;
+  unsigned divider_size = 8;
 
   bool operator==(const Node&) const = default;
 };
@@ -102,7 +108,8 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::padding) | kind_mask(Kind::label) | kind_mask(Kind::button) |
     kind_mask(Kind::card) | kind_mask(Kind::callout) | kind_mask(Kind::grid) |
     kind_mask(Kind::wrap) | kind_mask(Kind::adaptive_box) | kind_mask(Kind::alignment) |
-    kind_mask(Kind::centered_row) | kind_mask(Kind::overlay);
+    kind_mask(Kind::centered_row) | kind_mask(Kind::overlay) | kind_mask(Kind::toolbar) |
+    kind_mask(Kind::split_pane);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -126,6 +133,10 @@ inline constexpr std::array integer_properties{
     IntegerProperty{"content_height", &Node::content_height, 0, maximum_scroll_extent,
         kind_mask(Kind::scroll_area), true},
     IntegerProperty{"row_spacing", &Node::row_spacing, 0, 256, kind_mask(Kind::grid) | kind_mask(Kind::wrap)},
+    IntegerProperty{"first_percent", &Node::first_percent, 0, 100, kind_mask(Kind::split_pane)},
+    IntegerProperty{"first_minimum", &Node::first_minimum, 0, 4096, kind_mask(Kind::split_pane)},
+    IntegerProperty{"second_minimum", &Node::second_minimum, 0, 4096, kind_mask(Kind::split_pane)},
+    IntegerProperty{"divider_size", &Node::divider_size, 1, 64, kind_mask(Kind::split_pane)},
 };
 
 bool integer_property_applies(const IntegerProperty& property, Kind kind);
@@ -141,6 +152,7 @@ struct Document {
 std::string_view kind_name(Kind kind);
 bool is_layout(Kind kind);
 bool is_scroll_area(Kind kind);
+bool has_layout_name(Kind kind);
 bool is_numeric(Kind kind);
 bool is_boolean(Kind kind);
 bool valid_numeric(const NumericProperties& range);

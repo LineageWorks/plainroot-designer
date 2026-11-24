@@ -1358,3 +1358,36 @@ msgstr "ציר פריסה קומפקטית"
 
 msgid "Expanded layout axis"
 msgstr "ציר פריסה מורחבת"
+
+msgid "Toolbar"
+msgstr "סרגל כלים"
+
+msgid "Split pane"
+msgstr "חלונית מפוצלת"
+
+msgid "Empty pane"
+msgstr "חלונית ריקה"
+
+msgid "In flow"
+msgstr "בסדר הרגיל"
+
+msgid "Align to end"
+msgstr "יישור לסוף"
+
+msgid "Split axis"
+msgstr "ציר הפיצול"
+
+msgid "Last toolbar item"
+msgstr "הפריט האחרון בסרגל הכלים"
+
+msgid "First pane percentage"
+msgstr "אחוז החלונית הראשונה"
+
+msgid "First pane minimum"
+msgstr "הגודל המזערי של החלונית הראשונה"
+
+msgid "Second pane minimum"
+msgstr "הגודל המזערי של החלונית השנייה"
+
+msgid "Divider size"
+msgstr "גודל המפריד"

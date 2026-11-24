@@ -1342,3 +1342,36 @@ msgstr ""
 
 msgid "Expanded layout axis"
 msgstr ""
+
+msgid "Toolbar"
+msgstr ""
+
+msgid "Split pane"
+msgstr ""
+
+msgid "Empty pane"
+msgstr ""
+
+msgid "In flow"
+msgstr ""
+
+msgid "Align to end"
+msgstr ""
+
+msgid "Split axis"
+msgstr ""
+
+msgid "Last toolbar item"
+msgstr ""
+
+msgid "First pane percentage"
+msgstr ""
+
+msgid "First pane minimum"
+msgstr ""
+
+msgid "Second pane minimum"
+msgstr ""
+
+msgid "Divider size"
+msgstr ""

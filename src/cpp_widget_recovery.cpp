@@ -201,6 +201,22 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[1]);
     return true;
   }
+  if (name == "plainroot_ui_toolbar_create_v1" && args.size() == 4) {
+    node.kind = Kind::toolbar;
+    flex(widget, args[3]);
+    return caption(widget, args[1], args[2]);
+  }
+  if (name == "plainroot_ui_split_pane_create_v1" && args.size() == 7) {
+    node.kind = Kind::split_pane;
+    flex(widget, args[6]);
+    const auto ratio = number(args[2]);
+    if (!ratio || *ratio < 0 || *ratio > 1) return false;
+    const auto scaled = *ratio * 100;
+    if (std::abs(scaled - std::round(scaled)) > 1e-8) return false;
+    node.first_percent = static_cast<unsigned>(std::round(scaled));
+    return select(split_axis, args[1]) && integer(args[3], node.first_minimum, 0, 4096) &&
+        integer(args[4], node.second_minimum, 0, 4096) && integer(args[5], node.divider_size, 1, 64);
+  }
   if (name == "plainroot_ui_label_create_v1" && args.size() == 5) {
     node.kind = Kind::label;
     if (bytes(args[3]) != "PLAINROOT_UI_COLOR_ON_SURFACE_V3")
@@ -325,12 +341,16 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
     }
   } else if (name == "plainroot_ui_widget_set_accessible_name_v1" &&
              (item.node.kind == Kind::text_field || item.node.kind == Kind::text_area ||
-              item.node.kind == Kind::horizontal_scroll || item.node.kind == Kind::scroll_area) &&
+              has_layout_name(item.node.kind)) &&
              args.size() == 3 && caption(item, args[1], args[2])) {
     return;
   } else if (name == "plainroot_ui_scroll_area_set_keyboard_navigation_v1" &&
              is_scroll_area(item.node.kind) && item.node.kind != Kind::scroll &&
              args.size() == 2 && number(args[1]) == 1) {
+    return;
+  } else if (name == "plainroot_ui_toolbar_set_end_slot_v1" && item.node.kind == Kind::toolbar &&
+             args.size() == 2 && (number(args[1]) == 0 || number(args[1]) == 1)) {
+    toolbar_last_item.set(item.node, toolbar_last_item_options[number(args[1]) == 1 ? 1 : 0]);
     return;
   } else if (name == "plainroot_ui_scroll_area_set_content_size_v1" &&
              item.node.kind == Kind::scroll_area && args.size() == 3) {

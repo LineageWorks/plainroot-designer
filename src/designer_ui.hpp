@@ -35,7 +35,7 @@ class DesignerUi {
     add_slider, add_stepper, add_required_field, add_slot, add_paragraph, add_text_area, add_dropdown,
     add_checkbox, add_card, add_callout, add_divider, add_horizontal_scroll, add_scroll_area,
     add_fixed_grid, add_wrap, add_adaptive_box,
-    add_alignment, add_centered_row, add_overlay,
+    add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane,
     move_up, move_down, remove, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,

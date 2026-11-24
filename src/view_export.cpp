@@ -190,6 +190,9 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
 void write_cpp_layout(std::ostringstream& output, const Document& document, const Node& node,
                       std::string_view parent) {
   const std::string name = "layout_" + std::to_string(node.id);
+  if (node.kind == Kind::toolbar || node.kind == Kind::split_pane)
+    output << "    const auto layout_name = translate(" << literal(node.label) << ", "
+           << literal(message_context(node.id)) << ");\n";
   output << "    auto* " << name << " = ";
   switch (node.kind) {
     case Kind::row:
@@ -259,12 +262,29 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
     case Kind::overlay:
       output << "plainroot_ui_overlay_create_v1(context, " << node.flex << ".0F)";
       break;
+    case Kind::toolbar:
+      output << "plainroot_ui_toolbar_create_v1(context, layout_name.data(), length(layout_name), "
+             << node.flex << ".0F)";
+      break;
+    case Kind::split_pane:
+      output << "plainroot_ui_split_pane_create_v1(context, " << split_axis.selected(node)->cpp_constant
+             << ", " << number_literal(node.first_percent / 100.0) << ", " << node.first_minimum
+             << ".0F, " << node.second_minimum << ".0F, " << node.divider_size << ".0F, " << node.flex << ".0F)";
+      break;
     case Kind::responsive:
       output << "plainroot_ui_responsive_view_create_v1(context, 0.0F)";
       break;
     default: return;
   }
   output << ";\n    if (!append(" << name << ", " << parent << ")) return nullptr;\n";
+  if (node.kind == Kind::toolbar && toolbar_last_item.selected(node)->value == 1)
+    output << "    if (plainroot_ui_toolbar_set_end_slot_v1(" << name
+           << ", 1) != PLAINROOT_UI_RESULT_OK) {\n"
+           << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
+  if (node.kind == Kind::split_pane)
+    output << "    if (plainroot_ui_widget_set_accessible_name_v1(" << name
+           << ", layout_name.data(), length(layout_name)) != PLAINROOT_UI_RESULT_OK) {\n"
+           << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
   if (is_scroll_area(node.kind) && node.kind != Kind::scroll) {
     output << "    const auto scroll_name = translate(" << literal(node.label) << ", "
            << literal(message_context(node.id)) << ");\n"
@@ -304,6 +324,10 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
     output << "    if (!append(plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 0), "
            << name << ")) return nullptr;\n";
   for (const auto* child : children) write_cpp_node(output, document, *child, name);
+  if (node.kind == Kind::split_pane)
+    for (std::size_t index = children.size(); index < 2; ++index)
+      output << "    if (!append(plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 0), "
+             << name << ")) return nullptr;\n";
 }
 
 void write_cpp_node(std::ostringstream& output, const Document& document, const Node& node,
@@ -522,9 +546,12 @@ void write_lua_layout(std::ostringstream& output, const Document& document, cons
   if (!node.appearance.empty())
     output << ", " << appearance_key(node.kind) << " = " << literal(node.appearance);
   if (node.kind == Kind::scroll) output << ", flex = 1";
+  if (has_layout_name(node.kind))
+    output << ", accessible_name = " << localized_lua(node.label, message_context(node.id));
+  if (node.kind == Kind::split_pane)
+    output << ", first_percent = " << node.first_percent << ", first_minimum = " << node.first_minimum
+           << ", second_minimum = " << node.second_minimum << ", divider_size = " << node.divider_size;
   if (is_scroll_area(node.kind)) {
-    if (node.kind != Kind::scroll)
-      output << ", accessible_name = " << localized_lua(node.label, message_context(node.id));
     if (node.viewport_width != 0) output << ", viewport_width = " << node.viewport_width;
     if (node.viewport_height != 0) output << ", viewport_height = " << node.viewport_height;
     if (node.content_width != 0)
@@ -541,6 +568,9 @@ void write_lua_layout(std::ostringstream& output, const Document& document, cons
     write_lua_node(output, document, *child);
     output << ",";
   }
+  if (node.kind == Kind::split_pane)
+    for (std::size_t index = children.size(); index < 2; ++index)
+      output << " { type = \"column\" },";
   output << " } }";
 }
 
@@ -718,7 +748,7 @@ std::optional<ApplicationBundle> generate_application(const ApplicationDesign& a
     std::vector<std::string> form_fields;
     for (const auto& node : document->nodes) {
       if (node.kind == Kind::paragraph) add_message(paragraph_context(node.id), node.value);
-      else if (is_scroll_area(node.kind) && node.kind != Kind::scroll)
+      else if (has_layout_name(node.kind))
         add_message(message_context(node.id), node.label);
       else if (!is_layout(node.kind) && node.kind != Kind::slot && node.kind != Kind::divider)
         add_message(message_context(node.id), node.label);
