@@ -248,6 +248,71 @@ switched tabs, selected the second line through Canvas, and verified that
 typing and saving changed that line in the file. Use Left to advance
 through the tabs in Arabic and Hebrew.
 
+## Generated-view startup profile
+
+The reference Dell Vostro 5590 ran five measured launches per variant
+after one warm-up each. The launch order rotated in a single private
+Wayland session at 1366×768, scale 1, with the default light theme.
+Desktop `c6e0c36` supplied UI 0.34.31, Toolkit 0.22.21, Toolkit Lua 0.9.28,
+Render 0.16.4, and Vulkan renderer 0.5.1 for every launch. The nested form
+used Designer `a15c9e7` exports. Both installed IDE builds used
+`8a422fd`, Markdown viewer 0.1.1, Source 0.1.2, and Net 0.1.0.
+
+The nested form opens the same 25-node responsive fixture in each host.
+The Lua host expands its mounted root to fill its parent, matching the
+space given to the native roots. The IDE opens the empty workbench, and
+the comparison build replaces only the generated shell construction
+with direct calls that mount the same six controls in the same order.
+Timing starts immediately before process launch and stops at Toolkit's
+first-frame callback. Peak RSS is the process high-water mark at that
+callback. The low and high ends of the five measured runs are in parentheses.
+This workload covers startup through the first frame.
+
+The captures matched pixel for pixel below the compositor notification for
+both native pairs. The Lua form had the same controls and filled the same
+viewport, with small differences in text metrics and row positions.
+
+| Variant | First frame, ms | Peak RSS, MiB |
+| --- | ---: | ---: |
+| Nested form, handwritten | 189.0 (186.1–195.9) | 194.7 (194.0–195.0) |
+| Nested form, C++ export | 190.5 (188.4–195.3) | 194.3 (194.2–195.0) |
+| Nested form, Lua export | 191.6 (188.5–196.9) | 195.6 (195.1–195.9) |
+| IDE shell, handwritten | 184.2 (178.4–188.8) | 194.7 (193.6–195.1) |
+| IDE shell, C++ export | 180.9 (180.0–189.6) | 194.3 (194.0–194.7) |
+
+Put the pinned SDK's executables, pkg-config metadata, and libraries on
+`PATH`, `PKG_CONFIG_PATH`, and `LD_LIBRARY_PATH`. From the Designer
+repository, build the measurement probe and nested form host.
+
+```sh
+profile_dir="$PWD/tests/startup-profile"
+profile_out=$(mktemp -d)
+plainroot-designer --export-cpp tests/nested.json "$profile_out/nested_view.hpp"
+plainroot-designer --export-lua tests/nested.json "$profile_out/nested_view.ui.lua"
+c++ -std=c++23 -O0 -shared -fPIC $(pkg-config --cflags plainroot-toolkit) \
+    "$profile_dir/first_frame.cpp" -o "$profile_out/first_frame.so" -ldl
+c++ -std=c++23 -O0 -I src -I "$profile_out" \
+    $(pkg-config --cflags plainroot-toolkit plainroot-ui plainroot-toolkit-lua) \
+    "$profile_dir/nested_form.cpp" -o "$profile_out/nested-form" \
+    $(pkg-config --libs plainroot-toolkit plainroot-ui plainroot-toolkit-lua)
+```
+
+Stage the IDE at `8a422fd` with `-Dconnections=enabled` and
+`-Ddesigner_export_check=enabled`. In a separate worktree at that same commit,
+apply `tests/startup-profile/ide-handwritten.patch` from Designer and stage it
+with the same options. From the desktop workspace, pass the two installed
+executables as `generated_ide` and `handwritten_ide` to the profile below.
+Set `LD_LIBRARY_PATH` to the staged libraries inside the debug session so
+its workspace defaults do not select a different SDK.
+
+```sh
+PLAINROOT_DEBUG_SKIP_WALLPAPERD=1 PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT=1 \
+    ./scripts/debug-session.sh --laptop -- env LD_LIBRARY_PATH="$LD_LIBRARY_PATH" \
+    python3 "$profile_dir/run.py" "$profile_out/first_frame.so" \
+    "$profile_out/nested-form" "$profile_out/nested_view.ui.lua" \
+    "$generated_ide" "$handwritten_ide"
+```
+
 ## Component catalog acceptance
 
 Gate 5 passed on the staged SDK with UI 0.34.31, Toolkit 0.22.21, and
