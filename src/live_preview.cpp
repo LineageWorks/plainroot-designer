@@ -278,6 +278,18 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
     case Kind::checkbox:
       return add_child(root, plainroot_ui_checkbox_create_v1(
           context_, node.label.data(), size, node.checked, 0.0F, nullptr, nullptr));
+    case Kind::navigation_drawer: {
+      auto drawer = own_widget(plainroot_ui_navigation_drawer_create_v1(context_, node.flex, nullptr, nullptr));
+      if (!name_widget(drawer.get(), node.label) ||
+          plainroot_ui_navigation_drawer_set_compact_v1(drawer.get(), node.selection.compact) != PLAINROOT_UI_RESULT_OK)
+        return false;
+      for (const auto& option : node.selection.options)
+        if (!add_child(drawer.get(), plainroot_ui_navigation_drawer_item_create_v2(context_,
+              option.label.data(), text_length(option.label), option.value, bundled_icon_id(option.icon), 0)))
+          return false;
+      return plainroot_ui_navigation_drawer_set_value_v1(drawer.get(), node.selection.initial) ==
+          PLAINROOT_UI_RESULT_OK && add_child(root, drawer.release());
+    }
     case Kind::dropdown:
     case Kind::radio_group:
     case Kind::list_box:

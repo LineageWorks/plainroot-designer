@@ -46,7 +46,7 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::adaptive_box, Kind::alignment, Kind::centered_row, Kind::overlay,
                              Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher,
                              Kind::disclosure, Kind::dropdown, Kind::radio_group, Kind::list_box,
-                             Kind::button_group};
+                             Kind::button_group, Kind::navigation_drawer};
   for (const auto kind : kinds)
     if (type == kind_name(kind)) return kind;
   return std::nullopt;
@@ -252,6 +252,13 @@ class ViewReader {
         if (!property.set_token(node, scalar(field, Type::string))) return false;
     }
     if (has_selection_options(node.kind)) {
+      const bool drawer = node.kind == Kind::navigation_drawer;
+      if (drawer) {
+        if (const auto* compact = get("compact")) {
+          if (compact->type != Type::boolean) return false;
+          node.selection.compact = compact->text == "true";
+        }
+      }
       const auto title = message(get("accessible_name"), issues);
       const auto initial = integer_number<std::int32_t>(get("value"));
       const auto* options = get("options");
@@ -262,14 +269,19 @@ class ViewReader {
       node.selection.initial = *initial;
       for (const auto& entry : options->fields) {
         const auto* icon = entry.field("icon");
-        if (!entry.key.empty() || entry.type != Type::table || entry.fields.size() != (icon ? 3U : 2U))
+        if (!entry.key.empty() || entry.type != Type::table || entry.fields.size() != 2U + (icon != nullptr) + drawer)
           return false;
         const auto icon_name = scalar(icon, Type::string);
-        if (icon && (node.kind != Kind::button_group || icon_name.empty())) return false;
+        if (icon && (!supports_option_icons(node.kind) || icon_name.empty())) return false;
+        auto route = scalar(entry.field("action"), Type::string);
+        if (drawer) {
+          if (!route.starts_with("route.")) return false;
+          route.remove_prefix(std::string_view("route.").size());
+        }
         const auto value = integer_number<std::int32_t>(entry.field("value"));
         const auto label = message(entry.field("label"), issues);
         if (!value || !valid_label(label)) return false;
-        node.selection.options.push_back({*value, std::string(label), std::string(icon_name)});
+        node.selection.options.push_back({*value, std::string(label), std::string(icon_name), std::string(route)});
       }
       if (!valid_selection(node.kind, node.selection)) return false;
       if (node.kind == Kind::dropdown)

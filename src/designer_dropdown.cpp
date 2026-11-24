@@ -17,6 +17,8 @@ bool DesignerUi::build_selection_fields(plainroot_ui_widget* parent) {
   const std::string_view actions_title = _("Selection options");
   auto actions = own_widget(plainroot_ui_toolbar_create_v1(
       context_, actions_title.data(), text_length(actions_title), 0));
+  const std::string_view compact = _("Compact navigation rail");
+  compact_drawer_ = plainroot_ui_switch_create_v1(context_, compact.data(), text_length(compact), 0, 0, nullptr, nullptr);
   if (!field(initial_option_, _("Initial option")) || !field(edit_option_, _("Option to edit")) ||
       !add_child(actions.get(), icon_button(Command::add_option, PLAINROOT_UI_ICON_ADD, _("Add option"))) ||
       !add_child(actions.get(), icon_button(Command::remove_option, PLAINROOT_UI_ICON_DELETE, _("Remove option"))) ||
@@ -26,11 +28,14 @@ bool DesignerUi::build_selection_fields(plainroot_ui_widget* parent) {
       !add_property(section.get(), option_label_, _("Option label"), maximum_label_bytes) ||
       !add_property(section.get(), option_value_, _("Option value"), 11) ||
       !add_bundled_icon_field(section.get(), option_icon_, _("Option icon")) ||
+      !add_property(section.get(), option_route_, _("Route ID"), maximum_project_id_bytes) ||
+      !add_child(section.get(), compact_drawer_) ||
       !add_child(section.get(), button(Command::update_option, _("Update option"), PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL)) ||
+      plainroot_ui_widget_set_text_direction_v1(option_route_.input, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_widget_set_text_direction_v1(option_value_.input, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK)
     return false;
 
-  for (auto* widget : {option_label_.input, option_value_.input,
+  for (auto* widget : {option_label_.input, option_value_.input, option_route_.input, compact_drawer_,
        buttons_[static_cast<std::size_t>(Command::add_option)],
        buttons_[static_cast<std::size_t>(Command::remove_option)],
        buttons_[static_cast<std::size_t>(Command::move_option_up)],
@@ -47,7 +52,12 @@ void DesignerUi::refresh_selection_fields(const Node& node) {
   const bool selection = has_selection_options(node.kind);
   (void)plainroot_ui_widget_set_visible_v1(selection_fields_, selection);
   if (!selection) return;
-  (void)plainroot_ui_widget_set_visible_v1(option_icon_.group, node.kind == Kind::button_group);
+  const bool drawer = node.kind == Kind::navigation_drawer;
+  (void)plainroot_ui_widget_set_visible_v1(option_icon_.group, supports_option_icons(node.kind));
+  (void)plainroot_ui_widget_set_visible_v1(option_value_.group, !drawer);
+  (void)plainroot_ui_widget_set_visible_v1(option_route_.group, drawer);
+  (void)plainroot_ui_widget_set_visible_v1(compact_drawer_, drawer);
+  (void)plainroot_ui_switch_set_checked_v1(compact_drawer_, node.selection.compact);
   selection_draft_ = node.selection;
   edited_option_ = node.selection.initial;
   if (!refresh_option_choices()) status(_("Could not update the design view."));
@@ -109,9 +119,11 @@ void DesignerUi::refresh_option_fields() {
   if (selected == options.end()) return;
   replace_text(option_label_.input, selected->label);
   replace_text(option_value_.input, std::to_string(selected->value));
+  replace_text(option_route_.input, selected->route);
   (void)plainroot_ui_dropdown_set_value_v1(option_icon_.input, bundled_icon_id(selected->icon));
   (void)plainroot_ui_form_field_set_error_v1(option_label_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(option_value_.group, "", 0);
+  (void)plainroot_ui_form_field_set_error_v1(option_route_.group, "", 0);
   const auto enable = [&](Command command, bool enabled) {
     (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(command)], enabled);
   };
@@ -140,18 +152,33 @@ bool DesignerUi::read_option_fields(SelectionProperties& draft, std::int32_t& se
   if (option == draft.options.end()) return false;
   const auto label = field_text(option_label_.input);
   if (!valid_label(label)) return field_error(option_label_, _("Enter an option label."));
-  const auto text = field_text(option_value_.input);
-  std::int32_t value = 0;
-  if (text.empty()) return field_error(option_value_, _("Enter a 32-bit whole number."));
-  const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
-  if (parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size())
-    return field_error(option_value_, _("Enter a 32-bit whole number."));
-  if (value != selected && std::ranges::find(draft.options, value, &SelectionOption::value) != draft.options.end())
-    return field_error(option_value_, _("Each option needs a unique value."));
+  const auto* node = selected_node();
+  const bool drawer = node && node->kind == Kind::navigation_drawer;
+  std::int32_t value = selected;
+  if (drawer) {
+    const auto route = field_text(option_route_.input);
+    if (!valid_project_id(route))
+      return field_error(option_route_, _("Start with a lowercase letter or underscore. Use lowercase letters, digits, and underscores."));
+    if (std::ranges::any_of(draft.options, [&](const auto& peer) {
+          return peer.value != selected && peer.route == route;
+        })) return field_error(option_route_, _("Each destination needs a unique route ID."));
+    if (project_ && std::ranges::none_of(project_->design.views, [&](const auto& view) {
+          return view.role == ViewRole::page && view.id == route;
+        })) return field_error(option_route_, _("Choose the ID of a page in this application."));
+    option->route = route;
+  } else {
+    const auto text = field_text(option_value_.input);
+    if (text.empty()) return field_error(option_value_, _("Enter a 32-bit whole number."));
+    const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size())
+      return field_error(option_value_, _("Enter a 32-bit whole number."));
+    if (value != selected && std::ranges::find(draft.options, value, &SelectionOption::value) != draft.options.end())
+      return field_error(option_value_, _("Each option needs a unique value."));
+  }
   if (draft.initial == selected) draft.initial = value;
   option->label = label;
   option->value = value;
-  if (const auto* node = selected_node(); node && node->kind == Kind::button_group) {
+  if (node && supports_option_icons(node->kind)) {
     std::int32_t icon = 0;
     std::uint32_t present = 0;
     if (plainroot_ui_dropdown_get_value_v1(option_icon_.input, &icon, &present) == PLAINROOT_UI_RESULT_OK && present) {
@@ -177,7 +204,16 @@ void DesignerUi::edit_selection_option(Command command) {
       if (options.size() >= maximum_selection_options) return;
       std::int32_t value = 1;
       while (std::ranges::find(options, value, &SelectionOption::value) != options.end()) ++value;
-      options.insert(current + 1, {value, _("New option")});
+      SelectionOption option{value, _("New option")};
+      if (node->kind == Kind::navigation_drawer && project_) {
+        const auto& views = project_->design.views;
+        const auto next = std::ranges::find_if(views, [&](const auto& view) {
+          return view.role == ViewRole::page &&
+              std::ranges::find(options, view.id, &SelectionOption::route) == options.end();
+        });
+        if (next != views.end()) option.route = next->id;
+      }
+      options.insert(current + 1, std::move(option));
       selected = value;
       break;
     }

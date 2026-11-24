@@ -17,6 +17,7 @@ inline constexpr std::size_t maximum_layout_depth = 12;
 inline constexpr std::size_t maximum_label_bytes = 160;
 inline constexpr std::size_t maximum_value_bytes = 2048;
 inline constexpr std::size_t maximum_action_bytes = 64;
+inline constexpr std::size_t maximum_project_id_bytes = 48;
 inline constexpr std::size_t maximum_tooltip_support_bytes = 512;
 inline constexpr std::size_t maximum_badge_label_bytes = 16;
 inline constexpr std::size_t maximum_form_description_bytes = 512;
@@ -43,7 +44,7 @@ enum class Kind {
   assist_chip, filter_chip, suggestion_chip, input_chip,
   date_picker, time_picker,
   link, rich_text,
-  image, icon, list, list_item, table, repeat, row_selection,
+  image, icon, list, list_item, table, repeat, row_selection, navigation_drawer,
 };
 
 struct NumericProperties {
@@ -60,6 +61,7 @@ struct SelectionOption {
   std::int32_t value;
   std::string label;
   std::string icon{};
+  std::string route{};
 
   bool operator==(const SelectionOption&) const = default;
 };
@@ -67,6 +69,7 @@ struct SelectionOption {
 struct SelectionProperties {
   std::vector<SelectionOption> options;
   std::int32_t initial = 0;
+  bool compact = false;
 
   bool operator==(const SelectionProperties&) const = default;
 };
@@ -303,6 +306,8 @@ bool valid_badge(const BadgeProperties& badge);
 bool is_field_variant(Kind kind);
 bool has_placeholder(Kind kind);
 bool has_selection_options(Kind kind);
+bool supports_option_icons(Kind kind);
+bool valid_project_id(std::string_view value);
 bool valid_selection(Kind kind, const SelectionProperties& selection);
 std::string_view selection_option_name(Kind kind);
 bool valid_numeric(const NumericProperties& range);

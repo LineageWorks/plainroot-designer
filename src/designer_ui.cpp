@@ -386,6 +386,11 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_radio_group: node.kind = Kind::radio_group; node.label = _("Radio group"); break;
     case Command::add_list_box: node.kind = Kind::list_box; node.label = _("List box"); break;
     case Command::add_button_group: node.kind = Kind::button_group; node.label = _("Button group"); break;
+    case Command::add_navigation_drawer:
+      node.kind = Kind::navigation_drawer;
+      node.label = _("Navigation drawer");
+      node.selection = {{{1, _("Home"), "home", project_ ? project_->design.initial_route : "workspace"}}, 1};
+      break;
     case Command::add_switch: node.kind = Kind::toggle; node.label = _("Switch"); break;
     case Command::add_checkbox: node.kind = Kind::checkbox; node.label = _("Checkbox"); break;
     case Command::add_card: node.kind = Kind::card; node.label = _("Card"); break;
@@ -571,7 +576,7 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       break;
     default: return;
   }
-  if (has_selection_options(node.kind))
+  if (has_selection_options(node.kind) && node.selection.options.empty())
     node.selection = {{{1, _("First option")}, {2, _("Second option")}}, 1};
   const bool with_page = node.kind == Kind::tabs;
   const bool with_list_item = node.kind == Kind::list;
@@ -854,6 +859,7 @@ void DesignerUi::run(Command command) {
     case Command::add_dropdown:
     case Command::add_radio_group:
     case Command::add_list_box:
+    case Command::add_navigation_drawer:
     case Command::add_button_group: add_widget(command, insertion_for_selection()); break;
     case Command::add_option:
     case Command::update_option:

@@ -1062,6 +1062,37 @@ int main(int argc, char** argv) {
     }
   }
 
+  {
+    const auto path = (temporary.path / "navigation_drawer.json").string();
+    if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+    ui.open(path);
+    const auto field = [&](std::string_view name, std::string_view text) {
+      return set_property(name, PLAINROOT_UI_WIDGET_TEXT_FIELD, text);
+    };
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !act("Navigation drawer", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !act("Add option") || !field("Route ID", "workspace") || !act("Apply properties") ||
+        !fixture::named(root, "Each destination needs a unique route ID.") ||
+        !field("Route ID", "settings") || !field("Option label", "Settings") ||
+        !act("Move option up") || !act("Compact navigation rail", PLAINROOT_UI_WIDGET_SWITCH) ||
+        !act("Apply properties") || !act("Close side sheet") || !undo() || !redo() || !save()) {
+      std::cerr << "Drawer inspector must validate, reorder, and save stable destinations and rail presentation\n";
+      return 1;
+    }
+    const auto bytes = read_design_file(path);
+    const auto document = bytes ? decode_document(*bytes) : std::nullopt;
+    if (!document || document->nodes.size() != 1 ||
+        document->nodes.front().selection != SelectionProperties{
+            {{2, "Settings", "", "settings"}, {1, "Home", "home", "workspace"}}, 1, true}) {
+      std::cerr << "Unexpected saved navigation drawer: " << bytes.value_or("") << '\n';
+      return 1;
+    }
+    ui.open(path);
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !fixture::named(root, "Home", PLAINROOT_UI_WIDGET_NAVIGATION_DRAWER_ITEM) ||
+        !fixture::named(root, "Settings", PLAINROOT_UI_WIDGET_NAVIGATION_DRAWER_ITEM)) return 1;
+  }
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

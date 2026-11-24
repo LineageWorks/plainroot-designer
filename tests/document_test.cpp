@@ -63,6 +63,28 @@ int main() {
   group.selection.options.front().icon = "external-image";
   if (!check(!encode_document(button_options), "Button groups reject unknown icon names")) return 1;
 
+  Document navigation{{{1, Kind::navigation_drawer, "Main navigation", {}, {}, false}}, 2};
+  auto& drawer = navigation.nodes.front();
+  drawer.selection = {{{9, "Settings", "settings", "settings"}, {3, "Home", "home", "workspace"}}, 3, true};
+  const auto navigation_bytes = encode_document(navigation);
+  if (!check(navigation_bytes && decode_document(*navigation_bytes) == navigation,
+      "Drawer preserves ordered destinations, route IDs, icons, and compact presentation")) return 1;
+  drawer.selection.options[0].route = "workspace";
+  if (!check(!encode_document(navigation), "Drawer rejects duplicate routes")) return 1;
+  drawer.selection.options[0].route = "9-invalid";
+  if (!check(!encode_document(navigation), "Drawer rejects malformed route IDs")) return 1;
+  drawer.selection.options[0].route = "settings";
+  ApplicationDesign navigation_project{"org.plainroot.drawer", "Navigation", "1", {}, "workspace", {
+      {"workspace", "Workspace", ViewRole::page, navigation, {}, {}},
+      {"settings", "Settings", ViewRole::page, {}, {}, {}},
+  }, {}};
+  if (!check(generate_application(navigation_project).has_value(), "Drawer targets existing application pages"))
+    return 1;
+  navigation_project.views.back().role = ViewRole::dialog;
+  if (!check(!generate_application(navigation_project), "Drawer cannot target an application dialog")) return 1;
+  navigation_project.views.pop_back();
+  if (!check(!generate_application(navigation_project), "Drawer cannot target a missing application page")) return 1;
+
   Document split_buttons{{{1, Kind::split_button, "Publish", {}, "route.preview", false}}, 2};
   auto& split = split_buttons.nodes.front();
   split.secondary_action = "dialog.options";

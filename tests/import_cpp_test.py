@@ -28,6 +28,7 @@ MEDIA = Path(sys.argv[20]).resolve()
 LIST = Path(sys.argv[21]).resolve()
 TABLE = Path(sys.argv[22]).resolve()
 REPEAT = Path(sys.argv[23]).resolve()
+DRAWER = Path(sys.argv[24]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -461,6 +462,21 @@ def test_repeat(project):
     assert source.read_bytes() == original
 
 
+def test_drawer(project):
+    source = project / "navigation_drawer.hpp"
+    run("--export-cpp", DRAWER, source)
+    original = source.read_bytes()
+    output = project / "drawer-cpp-copy"
+    run("--import-cpp", project, source.name, "create", output)
+    document = json.loads((output / "view.json").read_bytes())
+    assert [node["label"] for node in document["nodes"] if node["label"] in {"[navigation_drawer]", "Content", "Pane"}] == [
+        "[navigation_drawer]", "Content", "[navigation_drawer]", "Pane"
+    ]
+    report = json.loads((output / "import-report.json").read_bytes())
+    assert [node["status"] for node in report["nodes"]].count("opaque") == 2
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -497,6 +513,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_list(project)
         test_table(project)
         test_repeat(project)
+        test_drawer(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

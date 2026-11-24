@@ -2136,3 +2136,33 @@ msgstr ""
 #: src/designer_ui.cpp:463
 msgid "Select a repeat template to add row selection."
 msgstr ""
+
+#: src/designer_dropdown.cpp:20
+msgid "Compact navigation rail"
+msgstr ""
+
+#: src/designer_dropdown.cpp:31
+msgid "Route ID"
+msgstr ""
+
+#: src/designer_dropdown.cpp:161
+msgid ""
+"Start with a lowercase letter or underscore. Use lowercase letters, digits, "
+"and underscores."
+msgstr ""
+
+#: src/designer_dropdown.cpp:164
+msgid "Each destination needs a unique route ID."
+msgstr ""
+
+#: src/designer_dropdown.cpp:167
+msgid "Choose the ID of a page in this application."
+msgstr ""
+
+#: src/designer_layout.cpp:147 src/designer_ui.cpp:391
+msgid "Navigation drawer"
+msgstr ""
+
+#: src/designer_ui.cpp:392
+msgid "Home"
+msgstr ""

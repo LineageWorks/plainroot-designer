@@ -50,6 +50,7 @@ Model-backed tables use the shared Toolkit snapshot contract in 0.22.17.
 Lua export requires Toolkit Lua 0.9.25 for authored key types.
 Repeat requires Toolkit 0.22.19 for key-only collections and Toolkit
 Lua 0.9.26 for row selection and the authored repeat key type.
+Navigation drawer and compact rail export require Toolkit Lua 0.9.27.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -588,6 +589,45 @@ authored media properties. [Fixture](../tests/media.json) ·
 | Navigation and shortcuts | Toolkit 0.22.15 owns route transitions and shortcut dispatch. Toolkit Lua 0.9.0 loads generated routes and shortcuts. The host registers command targets and owns layout, user overrides, and persistence. |
 | Task feedback | Toolkit 0.22.15 owns window feedback presentation. The host owns asynchronous tasks, status messages, progress, and snackbar deadlines and actions. |
 
+## Navigation drawer
+
+Add a Navigation drawer to a view, then give its destinations labels,
+optional bundled icons, and unique route IDs. Choose the initial
+destination and set **Compact navigation rail** to show the labeled rail.
+Use the selection editor to add, remove, and reorder destinations.
+Each destination keeps its ID and translation context across reorder.
+In a routed application, Designer checks that each route ID names a page
+before saving or exporting. Standalone design hosts supply their own routes.
+
+Both targets use the native navigation drawer. Up, Down, Home, and End
+move focus while Enter and Space select a destination. The hosts receive
+the existing `route.<id>` command when selection changes. Initial
+selection in Preview or in a generated view creates no route event.
+For example, a destination for the `settings` page sends
+`route.settings` through C++ `Host::action` or the Lua action callback.
+Lua typed action definitions declare these commands with no arguments.
+Preview uses the authored selection and presentation.
+
+The paired fixture checks selected and focused accessibility states,
+logical-start placement, both native widths, and the same route event
+sequence across the three reference sizes in LTR and RTL. It uses light,
+dark, and high-contrast themes and rejects a missing Lua host action.
+Static Lua import recovers both presentations and their routes. C++ import
+reports the compiled route callbacks with source-linked drawer placeholders.
+
+On the staged Wayland install, open the drawer fixture and inspect
+**Primary navigation**. Rename its initial option from Home to
+`workspace`, apply, save, and export both targets. The design and exports
+matched at 390×844 in English, 768×1024 in Arabic, and 1366×768 in English.
+The tablet and laptop runs used the matching Preview presets. The native
+fixture compiled against installed Toolkit and UI headers. The Lua fixture
+ran through the installed adapter. A routed export compiled the same drawer
+in a two-page application and generated the same Lua view.
+
+[Fixture](../tests/navigation_drawer.json) ·
+[Paired test](../tests/navigation_drawer_test.cpp) ·
+[Authoring workflow](../tests/design_workflow_test.cpp)
+
 ## Pending authoring and qualification
 
 The table records the dependency floors used for the audit and what remains
@@ -598,7 +638,6 @@ and a passing preview and export fixture establish the supported targets.
 
 | Capability | Disposition and dependency | Qualification needed |
 | --- | --- | --- |
-| Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
 | App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |

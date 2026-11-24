@@ -2152,3 +2152,33 @@ msgstr "מסומן בתצוגה המקדימה"
 #: src/designer_ui.cpp:463
 msgid "Select a repeat template to add row selection."
 msgstr "יש לבחור תבנית חזרה כדי להוסיף בחירת שורה."
+
+#: src/designer_dropdown.cpp:20
+msgid "Compact navigation rail"
+msgstr "סרגל ניווט קומפקטי"
+
+#: src/designer_dropdown.cpp:31
+msgid "Route ID"
+msgstr "מזהה נתיב"
+
+#: src/designer_dropdown.cpp:161
+msgid ""
+"Start with a lowercase letter or underscore. Use lowercase letters, digits, "
+"and underscores."
+msgstr "יש להתחיל באות לטינית קטנה או בקו תחתון. יש להשתמש באותיות לטיניות קטנות, בספרות ובקווים תחתונים."
+
+#: src/designer_dropdown.cpp:164
+msgid "Each destination needs a unique route ID."
+msgstr "לכל יעד נדרש מזהה נתיב ייחודי."
+
+#: src/designer_dropdown.cpp:167
+msgid "Choose the ID of a page in this application."
+msgstr "יש לבחור מזהה של דף ביישום הזה."
+
+#: src/designer_layout.cpp:147 src/designer_ui.cpp:391
+msgid "Navigation drawer"
+msgstr "מגירת ניווט"
+
+#: src/designer_ui.cpp:392
+msgid "Home"
+msgstr "דף הבית"

@@ -2150,3 +2150,33 @@ msgstr "محدّد في المعاينة"
 #: src/designer_ui.cpp:463
 msgid "Select a repeat template to add row selection."
 msgstr "اختر قالب تكرار لإضافة عنصر تحديد الصف."
+
+#: src/designer_dropdown.cpp:20
+msgid "Compact navigation rail"
+msgstr "شريط تنقل مضغوط"
+
+#: src/designer_dropdown.cpp:31
+msgid "Route ID"
+msgstr "معرّف المسار"
+
+#: src/designer_dropdown.cpp:161
+msgid ""
+"Start with a lowercase letter or underscore. Use lowercase letters, digits, "
+"and underscores."
+msgstr "ابدأ بحرف لاتيني صغير أو شرطة سفلية. استخدم الحروف اللاتينية الصغيرة والأرقام والشرطات السفلية."
+
+#: src/designer_dropdown.cpp:164
+msgid "Each destination needs a unique route ID."
+msgstr "يحتاج كل مقصد إلى معرّف مسار فريد."
+
+#: src/designer_dropdown.cpp:167
+msgid "Choose the ID of a page in this application."
+msgstr "اختر معرّف صفحة في هذا التطبيق."
+
+#: src/designer_layout.cpp:147 src/designer_ui.cpp:391
+msgid "Navigation drawer"
+msgstr "درج التنقل"
+
+#: src/designer_ui.cpp:392
+msgid "Home"
+msgstr "الرئيسية"

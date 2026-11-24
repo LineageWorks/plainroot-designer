@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "next_id": 7,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id": 1, "kind": "row", "label": "Drawer row", "value": "", "action": "", "checked": false, "parent": 0,
+      "properties": {"spacing": 8}},
+    {"id": 2, "kind": "navigation_drawer", "label": "Primary navigation", "value": "", "action": "", "checked": false, "parent": 1,
+      "properties": {"initial": 31, "options": [
+        {"value": 31, "label": "Home", "icon": "home", "route": "workspace"},
+        {"value": 7, "label": "Settings", "icon": "settings", "route": "settings"}
+      ]}},
+    {"id": 3, "kind": "label", "label": "Content", "value": "", "action": "", "checked": false, "parent": 1,
+      "properties": {"flex": 1}},
+    {"id": 4, "kind": "row", "label": "Rail row", "value": "", "action": "", "checked": false, "parent": 0,
+      "properties": {"spacing": 8}},
+    {"id": 5, "kind": "navigation_drawer", "label": "Compact navigation", "value": "", "action": "", "checked": false, "parent": 4,
+      "properties": {"initial": 7, "compact": true, "options": [
+        {"value": 31, "label": "Home", "icon": "home", "route": "workspace"},
+        {"value": 7, "label": "Settings", "icon": "settings", "route": "settings"}
+      ]}},
+    {"id": 6, "kind": "label", "label": "Pane", "value": "", "action": "", "checked": false, "parent": 4,
+      "properties": {"flex": 1}}
+  ]
+}

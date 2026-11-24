@@ -2164,3 +2164,33 @@ msgstr "Отмечено в предпросмотре"
 #: src/designer_ui.cpp:463
 msgid "Select a repeat template to add row selection."
 msgstr "Выберите шаблон повтора, чтобы добавить выбор строки."
+
+#: src/designer_dropdown.cpp:20
+msgid "Compact navigation rail"
+msgstr "Компактная панель навигации"
+
+#: src/designer_dropdown.cpp:31
+msgid "Route ID"
+msgstr "Идентификатор маршрута"
+
+#: src/designer_dropdown.cpp:161
+msgid ""
+"Start with a lowercase letter or underscore. Use lowercase letters, digits, "
+"and underscores."
+msgstr "Начните со строчной буквы или подчёркивания. Используйте строчные буквы, цифры и подчёркивания."
+
+#: src/designer_dropdown.cpp:164
+msgid "Each destination needs a unique route ID."
+msgstr "У каждого пункта навигации должен быть уникальный идентификатор маршрута."
+
+#: src/designer_dropdown.cpp:167
+msgid "Choose the ID of a page in this application."
+msgstr "Выберите идентификатор страницы в этом приложении."
+
+#: src/designer_layout.cpp:147 src/designer_ui.cpp:391
+msgid "Navigation drawer"
+msgstr "Панель навигации"
+
+#: src/designer_ui.cpp:392
+msgid "Home"
+msgstr "Главная"

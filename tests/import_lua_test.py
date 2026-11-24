@@ -22,6 +22,7 @@ MEDIA = Path(sys.argv[13]).resolve()
 LIST = Path(sys.argv[14]).resolve()
 TABLE = Path(sys.argv[15]).resolve()
 REPEAT = Path(sys.argv[16]).resolve()
+DRAWER = Path(sys.argv[17]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -378,6 +379,22 @@ def test_repeat(project):
     assert source.read_bytes() == original
 
 
+def test_drawer(project):
+    source = project / "navigation_drawer.ui.lua"
+    run("--export-lua", DRAWER, source)
+    original = source.read_bytes()
+    output = project / "drawer-lua-copy"
+    run("--import-lua", project, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"]
+    authored = json.loads(DRAWER.read_bytes())["nodes"]
+    assert [node for node in recovered if node["kind"] == "navigation_drawer"]
+    for expected, node in zip((node for node in authored if node["kind"] == "navigation_drawer"),
+                              (node for node in recovered if node["kind"] == "navigation_drawer"), strict=True):
+        for key in ("kind", "label", "properties"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -408,3 +425,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_list(project)
     test_table(project)
     test_repeat(project)
+    test_drawer(project)

@@ -54,7 +54,6 @@ struct ApplicationDesign {
 
 using ApplicationBundle = std::map<std::string, std::string>;
 
-bool valid_project_id(std::string_view value);
 std::optional<ApplicationDesign> decode_application(std::string_view bytes);
 std::optional<std::string> encode_application(const ApplicationDesign& application);
 std::optional<Document> expand_view(const ApplicationDesign& application, const ApplicationView& view);

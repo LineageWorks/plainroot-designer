@@ -469,6 +469,11 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
     return field_error(submit_action_, _("Use lowercase letters, digits, dots, underscores, or hyphens."));
   if (has_selection_options(node.kind)) {
     node.selection = selection_draft_;
+    if (node.kind == Kind::navigation_drawer) {
+      std::uint32_t compact = 0;
+      if (plainroot_ui_switch_get_checked_v1(compact_drawer_, &compact) != PLAINROOT_UI_RESULT_OK) return false;
+      node.selection.compact = compact != 0;
+    }
     auto selected = edited_option_;
     return read_option_fields(node.selection, selected);
   }

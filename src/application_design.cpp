@@ -195,6 +195,12 @@ bool valid_application(const ApplicationDesign& application) {
     const auto expanded = expand_view(application, view);
     if (!expanded) return false;
     for (const auto& node : expanded->nodes) {
+      if (node.kind == Kind::navigation_drawer) {
+        for (const auto& option : node.selection.options) {
+          const auto target = std::ranges::find(application.views, option.route, &ApplicationView::id);
+          if (target == application.views.end() || target->role != ViewRole::page) return false;
+        }
+      }
       if (!is_action_button(node.kind)) continue;
       for (const auto action : {std::string_view(node.action), std::string_view(node.secondary_action)}) {
         for (const std::string_view prefix : {"route.", "dialog."}) {
@@ -210,13 +216,6 @@ bool valid_application(const ApplicationDesign& application) {
 }
 
 }  // namespace
-
-bool valid_project_id(std::string_view value) {
-  if (value.empty() || value.size() > 48 || (value.front() >= '0' && value.front() <= '9')) return false;
-  return std::ranges::all_of(value, [](char ch) {
-    return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_';
-  });
-}
 
 std::optional<Document> expand_view(const ApplicationDesign& application, const ApplicationView& view) {
   if (!valid_document(view.document)) return std::nullopt;

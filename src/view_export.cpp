@@ -1044,6 +1044,42 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
              << (node.kind == Kind::slider ? ", true};\n" : ", false};\n");
       break;
     }
+    case Kind::navigation_drawer: {
+      output << "    auto* drawer = plainroot_ui_navigation_drawer_create_v1(context, " << node.flex << ".0F,\n"
+             << "        [](void* data, plainroot_ui_widget* widget) {\n"
+             << "          auto& owner = *static_cast<Host*>(data);\n"
+             << "          std::int32_t value = 0;\n"
+             << "          std::uint32_t selected = 0;\n"
+             << "          if (!owner.action || owner.syncing_numbers ||\n"
+             << "              plainroot_ui_navigation_drawer_get_value_v1(widget, &value, &selected) !=\n"
+             << "                  PLAINROOT_UI_RESULT_OK || !selected) return;\n"
+             << "          switch (value) {\n";
+      for (const auto& option : node.selection.options)
+        output << "            case " << option.value << ": owner.action(owner.data, "
+               << literal("route." + option.route) << "); break;\n";
+      output << "          }\n"
+             << "        }, &host);\n"
+             << "    if (!append(drawer, " << parent << ")) return nullptr;\n";
+      for (const auto& option : node.selection.options) {
+        output << "    {\n"
+               << "      const auto text = translate(" << literal(option.label) << ", "
+               << literal(option_context(node.id, option.value)) << ");\n"
+               << "      if (!append(plainroot_ui_navigation_drawer_item_create_v2(context, text.data(), length(text), "
+               << option.value << ", " << (option.icon.empty() ? "0" : icon_constant(option.icon))
+               << ", 0), drawer)) return nullptr;\n"
+               << "    }\n";
+      }
+      output << "    host.syncing_numbers = true;\n"
+             << "    const auto initial = plainroot_ui_navigation_drawer_set_value_v1(drawer, " << node.selection.initial << ");\n"
+             << "    host.syncing_numbers = false;\n"
+             << "    if (initial != PLAINROOT_UI_RESULT_OK ||\n"
+             << "        plainroot_ui_navigation_drawer_set_compact_v1(drawer, " << node.selection.compact << ") != PLAINROOT_UI_RESULT_OK ||\n"
+             << "        plainroot_ui_widget_set_accessible_name_v1(drawer, label.data(), length(label)) != PLAINROOT_UI_RESULT_OK) {\n"
+             << "      (void)append(nullptr);\n"
+             << "      return nullptr;\n"
+             << "    }\n";
+      break;
+    }
     case Kind::dropdown:
     case Kind::radio_group:
     case Kind::list_box:
@@ -1490,6 +1526,20 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
              << ", value = " << number_literal(range.initial) << " }";
       break;
     }
+    case Kind::navigation_drawer:
+      output << "{ type = \"navigation_drawer\", accessible_name = " << label
+             << ", value = " << node.selection.initial;
+      if (node.selection.compact) output << ", compact = true";
+      if (node.flex != 0) output << ", flex = " << node.flex;
+      output << ", options = {";
+      for (const auto& option : node.selection.options) {
+        output << " { label = " << localized_lua(option.label, option_context(node.id, option.value))
+               << ", value = " << option.value << ", action = " << literal("route." + option.route);
+        if (!option.icon.empty()) output << ", icon = " << literal(option.icon);
+        output << " },";
+      }
+      output << " } }";
+      break;
     case Kind::dropdown:
     case Kind::radio_group:
     case Kind::list_box:

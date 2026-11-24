@@ -2169,3 +2169,33 @@ msgstr "In der Vorschau ausgewählt"
 #: src/designer_ui.cpp:463
 msgid "Select a repeat template to add row selection."
 msgstr "Wählen Sie eine Wiederholungsvorlage aus, um eine Zeilenauswahl hinzuzufügen."
+
+#: src/designer_dropdown.cpp:20
+msgid "Compact navigation rail"
+msgstr "Kompakte Navigationsleiste"
+
+#: src/designer_dropdown.cpp:31
+msgid "Route ID"
+msgstr "Routen-ID"
+
+#: src/designer_dropdown.cpp:161
+msgid ""
+"Start with a lowercase letter or underscore. Use lowercase letters, digits, "
+"and underscores."
+msgstr "Beginnen Sie mit einem Kleinbuchstaben oder Unterstrich. Verwenden Sie Kleinbuchstaben, Ziffern und Unterstriche."
+
+#: src/designer_dropdown.cpp:164
+msgid "Each destination needs a unique route ID."
+msgstr "Jedes Ziel benötigt eine eindeutige Routen-ID."
+
+#: src/designer_dropdown.cpp:167
+msgid "Choose the ID of a page in this application."
+msgstr "Wählen Sie die ID einer Seite in dieser Anwendung."
+
+#: src/designer_layout.cpp:147 src/designer_ui.cpp:391
+msgid "Navigation drawer"
+msgstr "Navigationsleiste"
+
+#: src/designer_ui.cpp:392
+msgid "Home"
+msgstr "Startseite"

@@ -107,7 +107,8 @@ test('designer static Lua source import', python,
   args: [files('tests/import_lua_test.py'), designer,
     files('tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
-      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json', 'tests/table.json', 'tests/repeat.json')])
+      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json', 'tests/table.json',
+      'tests/repeat.json', 'tests/navigation_drawer.json')])
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
@@ -115,7 +116,8 @@ test('designer static C++ source import', python,
       'tests/tabs.json', 'tests/switcher.json', 'tests/disclosure.json',
       'tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
-      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json', 'tests/table.json', 'tests/repeat.json')])
+      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json', 'tests/table.json',
+      'tests/repeat.json', 'tests/navigation_drawer.json')])
 
 subdir('po')
 
@@ -128,7 +130,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.26', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.27', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -541,6 +543,24 @@ repeat_test = executable('designer-repeat-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated keyed repeat templates', repeat_test, args: repeat_args)
+
+drawer_cpp = custom_target('navigation drawer C++ test view',
+  input: 'tests/navigation_drawer.json', output: 'navigation_drawer.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+drawer_args = []
+if lua_dep.found()
+  drawer_args += custom_target('navigation drawer Lua test view',
+    input: 'tests/navigation_drawer.json', output: 'navigation_drawer.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+    build_by_default: true,
+  )
+endif
+drawer_test = executable('designer-navigation-drawer-test',
+  ['tests/navigation_drawer_test.cpp', drawer_cpp], dependencies: host_deps,
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated navigation drawer and rail', drawer_test, args: drawer_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

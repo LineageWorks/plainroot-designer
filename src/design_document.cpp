@@ -33,7 +33,7 @@ constexpr std::array kinds{
     Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field,
     Kind::pagination, Kind::carousel, Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
     Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text, Kind::image, Kind::icon,
-    Kind::list, Kind::list_item, Kind::table, Kind::repeat, Kind::row_selection};
+    Kind::list, Kind::list_item, Kind::table, Kind::repeat, Kind::row_selection, Kind::navigation_drawer};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -85,9 +85,11 @@ Json encode_properties(const Node& node) {
     for (const auto& option : node.selection.options) {
       Json entry{{"value", option.value}, {"label", option.label}};
       if (!option.icon.empty()) entry["icon"] = option.icon;
+      if (!option.route.empty()) entry["route"] = option.route;
       options.push_back(std::move(entry));
     }
     properties = {{"initial", node.selection.initial}, {"options", std::move(options)}};
+    if (node.selection.compact) properties["compact"] = true;
   }
   if (!node.appearance.empty()) properties[appearance_key(node.kind)] = node.appearance;
   if (!node.icon.empty()) properties["icon"] = node.icon;
@@ -191,12 +193,15 @@ void decode_properties(Node& node, const Json& properties) {
     if (!options.is_array() || options.empty() || options.size() > maximum_selection_options)
       throw std::invalid_argument("invalid selection options");
     for (const auto& option : options) {
-      if (!option.is_object() || option.size() != (option.contains("icon") ? 3U : 2U))
+      if (!option.is_object() || option.size() != 2U + option.contains("icon") + option.contains("route"))
         throw std::invalid_argument("invalid selection option");
       const auto icon = option.value("icon", std::string{});
-      if (option.contains("icon") && icon.empty()) throw std::invalid_argument("invalid selection option icon");
+      if ((option.contains("icon") && (!supports_option_icons(node.kind) || icon.empty())) ||
+          (option.contains("route") != (node.kind == Kind::navigation_drawer)))
+        throw std::invalid_argument("invalid selection option keys");
       node.selection.options.push_back({
-          option_value(option.at("value")), option.at("label").get<std::string>(), icon});
+          option_value(option.at("value")), option.at("label").get<std::string>(), icon,
+          option.value("route", std::string{})});
     }
   }
   for (const auto& [key, value] : properties.items()) {
@@ -266,6 +271,10 @@ void decode_properties(Node& node, const Json& properties) {
       continue;
     }
     if (selection && (key == "initial" || key == "options")) continue;
+    if (node.kind == Kind::navigation_drawer && key == "compact") {
+      node.selection.compact = value.get<bool>();
+      continue;
+    }
     if (key == appearance_key(node.kind) && !key.empty()) {
       node.appearance = value.get<std::string>();
       if (!appearance_option(node)) throw std::invalid_argument("unknown component appearance");
@@ -427,6 +436,7 @@ std::string_view kind_name(Kind kind) {
     case Kind::table: return "table";
     case Kind::repeat: return "repeat";
     case Kind::row_selection: return "row_selection";
+    case Kind::navigation_drawer: return "navigation_drawer";
     case Kind::code_block: return "code_block";
     case Kind::progress_indicator: return "progress_indicator";
     case Kind::text_area: return "text_area";
@@ -589,16 +599,34 @@ std::string_view selection_option_name(Kind kind) {
     case Kind::list_box: return "list_box_option";
     case Kind::radio_group: return "radio_button";
     case Kind::button_group: return "button_group_option";
+    case Kind::navigation_drawer: return "navigation_drawer_item";
     default: return {};
   }
 }
 
+bool supports_option_icons(Kind kind) {
+  return kind == Kind::button_group || kind == Kind::navigation_drawer;
+}
+
+bool valid_project_id(std::string_view value) {
+  if (value.empty() || value.size() > maximum_project_id_bytes ||
+      (value.front() >= '0' && value.front() <= '9')) return false;
+  return std::ranges::all_of(value, [](char ch) {
+    return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_';
+  });
+}
+
 bool valid_selection(Kind kind, const SelectionProperties& selection) {
-  if (selection.options.empty() || selection.options.size() > maximum_selection_options) return false;
+  const bool drawer = kind == Kind::navigation_drawer;
+  if (selection.options.empty() || selection.options.size() > maximum_selection_options ||
+      (!drawer && selection.compact)) return false;
   std::set<std::int32_t> values;
+  std::set<std::string_view> routes;
   for (const auto& option : selection.options)
     if (!valid_label(option.label) || !values.insert(option.value).second ||
-        (!option.icon.empty() && (kind != Kind::button_group || bundled_icon_id(option.icon) == 0))) return false;
+        (!option.icon.empty() && (!supports_option_icons(kind) || bundled_icon_id(option.icon) == 0)) ||
+        (drawer ? !valid_project_id(option.route) || !routes.insert(option.route).second : !option.route.empty()))
+      return false;
   return values.contains(selection.initial);
 }
 

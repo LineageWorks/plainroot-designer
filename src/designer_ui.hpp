@@ -40,7 +40,7 @@ class DesignerUi {
     add_checkbox, add_card, add_callout, add_divider, add_horizontal_scroll, add_scroll_area,
     add_fixed_grid, add_wrap, add_adaptive_box,
     add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane, add_tabs, add_tab_page,
-    add_list, add_list_item, add_table, add_repeat, add_row_selection,
+    add_list, add_list_item, add_table, add_repeat, add_row_selection, add_navigation_drawer,
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
     add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
     move_up, move_down, remove, apply, export_source,
@@ -390,7 +390,8 @@ class DesignerUi {
   Property required_message_;
   Property slot_name_;
   plainroot_ui_widget* selection_fields_ = nullptr;
-  Property initial_option_, edit_option_, option_label_, option_value_, option_icon_;
+  Property initial_option_, edit_option_, option_label_, option_value_, option_icon_, option_route_;
+  plainroot_ui_widget* compact_drawer_ = nullptr;
   SelectionProperties selection_draft_;
   std::int32_t edited_option_ = 0;
   Property app_id_, app_name_, app_version_, app_summary_, view_title_, new_view_id_, new_view_title_;
