@@ -21,6 +21,7 @@ RICH_TEXT = Path(sys.argv[12]).resolve()
 MEDIA = Path(sys.argv[13]).resolve()
 LIST = Path(sys.argv[14]).resolve()
 TABLE = Path(sys.argv[15]).resolve()
+REPEAT = Path(sys.argv[16]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -362,6 +363,21 @@ def test_table(project):
     assert source.read_bytes() == original
 
 
+def test_repeat(project):
+    source = project / "repeat.ui.lua"
+    run("--export-lua", REPEAT, source)
+    original = source.read_bytes()
+    output = project / "repeat-lua-copy"
+    run("--import-lua", project, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(REPEAT.read_bytes())["nodes"]
+    for expected, node in zip(authored, recovered, strict=True):
+        for key in ("kind", "label", "properties", "action"):
+            assert node[key] == expected[key], (key, node, expected)
+        assert node["parent"] == expected["parent"] + 1
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -391,3 +407,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_media(project)
     test_list(project)
     test_table(project)
+    test_repeat(project)

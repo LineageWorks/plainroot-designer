@@ -68,6 +68,8 @@ auto select_authored_page(Kind kind) {
 
 plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& node) {
   switch (node.kind) {
+    case Kind::repeat:
+      return plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, node.spacing, node.flex);
     case Kind::form_field:
       return plainroot_ui_form_field_create_v1(context, node.label.data(), text_length(node.label),
           node.form_description.data(), text_length(node.form_description), node.form_spacing, node.flex);
@@ -174,6 +176,9 @@ bool LivePreview::initialize(plainroot_ui_context* context, plainroot_ui_widget*
 bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   const auto size = text_length(node.label);
   switch (node.kind) {
+    case Kind::row_selection:
+      return add_child(root, plainroot_ui_checkbox_create_v1(context_, node.label.data(), size,
+          node.checked, node.flex, nullptr, nullptr));
     case Kind::table:
       return add_child(root, preview_table(context_, node));
     case Kind::image: {
@@ -476,7 +481,8 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
                         node->kind == Kind::code_block ||
                         node->kind == Kind::progress_indicator || node->kind == Kind::pagination ||
                         is_date_time_picker(node->kind) || node->kind == Kind::link ||
-                        node->kind == Kind::rich_text || node->kind == Kind::table || is_media(node->kind)) &&
+                        node->kind == Kind::rich_text || node->kind == Kind::table || node->kind == Kind::row_selection ||
+                        is_media(node->kind)) &&
                        node->flex != 0)) &&
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
         return false;

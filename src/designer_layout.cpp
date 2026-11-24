@@ -162,6 +162,8 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !build_palette_button(palette, Command::add_list, _("List")) ||
       !build_palette_button(palette, Command::add_list_item, _("List item")) ||
       !build_palette_button(palette, Command::add_table, _("Table")) ||
+      !build_palette_button(palette, Command::add_repeat, _("Repeat")) ||
+      !build_palette_button(palette, Command::add_row_selection, _("Row selection")) ||
       !build_palette_button(palette, Command::add_padding, _("Padding")) ||
       !build_palette_button(palette, Command::add_card, _("Card")) ||
       !build_palette_button(palette, Command::add_callout, _("Callout")) ||

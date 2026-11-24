@@ -8,7 +8,7 @@ project(
   default_options: ['cpp_std=c++23', 'warning_level=3'],
 )
 
-toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.22.17', method: 'pkg-config')
+toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.22.19', method: 'pkg-config')
 ui_dep = dependency('plainroot-ui', version: '>= 0.34.30', method: 'pkg-config')
 image_dep = dependency('plainroot-image', version: '>= 0.5.0', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
@@ -79,6 +79,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_proposals.cpp',
   'src/designer_rich_text.cpp',
   'src/designer_table.cpp',
+  'src/designer_repeat.cpp',
   'src/designer_sheet.cpp',
   'src/designer_ui.cpp',
   'src/designer_viewport.cpp',
@@ -106,7 +107,7 @@ test('designer static Lua source import', python,
   args: [files('tests/import_lua_test.py'), designer,
     files('tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
-      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json', 'tests/table.json')])
+      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json', 'tests/table.json', 'tests/repeat.json')])
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
@@ -114,7 +115,7 @@ test('designer static C++ source import', python,
       'tests/tabs.json', 'tests/switcher.json', 'tests/disclosure.json',
       'tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
-      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json', 'tests/table.json')])
+      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json', 'tests/table.json', 'tests/repeat.json')])
 
 subdir('po')
 
@@ -127,7 +128,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.25', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.26', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -522,6 +523,24 @@ table_test = executable('designer-table-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated typed table collections', table_test, args: table_args)
+
+repeat_cpp = custom_target('repeat C++ test view',
+  input: 'tests/repeat.json', output: 'repeat_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+repeat_args = []
+if lua_dep.found()
+  repeat_args += custom_target('repeat Lua test view',
+    input: 'tests/repeat.json', output: 'repeat_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+    build_by_default: true,
+  )
+endif
+repeat_test = executable('designer-repeat-view-test',
+  ['tests/repeat_view_test.cpp', repeat_cpp], dependencies: host_deps,
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated keyed repeat templates', repeat_test, args: repeat_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

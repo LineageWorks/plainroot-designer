@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.30, Toolkit 0.22.17, and Image
+Designer builds against Plainroot UI 0.34.30, Toolkit 0.22.19, and Image
 0.5.0 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
@@ -48,6 +48,8 @@ List and List item use native layout and accessibility roles. Their Lua
 export requires Toolkit Lua 0.9.24.
 Model-backed tables use the shared Toolkit snapshot contract in 0.22.17.
 Lua export requires Toolkit Lua 0.9.25 for authored key types.
+Repeat requires Toolkit 0.22.19 for key-only collections and Toolkit
+Lua 0.9.26 for row selection and the authored repeat key type.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -431,6 +433,52 @@ build measured medians of 265 ms and 191.4 MiB. The build with deferred font
 resolution measured 264 ms and 191.9 MiB, within the 400 ms and 225 MiB
 baseline targets.
 
+## Repeat templates
+
+Add Repeat to create a row template, then choose a collection ID, a text,
+signed 64-bit, or unsigned 64-bit key, spacing, and flex weight. The template
+may contain Labels, Buttons, Row selection controls, and supported layout
+containers including Row, Column, Wrap, Adaptive box, Card, Padding, and
+Alignment. Preview uses one template instance and the authored sample
+captions and checked state.
+
+Assign a model field ID to a label or button to read text from the item.
+Row selection uses a Boolean model field and a native checkbox with a
+localized caption. Each button or selection change dispatches its named
+action with the stable item key. Hosts process the command and publish their
+updated collection after event dispatch. The view keeps native row identity
+and local interaction state for unchanged records and recovers focus after
+reorder, update, and deletion. A collection can also use keys alone.
+
+C++ hosts use `Host::row_action` and
+`set_repeat_collection(host, "repeat_1", snapshot)`, with the generated
+repeat ID for the mounted view. Give each mount its own Host. It owns the
+controllers and stays alive through widget teardown. Lua hosts register the same collection
+using the view options, define each keyed action with one `item_key`
+argument of the authored key type, and publish snapshots with
+`plainroot_toolkit_lua_view_set_collection_v1`. The Lua adapter applies its
+configured expanded-widget budget. Routed exports declare the combined
+table and repeat collection schema.
+
+The paired test checks model text, checked state, stable text key delivery,
+reorder, replacement, invalid snapshots, and focus after removing rows. It
+runs in LTR and RTL with the three reference sizes and theme presets.
+Static Lua import recovers the template and its bindings. It derives a
+sample caption for a model-backed label from the field ID. Static C++
+import retains a source-linked placeholder for the compiled row builder.
+
+On the staged Wayland install, open `tests/repeat.json`, select the
+`title` label, and use the keyboard to inspect it. Change Model field ID
+to `headline`, apply, save, and export both targets. The saved design and
+both exports matched across the 390×844 English phone, 768×1024 Arabic
+tablet, and 1366×768 English laptop sessions. The staged native fixture
+compiled against installed headers and ran with Toolkit and UI. The Lua
+fixture loaded the installed adapter. Both also mounted a row whose
+snapshot contained only a key.
+
+[Repeat fixture](../tests/repeat.json) · [Paired test](../tests/repeat_view_test.cpp) ·
+[Authoring workflow](../tests/design_workflow_test.cpp)
+
 ## Tables
 
 Author a collection ID, a text, signed 64-bit, or unsigned 64-bit item key,
@@ -553,7 +601,6 @@ and a passing preview and export fixture establish the supported targets.
 | Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
 | App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |
-| Repeat | Pending. Toolkit Lua collection support and the shared Toolkit snapshot contract. | Author a repeat template and qualify C++ and Lua parity for keyed rows, selection, actions, reorder, and focus after removal. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
 
 ## Dependency and export diagnostics

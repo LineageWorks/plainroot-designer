@@ -33,7 +33,7 @@ constexpr std::array kinds{
     Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field,
     Kind::pagination, Kind::carousel, Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
     Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text, Kind::image, Kind::icon,
-    Kind::list, Kind::list_item, Kind::table};
+    Kind::list, Kind::list_item, Kind::table, Kind::repeat, Kind::row_selection};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -67,7 +67,7 @@ void push_snapshot(std::vector<Document>& snapshots, const Document& document) {
 }
 
 bool applies(const IntegerProperty& property, Kind kind) {
-  return (property.kinds & kind_mask(kind)) != 0;
+  return (property.kinds & kind_mask(kind)).any();
 }
 
 Json encode_properties(const Node& node) {
@@ -104,6 +104,11 @@ Json encode_properties(const Node& node) {
     }
     properties["columns"] = std::move(columns);
   }
+  if (node.kind == Kind::repeat) {
+    properties["collection"] = node.repeat.collection;
+    properties["key_type"] = node.repeat.key_type;
+  }
+  if (!node.model_field.empty()) properties["model_field"] = node.model_field;
   if (!node.secondary_action.empty()) properties["secondary_action"] = node.secondary_action;
   if (node.hide_selection_indicator) properties["show_selection_indicator"] = false;
   if (has_placeholder(node.kind) && !node.placeholder.empty())
@@ -195,6 +200,18 @@ void decode_properties(Node& node, const Json& properties) {
     }
   }
   for (const auto& [key, value] : properties.items()) {
+    if (node.kind == Kind::repeat && key == "collection") {
+      node.repeat.collection = value.get<std::string>();
+      continue;
+    }
+    if (node.kind == Kind::repeat && key == "key_type") {
+      node.repeat.key_type = value.get<std::string>();
+      continue;
+    }
+    if (supports_model_field(node.kind) && key == "model_field") {
+      node.model_field = value.get<std::string>();
+      continue;
+    }
     if (node.kind == Kind::table && key == "collection") {
       node.table.collection = value.get<std::string>();
       continue;
@@ -408,6 +425,8 @@ std::string_view kind_name(Kind kind) {
     case Kind::list: return "list";
     case Kind::list_item: return "list_item";
     case Kind::table: return "table";
+    case Kind::repeat: return "repeat";
+    case Kind::row_selection: return "row_selection";
     case Kind::code_block: return "code_block";
     case Kind::progress_indicator: return "progress_indicator";
     case Kind::text_area: return "text_area";
@@ -451,6 +470,7 @@ std::size_t child_limit(Kind kind) {
     case Kind::scroll:
     case Kind::horizontal_scroll:
     case Kind::tab_page:
+    case Kind::repeat:
     case Kind::scroll_area:
     case Kind::form_field: return 1;
     case Kind::responsive:
@@ -509,7 +529,7 @@ bool has_layout_name(Kind kind) {
 bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }
 
 bool is_boolean(Kind kind) {
-  return kind == Kind::toggle || kind == Kind::checkbox ||
+  return kind == Kind::toggle || kind == Kind::checkbox || kind == Kind::row_selection ||
       kind == Kind::toggle_icon_button || kind == Kind::filter_chip;
 }
 
@@ -524,7 +544,7 @@ bool is_action_button(Kind kind) {
       (is_chip(kind) && kind != Kind::filter_chip);
 }
 
-bool has_primary_action(Kind kind) { return is_action_button(kind) || kind == Kind::link; }
+bool has_primary_action(Kind kind) { return is_action_button(kind) || kind == Kind::link || kind == Kind::row_selection; }
 
 bool supports_icon(Kind kind) {
   return kind == Kind::icon || kind == Kind::icon_button || kind == Kind::toggle_icon_button ||
@@ -611,6 +631,38 @@ const Node* find_node(const Document& document, NodeId id) {
   return found == document.nodes.end() ? nullptr : &*found;
 }
 
+const Node* containing_repeat(const Document& document, const Node& node) {
+  auto parent = node.parent;
+  for (std::size_t depth = 0; depth < maximum_layout_depth && parent != 0; ++depth) {
+    const auto* ancestor = find_node(document, parent);
+    if (!ancestor || ancestor->kind == Kind::repeat) return ancestor;
+    parent = ancestor->parent;
+  }
+  return nullptr;
+}
+
+bool supports_model_field(Kind kind) {
+  return kind == Kind::label || kind == Kind::button || kind == Kind::row_selection;
+}
+
+bool supports_repeat_content(Kind kind) {
+  return supports_model_field(kind) || kind == Kind::row || kind == Kind::column || kind == Kind::wrap ||
+      kind == Kind::card || kind == Kind::padding || kind == Kind::alignment || kind == Kind::adaptive_box;
+}
+
+std::optional<CollectionFields> repeat_fields(const Document& document, NodeId repeat_id) {
+  CollectionFields fields;
+  for (const auto& node : document.nodes) {
+    if (node.model_field.empty()) continue;
+    const auto* scope = containing_repeat(document, node);
+    if (!scope || scope->id != repeat_id) continue;
+    const std::string_view type = node.kind == Kind::row_selection ? "bool" : "text";
+    const auto [field, inserted] = fields.try_emplace(node.model_field, type);
+    if (!inserted && field->second != type) return std::nullopt;
+  }
+  return fields;
+}
+
 std::vector<const Node*> children_of(const Document& document, NodeId parent) {
   std::vector<const Node*> children;
   for (const auto& node : document.nodes)
@@ -676,7 +728,17 @@ bool valid_document(const Document& document) {
   std::set<std::string> page_keys;
   std::set<std::string> progress_keys;
   std::set<std::string> picker_keys;
+  std::map<std::string_view, std::string_view> action_keys;
   for (const auto& node : document.nodes) {
+    const auto* repeat = containing_repeat(document, node);
+    if (repeat && !supports_repeat_content(node.kind)) return false;
+    if ((!node.model_field.empty() && (!repeat || !supports_model_field(node.kind) || !valid_numeric_key(node.model_field))) ||
+        (node.kind == Kind::row_selection && node.model_field.empty())) return false;
+    if (node.kind == Kind::repeat) {
+      if (node.repeat.collection.empty() || !valid_numeric_key(node.repeat.collection) ||
+          std::ranges::find(table_key_types, node.repeat.key_type) == table_key_types.end() ||
+          !repeat_fields(document, node.id)) return false;
+    } else if (node.repeat != RepeatProperties{}) return false;
     const bool multiline = node.kind == Kind::markdown || node.kind == Kind::paragraph ||
         node.kind == Kind::text_area || node.kind == Kind::code_block;
     if (node.id <= 0 || node.id >= document.next_id || !seen.insert(node.id).second ||
@@ -691,6 +753,11 @@ bool valid_document(const Document& document) {
          node.kind != Kind::search_field && !is_date_time_picker(node.kind) &&
          !multiline && node.kind != Kind::slot))
       return false;
+    if (has_primary_action(node.kind)) {
+      const std::string_view type = repeat ? std::string_view(repeat->repeat.key_type) : std::string_view{};
+      const auto [action, inserted] = action_keys.try_emplace(node.action, type);
+      if (!inserted && action->second != type) return false;
+    }
     if ((node.kind == Kind::paragraph || node.kind == Kind::code_block) &&
         !valid_paragraph_text(node.value)) return false;
     if (node.kind == Kind::rich_text ? !valid_rich_spans(node.spans) : !node.spans.empty())

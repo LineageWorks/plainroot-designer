@@ -231,6 +231,18 @@ int main() {
   table.nodes[0].table.columns.front().width_weight = 2;
   table.nodes[0].table.columns.back().field = "name";
   if (!check(!generate_views(table), "Reject duplicate table projection fields")) return 1;
+  Document repeat{{{1, Kind::repeat, "Tasks", {}, {}, false},
+                   {2, Kind::row, "Row", {}, {}, false, 1},
+                   {3, Kind::label, "Sample", {}, {}, false, 2},
+                   {4, Kind::row_selection, "Select", {}, "items.select", false, 2}}, 5};
+  repeat.nodes.front().repeat = {"tasks", "text"};
+  repeat.nodes[2].model_field = "name";
+  repeat.nodes.back().model_field = "selected";
+  const auto repeat_bytes = encode_document(repeat);
+  if (!check(repeat_bytes && decode_document(*repeat_bytes) == repeat &&
+             !move_node(repeat, 4, 0, 0), "Repeat bindings require a compatible template parent")) return 1;
+  repeat.nodes.back().model_field = "name";
+  if (!check(!generate_views(repeat), "Reject contradictory repeat field types")) return 1;
   Document tabs{{
       {1, Kind::tabs, "Document tabs", {}, {}, false},
       {2, Kind::tab_page, "First", {}, {}, false, 1},

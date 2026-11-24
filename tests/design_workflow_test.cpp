@@ -1019,6 +1019,49 @@ int main(int argc, char** argv) {
     }
   }
 
+  {
+    const auto path = (temporary.path / "repeat.json").string();
+    if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+    ui.open(path);
+    const auto field = [&](std::string_view name, std::string_view text) {
+      return set_property(name, PLAINROOT_UI_WIDGET_TEXT_FIELD, text);
+    };
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !act("Row selection", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !fixture::named(root, "Select a repeat template to add row selection.") ||
+        !act("Repeat", PLAINROOT_UI_WIDGET_BUTTON) || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !act("Inspect selection") || !field("Widget label", "Sample task") ||
+        !field("Model field ID", "title") || !act("Apply properties") || !act("Close side sheet") ||
+        !act("Row selection", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !field("Model field ID", "title") || !act("Apply properties") ||
+        !fixture::named(root, "Use different field IDs for text and selection.") ||
+        !field("Model field ID", "selected") || !act("Checked in preview", PLAINROOT_UI_WIDGET_SWITCH) ||
+        !act("Apply properties") || !act("Close side sheet") || !undo() || !redo() || !save()) {
+      std::cerr << "Repeat authoring must edit scoped model fields and preserve an undoable row selection\n";
+      return 1;
+    }
+    const auto bytes = read_design_file(path);
+    const auto document = bytes ? decode_document(*bytes) : std::nullopt;
+    if (!document || document->nodes.size() != 4) {
+      std::cerr << "Repeat authoring must save a template and two controls: " << bytes.value_or("") << '\n';
+      return 1;
+    }
+    const auto& repeated = document->nodes.front();
+    const auto fields = repeat_fields(*document, repeated.id);
+    if (repeated.kind != Kind::repeat || !fields || *fields != CollectionFields{{"selected", "bool"}, {"title", "text"}} ||
+        document->nodes.back().kind != Kind::row_selection || !document->nodes.back().checked) {
+      std::cerr << "Unexpected saved Repeat model or selection: " << *bytes << '\n';
+      return 1;
+    }
+    ui.open(path);
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !fixture::named(root, "Sample task", PLAINROOT_UI_WIDGET_LABEL) ||
+        !fixture::named(root, "Row selection", PLAINROOT_UI_WIDGET_CHECKBOX)) {
+      std::cerr << "Reopening must restore the bound sample caption and native row selection\n";
+      return 1;
+    }
+  }
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

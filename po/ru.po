@@ -2136,3 +2136,31 @@ msgstr "Хотя бы у одного столбца вес ширины дол�
 #: src/designer_table.cpp:162
 msgid "New column"
 msgstr "Новый столбец"
+
+#: src/designer_layout.cpp:165 src/designer_ui.cpp:458
+msgid "Repeat"
+msgstr "Повтор"
+
+#: src/designer_layout.cpp:166 src/designer_ui.cpp:467
+msgid "Row selection"
+msgstr "Выбор строки"
+
+#: src/designer_repeat.cpp:12
+msgid "Model field ID"
+msgstr "Идентификатор поля модели"
+
+#: src/designer_repeat.cpp:54
+msgid "Enter the Boolean field for this row’s selection."
+msgstr "Укажите логическое поле для выбора этой строки."
+
+#: src/designer_repeat.cpp:59
+msgid "Use different field IDs for text and selection."
+msgstr "Используйте разные идентификаторы полей для текста и выбора."
+
+#: src/designer_ui.cpp:307
+msgid "Checked in preview"
+msgstr "Отмечено в предпросмотре"
+
+#: src/designer_ui.cpp:463
+msgid "Select a repeat template to add row selection."
+msgstr "Выберите шаблон повтора, чтобы добавить выбор строки."

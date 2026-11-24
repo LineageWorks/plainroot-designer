@@ -27,6 +27,7 @@ RICH_TEXT = Path(sys.argv[19]).resolve()
 MEDIA = Path(sys.argv[20]).resolve()
 LIST = Path(sys.argv[21]).resolve()
 TABLE = Path(sys.argv[22]).resolve()
+REPEAT = Path(sys.argv[23]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -447,6 +448,19 @@ def test_table(project):
     assert source.read_bytes() == original
 
 
+def test_repeat(project):
+    source = project / "repeat.hpp"
+    run("--export-cpp", REPEAT, source)
+    original = source.read_bytes()
+    output = project / "repeat-cpp-copy"
+    run("--import-cpp", project, source.name, "create", output)
+    document = json.loads((output / "view.json").read_bytes())
+    assert [node["label"] for node in document["nodes"]] == ["column", "[repeat]", "After list"]
+    report = json.loads((output / "import-report.json").read_bytes())
+    assert report["nodes"][1]["status"] == "opaque"
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -482,6 +496,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_media(project)
         test_list(project)
         test_table(project)
+        test_repeat(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

@@ -1,8 +1,10 @@
 #pragma once
 
 #include <array>
+#include <bitset>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -41,7 +43,7 @@ enum class Kind {
   assist_chip, filter_chip, suggestion_chip, input_chip,
   date_picker, time_picker,
   link, rich_text,
-  image, icon, list, list_item, table,
+  image, icon, list, list_item, table, repeat, row_selection,
 };
 
 struct NumericProperties {
@@ -126,6 +128,13 @@ struct TableProperties {
   bool operator==(const TableProperties&) const = default;
 };
 
+struct RepeatProperties {
+  std::string collection;
+  std::string key_type = "text";
+
+  bool operator==(const RepeatProperties&) const = default;
+};
+
 struct Node {
   NodeId id = 0;
   Kind kind = Kind::label;
@@ -189,6 +198,8 @@ struct Node {
   unsigned icon_size = 24;
   bool decorative = false;
   TableProperties table{};
+  RepeatProperties repeat{};
+  std::string model_field{};
 
   bool operator==(const Node&) const = default;
 };
@@ -198,11 +209,13 @@ struct IntegerProperty {
   unsigned Node::*value;
   unsigned minimum;
   unsigned maximum;
-  std::uint64_t kinds;
+  std::bitset<128> kinds;
   bool omit_zero = false;
 };
 
-constexpr std::uint64_t kind_mask(Kind kind) { return std::uint64_t{1} << static_cast<unsigned>(kind); }
+constexpr std::bitset<128> kind_mask(Kind kind) {
+  return std::bitset<128>{1} << static_cast<unsigned>(kind);
+}
 
 inline constexpr unsigned maximum_flex_weight = 100;
 inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column) |
@@ -220,13 +233,14 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::date_picker) | kind_mask(Kind::time_picker) |
     kind_mask(Kind::link) | kind_mask(Kind::rich_text) |
     kind_mask(Kind::image) | kind_mask(Kind::icon) |
-    kind_mask(Kind::list) | kind_mask(Kind::list_item) | kind_mask(Kind::table);
+    kind_mask(Kind::list) | kind_mask(Kind::list_item) | kind_mask(Kind::table) |
+    kind_mask(Kind::repeat) | kind_mask(Kind::row_selection);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
         kind_mask(Kind::row) | kind_mask(Kind::column) | kind_mask(Kind::adaptive_grid) |
         kind_mask(Kind::grid) | kind_mask(Kind::wrap) | kind_mask(Kind::adaptive_box) |
-        kind_mask(Kind::centered_row) | kind_mask(Kind::radio_group) | kind_mask(Kind::list_box)},
+        kind_mask(Kind::centered_row) | kind_mask(Kind::radio_group) | kind_mask(Kind::list_box) | kind_mask(Kind::repeat)},
     IntegerProperty{"spacing", &Node::form_spacing, 0, 64, kind_mask(Kind::form_field)},
     IntegerProperty{"padding", &Node::padding, 0, 256, kind_mask(Kind::padding)},
     IntegerProperty{"columns", &Node::columns, 1, 12, kind_mask(Kind::adaptive_grid) | kind_mask(Kind::grid)},
@@ -307,6 +321,11 @@ std::string page_binding(const Node& node);
 std::string progress_binding(const Node& node);
 std::string picker_binding(const Node& node);
 const Node* find_node(const Document& document, NodeId id);
+const Node* containing_repeat(const Document& document, const Node& node);
+bool supports_model_field(Kind kind);
+bool supports_repeat_content(Kind kind);
+using CollectionFields = std::map<std::string, std::string, std::less<>>;
+std::optional<CollectionFields> repeat_fields(const Document& document, NodeId repeat_id);
 bool rename_node(Document& document, NodeId id, std::string_view label);
 std::vector<const Node*> children_of(const Document& document, NodeId parent);
 bool move_node(Document& document, NodeId id, NodeId parent, NodeId before);

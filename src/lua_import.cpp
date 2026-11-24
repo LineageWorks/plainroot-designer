@@ -37,7 +37,7 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::split_button, Kind::form_field, Kind::pagination, Kind::carousel,
                              Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
                              Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text, Kind::image, Kind::icon,
-                             Kind::list, Kind::list_item, Kind::table,
+                             Kind::list, Kind::list_item, Kind::table, Kind::repeat, Kind::row_selection,
                              Kind::progress_indicator,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
@@ -59,6 +59,13 @@ bool valid_tab_record(const LuaLiteral& page) {
   if (title && title->type == Type::table) title = title->field("message");
   return valid_label(scalar(title, Type::string)) && children && children->type == Type::table &&
       children->fields.size() == 1 && children->fields.front().key.empty();
+}
+
+bool keyed_row_action(const LuaLiteral* arguments) {
+  if (!arguments || arguments->type != Type::table || arguments->fields.size() != 1) return false;
+  const auto* item = arguments->field("item_key");
+  return item && item->type == Type::table && item->fields.size() == 1 &&
+      scalar(item->field("key"), Type::boolean) == "true";
 }
 
 class ViewReader {
@@ -125,15 +132,19 @@ class ViewReader {
     bool opaque = !kind;
     if (kind) {
       node.kind = *kind;
+      const auto* scope = containing_repeat(document_, node);
       if ((node.kind == Kind::tab_page && (!container || container->kind != Kind::tabs)) ||
           (in_list != (node.kind == Kind::list_item)) ||
+          (scope && !supports_repeat_content(node.kind)) ||
+          (!scope && node.kind == Kind::row_selection) ||
           (node.kind == Kind::tabs && children && !std::ranges::all_of(children->fields, valid_tab_record)) ||
           (initial && (!initial_index || !children || *initial_index >= children->fields.size())) ||
           (header && (!header_index || !children || *header_index >= children->fields.size() ||
            scalar(children->fields[*header_index].field("type"), Type::string) != "button")) ||
           !recover_properties(literal, node, issues) ||
+          (!scope && !node.model_field.empty()) ||
           (node.kind == Kind::form_field && !valid_form_child(literal, children)) ||
-          ((child_limit(node.kind) == 1 || node.kind == Kind::split_pane) &&
+          (((child_limit(node.kind) == 1 && node.kind != Kind::repeat) || node.kind == Kind::split_pane) &&
            (!children || children->fields.size() != child_limit(node.kind))) ||
           (is_layout(node.kind) && children &&
            (children->type != Type::table || children->fields.size() > child_limit(node.kind) ||
@@ -151,6 +162,8 @@ class ViewReader {
         source_fingerprint(bytes), std::move(issues)});
     const auto position = document_.nodes.size();
     document_.nodes.push_back(std::move(node));
+    if (!opaque && *kind == Kind::repeat)
+      return recover(*literal.field("template"), document_.nodes.back().id, depth + 1);
     if (!opaque && is_layout(*kind) && children) {
       const auto id = document_.nodes.back().id;
       for (std::size_t index = 0; index < children->fields.size(); ++index) {
@@ -195,6 +208,15 @@ class ViewReader {
       (void)get("children");
       node.label = kind_name(node.kind);
       if (node.kind == Kind::row || node.kind == Kind::column) node.spacing = 0;
+    }
+    if (node.kind == Kind::repeat) {
+      if (!get("template") || literal.field("template")->type != Type::table || literal.field("children"))
+        return false;
+      node.repeat.collection = scalar(get("collection"), Type::string);
+      if (node.repeat.collection.empty() || !valid_numeric_key(node.repeat.collection)) return false;
+      if (const auto* key = get("key_type")) node.repeat.key_type = scalar(key, Type::string);
+      else issue(issues, Issue::unsupported_property, literal.range, "collection key type");
+      if (std::ranges::find(table_key_types, node.repeat.key_type) == table_key_types.end()) return false;
     }
     if (node.kind == Kind::form_field) {
       node.label = message(get("label"), issues);
@@ -256,9 +278,17 @@ class ViewReader {
     }
     switch (node.kind) {
       case Kind::label: case Kind::button: case Kind::split_button: case Kind::toggle: case Kind::checkbox:
+      case Kind::row_selection:
       case Kind::assist_chip: case Kind::filter_chip: case Kind::suggestion_chip: case Kind::input_chip:
       case Kind::icon_button: case Kind::toggle_icon_button: case Kind::fab: case Kind::extended_fab: {
         const auto* field = get("text");
+        if ((node.kind == Kind::label || node.kind == Kind::button) && field && field->type == Type::table &&
+            field->fields.size() == 1 && field->field("item")) {
+          node.model_field = scalar(field->field("item"), Type::string);
+          if (node.model_field.empty() || !valid_numeric_key(node.model_field)) return false;
+          node.label = node.model_field;
+          break;
+        }
         const auto text = message(field, issues);
         if (valid_label(text)) node.label = text;
         else if (node.kind != Kind::label || !literal.field("binding")) return false;
@@ -455,9 +485,19 @@ class ViewReader {
         if (bundled_icon_id(node.icon) == 0) return false;
       } else if (node.kind != Kind::extended_fab) return false;
     }
-    if (is_action_button(node.kind)) {
+    if (node.kind == Kind::row_selection) {
+      node.action = scalar(get("action"), Type::string);
+      const auto* checked = get("checked");
+      if (!checked || checked->type != Type::table || checked->fields.size() != 1) return false;
+      node.model_field = scalar(checked->field("item"), Type::string);
+      if (!valid_action_id(node.action) || !valid_numeric_key(node.model_field) ||
+          node.model_field.empty() || !keyed_row_action(get("arguments"))) return false;
+    } else if (is_action_button(node.kind)) {
       node.action = scalar(get("action"), Type::string);
       if (!valid_action_id(node.action)) return false;
+      if (node.kind == Kind::button && containing_repeat(document_, node) &&
+          !keyed_row_action(get("arguments")))
+        issue(issues, Issue::unsupported_property, literal.range, "keyed row action arguments");
       if (node.kind == Kind::split_button) {
         node.secondary_action = scalar(get("secondary_action"), Type::string);
         if (!valid_action_id(node.secondary_action) || node.secondary_action == node.action) return false;

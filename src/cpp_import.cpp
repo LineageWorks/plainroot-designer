@@ -165,7 +165,9 @@ std::size_t Reader::widget(TSNode expression) {
   Widget item{};
   item.source = range(expression);
   const auto name = call(expression);
-  if (native_constructor(name)) {
+  if (name == "plainroot_toolkit_model_repeat_get_root_v1") {
+    opaque(item, "repeat", Issue::unsupported_widget);
+  } else if (native_constructor(name)) {
     if (!known_widget(item, name, children(field(expression, "arguments")))) {
       const std::string_view prefix = name.starts_with("plainroot_toolkit_model_")
           ? "plainroot_toolkit_model_" : "plainroot_ui_";

@@ -2108,3 +2108,31 @@ msgstr ""
 #: src/designer_table.cpp:162
 msgid "New column"
 msgstr ""
+
+#: src/designer_layout.cpp:165 src/designer_ui.cpp:458
+msgid "Repeat"
+msgstr ""
+
+#: src/designer_layout.cpp:166 src/designer_ui.cpp:467
+msgid "Row selection"
+msgstr ""
+
+#: src/designer_repeat.cpp:12
+msgid "Model field ID"
+msgstr ""
+
+#: src/designer_repeat.cpp:54
+msgid "Enter the Boolean field for this row’s selection."
+msgstr ""
+
+#: src/designer_repeat.cpp:59
+msgid "Use different field IDs for text and selection."
+msgstr ""
+
+#: src/designer_ui.cpp:307
+msgid "Checked in preview"
+msgstr ""
+
+#: src/designer_ui.cpp:463
+msgid "Select a repeat template to add row selection."
+msgstr ""

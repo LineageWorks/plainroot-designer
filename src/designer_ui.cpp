@@ -304,6 +304,7 @@ void DesignerUi::refresh_inspector() {
   if (is_boolean(node->kind) || progress)
     replace_text(checked_, progress ? _("Initially indeterminate")
         : node->kind == Kind::filter_chip ? _("Initially selected")
+        : node->kind == Kind::row_selection ? _("Checked in preview")
         : node->kind != Kind::toggle ? _("Initially checked") : _("Initially on"));
   switch (node->kind) {
     case Kind::text_field:
@@ -319,7 +320,8 @@ void DesignerUi::refresh_inspector() {
     case Kind::toggle:
     case Kind::toggle_icon_button:
     case Kind::filter_chip:
-    case Kind::checkbox: (void)plainroot_ui_switch_set_checked_v1(checked_, node->checked); break;
+    case Kind::checkbox:
+    case Kind::row_selection: (void)plainroot_ui_switch_set_checked_v1(checked_, node->checked); break;
     default: break;
   }
   refresh_component_fields(*node);
@@ -451,6 +453,21 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.table.collection = "table_" + std::to_string(id);
       node.table.columns.push_back({"name", _("Name"), 1, _("Sample text")});
       break;
+    case Command::add_repeat:
+      node.kind = Kind::repeat;
+      node.label = _("Repeat");
+      node.repeat.collection = "items_" + std::to_string(id);
+      break;
+    case Command::add_row_selection:
+      if (!containing_repeat(document, node)) {
+        status(_("Select a repeat template to add row selection."));
+        return;
+      }
+      node.kind = Kind::row_selection;
+      node.label = _("Row selection");
+      node.model_field = "selected";
+      node.action = "items.select";
+      break;
     case Command::add_padding: node.kind = Kind::padding; node.label = _("Padding"); break;
     case Command::add_scroll: node.kind = Kind::scroll; node.label = _("Vertical scroll area"); break;
     case Command::add_horizontal_scroll:
@@ -558,9 +575,11 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     node.selection = {{{1, _("First option")}, {2, _("Second option")}}, 1};
   const bool with_page = node.kind == Kind::tabs;
   const bool with_list_item = node.kind == Kind::list;
+  const bool with_repeat_row = node.kind == Kind::repeat;
   const bool with_input = node.kind == Kind::form_field;
   const bool with_slide = node.kind == Kind::carousel;
-  if ((with_page || with_input || with_slide || with_list_item) && (document.nodes.size() + 2 > maximum_nodes ||
+  if ((with_page || with_input || with_slide || with_list_item || with_repeat_row) &&
+      (document.nodes.size() + 2 > maximum_nodes ||
                                     document.next_id == std::numeric_limits<NodeId>::max())) {
     status(_("The design has reached its widget limit."));
     return;
@@ -576,6 +595,10 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     selected = document.next_id++;
     document.nodes.insert(inserted + 1, Node{.id = selected, .kind = Kind::list_item,
         .label = _("List item"), .value = {}, .action = {}, .parent = id});
+  } else if (with_repeat_row) {
+    selected = document.next_id++;
+    document.nodes.insert(inserted + 1, Node{.id = selected, .kind = Kind::row,
+        .label = _("Row"), .value = {}, .action = {}, .parent = id});
   } else if (with_input) {
     document.nodes.insert(inserted + 1, Node{.id = document.next_id++, .kind = Kind::text_field,
         .label = _("Text field"), .value = {}, .action = {}, .parent = id});
@@ -622,6 +645,7 @@ void DesignerUi::apply() {
     case Kind::toggle:
     case Kind::toggle_icon_button:
     case Kind::filter_chip:
+    case Kind::row_selection:
     case Kind::checkbox: {
       std::uint32_t checked = 0;
       if (plainroot_ui_switch_get_checked_v1(checked_, &checked) != PLAINROOT_UI_RESULT_OK)
@@ -802,6 +826,8 @@ void DesignerUi::run(Command command) {
     case Command::add_list:
     case Command::add_list_item:
     case Command::add_table:
+    case Command::add_repeat:
+    case Command::add_row_selection:
     case Command::add_pagination:
     case Command::add_carousel:
     case Command::add_date_picker:
