@@ -27,11 +27,62 @@ host. The per-view limit remains 32 nodes.
 | Gate | Evidence |
 | --- | --- |
 | Baseline | The legacy settings form remains in `tests/settings.json` and runs in both generated hosts. The component inventory and target dispositions are in the family study. |
-| Editing | The Designer workflow test covers keyboard search, insertion, inspection, undo, focus navigation to Code and Export, and drag and drop on the native workspace. The first-time-user trial in the family study remains open. |
+| Editing | The Designer workflow test covers keyboard search, insertion, inspection, undo, focus navigation to Code and Export, and drag and drop. The installed keyboard replay passed the complete edit and export workflow at phone, tablet, and laptop sizes. First-time participant results remain open. |
 | Nested layouts and properties | The document test covers v1 migration, stable IDs, child constraints, cycles, and transactional edits. The nested generated form exercises responsive geometry, synchronized numeric bindings, and required-field validation in C++ and Lua. |
 | Routed application | The application fixture loads the generated manifest, verifies two routes and separate partial overrides, mounts a named native slot, rejects invalid references and shortcut conflicts, and keeps a dirty draft across navigation and resize. The localized fixture runs in English, German, Russian, Arabic, and Hebrew. Its window smoke test exercises About, the generated dialog, shortcut registration, and FileChooser cancellation. |
 
 The routed fixture lives in [tests/application.json](../tests/application.json).
+
+## Keyboard editing acceptance
+
+The installed Designer from `e3aa7be` ran in private Wayland sessions at
+390×844 and 1366×768 in English and 768×1024 in Arabic. The staged SDK used
+UI 0.34.16, Toolkit 0.22.15 at `419ab47`, Toolkit Lua 0.9.1, Render 0.16.4,
+and Markdown viewer 0.1.1. Virtual keyboard input drove the app and an XDG
+FileChooser fixture returned the selected paths. The focus trace observed
+the accessibility tree during rendering.
+
+Start Designer in the desired display profile with a writable copy of
+[settings.json](../tests/settings.json). Press Ctrl+O and choose that copy.
+Use Tab and Enter to open Widgets if needed. In English, search for
+`lab`, then Tab to **Label** and press Enter. In Arabic, Tab to the
+localized **Label** entry. Tab to the added outline row and press Enter.
+The inspector focuses **Widget label**. Enter a new caption and apply
+the properties. Press Escape to return focus to the edited outline row,
+then Ctrl+Z to restore its original caption and Ctrl+S to save.
+
+At phone width, close **Widgets** to return to the workspace. Tab to
+**Preview** and use the next arrow to select **Code**. Tab to **Export**,
+press Enter, and choose a destination for the C++ file.
+Use the **Code language** controls to switch from C++ to Lua and
+export again. The forward arrow is Right in English and Left in Arabic.
+Close and reopen the saved design with Ctrl+W and Ctrl+O.
+
+Each save retained the five original widget IDs and the new label with its
+initial caption. Focus returned to the edited row when the sheet closed.
+The GUI exports matched fresh CLI exports byte for byte. On all three
+runs, the exported C++ header compiled into the paired host fixture and
+the Lua export loaded through Toolkit Lua. The host fixture checked the
+text, boolean and action callbacks and the native Markdown slot.
+[Paired host fixture](../tests/generated_view_test.cpp)
+
+### First-time participant trial
+
+Give each of five people who have never used Designer a fresh writable copy
+of the fixture, an empty export folder, and the same installed build. Start
+Designer before reading the task. Use this prompt for each participant.
+
+> Open the supplied settings design. Add a label, change its caption in
+> Properties, and undo the caption change while keeping the label. Save the
+> design, export both C++ and Lua, and reopen the saved design.
+
+Start a ten-minute timer after reading the prompt. Observe silently and
+record elapsed time, completed tasks, requests for help, wrong insertion
+points, focus problems, and recovery steps. Use participant numbers in
+the record. Count a run when the participant completes the task within
+ten minutes without coaching and the saved design and both exported files
+match the requested outcome. The gate requires four qualifying runs out
+of five. Participant results are pending.
 
 ## IDE shell acceptance
 
