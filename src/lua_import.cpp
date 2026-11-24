@@ -3,6 +3,7 @@
 #include "component_appearance.hpp"
 #include "layout_choices.hpp"
 #include "picker_properties.hpp"
+#include "rich_text_properties.hpp"
 #include "lua_literals.hpp"
 
 #include <algorithm>
@@ -35,7 +36,7 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab,
                              Kind::split_button, Kind::form_field, Kind::pagination, Kind::carousel,
                              Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
-                             Kind::date_picker, Kind::time_picker,
+                             Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text,
                              Kind::progress_indicator,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
@@ -263,6 +264,38 @@ class ViewReader {
         node.value = message(get("text"), issues);
         if (!valid_paragraph_text(node.value)) return false;
         break;
+      case Kind::link:
+        node.label = message(get("text"), issues);
+        node.action = scalar(get("action"), Type::string);
+        if (!valid_label(node.label) || !valid_action_id(node.action)) return false;
+        break;
+      case Kind::rich_text: {
+        if (const auto* name = get("accessible_name")) {
+          node.label = message(name, issues);
+          if (!valid_label(node.label)) return false;
+        }
+        const auto* spans = get("spans");
+        if (!spans || spans->type != Type::table || spans->fields.empty() ||
+            spans->fields.size() > maximum_rich_spans) return false;
+        for (const auto& entry : spans->fields) {
+          if (!entry.key.empty() || entry.type != Type::table) return false;
+          RichSpan span{std::string(scalar(entry.field("id"), Type::string)),
+                        std::string(message(entry.field("text"), issues))};
+          if (const auto* style = entry.field("style")) {
+            if (style->type != Type::string || style->text.empty()) return false;
+            if (style->text != "plain") span.style = style->text;
+          }
+          if (const auto* action = entry.field("action")) {
+            span.action = scalar(action, Type::string);
+            if (!valid_action_id(span.action)) return false;
+          }
+          if (entry.fields.size() != 2U + (entry.field("style") != nullptr) +
+                                         (entry.field("action") != nullptr)) return false;
+          node.spans.push_back(std::move(span));
+        }
+        if (!valid_rich_spans(node.spans)) return false;
+        break;
+      }
       case Kind::code_block: {
         node.label = message(get("accessible_name"), issues);
         node.value = scalar(get("text"), Type::string);

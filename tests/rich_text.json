@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "next_id": 3,
+  "root": {"kind":"column","spacing":12},
+  "nodes": [
+    {"id":1,"kind":"link","label":"Read the guide","value":"","action":"guide.open","checked":false,"parent":0,"properties":{"flex":1}},
+    {"id":2,"kind":"rich_text","label":"Reference links","value":"","action":"","checked":false,"parent":0,
+      "properties":{"flex":1,"spans":[
+        {"id":"intro","text":"Use "},
+        {"id":"topic","text":"the reference","style":"bold","action":"reference.open"},
+        {"id":"separator","text":" or "},
+        {"id":"support","text":"contact support","style":"italic","action":"support.open"},
+        {"id":"important","text":" when needed","style":"bold_italic"},
+        {"id":"underlined","text":" for this application","style":"underline"},
+        {"id":"obsolete","text":". Old example","style":"strikethrough"},
+        {"id":"command","text":"\nplainroot-designer","style":"code"}
+      ]}}
+  ]
+}

@@ -3,6 +3,7 @@
 #include "component_appearance.hpp"
 #include "layout_choices.hpp"
 #include "picker_properties.hpp"
+#include "rich_text_properties.hpp"
 
 #include <charconv>
 #include <cmath>
@@ -601,10 +602,23 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
       issue(widget, Issue::host_callback, range(args[weight + 1]), "binding");
     return true;
   }
+  if (name == "plainroot_ui_link_create_v1" && args.size() == 8) {
+    node.kind = Kind::link;
+    flex(widget, args[5]);
+    const auto destination = counted_text(args[3], args[4]);
+    if (generated_append_ && bytes(args[6]) == "link_action" &&
+        destination && !destination->translated && valid_action_id(destination->value))
+      node.action = destination->value;
+    else {
+      node.action = "imported.link";
+      issue(widget, Issue::host_callback, range(args[6]), "link target policy");
+    }
+    return caption(widget, args[1], args[2]);
+  }
   if (name == "plainroot_ui_rich_text_create_v1" && args.size() == 3) {
     node.kind = Kind::paragraph;
     if (number(args[1]) != 0) issue(widget, Issue::unsupported_property, range(args[1]), "width");
-    flex(widget, args[2]);
+    widget.rich_text_flex = args[2];
     return true;
   }
   if (name == "plainroot_ui_code_block_create_v1" && args.size() == 6) {
@@ -693,6 +707,22 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
         return;
       }
     }
+  } else if (name == "append_rich_span" && generated_append_ && args.size() == 6 &&
+             (item.node.kind == Kind::paragraph || item.node.kind == Kind::rich_text) && item.node.value.empty()) {
+    const auto id = literal(args[1]);
+    const auto message = literal(args[3]);
+    const auto action = literal(args[5]);
+    const auto style = std::ranges::find(rich_text_styles, bytes(args[4]), &AppearanceOption::cpp_constant);
+    if (id && message && action && style != rich_text_styles.end()) {
+      auto spans = item.node.spans;
+      spans.push_back({id->value, message->value, std::string(style->token), action->value});
+      if (valid_rich_spans(spans)) {
+        item.node.kind = Kind::rich_text;
+        item.node.spans = std::move(spans);
+        issue(item, Issue::unmapped_text_metadata, range(args[2]), "span context");
+        return;
+      }
+    }
   } else if (name == "plainroot_ui_rich_text_append_v1" && item.node.kind == Kind::paragraph &&
              args.size() == 9 && bytes(args[3]) == "PLAINROOT_UI_COLOR_ON_SURFACE_V3" &&
              number(args[4]) == 0 && bytes(args[5]) == "nullptr" && number(args[6]) == 0 &&
@@ -705,7 +735,8 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
   } else if (name == "plainroot_ui_widget_set_accessible_name_v1" &&
              (item.node.kind == Kind::text_field || has_placeholder(item.node.kind) ||
               has_layout_name(item.node.kind) || has_selection_options(item.node.kind) ||
-              item.node.kind == Kind::code_block || item.node.kind == Kind::progress_indicator) &&
+              item.node.kind == Kind::code_block || item.node.kind == Kind::progress_indicator ||
+              item.node.kind == Kind::paragraph || item.node.kind == Kind::rich_text) &&
              args.size() == 3 && caption(item, args[1], args[2])) {
     return;
   } else if (name == "record_progress" && item.node.kind == Kind::progress_indicator && args.size() == 2) {

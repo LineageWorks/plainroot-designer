@@ -1852,3 +1852,87 @@ msgstr "ДП"
 #: src/designer_ui.cpp:487
 msgid "PM"
 msgstr "ПП"
+
+#: src/designer_layout.cpp:131 src/designer_ui.cpp:484
+msgid "Link"
+msgstr "Ссылка"
+
+#: src/designer_layout.cpp:132 src/designer_ui.cpp:489
+msgid "Rich text"
+msgstr "Форматированный текст"
+
+#: src/designer_rich_text.cpp:9
+msgid "Text spans"
+msgstr "Фрагменты текста"
+
+#: src/designer_rich_text.cpp:10 src/designer_rich_text.cpp:47
+msgid "Span to edit"
+msgstr "Редактируемый фрагмент"
+
+#: src/designer_rich_text.cpp:14
+msgid "Add span"
+msgstr "Добавить фрагмент"
+
+#: src/designer_rich_text.cpp:15
+msgid "Remove span"
+msgstr "Удалить фрагмент"
+
+#: src/designer_rich_text.cpp:16
+msgid "Move span up"
+msgstr "Переместить фрагмент вверх"
+
+#: src/designer_rich_text.cpp:17
+msgid "Move span down"
+msgstr "Переместить фрагмент вниз"
+
+#: src/designer_rich_text.cpp:19
+msgid "Span text"
+msgstr "Текст фрагмента"
+
+#: src/designer_rich_text.cpp:20
+msgid "Span style"
+msgstr "Стиль фрагмента"
+
+#: src/designer_rich_text.cpp:22
+msgid "Plain text"
+msgstr "Обычный текст"
+
+#: src/designer_rich_text.cpp:22
+msgid "Bold"
+msgstr "Полужирный"
+
+#: src/designer_rich_text.cpp:22
+msgid "Italic"
+msgstr "Курсив"
+
+#: src/designer_rich_text.cpp:22
+msgid "Bold italic"
+msgstr "Полужирный курсив"
+
+#: src/designer_rich_text.cpp:23
+msgid "Underline"
+msgstr "Подчёркнутый"
+
+#: src/designer_rich_text.cpp:23
+msgid "Strikethrough"
+msgstr "Зачёркнутый"
+
+#: src/designer_rich_text.cpp:24
+msgid "Link action ID"
+msgstr "Идентификатор действия ссылки"
+
+#: src/designer_rich_text.cpp:86
+msgid "Enter span text using spaces and line breaks."
+msgstr "Введите текст фрагмента, используя пробелы и переносы строк."
+
+#: src/designer_rich_text.cpp:97 src/designer_rich_text.cpp:136
+msgid "Use at most 2048 bytes across all spans."
+msgstr "Общий размер всех фрагментов не должен превышать 2048 байт."
+
+#: src/designer_rich_text.cpp:133
+msgid "New span"
+msgstr "Новый фрагмент"
+
+#: src/designer_ui.cpp:490
+msgid "Sample text"
+msgstr "Пример текста"

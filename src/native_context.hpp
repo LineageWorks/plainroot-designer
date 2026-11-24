@@ -6,11 +6,14 @@
 
 namespace plainroot::designer {
 
-inline plainroot_ui_context* create_context(const char* language, std::uint32_t direction) {
+inline plainroot_ui_context* create_context(const char* language, std::uint32_t direction,
+                                            bool rich_text_emphasis = false) {
   plainroot_toolkit_font_resolver_options_v1 font_options{};
   font_options.struct_size = sizeof(font_options);
   font_options.language = language;
-  auto* fonts = plainroot_toolkit_font_set_create_v1(&font_options);
+  auto* fonts = rich_text_emphasis
+      ? plainroot_toolkit_font_set_create_with_emphasis_v1(&font_options)
+      : plainroot_toolkit_font_set_create_v1(&font_options);
   if (!fonts) return nullptr;
 
   plainroot_ui_context_options_v5 options{};

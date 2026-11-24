@@ -20,6 +20,7 @@ inline constexpr std::size_t maximum_badge_label_bytes = 16;
 inline constexpr std::size_t maximum_form_description_bytes = 512;
 inline constexpr std::size_t maximum_document_bytes = 256 * 1024;
 inline constexpr std::size_t maximum_selection_options = 64;
+inline constexpr std::size_t maximum_rich_spans = 32;
 inline constexpr unsigned maximum_scroll_extent = 4096;
 
 using NodeId = std::int32_t;
@@ -33,6 +34,7 @@ enum class Kind {
   icon_button, toggle_icon_button, fab, extended_fab, split_button, form_field, pagination, carousel,
   assist_chip, filter_chip, suggestion_chip, input_chip,
   date_picker, time_picker,
+  link, rich_text,
 };
 
 struct NumericProperties {
@@ -91,6 +93,15 @@ struct PickerProperties {
   bool operator==(const PickerProperties&) const = default;
 };
 
+struct RichSpan {
+  std::string id;
+  std::string text;
+  std::string style{};
+  std::string action{};
+
+  bool operator==(const RichSpan&) const = default;
+};
+
 struct Node {
   NodeId id = 0;
   Kind kind = Kind::label;
@@ -147,6 +158,7 @@ struct Node {
   unsigned page_index = 0;
   bool hide_selection_indicator = false;
   PickerProperties picker{};
+  std::vector<RichSpan> spans{};
 
   bool operator==(const Node&) const = default;
 };
@@ -175,7 +187,8 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::extended_fab) | kind_mask(Kind::split_button) | kind_mask(Kind::form_field) |
     kind_mask(Kind::pagination) | kind_mask(Kind::carousel) | kind_mask(Kind::assist_chip) |
     kind_mask(Kind::filter_chip) | kind_mask(Kind::suggestion_chip) | kind_mask(Kind::input_chip) |
-    kind_mask(Kind::date_picker) | kind_mask(Kind::time_picker);
+    kind_mask(Kind::date_picker) | kind_mask(Kind::time_picker) |
+    kind_mask(Kind::link) | kind_mask(Kind::rich_text);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -230,6 +243,7 @@ bool is_numeric(Kind kind);
 bool is_boolean(Kind kind);
 bool is_chip(Kind kind);
 bool is_action_button(Kind kind);
+bool has_primary_action(Kind kind);
 bool supports_icon(Kind kind);
 bool supports_tooltip(Kind kind);
 bool supports_badge(Kind kind);

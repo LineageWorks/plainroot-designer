@@ -17,6 +17,7 @@ FORM_FIELDS = Path(sys.argv[8]).resolve()
 PAGING = Path(sys.argv[9]).resolve()
 CHIPS = Path(sys.argv[10]).resolve()
 DATE_TIME = Path(sys.argv[11]).resolve()
+RICH_TEXT = Path(sys.argv[12]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -280,6 +281,30 @@ def test_chips(temporary):
     assert source.read_bytes() == original
 
 
+def test_rich_text(project):
+    source = project / "rich-text.ui.lua"
+    run("--export-lua", RICH_TEXT, source)
+    original = source.read_bytes()
+    output = project / "rich-text-lua-copy"
+    run("--import-lua", project, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(RICH_TEXT.read_bytes())["nodes"]
+    for expected, node in zip(authored, recovered, strict=True):
+        for key in ("kind", "label", "properties", "value", "action"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original
+
+    invalid = project / "duplicate-span.ui.lua"
+    duplicate = original.replace(b'id = "support"', b'id = "topic"', 1)
+    assert duplicate != original
+    invalid.write_bytes(duplicate)
+    output = project / "duplicate-span-copy"
+    run("--import-lua", project, invalid.name, output)
+    report = json.loads((output / "import-report.json").read_bytes())["nodes"]
+    assert report[2]["status"] == "opaque"
+    assert invalid.read_bytes() == duplicate
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -305,3 +330,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
         for key in ("kind", "label", "properties", "value"):
             assert node[key] == expected[key], (key, node, expected)
     assert source.read_bytes() == original
+    test_rich_text(project)

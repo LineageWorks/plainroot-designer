@@ -29,8 +29,8 @@ plainroot_ui_widget* attach_panel(plainroot_ui_context* context, plainroot_ui_wi
 
 }  // namespace
 
-DesignerUi::DesignerUi(plainroot_ui_context* context, std::uint32_t text_direction)
-    : context_(context), text_direction_(text_direction) {}
+DesignerUi::DesignerUi(plainroot_ui_context* context, std::uint32_t text_direction, const char* language)
+    : context_(context), text_direction_(text_direction), preview_(language) {}
 
 plainroot_ui_widget* DesignerUi::button(Command command, std::string_view caption, std::uint32_t style) {
   const auto index = static_cast<std::size_t>(command);
@@ -128,6 +128,8 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !add_child(palette_scroll_, palette) ||
       !build_palette_button(palette, Command::add_label, _("Label")) ||
       !build_palette_button(palette, Command::add_paragraph, _("Paragraph")) ||
+      !build_palette_button(palette, Command::add_link, _("Link")) ||
+      !build_palette_button(palette, Command::add_rich_text, _("Rich text")) ||
       !build_palette_button(palette, Command::add_code_block, _("Code block")) ||
       !build_palette_button(palette, Command::add_field, _("Text field")) ||
       !build_palette_button(palette, Command::add_form_field, _("Form field")) ||

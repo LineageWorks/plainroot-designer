@@ -1824,3 +1824,87 @@ msgstr ""
 #: src/designer_ui.cpp:487
 msgid "PM"
 msgstr ""
+
+#: src/designer_layout.cpp:131 src/designer_ui.cpp:484
+msgid "Link"
+msgstr ""
+
+#: src/designer_layout.cpp:132 src/designer_ui.cpp:489
+msgid "Rich text"
+msgstr ""
+
+#: src/designer_rich_text.cpp:9
+msgid "Text spans"
+msgstr ""
+
+#: src/designer_rich_text.cpp:10 src/designer_rich_text.cpp:47
+msgid "Span to edit"
+msgstr ""
+
+#: src/designer_rich_text.cpp:14
+msgid "Add span"
+msgstr ""
+
+#: src/designer_rich_text.cpp:15
+msgid "Remove span"
+msgstr ""
+
+#: src/designer_rich_text.cpp:16
+msgid "Move span up"
+msgstr ""
+
+#: src/designer_rich_text.cpp:17
+msgid "Move span down"
+msgstr ""
+
+#: src/designer_rich_text.cpp:19
+msgid "Span text"
+msgstr ""
+
+#: src/designer_rich_text.cpp:20
+msgid "Span style"
+msgstr ""
+
+#: src/designer_rich_text.cpp:22
+msgid "Plain text"
+msgstr ""
+
+#: src/designer_rich_text.cpp:22
+msgid "Bold"
+msgstr ""
+
+#: src/designer_rich_text.cpp:22
+msgid "Italic"
+msgstr ""
+
+#: src/designer_rich_text.cpp:22
+msgid "Bold italic"
+msgstr ""
+
+#: src/designer_rich_text.cpp:23
+msgid "Underline"
+msgstr ""
+
+#: src/designer_rich_text.cpp:23
+msgid "Strikethrough"
+msgstr ""
+
+#: src/designer_rich_text.cpp:24
+msgid "Link action ID"
+msgstr ""
+
+#: src/designer_rich_text.cpp:86
+msgid "Enter span text using spaces and line breaks."
+msgstr ""
+
+#: src/designer_rich_text.cpp:97 src/designer_rich_text.cpp:136
+msgid "Use at most 2048 bytes across all spans."
+msgstr ""
+
+#: src/designer_rich_text.cpp:133
+msgid "New span"
+msgstr ""
+
+#: src/designer_ui.cpp:490
+msgid "Sample text"
+msgstr ""

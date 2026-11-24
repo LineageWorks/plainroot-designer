@@ -294,8 +294,8 @@ void DesignerUi::refresh_inspector() {
   (void)plainroot_ui_form_field_set_error_v1(multiline_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(placeholder_.group, "", 0);
   (void)plainroot_ui_widget_set_visible_v1(markdown_.group, node->kind == Kind::markdown);
-  (void)plainroot_ui_widget_set_visible_v1(action_name_.group, is_action_button(node->kind));
-  if (is_action_button(node->kind)) replace_text(action_name_.input, node->action);
+  (void)plainroot_ui_widget_set_visible_v1(action_name_.group, has_primary_action(node->kind));
+  if (has_primary_action(node->kind)) replace_text(action_name_.input, node->action);
   const bool split = node->kind == Kind::split_button;
   (void)plainroot_ui_widget_set_visible_v1(secondary_action_.group, split);
   if (split) replace_text(secondary_action_.input, node->secondary_action);
@@ -479,6 +479,16 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.label = _("Date picker");
       node.value = "2026-01-01";
       break;
+    case Command::add_link:
+      node.kind = Kind::link;
+      node.label = _("Link");
+      node.action = "link.open";
+      break;
+    case Command::add_rich_text:
+      node.kind = Kind::rich_text;
+      node.label = _("Rich text");
+      node.spans.push_back({"span_1", _("Sample text")});
+      break;
     case Command::add_time_picker:
       node.kind = Kind::time_picker;
       node.label = _("Time picker");
@@ -570,7 +580,7 @@ void DesignerUi::apply() {
   const bool valid_caption = rename_node(document, node->id, field_text(caption_.input));
   if (has_placeholder(node->kind)) node->placeholder = field_text(placeholder_.input);
   if (is_field_variant(node->kind)) node->action = field_text(submit_action_.input);
-  if (is_action_button(node->kind)) node->action = field_text(action_name_.input);
+  if (has_primary_action(node->kind)) node->action = field_text(action_name_.input);
   switch (node->kind) {
     case Kind::text_field:
     case Kind::search_field:
@@ -596,7 +606,7 @@ void DesignerUi::apply() {
     default: break;
   }
   const std::string_view label_error = valid_caption ? "" : _("Enter a widget label.");
-  const std::string_view action_error = !is_action_button(node->kind) || valid_action_id(node->action)
+  const std::string_view action_error = !has_primary_action(node->kind) || valid_action_id(node->action)
       ? "" : _("Use lowercase letters, digits, dots, underscores, or hyphens.");
   (void)plainroot_ui_form_field_set_error_v1(caption_.group, label_error.data(), text_length(label_error));
   (void)plainroot_ui_form_field_set_error_v1(action_name_.group, action_error.data(), text_length(action_error));
@@ -766,6 +776,8 @@ void DesignerUi::run(Command command) {
     case Command::add_carousel:
     case Command::add_date_picker:
     case Command::add_time_picker:
+    case Command::add_link:
+    case Command::add_rich_text:
     case Command::add_view_switcher:
     case Command::add_disclosure:
     case Command::add_grid:
@@ -790,6 +802,10 @@ void DesignerUi::run(Command command) {
     case Command::remove_option:
     case Command::move_option_up:
     case Command::move_option_down: edit_selection_option(command); break;
+    case Command::add_span:
+    case Command::remove_span:
+    case Command::move_span_up:
+    case Command::move_span_down: edit_span(command); break;
     case Command::move_up:
     case Command::move_down:
     case Command::remove: edit_order(command); break;

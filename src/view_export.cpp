@@ -4,6 +4,7 @@
 #include "component_appearance.hpp"
 #include "layout_choices.hpp"
 #include "picker_properties.hpp"
+#include "rich_text_properties.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -38,6 +39,10 @@ std::string paragraph_context(NodeId id) {
   return "Designer paragraph " + std::to_string(id);
 }
 
+std::string span_context(NodeId id) {
+  return "Designer span " + std::to_string(id);
+}
+
 std::string placeholder_context(NodeId id) {
   return "Designer placeholder " + std::to_string(id);
 }
@@ -56,7 +61,7 @@ bool has_attachments(const Node& node) {
 
 bool needs_copy_translate(const Node& node) {
   return node.kind == Kind::form_field || node.kind == Kind::time_picker ||
-      is_paged_widget(node.kind) || has_attachments(node);
+      node.kind == Kind::rich_text || is_paged_widget(node.kind) || has_attachments(node);
 }
 
 std::string icon_constant(std::string_view name) {
@@ -259,6 +264,7 @@ inline plainroot_ui_result_v1 select_page(
 bool needs_content_header(const Document& document) {
   return std::ranges::any_of(document.nodes, [](const Node& node) {
     return node.kind == Kind::paragraph || node.kind == Kind::callout || node.kind == Kind::divider ||
+        node.kind == Kind::link || node.kind == Kind::rich_text ||
         node.kind == Kind::disclosure || node.kind == Kind::code_block;
   });
 }
@@ -706,6 +712,22 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
              << "      return nullptr;\n"
              << "    }\n";
       break;
+    case Kind::link:
+      output << "    if (!append(plainroot_ui_link_create_v1(context, label.data(), length(label),\n"
+             << "            " << literal(node.action) << ", " << node.action.size() << ", "
+             << node.flex << ".0F, link_action, &host), " << parent << ")) return nullptr;\n";
+      break;
+    case Kind::rich_text:
+      output << "    auto* widget = plainroot_ui_rich_text_create_v1(context, 0.0F, " << node.flex << ".0F);\n"
+             << "    if (!append(widget, " << parent << ")) return nullptr;\n"
+             << "    if (plainroot_ui_widget_set_accessible_name_v1(widget, label.data(), length(label)) != PLAINROOT_UI_RESULT_OK) {\n"
+             << "      append(nullptr);\n      return nullptr;\n    }\n";
+      for (const auto& span : node.spans)
+        output << "    if (append_rich_span(widget, " << literal(span.id) << ", " << literal(span_context(node.id))
+               << ", " << literal(span.text) << ", " << rich_text_style(span.style)->cpp_constant
+               << ", " << literal(span.action) << ") != PLAINROOT_UI_RESULT_OK) {\n"
+               << "      append(nullptr);\n      return nullptr;\n    }\n";
+      break;
     case Kind::code_block:
       output << "    const std::string_view source = " << literal(node.value) << ";\n"
              << "    auto* widget = plainroot_ui_code_block_create_v1(context, source.data(), length(source), "
@@ -1139,6 +1161,24 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
     case Kind::paragraph:
       output << "{ type = \"paragraph\", text = " << localized_lua(node.value, paragraph_context(node.id)) << " }";
       break;
+    case Kind::link:
+      output << "{ type = \"link\", text = " << label << ", action = " << literal(node.action);
+      if (node.flex != 0) output << ", flex = " << node.flex;
+      output << " }";
+      break;
+    case Kind::rich_text:
+      output << "{ type = \"rich_text\", accessible_name = " << label << ", spans = {";
+      for (const auto& span : node.spans) {
+        output << " { id = " << literal(span.id) << ", text = "
+               << localized_lua(span.text, span_context(node.id) + ":" + span.id);
+        if (!span.style.empty()) output << ", style = " << literal(span.style);
+        if (!span.action.empty()) output << ", action = " << literal(span.action);
+        output << " },";
+      }
+      output << " }";
+      if (node.flex != 0) output << ", flex = " << node.flex;
+      output << " }";
+      break;
     case Kind::code_block:
       output << "{ type = \"code_block\", text = " << literal(node.value)
              << ", accessible_name = " << label << ", visible_lines = " << node.visible_lines;
@@ -1327,6 +1367,25 @@ void write_cpp_view(std::ostringstream& output, const Document& document, std::s
     return std::string(translate(value, message_context));
   };
 )cpp";
+  const bool rich_text = std::ranges::any_of(document.nodes, [](const Node& node) {
+    return node.kind == Kind::rich_text;
+  });
+  if (rich_text || std::ranges::any_of(document.nodes, [](const Node& node) {
+        return node.kind == Kind::link;
+      }))
+    output << R"cpp(  const plainroot_ui_link_activated_fn link_action = [](void* data, const char* action, std::uint32_t size) {
+    auto& owner = *static_cast<Host*>(data);
+    if (owner.action) owner.action(owner.data, {action, size});
+  };
+)cpp";
+  if (rich_text)
+    output << R"cpp(  const auto append_rich_span = [&](plainroot_ui_widget* widget, std::string_view id,
+      std::string_view context, std::string_view message, std::uint32_t style, std::string_view action) {
+    const auto text = copy_translate(message, std::string(context) + ":" + std::string(id));
+    return plainroot_ui_rich_text_append_v1(widget, text.data(), length(text), PLAINROOT_UI_COLOR_ON_SURFACE_V3, style,
+        action.data(), length(action), action.empty() ? nullptr : link_action, &host);
+  };
+)cpp";
   for (const auto* node : children_of(document, 0)) write_cpp_node(output, document, *node, "root");
   if (page_bindings)
     output << "  host.page_bindings = pending_pages;\n  host.page_count = page_count;\n";
@@ -1434,6 +1493,8 @@ std::optional<ApplicationBundle> generate_application(const ApplicationDesign& a
       if (node.kind == Kind::time_picker)
         for (const auto& property : time_picker_labels)
           add_message(attachment_context(node.id, property.key), node.picker.*property.value);
+      for (const auto& span : node.spans)
+        add_message(span_context(node.id) + ":" + span.id, span.text);
       if (has_placeholder(node.kind))
         add_message(placeholder_context(node.id), node.placeholder);
       if (!node.tooltip.text.empty()) add_message(attachment_context(node.id, "tooltip"), node.tooltip.text);

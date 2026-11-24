@@ -23,6 +23,7 @@ FORM_FIELDS = Path(sys.argv[15]).resolve()
 PAGING = Path(sys.argv[16]).resolve()
 CHIPS = Path(sys.argv[17]).resolve()
 DATE_TIME = Path(sys.argv[18]).resolve()
+RICH_TEXT = Path(sys.argv[19]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -384,6 +385,20 @@ def test_chips(project):
     assert source.read_bytes() == original
 
 
+def test_rich_text(project):
+    source = project / "rich-text.hpp"
+    run("--export-cpp", RICH_TEXT, source)
+    original = source.read_bytes()
+    output = project / "rich-text-cpp-copy"
+    run("--import-cpp", project, source.name, "create", output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(RICH_TEXT.read_bytes())["nodes"]
+    for expected, node in zip(authored, recovered, strict=True):
+        for key in ("kind", "label", "properties", "value", "action"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -415,6 +430,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
             for key in ("kind", "label", "properties", "value"):
                 assert node[key] == expected[key], (key, node, expected)
         assert source.read_bytes() == original
+        test_rich_text(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

@@ -17,6 +17,7 @@ struct DesignWidget {
 
 class LivePreview {
  public:
+  explicit LivePreview(const char* language) : language_(language ? language : "en") {}
   bool initialize(plainroot_ui_context* context, plainroot_ui_widget* parent,
                   plainroot_ui_widget_input_fn input, void* owner);
   bool update(const Document& design, NodeId selection);
@@ -34,6 +35,7 @@ class LivePreview {
   bool append_nodes(plainroot_ui_widget* parent, const Document& document, NodeId parent_id,
                     std::vector<DesignWidget>& items, std::vector<ResponsiveBranch>& branches);
   bool append_node(plainroot_ui_widget* root, const Node& node);
+  void resolve_emphasis(const Document& design);
   void style_frame(const DesignWidget& item, bool dropping) const;
   void reveal_selection() const;
 
@@ -48,6 +50,8 @@ class LivePreview {
   unsigned viewport_width_ = 390;
   unsigned viewport_height_ = 844;
   NodeId selected_ = 0;
+  std::string language_;
+  std::array<bool, 3> attempted_emphasis_{};
 };
 
 }  // namespace plainroot::designer

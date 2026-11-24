@@ -20,6 +20,7 @@ struct Widget {
   std::optional<unsigned> initial_index{};
   std::size_t header_action = no_widget;
   bool selection_initialized = false;
+  TSNode rich_text_flex{};
 };
 
 struct Text {

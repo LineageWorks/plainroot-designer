@@ -1,10 +1,12 @@
 #include "live_preview.hpp"
 #include "picker_properties.hpp"
+#include "rich_text_properties.hpp"
 
 #include "component_appearance.hpp"
 #include "designer_ui_helpers.hpp"
 #include "layout_choices.hpp"
 
+#include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/content.h>
 
 #include <algorithm>
@@ -142,6 +144,24 @@ bool LivePreview::initialize(plainroot_ui_context* context, plainroot_ui_widget*
 bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   const auto size = text_length(node.label);
   switch (node.kind) {
+    case Kind::link:
+      return add_child(root, plainroot_ui_link_create_v1(context_, node.label.data(), size,
+          node.action.data(), text_length(node.action), node.flex,
+          [](void*, const char*, uint32_t) {}, nullptr));
+    case Kind::rich_text: {
+      auto widget = own_widget(plainroot_ui_rich_text_create_v1(context_, 0, node.flex));
+      std::vector<plainroot_ui_rich_text_span_v1> spans;
+      spans.reserve(node.spans.size());
+      const plainroot_ui_link_activated_fn inactive = [](void*, const char*, uint32_t) {};
+      for (const auto& span : node.spans)
+        spans.push_back({sizeof(plainroot_ui_rich_text_span_v1), span.text.data(), text_length(span.text),
+            PLAINROOT_UI_COLOR_ON_SURFACE_V3, rich_text_style(span.style)->value,
+            span.action.data(), text_length(span.action), span.action.empty() ? nullptr : inactive, nullptr});
+      return name_widget(widget.get(), node.label) &&
+          plainroot_ui_rich_text_append_spans_v1(widget.get(), spans.data(), spans.size()) ==
+              PLAINROOT_UI_RESULT_OK &&
+          add_child(root, widget.release());
+    }
     case Kind::date_picker:
     case Kind::time_picker:
       return add_child(root, create_preview_picker(context_, node));
@@ -405,7 +425,8 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
           ((layout || ((has_selection_options(node->kind) || supports_icon(node->kind) || is_chip(node->kind) ||
                         node->kind == Kind::code_block ||
                         node->kind == Kind::progress_indicator || node->kind == Kind::pagination ||
-                        is_date_time_picker(node->kind)) &&
+                        is_date_time_picker(node->kind) || node->kind == Kind::link ||
+                        node->kind == Kind::rich_text) &&
                        node->flex != 0)) &&
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
         return false;
@@ -462,7 +483,28 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
   return true;
 }
 
+void LivePreview::resolve_emphasis(const Document& design) {
+  constexpr uint32_t emphasis = PLAINROOT_UI_RICH_TEXT_BOLD | PLAINROOT_UI_RICH_TEXT_ITALIC;
+  constexpr std::array<uint32_t, 3> styles{PLAINROOT_UI_RICH_TEXT_BOLD, PLAINROOT_UI_RICH_TEXT_ITALIC, emphasis};
+  plainroot_toolkit_font_resolver_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.language = language_.c_str();
+  for (std::size_t index = 0; index < styles.size(); ++index) {
+    if (attempted_emphasis_[index]) continue;
+    const bool needed = std::ranges::any_of(design.nodes, [&](const Node& node) {
+      return std::ranges::any_of(node.spans, [&](const RichSpan& span) {
+        return (rich_text_style(span.style)->value & emphasis) == styles[index];
+      });
+    });
+    if (needed) {
+      attempted_emphasis_[index] = true;
+      (void)plainroot_toolkit_ui_context_load_emphasis_v1(context_, &options, styles[index]);
+    }
+  }
+}
+
 bool LivePreview::update(const Document& design, NodeId selection) {
+  resolve_emphasis(design);
   auto next = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, design.root_spacing, 0));
   if (!next || plainroot_ui_widget_set_minimum_size_v1(next.get(), 0, viewport_height_) != PLAINROOT_UI_RESULT_OK)
     return false;

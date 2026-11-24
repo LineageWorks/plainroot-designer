@@ -8,8 +8,8 @@ project(
   default_options: ['cpp_std=c++23', 'warning_level=3'],
 )
 
-toolkit_dep = dependency('plainroot-toolkit', method: 'pkg-config')
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.28', method: 'pkg-config')
+toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.22.16', method: 'pkg-config')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.29', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
@@ -75,6 +75,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_pickers.cpp',
   'src/designer_project.cpp',
   'src/designer_proposals.cpp',
+  'src/designer_rich_text.cpp',
   'src/designer_sheet.cpp',
   'src/designer_ui.cpp',
   'src/designer_viewport.cpp',
@@ -101,7 +102,7 @@ test('designer static Lua source import', python,
   args: [files('tests/import_lua_test.py'), designer,
     files('tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
-      'tests/date_time.json')])
+      'tests/date_time.json', 'tests/rich_text.json')])
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
@@ -109,7 +110,7 @@ test('designer static C++ source import', python,
       'tests/tabs.json', 'tests/switcher.json', 'tests/disclosure.json',
       'tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
-      'tests/date_time.json')])
+      'tests/date_time.json', 'tests/rich_text.json')])
 
 subdir('po')
 
@@ -122,7 +123,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.21', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.22', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -445,6 +446,24 @@ date_time_test = executable('designer-date-time-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated date and time pickers', date_time_test, args: date_time_args)
+
+rich_text_cpp = custom_target('rich text C++ test view',
+  input: 'tests/rich_text.json', output: 'rich_text_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+rich_text_args = []
+if lua_dep.found()
+  rich_text_args += custom_target('rich text Lua test view',
+    input: 'tests/rich_text.json', output: 'rich_text_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+    build_by_default: true,
+  )
+endif
+rich_text_test = executable('designer-rich-text-view-test',
+  ['tests/rich_text_view_test.cpp', rich_text_cpp], dependencies: host_deps + [render_dep],
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated links and rich text', rich_text_test, args: rich_text_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

@@ -221,7 +221,8 @@ bool Reader::direct_call(TSNode expression) {
     set_root(widget(args[1]));
   } else if ((name.starts_with("plainroot_ui_") || name == "host.slot" ||
               ((name == "record_page" || name == "record_progress" || name == "record_form_rule" ||
-                name == "record_paged" || name == "record_picker") && generated_append_)) && !args.empty()) {
+                name == "record_paged" || name == "record_picker" ||
+                name == "append_rich_span") && generated_append_)) && !args.empty()) {
     if (name == "host.slot" && generated_append_ && args.size() == 3) mount_slot(known(2), args[1], expression);
     else property(name, known(0), args, expression);
   } else {
@@ -399,6 +400,8 @@ bool Reader::emit(ImportedView& view, std::size_t index, NodeId parent, std::siz
     opaque(item, item.node.label, Issue::invalid_properties);
   if (item.node.kind == Kind::paragraph && !valid_paragraph_text(item.node.value))
     opaque(item, "rich_text", Issue::invalid_properties);
+  if (!ts_node_is_null(item.rich_text_flex) && !item.opaque)
+    flex(item, item.rich_text_flex);
   if (item.node.kind == Kind::slot && !slots.insert(item.node.value).second)
     opaque(item, "slot", Issue::invalid_properties);
   if (item.children.size() > child_limit(item.node.kind) ||

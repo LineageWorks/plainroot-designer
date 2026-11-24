@@ -836,6 +836,50 @@ int main(int argc, char** argv) {
     }
   }
 
+  {
+    const auto path = (temporary.path / "rich-text.json").string();
+    if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+    ui.open(path);
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !act("Link", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !set_property("Action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "https://example.test/") ||
+        !act("Apply properties") ||
+        !fixture::named(root, "Use lowercase letters, digits, dots, underscores, or hyphens.") ||
+        !set_property("Action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "guide.open") ||
+        !act("Apply properties") || !act("Close side sheet") ||
+        !act("Rich text", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !set_property("Span text", PLAINROOT_UI_WIDGET_TEXT_AREA, "Use ") ||
+        !act("Add span")) {
+      std::cerr << "Link authoring must validate host action names and rich text must add an editable span\n";
+      return 1;
+    }
+    auto* style = const_cast<plainroot_ui_widget*>(fixture::named(root, "Span style", PLAINROOT_UI_WIDGET_DROPDOWN));
+    if (plainroot_ui_dropdown_set_value_v1(style, 1) != PLAINROOT_UI_RESULT_OK ||
+        !set_property("Span text", PLAINROOT_UI_WIDGET_TEXT_AREA, "the reference") ||
+        !set_property("Link action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "reference.open") ||
+        !act("Move span up") || !act("Apply properties") || !act("Close side sheet") || !save()) {
+      std::cerr << "Editing and moving a rich text span must preserve its style and action\n";
+      return 1;
+    }
+    const auto bytes = read_design_file(path);
+    const auto authored = bytes ? decode_document(*bytes) : std::nullopt;
+    const std::vector<RichSpan> spans{{"span_2", "the reference", "bold", "reference.open"},
+                                     {"span_1", "Use "}};
+    if (!authored || authored->nodes.size() != 2 ||
+        authored->nodes.front().kind != Kind::link || authored->nodes.front().action != "guide.open" ||
+        authored->nodes.back().kind != Kind::rich_text ||
+        authored->nodes.back().spans != spans)
+      return 1;
+    ui.open(path);
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !fixture::named(root, "Link", PLAINROOT_UI_WIDGET_LINK) ||
+        !fixture::named(root, "Rich text", PLAINROOT_UI_WIDGET_RICH_TEXT) ||
+        fixture::activate(root, "Link", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, PLAINROOT_UI_WIDGET_LINK)) {
+      std::cerr << "Reopened preview must show native links and rich text with activation disabled\n";
+      return 1;
+    }
+  }
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

@@ -120,7 +120,7 @@ int run_designer(const char* path, const char* socket_path = nullptr) {
     std::fprintf(stderr, "%s\n", _("Could not initialize the design window."));
     return 1;
   }
-  DesignerUi ui(context.get(), direction);
+  DesignerUi ui(context.get(), direction, language);
   if (!ui.build()) {
     std::fprintf(stderr, "%s\n", _("Could not initialize the design window."));
     return 1;

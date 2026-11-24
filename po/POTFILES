@@ -8,6 +8,7 @@ src/designer_menu.cpp
 src/designer_pickers.cpp
 src/designer_project.cpp
 src/designer_proposals.cpp
+src/designer_rich_text.cpp
 src/designer_sheet.cpp
 src/designer_ui.cpp
 src/designer_ui_helpers.hpp

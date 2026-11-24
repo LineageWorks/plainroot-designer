@@ -115,10 +115,10 @@ both exporters support.
 
 ## Build and run
 
-Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.28 or later, `plainroot-core`,
+Configure with `plainroot-toolkit` 0.22.16, `plainroot-ui` 0.34.29 or later, `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
-also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.21 or
+also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.22 or
 later is installed. Use `-Dlua_export_tests=enabled` to require the adapter.
 
 ```sh

@@ -2,6 +2,7 @@
 #include "component_appearance.hpp"
 #include "layout_choices.hpp"
 #include "picker_properties.hpp"
+#include "rich_text_properties.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -31,7 +32,7 @@ constexpr std::array kinds{
     Kind::search_field, Kind::password_field, Kind::code_block, Kind::progress_indicator,
     Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field,
     Kind::pagination, Kind::carousel, Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
-    Kind::date_picker, Kind::time_picker};
+    Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -99,6 +100,16 @@ Json encode_properties(const Node& node) {
   if (is_paged_widget(node.kind)) {
     properties["previous_label"] = node.previous_label;
     properties["next_label"] = node.next_label;
+  }
+  if (node.kind == Kind::rich_text) {
+    Json spans = Json::array();
+    for (const auto& span : node.spans) {
+      Json entry{{"id", span.id}, {"text", span.text}};
+      if (!span.style.empty()) entry["style"] = span.style;
+      if (!span.action.empty()) entry["action"] = span.action;
+      spans.push_back(std::move(entry));
+    }
+    properties["spans"] = std::move(spans);
   }
   if (is_date_time_picker(node.kind)) {
     const auto& picker = node.picker;
@@ -170,6 +181,17 @@ void decode_properties(Node& node, const Json& properties) {
     }
   }
   for (const auto& [key, value] : properties.items()) {
+    if (node.kind == Kind::rich_text && key == "spans") {
+      if (!value.is_array() || value.empty() || value.size() > maximum_rich_spans)
+        throw std::invalid_argument("invalid rich text spans");
+      for (const auto& span : value) {
+        if (!span.is_object() || span.size() != 2U + span.contains("style") + span.contains("action"))
+          throw std::invalid_argument("invalid rich text span");
+        node.spans.push_back({span.at("id").get<std::string>(), span.at("text").get<std::string>(),
+            span.value("style", std::string{}), span.value("action", std::string{})});
+      }
+      continue;
+    }
     if (is_date_time_picker(node.kind) && key != "flex") {
       auto& picker = node.picker;
       if (key == "first_weekday" && node.kind == Kind::date_picker)
@@ -338,6 +360,8 @@ std::string_view kind_name(Kind kind) {
     case Kind::form_field: return "form_field";
     case Kind::slot: return "slot";
     case Kind::paragraph: return "paragraph";
+    case Kind::link: return "link";
+    case Kind::rich_text: return "rich_text";
     case Kind::code_block: return "code_block";
     case Kind::progress_indicator: return "progress_indicator";
     case Kind::text_area: return "text_area";
@@ -448,6 +472,8 @@ bool is_action_button(Kind kind) {
       kind == Kind::extended_fab || kind == Kind::split_button ||
       (is_chip(kind) && kind != Kind::filter_chip);
 }
+
+bool has_primary_action(Kind kind) { return is_action_button(kind) || kind == Kind::link; }
 
 bool supports_icon(Kind kind) {
   return kind == Kind::icon_button || kind == Kind::toggle_icon_button ||
@@ -589,8 +615,8 @@ bool valid_document(const Document& document) {
         kind_name(node.kind).empty() || !valid_label(node.label) ||
         !valid_text(node.value, maximum_value_bytes, multiline))
       return false;
-    if ((is_action_button(node.kind) && !valid_action_id(node.action)) ||
-        (!node.action.empty() && !is_action_button(node.kind) &&
+    if ((has_primary_action(node.kind) && !valid_action_id(node.action)) ||
+        (!node.action.empty() && !has_primary_action(node.kind) &&
          (!is_field_variant(node.kind) || !valid_action_id(node.action))) ||
         (node.checked && !is_boolean(node.kind)) ||
         (!node.value.empty() && node.kind != Kind::text_field && node.kind != Kind::validated_text &&
@@ -599,6 +625,8 @@ bool valid_document(const Document& document) {
       return false;
     if ((node.kind == Kind::paragraph || node.kind == Kind::code_block) &&
         !valid_paragraph_text(node.value)) return false;
+    if (node.kind == Kind::rich_text ? !valid_rich_spans(node.spans) : !node.spans.empty())
+      return false;
     if (has_placeholder(node.kind) && node.value.size() > node.max_bytes) return false;
     if (!node.placeholder.empty() && (!has_placeholder(node.kind) || !valid_label(node.placeholder)))
       return false;

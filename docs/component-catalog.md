@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.28 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.29 and Toolkit 0.22.16 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
@@ -38,6 +38,9 @@ Lua export requires Toolkit Lua 0.9.20.
 Date and time pickers use UI 0.34.28 for locale defaults, time limits,
 keyboard dispatch, and change observers. Their Lua export requires Toolkit
 Lua 0.9.21.
+Links and rich text reuse the native UI controls. UI 0.34.29 and Toolkit
+0.22.16 resolve styled fonts on demand. The Lua controls require Toolkit
+Lua 0.9.22.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -90,6 +93,8 @@ view tests.
 | Carousel | Ordered child slides, a stable initial slide ID, localized name and buttons, flex, and a named native widget binding. Navigation respects reading direction and the UI motion preference. Preview reveals slides from the outline while native navigation remains disabled. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired paging fixture](../tests/paging_view_test.cpp) |
 | Date picker | Initial Gregorian civil date, optional inclusive limits, optional today marker, Gregorian, Islamic Civil, or Hebrew presentation, and automatic or explicit first weekday. Calendar labels use the UI locale. The accessible name, flex weight, and native widget binding are authored. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired picker fixture](../tests/date_time_view_test.cpp) |
 | Time picker | Initial wall-clock value and optional inclusive same-day limits at minute precision. Supports 12- or 24-hour display, an initial dial or keyboard mode, localized mode and period labels, an accessible name, flex weight, and a native widget binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired picker fixture](../tests/date_time_view_test.cpp) |
+| Link | Localized label, named host action, and flex weight. Tab focuses the link and Enter invokes the host. The host resolves the destination. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired rich text fixture](../tests/rich_text_view_test.cpp) |
+| Rich text | Accessible name, flex weight, and up to 32 ordered spans with stable IDs and a combined source limit of 2048 bytes. A span has localized text, optional emphasis or decoration, and an optional host action. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired rich text fixture](../tests/rich_text_view_test.cpp) |
 | Form field | One stable typed text field or text area, localized caption and supporting text, optional required-input message, spacing from 0 to 64 logical units, and flex. The form assigns its caption to the native input's accessible name. Each input owns its sample and local text binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired form fixture](../tests/form_fields_view_test.cpp) |
 | Switch | Localized label, initial checked state, and a stable boolean binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Checkbox | Localized label and accessible name, initial checked state, and a stable boolean binding. Keyboard activation reports the new value once. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
@@ -392,6 +397,32 @@ opened the fixture and presented a frame in the Arabic Wayland session.
 Paragraph input accepts line feeds and reports unsupported characters in the
 inspector before updating the preview.
 
+The rich text inspector adds, removes, and reorders spans while preserving the
+IDs of retained spans. Span translation contexts use their IDs and remain
+stable across reorder. Preview displays standalone and inline links as part
+of the layout. In generated views Tab reaches each linked span and Enter
+dispatches its action. The generated host decides how to handle the action.
+
+The rich text fixture verifies C++ and Lua action dispatch, localized span
+contexts, and rendering at 390×844, 768×1024, and 1366×768 in both reading
+directions with light, dark, and high contrast themes. Both static importers
+recover the authored spans and preserve the source. Lua import reports a
+control with repeated span IDs as opaque. The Lua runtime rejects
+unregistered link actions.
+
+The installed CLI round-tripped the fixture in both targets. Its generated
+application header compiled against the staged SDK, the Lua view dispatched
+the same commands, and the message catalog retained each span context.
+
+Designer resolves emphasis fonts when a preview first uses a style. Five
+alternating launches of the legacy settings form on the Dell Vostro 5590
+reference laptop used the same staged libraries in the desktop Wayland session.
+Timing ran from process launch through the first surface frame callback after
+a buffer attachment. Peak RSS came from `VmHWM` at that callback. The previous
+build measured medians of 265 ms and 191.4 MiB. The build with deferred font
+resolution measured 264 ms and 191.9 MiB, within the 400 ms and 225 MiB
+baseline targets.
+
 ## Host slots
 
 | Capability | Baseline and ownership |
@@ -421,7 +452,6 @@ and a passing preview and export fixture establish the supported targets.
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |
 | List and list item | Pending. UI. | Define static content templates with stable keys and selectable item behavior. |
 | Table and repeat | Pending. UI table API and Toolkit Lua collection support. | Specify typed host data, stable item keys, and parity for reorder, selection, and removal. |
-| Link and rich text | Pending. UI. | Validate span and link IDs, then qualify keyboard activation and host-owned link policy. |
 | Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
 
