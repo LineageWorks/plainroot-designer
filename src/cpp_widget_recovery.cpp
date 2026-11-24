@@ -206,6 +206,15 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[3]);
     return caption(widget, args[1], args[2]);
   }
+  if (name == "plainroot_ui_tabs_create_v1" && args.size() == 2) {
+    node.kind = Kind::tabs;
+    flex(widget, args[1]);
+    return true;
+  }
+  if (name == "plainroot_ui_tab_create_v1" && args.size() == 3) {
+    node.kind = Kind::tab_page;
+    return caption(widget, args[1], args[2]);
+  }
   if (name == "plainroot_ui_split_pane_create_v1" && args.size() == 7) {
     node.kind = Kind::split_pane;
     flex(widget, args[6]);
@@ -352,6 +361,12 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
              args.size() == 2 && (number(args[1]) == 0 || number(args[1]) == 1)) {
     toolbar_last_item.set(item.node, toolbar_last_item_options[number(args[1]) == 1 ? 1 : 0]);
     return;
+  } else if (name == "plainroot_ui_tabs_set_active_v1" && item.node.kind == Kind::tabs && args.size() == 2) {
+    unsigned index = 0;
+    if (integer(args[1], index, 0, maximum_nodes - 1) && index < item.children.size()) {
+      item.initial_tab_index = index;
+      return;
+    }
   } else if (name == "plainroot_ui_scroll_area_set_content_size_v1" &&
              item.node.kind == Kind::scroll_area && args.size() == 3) {
     unsigned width = 0, height = 0;

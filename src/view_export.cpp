@@ -190,7 +190,8 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
 void write_cpp_layout(std::ostringstream& output, const Document& document, const Node& node,
                       std::string_view parent) {
   const std::string name = "layout_" + std::to_string(node.id);
-  if (node.kind == Kind::toolbar || node.kind == Kind::split_pane)
+  if (node.kind == Kind::toolbar || node.kind == Kind::split_pane ||
+      node.kind == Kind::tabs || node.kind == Kind::tab_page)
     output << "    const auto layout_name = translate(" << literal(node.label) << ", "
            << literal(message_context(node.id)) << ");\n";
   output << "    auto* " << name << " = ";
@@ -271,6 +272,12 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
              << ", " << number_literal(node.first_percent / 100.0) << ", " << node.first_minimum
              << ".0F, " << node.second_minimum << ".0F, " << node.divider_size << ".0F, " << node.flex << ".0F)";
       break;
+    case Kind::tabs:
+      output << "plainroot_ui_tabs_create_v1(context, " << node.flex << ".0F)";
+      break;
+    case Kind::tab_page:
+      output << "plainroot_ui_tab_create_v1(context, layout_name.data(), length(layout_name))";
+      break;
     case Kind::responsive:
       output << "plainroot_ui_responsive_view_create_v1(context, 0.0F)";
       break;
@@ -281,7 +288,7 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
     output << "    if (plainroot_ui_toolbar_set_end_slot_v1(" << name
            << ", 1) != PLAINROOT_UI_RESULT_OK) {\n"
            << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
-  if (node.kind == Kind::split_pane)
+  if (node.kind == Kind::split_pane || node.kind == Kind::tabs)
     output << "    if (plainroot_ui_widget_set_accessible_name_v1(" << name
            << ", layout_name.data(), length(layout_name)) != PLAINROOT_UI_RESULT_OK) {\n"
            << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
@@ -324,6 +331,10 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
     output << "    if (!append(plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 0), "
            << name << ")) return nullptr;\n";
   for (const auto* child : children) write_cpp_node(output, document, *child, name);
+  if (node.kind == Kind::tabs && node.initial_tab != 0)
+    output << "    if (plainroot_ui_tabs_set_active_v1(" << name << ", " << initial_tab_index(document, node)
+           << ") != PLAINROOT_UI_RESULT_OK) {\n"
+           << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
   if (node.kind == Kind::split_pane)
     for (std::size_t index = children.size(); index < 2; ++index)
       output << "    if (!append(plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 0), "
@@ -546,8 +557,12 @@ void write_lua_layout(std::ostringstream& output, const Document& document, cons
   if (!node.appearance.empty())
     output << ", " << appearance_key(node.kind) << " = " << literal(node.appearance);
   if (node.kind == Kind::scroll) output << ", flex = 1";
-  if (has_layout_name(node.kind))
+  if (node.kind == Kind::tab_page)
+    output << ", label = " << localized_lua(node.label, message_context(node.id));
+  else if (has_layout_name(node.kind))
     output << ", accessible_name = " << localized_lua(node.label, message_context(node.id));
+  if (node.kind == Kind::tabs && node.initial_tab != 0)
+    output << ", initial_index = " << initial_tab_index(document, node);
   if (node.kind == Kind::split_pane)
     output << ", first_percent = " << node.first_percent << ", first_minimum = " << node.first_minimum
            << ", second_minimum = " << node.second_minimum << ", divider_size = " << node.divider_size;

@@ -1375,3 +1375,21 @@ msgstr ""
 
 msgid "Divider size"
 msgstr ""
+
+msgid "Tabs"
+msgstr ""
+
+msgid "Tab page"
+msgstr ""
+
+msgid "Initial tab"
+msgstr ""
+
+msgid "First tab"
+msgstr ""
+
+msgid "Choose an initial tab."
+msgstr ""
+
+msgid "Select a tab group to add a page."
+msgstr ""

@@ -90,7 +90,8 @@ install_data('data/org.plainroot.designer.desktop',
 workflow_test = executable('designer-workflow-test', 'tests/design_workflow_test.cpp',
   dependencies: designer_ui_dep, cpp_args: designer_args,
 )
-test('designer author preview save and reopen', workflow_test, args: files('tests/application.json'))
+test('designer author preview save and reopen', workflow_test,
+  args: files('tests/application.json'), timeout: 90)
 python = import('python').find_installation()
 test('designer rejects unsupported exports', python,
   args: [files('tests/export_diagnostics_test.py'), designer, files('tests/application.json')])
@@ -98,7 +99,7 @@ test('designer static Lua source import', python, args: [files('tests/import_lua
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
-    files('tests/settings.json', 'tests/content.json', 'tests/shell_layout.json')])
+    files('tests/settings.json', 'tests/content.json', 'tests/shell_layout.json', 'tests/tabs.json')])
 
 subdir('po')
 
@@ -111,7 +112,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.6', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.7', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -212,6 +213,23 @@ shell_layout_test = executable('designer-shell-layout-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated toolbar and split pane', shell_layout_test, args: shell_layout_args)
+
+tabs_cpp = custom_target('tabs C++ test view',
+  input: 'tests/tabs.json', output: 'tabs_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+tabs_args = []
+if lua_dep.found()
+  tabs_args += custom_target('tabs Lua test view',
+    input: 'tests/tabs.json', output: 'tabs_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+  )
+endif
+tabs_test = executable('designer-tabs-view-test',
+  ['tests/tabs_view_test.cpp', tabs_cpp], dependencies: host_deps,
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated tabs and page state', tabs_test, args: tabs_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

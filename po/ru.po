@@ -1403,3 +1403,21 @@ msgstr "Минимальный размер второй панели"
 
 msgid "Divider size"
 msgstr "Размер разделителя"
+
+msgid "Tabs"
+msgstr "Вкладки"
+
+msgid "Tab page"
+msgstr "Страница вкладки"
+
+msgid "Initial tab"
+msgstr "Начальная вкладка"
+
+msgid "First tab"
+msgstr "Первая вкладка"
+
+msgid "Choose an initial tab."
+msgstr "Выберите начальную вкладку."
+
+msgid "Select a tab group to add a page."
+msgstr "Выберите группу вкладок, чтобы добавить страницу."

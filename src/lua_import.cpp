@@ -33,10 +33,19 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::scroll,
                              Kind::horizontal_scroll, Kind::scroll_area, Kind::grid, Kind::wrap,
                              Kind::adaptive_box, Kind::alignment, Kind::centered_row, Kind::overlay,
-                             Kind::toolbar, Kind::split_pane};
+                             Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page};
   for (const auto kind : kinds)
     if (type == kind_name(kind)) return kind;
   return std::nullopt;
+}
+
+bool valid_tab_record(const LuaLiteral& page) {
+  if (scalar(page.field("type"), Type::string) != kind_name(Kind::tab_page)) return false;
+  const auto* title = page.field("label");
+  const auto* children = page.field("children");
+  if (title && title->type == Type::table) title = title->field("message");
+  return valid_label(scalar(title, Type::string)) && children && children->type == Type::table &&
+      children->fields.size() == 1 && children->fields.front().key.empty();
 }
 
 class ViewReader {
@@ -79,10 +88,16 @@ class ViewReader {
     Node node = fallback;
     std::vector<ImportIssue> issues;
     const auto* children = literal.field("children");
+    const auto* initial = kind == Kind::tabs ? literal.field("initial_index") : nullptr;
+    const auto initial_index = unsigned_number(initial);
     bool opaque = !kind;
     if (kind) {
       node.kind = *kind;
-      if (!recover_properties(literal, node, issues) ||
+      const auto* container = find_node(document_, parent);
+      if ((node.kind == Kind::tab_page && (!container || container->kind != Kind::tabs)) ||
+          (node.kind == Kind::tabs && children && !std::ranges::all_of(children->fields, valid_tab_record)) ||
+          (initial && (!initial_index || !children || *initial_index >= children->fields.size())) ||
+          !recover_properties(literal, node, issues) ||
           ((child_limit(node.kind) == 1 || node.kind == Kind::split_pane) &&
            (!children || children->fields.size() != child_limit(node.kind))) ||
           (is_layout(node.kind) && children &&
@@ -99,11 +114,14 @@ class ViewReader {
     const auto bytes = source_.substr(literal.range.start, literal.range.end - literal.range.start);
     report_.nodes.push_back({node.id, recovery, literal.range, node.label,
         source_fingerprint(bytes), std::move(issues)});
+    const auto position = document_.nodes.size();
     document_.nodes.push_back(std::move(node));
     if (!opaque && is_layout(*kind) && children) {
       const auto id = document_.nodes.back().id;
-      for (const auto& child : children->fields)
-        if (!recover(child, id, depth + 1)) return false;
+      for (std::size_t index = 0; index < children->fields.size(); ++index) {
+        if (initial_index == index) document_.nodes[position].initial_tab = document_.next_id;
+        if (!recover(children->fields[index], id, depth + 1)) return false;
+      }
     }
     return true;
   }
@@ -181,12 +199,13 @@ class ViewReader {
       if (!field || field->type != Type::boolean) return false;
       node.checked = field->text == "true";
     }
+    if (node.kind == Kind::tabs) (void)get("initial_index");
     if (has_layout_name(node.kind)) {
-      if (const auto* name = get("accessible_name")) {
+      if (const auto* name = get(node.kind == Kind::tab_page ? "label" : "accessible_name")) {
         const auto text = message(name, issues);
         if (!valid_label(text)) return false;
         node.label = text;
-      } else if (node.kind == Kind::toolbar) {
+      } else if (node.kind == Kind::toolbar || node.kind == Kind::tab_page) {
         return false;
       }
     }

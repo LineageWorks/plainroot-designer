@@ -25,7 +25,7 @@ constexpr std::array kinds{
     Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot, Kind::paragraph, Kind::text_area,
     Kind::dropdown, Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::horizontal_scroll,
     Kind::scroll_area, Kind::grid, Kind::wrap, Kind::adaptive_box, Kind::alignment, Kind::centered_row,
-    Kind::overlay, Kind::toolbar, Kind::split_pane};
+    Kind::overlay, Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -86,6 +86,7 @@ Json encode_properties(const Node& node) {
   if (!node.appearance.empty()) properties[appearance_key(node.kind)] = node.appearance;
   if (node.kind == Kind::text_area && !node.placeholder.empty())
     properties["placeholder"] = node.placeholder;
+  if (node.initial_tab != 0) properties["initial_tab"] = node.initial_tab;
   for (const auto& property : layout_choices)
     if (property.kind == node.kind && !(node.*property.value).empty())
       properties[property.key] = node.*property.value;
@@ -132,6 +133,10 @@ void decode_properties(Node& node, const Json& properties) {
       node.placeholder = value.get<std::string>();
       continue;
     }
+    if (key == "initial_tab" && node.kind == Kind::tabs) {
+      node.initial_tab = static_cast<NodeId>(unsigned_value(value, 0, std::numeric_limits<NodeId>::max()));
+      continue;
+    }
     const auto choice = std::ranges::find_if(layout_choices, [&](const auto& property) {
       return property.kind == node.kind && property.key == key;
     });
@@ -171,6 +176,8 @@ std::string_view kind_name(Kind kind) {
     case Kind::overlay: return "overlay";
     case Kind::toolbar: return "toolbar";
     case Kind::split_pane: return "split_pane";
+    case Kind::tabs: return "tabs";
+    case Kind::tab_page: return "tab";
     case Kind::responsive: return "responsive_view";
     case Kind::slider: return "slider";
     case Kind::number_stepper: return "number_stepper";
@@ -202,12 +209,14 @@ std::size_t child_limit(Kind kind) {
     case Kind::adaptive_box:
     case Kind::overlay:
     case Kind::toolbar:
+    case Kind::tabs:
     case Kind::adaptive_grid: return maximum_nodes;
     case Kind::centered_row: return 3;
     case Kind::padding:
     case Kind::alignment:
     case Kind::scroll:
     case Kind::horizontal_scroll:
+    case Kind::tab_page:
     case Kind::scroll_area: return 1;
     case Kind::responsive:
     case Kind::split_pane: return 2;
@@ -217,13 +226,24 @@ std::size_t child_limit(Kind kind) {
 
 bool is_layout(Kind kind) { return child_limit(kind) != 0; }
 
+bool accepts_child(Kind parent, Kind child) {
+  return is_layout(parent) && (parent == Kind::tabs) == (child == Kind::tab_page);
+}
+
+std::size_t initial_tab_index(const Document& document, const Node& tabs) {
+  if (!tabs.initial_tab) return 0;
+  const auto children = children_of(document, tabs.id);
+  const auto found = std::ranges::find(children, tabs.initial_tab, &Node::id);
+  return found == children.end() ? 0 : static_cast<std::size_t>(found - children.begin());
+}
+
 bool is_scroll_area(Kind kind) {
   return kind == Kind::scroll || kind == Kind::horizontal_scroll || kind == Kind::scroll_area;
 }
 
 bool has_layout_name(Kind kind) {
   return kind == Kind::horizontal_scroll || kind == Kind::scroll_area || kind == Kind::toolbar ||
-      kind == Kind::split_pane;
+      kind == Kind::split_pane || kind == Kind::tabs || kind == Kind::tab_page;
 }
 
 bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }
@@ -329,6 +349,10 @@ bool valid_document(const Document& document) {
       if (property.kind != node.kind || !property.selected(node)) return false;
     }
     if ((node.content_width == 0) != (node.content_height == 0)) return false;
+    if (node.initial_tab != 0) {
+      const auto* initial = find_node(document, node.initial_tab);
+      if (node.kind != Kind::tabs || !initial || initial->parent != node.id) return false;
+    }
     if (is_numeric(node.kind)) {
       if (!valid_numeric(node.numeric) || !valid_numeric_key(node.numeric.key)) return false;
       if (!node.numeric.key.empty() && std::ranges::any_of(document.nodes, [&](const Node& peer) {
@@ -343,6 +367,9 @@ bool valid_document(const Document& document) {
                                        : value != Node{}.*property.value)
         return false;
     }
+    const auto* container = find_node(document, node.parent);
+    if (node.parent ? !container || !accepts_child(container->kind, node.kind) : node.kind == Kind::tab_page)
+      return false;
     NodeId parent = node.parent;
     for (std::size_t depth = 1; parent != 0; ++depth) {
       const auto* ancestor = find_node(document, parent);
@@ -431,6 +458,10 @@ bool move_node(Document& document, NodeId id, NodeId parent, NodeId before) {
   const auto next = std::ranges::find(siblings, source) + 1;
   if (parent == source->parent && before == (next == siblings.end() ? 0 : (*next)->id)) return false;
   auto candidate = document;
+  if (parent != source->parent) {
+    const auto former = std::ranges::find(candidate.nodes, source->parent, &Node::id);
+    if (former != candidate.nodes.end() && former->initial_tab == id) former->initial_tab = 0;
+  }
   auto moved = *source;
   moved.parent = parent;
   std::erase_if(candidate.nodes, [id](const Node& node) { return node.id == id; });
@@ -451,6 +482,8 @@ void remove_subtree(Document& document, NodeId id) {
       if (descendants.contains(node.parent)) expanded |= descendants.insert(node.id).second;
   } while (expanded);
   std::erase_if(document.nodes, [&](const Node& node) { return descendants.contains(node.id); });
+  for (auto& node : document.nodes)
+    if (descendants.contains(node.initial_tab)) node.initial_tab = 0;
 }
 
 void History::reset(Document document) {

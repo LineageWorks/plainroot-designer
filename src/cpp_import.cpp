@@ -188,6 +188,10 @@ void Reader::attach(std::size_t parent, TSNode child_expression, TSNode at) {
   }
   const auto child = widget(child_expression);
   if (child == no_widget) return;
+  if (!accepts_child(widgets_[parent].node.kind, widgets_[child].node.kind)) {
+    issue(widgets_[parent], Issue::unsupported_property, range(at), "child role");
+    return;
+  }
   if (widgets_[child].parent != no_widget || child == parent) {
     issue(widgets_[parent], Issue::unresolved_cpp, range(at), "repeated attachment");
     return;
@@ -353,15 +357,24 @@ bool Reader::emit(ImportedView& view, std::size_t index, NodeId parent, std::siz
     opaque(item, "slot", Issue::invalid_properties);
   if (item.children.size() > child_limit(item.node.kind))
     opaque(item, item.node.label, Issue::invalid_properties);
+  if ((item.node.kind == Kind::tab_page && parent == 0) ||
+      (item.node.kind == Kind::tabs && std::ranges::any_of(item.children, [&](std::size_t child) {
+        return widgets_[child].children.size() > child_limit(Kind::tab_page);
+      })))
+    opaque(item, item.node.label, Issue::invalid_properties);
   item.node.id = id;
   item.node.parent = parent;
   const auto recovery = item.opaque ? Recovery::opaque : item.issues.empty() ? Recovery::complete : Recovery::partial;
   const auto excerpt = source_.substr(item.source.start, item.source.end - item.source.start);
   view.report.nodes.push_back({id, recovery, item.source, item.node.label, source_fingerprint(excerpt), item.issues});
+  const auto position = view.design.nodes.size();
   view.design.nodes.push_back(item.node);
-  if (!item.opaque)
-    for (const auto child : item.children)
-      if (!emit(view, child, id, depth + 1, slots)) return false;
+  if (!item.opaque) {
+    for (std::size_t index = 0; index < item.children.size(); ++index) {
+      if (item.initial_tab_index == index) view.design.nodes[position].initial_tab = view.design.next_id;
+      if (!emit(view, item.children[index], id, depth + 1, slots)) return false;
+    }
+  }
   return true;
 }
 

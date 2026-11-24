@@ -11,6 +11,7 @@ Fixed grid, wrap, and adaptive box require Toolkit Lua 0.9.4.
 Alignment, centered row, overlay, and editable adaptive axes require Toolkit
 Lua 0.9.5.
 Toolbar and split pane require Toolkit Lua 0.9.6.
+Tabs and tab pages require Toolkit Lua 0.9.7.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -35,6 +36,7 @@ view tests.
 | Overlay | Children share the available bounds and stack in insertion order. The last child appears in front. Use Alignment for placement within a layer, and the outline to select lower layers in Designer. | [Composition fixture](../tests/composition_view_test.cpp) |
 | Toolbar | Localized accessible name, ordered children, flex weight, and optional alignment of the last child to the logical end. Use a Row as the last child to keep trailing actions together. The toolbar wraps at compact widths. | [Shell layout fixture](../tests/shell_layout_test.cpp) |
 | Split pane | Two ordered children, a horizontal or vertical axis, first-pane share from 0–100%, minimums from 0–4096 logical units, divider size from 1–64, and flex weight. Horizontal splits place the first pane at logical start. Empty positions in a draft export as empty containers. | [Shell layout fixture](../tests/shell_layout_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
+| Tabs and tab pages | A named group, ordered tab pages, a choice of initial tab, and flex weight. Pages have a localized label and one content child. Add Tabs to start with one page. Select a page or its content in the outline to reveal it in the preview. | [Tab fixture](../tests/tabs_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Responsive view | Compact and wide children, with a logical-width breakpoint. | [Nested layout fixture](../tests/nested_view_test.cpp) |
 | Label | Localized text and 15 typography roles across Display, Headline, Title, Body, and Label. Choose a family and size in the inspector, or leave the native default with Automatic. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
@@ -141,6 +143,18 @@ the toolbar group, named split panes, authored dimensions, and the empty
 container exported for the unfinished second pane.
 [Shell layout fixture](../tests/shell_layout.json) · [Paired host test](../tests/shell_layout_test.cpp)
 
+The tab fixture starts on the authored Editor page. It checks arrow-key
+selection in both directions, focus moving between the tab strip and
+page controls, and draft text retained after returning to the Editor.
+Both exports pass at the three reference sizes under light, dark, and
+high-contrast themes. Installed English and Arabic previews opened the
+same initial page. The C++ and Lua importers recovered page titles, order,
+and initial selection. The document test covers reorder, moving or deleting
+the initial page, and ID remapping inside an application partial. Reordering
+preserves the chosen page. Moving it to another group or deleting it
+restores the first-page default.
+[Tab fixture](../tests/tabs.json) · [Paired host test](../tests/tabs_view_test.cpp)
+
 Rows, columns, padding, cards, labels, and buttons accept a whole-number flex weight
 from 0 to 100 in the inspector. In a linear parent, positive weights let
 children share excess space and shrink when the available extent decreases.
@@ -164,7 +178,7 @@ inspector before updating the preview.
 | Markdown | Export publishes a slot. Markdown viewer 0.1.0 renders sample text when available. The consuming host supplies document text and link policy. The IDE lifecycle additionally exercised Markdown viewer 0.1.1. |
 | Workspace tree and editor | The IDE mounts native widgets and owns file enumeration, documents, and editing state. UI 0.34.14 supplies the Tree and text area. Tree items, groups, custom rows, and row actions belong to the tree's host model. |
 | Canvas | The native slot test uses Render 0.16.2 with the UI render callback to draw in both targets. The host owns its drawing state, keyboard actions, and cleanup. The installed IDE verified this contract with Render 0.16.4. |
-| Workbench tabs | The IDE owns tab content and selection through a slot. Switching independent live document views needs UI 0.34.16 for the activation callback. Direct authoring of a tab strip is pending. |
+| Workbench tabs | The IDE owns runtime document tabs through a slot. The activation callback it uses to attach and release native document content requires UI 0.34.16. Designer-authored tabs represent a fixed set of pages. |
 | Window lifecycle and FileChooser | Toolkit 0.22.15 owns desktop integration. The consumer selects windows, invokes requests, and handles cancellation and results. |
 | About, dialog and modal sheets | Application composition exports About metadata and dialog fragments. Toolkit 0.22.15 owns presentation and focus. The host opens dialogs and sheets, supplies About extras, and chooses dismissal policy. |
 | Navigation and shortcuts | Toolkit 0.22.15 owns route transitions and shortcut dispatch. Toolkit Lua 0.9.0 loads generated routes and shortcuts. The host registers command targets and owns layout, user overrides, and persistence. |
@@ -183,7 +197,6 @@ and a passing preview and export fixture establish the supported targets.
 | Generic form field | Pending beyond the qualified required text field. UI and Toolkit Lua. | Allow a typed input child and map helper and error text, validation, and focus. |
 | Radio group and radio button | Pending. UI. | Define stable option values and enforce single selection and child roles. |
 | Search and password fields | Pending. UI. | Define accessible captions and value/submit behavior. Password fixtures need synthetic input and masked display. |
-| Tabs and tab pages | Pending for direct authoring. UI. | Validate labeled page children and test initial selection and focus when changing pages. |
 | View switcher | Pending for direct authoring. UI. | Bind an active child to a named value and verify transitions, focus, and reduced motion. |
 | Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
 | App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |

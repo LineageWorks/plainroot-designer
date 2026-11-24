@@ -100,6 +100,26 @@ def test_rejected_sources(temporary):
     assert outside.read_bytes() == SOURCE
 
 
+def test_invalid_tab_contents(temporary):
+    source = temporary / "tabs.ui.lua"
+    source.write_text("""
+return { api_version = 1, root = { type = 'column', children = {
+  { type = 'tabs', children = { { type = 'label', text = 'Header' } } },
+  { type = 'label', text = 'Footer' },
+} } }
+""")
+    original = source.read_bytes()
+    output = temporary / "tabs-copy"
+    run("--import-lua", temporary, source.name, output)
+    nodes = json.loads((output / "view.json").read_bytes())["nodes"]
+    report = json.loads((output / "import-report.json").read_bytes())["nodes"]
+    assert [node["label"] for node in nodes] == ["column", "[tabs]", "Footer"]
+    assert report[1]["status"] == "opaque"
+    assert report[1]["issues"][0]["code"] == "invalid_or_unrepresentable_properties"
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
+    test_invalid_tab_contents(Path(directory))

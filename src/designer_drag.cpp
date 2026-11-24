@@ -222,7 +222,9 @@ plainroot_ui_result_v1 DesignerUi::drag_input(void* data, plainroot_ui_widget* w
       if (preview_id != 0 && (event->key == PLAINROOT_UI_KEY_LEFT || event->key == PLAINROOT_UI_KEY_RIGHT ||
                               event->key == PLAINROOT_UI_KEY_UP || event->key == PLAINROOT_UI_KEY_DOWN)) {
         float ratio = 0;
-        if (plainroot_ui_split_pane_get_ratio_v1(widget, &ratio) == PLAINROOT_UI_RESULT_OK) break;
+        uint32_t tab = 0;
+        if (plainroot_ui_split_pane_get_ratio_v1(widget, &ratio) == PLAINROOT_UI_RESULT_OK ||
+            plainroot_ui_tabs_get_active_v1(widget, &tab) == PLAINROOT_UI_RESULT_OK) break;
       }
       if (event->key == PLAINROOT_UI_KEY_ENTER) {
         const auto row = node_for(self.outline_items_, widget);

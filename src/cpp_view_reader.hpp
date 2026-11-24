@@ -17,6 +17,7 @@ struct Widget {
   std::vector<ImportIssue> issues;
   std::vector<std::size_t> children;
   std::size_t parent = no_widget;
+  std::optional<unsigned> initial_tab_index{};
 };
 
 struct Text {

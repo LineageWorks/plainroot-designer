@@ -1408,3 +1408,21 @@ msgstr "Mindestgröße des zweiten Bereichs"
 
 msgid "Divider size"
 msgstr "Größe des Trenners"
+
+msgid "Tabs"
+msgstr "Registerkarten"
+
+msgid "Tab page"
+msgstr "Registerkartenseite"
+
+msgid "Initial tab"
+msgstr "Anfängliche Registerkarte"
+
+msgid "First tab"
+msgstr "Erste Registerkarte"
+
+msgid "Choose an initial tab."
+msgstr "Wählen Sie eine anfängliche Registerkarte."
+
+msgid "Select a tab group to add a page."
+msgstr "Wählen Sie eine Registerkartengruppe aus, um eine Seite hinzuzufügen."

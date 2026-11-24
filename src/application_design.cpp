@@ -137,6 +137,7 @@ bool expand_instances(const ApplicationDesign& application, const ApplicationVie
       clone.id = clone_id(wrapper_id, source.id);
       if (!ids.insert(clone.id).second) return false;
       clone.parent = source.parent == 0 ? wrapper_id : clone_id(wrapper_id, source.parent);
+      if (source.initial_tab) clone.initial_tab = clone_id(wrapper_id, source.initial_tab);
       output.nodes.push_back(std::move(clone));
     }
     if (!expand_instances(application, partial, wrapper_id, wrapper_id, output, active, ids))

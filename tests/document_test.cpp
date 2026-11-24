@@ -1,4 +1,5 @@
 #include "design_document.hpp"
+#include "application_design.hpp"
 #include "view_export.hpp"
 
 #include <iostream>
@@ -125,6 +126,35 @@ int main() {
   composition.nodes[0].horizontal_alignment = "end";
   composition.nodes[6].expanded_axis = "diagonal";
   if (!check(!generate_views(composition), "Reject unknown adaptive axes")) return 1;
+  Document tabs{{
+      {1, Kind::tabs, "Document tabs", {}, {}, false},
+      {2, Kind::tab_page, "First", {}, {}, false, 1},
+      {3, Kind::tab_page, "Second", {}, {}, false, 1},
+      {4, Kind::label, "Body", {}, {}, false, 2},
+      {5, Kind::tabs, "Other tabs", {}, {}, false},
+  }, 6};
+  tabs.nodes.front().initial_tab = 3;
+  const auto tabs_bytes = encode_document(tabs);
+  if (!check(tabs_bytes && decode_document(*tabs_bytes) == tabs &&
+                 !move_node(tabs, 4, 1, 0) && !move_node(tabs, 2, 0, 0) &&
+                 move_node(tabs, 3, 1, 2) &&
+                 find_node(tabs, 1)->initial_tab == 3 && initial_tab_index(tabs, *find_node(tabs, 1)) == 0 &&
+                 move_node(tabs, 3, 5, 0) && find_node(tabs, 1)->initial_tab == 0,
+             "Tab pages have typed parents and keep a stable initial page through reorder")) return 1;
+  ApplicationDesign tabs_project{};
+  tabs_project.views = {
+      {"workspace", "Workspace", ViewRole::page, {}, {{9, "workbench", 0, 0, {}}}, {}},
+      {"workbench", "Workbench", ViewRole::partial, *decode_document(*tabs_bytes), {}, {}},
+  };
+  const auto expanded = expand_view(tabs_project, tabs_project.views.front());
+  if (!check(expanded && expanded->nodes.size() == 6 && expanded->nodes[1].initial_tab != 3 &&
+                initial_tab_index(*expanded, expanded->nodes[1]) == 1,
+             "A partial instance remaps its selected tab to the cloned page")) return 1;
+  auto destination = std::ranges::find(tabs.nodes, 5, &Node::id);
+  destination->initial_tab = 3;
+  remove_subtree(tabs, 3);
+  if (!check(valid_document(tabs) && find_node(tabs, 5)->initial_tab == 0,
+             "Deleting a selected tab resets the authored initial page")) return 1;
   History history;
   if (!check(history.commit(design) && history.undo() &&
                  history.document().nodes.empty() && history.document().next_id == 6 &&

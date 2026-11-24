@@ -76,6 +76,10 @@ plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& n
       return plainroot_ui_split_pane_create_v1(context, split_axis.selected(node)->value,
           node.first_percent / 100.0F, node.first_minimum, node.second_minimum,
           node.divider_size, node.flex);
+    case Kind::tabs:
+      return plainroot_ui_tabs_create_v1(context, node.flex);
+    case Kind::tab_page:
+      return plainroot_ui_tab_create_v1(context, node.label.data(), text_length(node.label));
     case Kind::responsive:
       return plainroot_ui_view_switcher_create_v1(context, 1);
     default: return nullptr;
@@ -192,9 +196,26 @@ void LivePreview::set_show_outlines(bool show) {
 
 void LivePreview::set_selection(NodeId id) {
   const auto previous = std::exchange(selected_, id);
+  reveal_selected_tab();
   if (previous == id) return;
   for (const auto& item : items_)
     if (item.id == previous || item.id == id) style_frame(item, false);
+}
+
+void LivePreview::reveal_selected_tab() const {
+  auto current = std::ranges::find(items_, selected_, &DesignWidget::id);
+  while (current != items_.end() && current->parent != 0) {
+    const auto parent = std::ranges::find(items_, current->parent, &DesignWidget::id);
+    if (parent == items_.end()) return;
+    uint32_t active = 0;
+    if (plainroot_ui_tabs_get_active_v1(parent->widget, &active) == PLAINROOT_UI_RESULT_OK) {
+      const auto index = std::count_if(items_.begin(), current, [&](const auto& item) {
+        return item.parent == parent->id;
+      });
+      (void)plainroot_ui_tabs_set_active_v1(parent->widget, static_cast<uint32_t>(index));
+    }
+    current = parent;
+  }
 }
 
 void LivePreview::set_drop_indicator(plainroot_ui_widget* widget, bool active) const {
@@ -239,13 +260,16 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
         plainroot_ui_widget_set_input_callbacks_v1(frame.get(), input_, nullptr, nullptr, owner_) !=
             PLAINROOT_UI_RESULT_OK)
       return false;
-    items.push_back({node->id, frame.get()});
+    items.push_back({node->id, frame.get(), node->parent});
     style_frame(items.back(), false);
     if (layout) {
       const auto children = children_of(document, node->id);
-      if (node->kind != Kind::split_pane && children.empty() &&
+      if (node->kind != Kind::split_pane && node->kind != Kind::tabs && children.empty() &&
           !add_child(body, label(context_, _("Empty layout")))) return false;
       if (!append_nodes(body, document, node->id, items, branches)) return false;
+      if (node->kind == Kind::tabs && !children.empty() &&
+          plainroot_ui_tabs_set_active_v1(body, static_cast<uint32_t>(initial_tab_index(document, *node))) !=
+              PLAINROOT_UI_RESULT_OK) return false;
       if (node->kind == Kind::split_pane) {
         for (std::size_t index = children.size(); index < 2; ++index)
           if (!add_child(body, label(context_, _("Empty pane")))) return false;
@@ -264,7 +288,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
   return true;
 }
 
-bool LivePreview::update(const Document& design) {
+bool LivePreview::update(const Document& design, NodeId selection) {
   auto next = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, design.root_spacing, 0));
   if (!next || plainroot_ui_widget_set_minimum_size_v1(next.get(), 0, viewport_height_) != PLAINROOT_UI_RESULT_OK)
     return false;
@@ -278,6 +302,7 @@ bool LivePreview::update(const Document& design) {
   if (!replace_child(host_, content_, next.release())) return false;
   items_ = std::move(items);
   branches_ = std::move(branches);
+  set_selection(selection);
   return true;
 }
 

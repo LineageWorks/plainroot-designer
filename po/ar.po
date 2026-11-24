@@ -1389,3 +1389,21 @@ msgstr "الحد الأدنى لحجم الجزء الثاني"
 
 msgid "Divider size"
 msgstr "حجم الفاصل"
+
+msgid "Tabs"
+msgstr "علامات التبويب"
+
+msgid "Tab page"
+msgstr "صفحة علامة التبويب"
+
+msgid "Initial tab"
+msgstr "علامة التبويب الأولية"
+
+msgid "First tab"
+msgstr "علامة التبويب الأولى"
+
+msgid "Choose an initial tab."
+msgstr "اختر علامة تبويب أولية."
+
+msgid "Select a tab group to add a page."
+msgstr "اختر مجموعة علامات تبويب لإضافة صفحة."

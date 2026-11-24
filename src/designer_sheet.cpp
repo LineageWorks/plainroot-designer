@@ -90,6 +90,10 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
       !add_appearance_field(parent, layout_fields_[4], _("Split axis"), axes) ||
       !add_appearance_field(parent, layout_fields_[5], _("Last toolbar item"), toolbar_items))
     return false;
+  const std::string_view tab_caption = _("Initial tab");
+  initial_tab_.group = plainroot_ui_form_field_create_v1(context_,
+      tab_caption.data(), text_length(tab_caption), nullptr, 0, 4, 0);
+  if (!add_child(parent, initial_tab_.group)) return false;
   const std::array<std::string_view, integer_properties.size()> captions{
       _("Spacing"), _("Padding size"), _("Columns"), _("Minimum column width"),
       _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight"),
@@ -182,6 +186,7 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   if (node.kind == Kind::slot) replace_text(slot_name_.input, node.value);
   (void)plainroot_ui_form_field_set_error_v1(slot_name_.group, "", 0);
   refresh_dropdown_fields(node);
+  if (!refresh_initial_tab(node)) status(_("Could not update the design view."));
 }
 
 bool DesignerUi::field_error(const Property& field, std::string_view message) {
@@ -193,6 +198,11 @@ bool DesignerUi::field_error(const Property& field, std::string_view message) {
 }
 
 bool DesignerUi::read_component_fields(Document& document, Node& node) {
+  if (node.kind == Kind::tabs) {
+    const auto tab = choice(initial_tab_.input);
+    if (tab < 0) return field_error(initial_tab_, _("Choose an initial tab."));
+    node.initial_tab = tab;
+  }
   if (node.kind == Kind::label) {
     const auto family = choice(typography_.input);
     const auto size = choice(type_size_.input);

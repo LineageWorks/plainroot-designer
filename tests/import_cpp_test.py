@@ -10,6 +10,7 @@ MODE = sys.argv[2]
 SETTINGS = Path(sys.argv[3]).resolve()
 CONTENT = Path(sys.argv[4]).resolve()
 SHELL_LAYOUT = Path(sys.argv[5]).resolve()
+TABS = Path(sys.argv[6]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -165,6 +166,22 @@ def test_shell_layout(project):
     assert source.read_bytes() == original
 
 
+def test_tabs(project):
+    source = project / "tabs.hpp"
+    run("--export-cpp", TABS, source)
+    original = source.read_bytes()
+    output = project / "tabs"
+    run("--import-cpp", project, source.name, "create", output)
+    nodes, report = bundle(output)
+    group = next(node for node in nodes if node["kind"] == "tabs")
+    pages = [node for node in nodes if node["parent"] == group["id"]]
+    assert group["label"] == "Document tabs"
+    assert [page["label"] for page in pages] == ["Overview", "Editor", "Output"]
+    assert group["properties"]["initial_tab"] == pages[1]["id"]
+    assert all(entry["status"] != "opaque" for entry in report["nodes"])
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -173,6 +190,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_generated(project)
         test_feedback_content(project)
         test_shell_layout(project)
+        test_tabs(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

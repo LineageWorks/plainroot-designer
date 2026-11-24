@@ -775,6 +775,46 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  const auto tabs_path = (temporary.path / "tabs.json").string();
+  if (write_design_file(tabs_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(tabs_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Tabs", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !act("Tab page", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Button", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+    std::cerr << "Adding a tab group must start a page and allow authoring the next page\n";
+    return 1;
+  }
+  const auto tabs_bytes = read_design_file(tabs_path);
+  const auto tabs = tabs_bytes ? decode_document(*tabs_bytes) : std::nullopt;
+  if (!tabs || tabs->nodes.size() != 5) return 1;
+  const auto pages = children_of(*tabs, tabs->nodes.front().id);
+  if (pages.size() != 2 || pages[0]->kind != Kind::tab_page || pages[1]->kind != Kind::tab_page)
+    return 1;
+  constexpr auto tabs_role = PLAINROOT_UI_WIDGET_TABS;
+  uint32_t page_index = 0;
+  if (plainroot_ui_tabs_get_active_v1(fixture::named(root, "Tabs", tabs_role), &page_index) !=
+          PLAINROOT_UI_RESULT_OK || page_index != 1) {
+    std::cerr << "The preview must reveal the page containing the edited widget\n";
+    return 1;
+  }
+  ui.open(tabs_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      plainroot_ui_tabs_get_active_v1(fixture::named(root, "Tabs", tabs_role), &page_index) !=
+          PLAINROOT_UI_RESULT_OK || page_index != 0 || !act("Inspect selection")) {
+    std::cerr << "Reopening must use the initial tab saved on disk\n";
+    return 1;
+  }
+  auto* initial = const_cast<plainroot_ui_widget*>(fixture::named(root, "Initial tab", PLAINROOT_UI_WIDGET_DROPDOWN));
+  if (plainroot_ui_dropdown_set_value_v1(initial, pages[1]->id) != PLAINROOT_UI_RESULT_OK ||
+      !act("Apply properties") || !act("Close side sheet") || !save()) return 1;
+  ui.open(tabs_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      plainroot_ui_tabs_get_active_v1(fixture::named(root, "Tabs", tabs_role), &page_index) !=
+          PLAINROOT_UI_RESULT_OK || page_index != 1) {
+    std::cerr << "Reopening the design must show the saved initial tab\n";
+    return 1;
+  }
+
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;

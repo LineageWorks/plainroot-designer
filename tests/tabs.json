@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "next_id": 10,
+  "root": {"kind": "column", "spacing": 8},
+  "nodes": [
+    {"id":1,"kind":"tabs","label":"Document tabs","value":"","action":"","checked":false,"parent":0,
+      "properties":{"initial_tab":5,"flex":1}},
+    {"id":2,"kind":"tab","label":"Overview","value":"","action":"","checked":false,"parent":1,"properties":{}},
+    {"id":3,"kind":"button","label":"Open file","value":"","action":"open","checked":false,"parent":2,"properties":{}},
+    {"id":5,"kind":"tab","label":"Editor","value":"","action":"","checked":false,"parent":1,"properties":{}},
+    {"id":6,"kind":"text_field","label":"Draft","value":"Seed","action":"","checked":false,"parent":5,"properties":{}},
+    {"id":9,"kind":"tab","label":"Output","value":"","action":"","checked":false,"parent":1,"properties":{}}
+  ]
+}

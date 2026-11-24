@@ -1391,3 +1391,21 @@ msgstr "הגודל המזערי של החלונית השנייה"
 
 msgid "Divider size"
 msgstr "גודל המפריד"
+
+msgid "Tabs"
+msgstr "כרטיסיות"
+
+msgid "Tab page"
+msgstr "דף כרטיסייה"
+
+msgid "Initial tab"
+msgstr "כרטיסייה התחלתית"
+
+msgid "First tab"
+msgstr "הכרטיסייה הראשונה"
+
+msgid "Choose an initial tab."
+msgstr "יש לבחור כרטיסייה התחלתית."
+
+msgid "Select a tab group to add a page."
+msgstr "יש לבחור קבוצת כרטיסיות כדי להוסיף דף."

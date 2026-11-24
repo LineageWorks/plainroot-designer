@@ -124,7 +124,7 @@ void DesignerUi::review_proposal() {
   if (!diff_ready)
     (void)replace_child(proposal_diff_host_, proposal_diff_,
         label(context_, _("This proposal can no longer be previewed.")));
-  proposal_preview_ready_ = diff_ready && preview_.update(*rendered);
+  proposal_preview_ready_ = diff_ready && preview_.update(*rendered, selection_);
   review_request_ = proposal->request.request_id;
   show_sheet(Sheet::proposal);
 
@@ -140,7 +140,7 @@ void DesignerUi::review_proposal() {
       plainroot_ui_context_layout_v1(context_, &bounds) != PLAINROOT_UI_RESULT_OK) {
     proposal_preview_ready_ = false;
     const auto original = render_proposal(history_.document());
-    if (original) (void)preview_.update(*original);
+    if (original) (void)preview_.update(*original, selection_);
     status(_("The proposed layout does not fit the current preview."));
   }
   replace_text(proposal_preview_title_, proposal_preview_ready_ ? _("Proposed layout preview") : _("Current layout"));
@@ -153,7 +153,7 @@ void DesignerUi::restore_proposal_preview() {
   review_request_.clear();
   proposal_preview_ready_ = false;
   const auto rendered = render_proposal(history_.document());
-  if (!rendered || !preview_.update(*rendered)) status(_("Could not update the design view."));
+  if (!rendered || !preview_.update(*rendered, selection_)) status(_("Could not update the design view."));
 }
 
 void DesignerUi::decide_proposal(bool accept) {

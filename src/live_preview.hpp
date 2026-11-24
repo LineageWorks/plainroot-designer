@@ -9,13 +9,14 @@ namespace plainroot::designer {
 struct DesignWidget {
   NodeId id;
   plainroot_ui_widget* widget;
+  NodeId parent = 0;
 };
 
 class LivePreview {
  public:
   bool initialize(plainroot_ui_context* context, plainroot_ui_widget* parent,
                   plainroot_ui_widget_input_fn input, void* owner);
-  bool update(const Document& design);
+  bool update(const Document& design, NodeId selection);
   void set_viewport_size(unsigned width, unsigned height);
   void set_selection(NodeId id);
   void set_show_outlines(bool show);
@@ -31,6 +32,7 @@ class LivePreview {
                     std::vector<DesignWidget>& items, std::vector<ResponsiveBranch>& branches);
   bool append_node(plainroot_ui_widget* root, const Node& node);
   void style_frame(const DesignWidget& item, bool dropping) const;
+  void reveal_selected_tab() const;
 
   plainroot_ui_context* context_ = nullptr;
   plainroot_ui_widget* host_ = nullptr;

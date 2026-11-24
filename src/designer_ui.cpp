@@ -233,7 +233,7 @@ bool DesignerUi::refresh() {
   }
   outline_items_ = std::move(items);
 
-  if (!preview_.update(rendered)) return false;
+  if (!preview_.update(rendered, selection_)) return false;
   (void)plainroot_ui_widget_set_visible_v1(add_first_, doc.nodes.empty());
   sources_ = std::move(*sources);
   if (!refresh_source()) return false;
@@ -386,6 +386,21 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_overlay: node.kind = Kind::overlay; node.label = _("Overlay"); break;
     case Command::add_toolbar: node.kind = Kind::toolbar; node.label = _("Toolbar"); break;
     case Command::add_split_pane: node.kind = Kind::split_pane; node.label = _("Split pane"); break;
+    case Command::add_tabs: node.kind = Kind::tabs; node.label = _("Tabs"); break;
+    case Command::add_tab_page: {
+      const auto* container = find_node(document, position.parent);
+      while (container && container->kind != Kind::tabs)
+        container = find_node(document, container->parent);
+      if (!container) {
+        status(_("Select a tab group to add a page."));
+        return;
+      }
+      if (position.parent != container->id) position = {container->id, 0};
+      node.kind = Kind::tab_page;
+      node.label = _("Tab page");
+      node.parent = position.parent;
+      break;
+    }
     case Command::add_responsive: node.kind = Kind::responsive; node.label = _("Responsive view"); break;
     case Command::add_slider: node.kind = Kind::slider; node.label = _("Slider"); break;
     case Command::add_stepper: node.kind = Kind::number_stepper; node.label = _("Number stepper"); break;
@@ -401,13 +416,25 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       break;
     default: return;
   }
+  const bool with_page = node.kind == Kind::tabs;
+  if (with_page && (document.nodes.size() + 2 > maximum_nodes ||
+                    document.next_id == std::numeric_limits<NodeId>::max())) {
+    status(_("The design has reached its widget limit."));
+    return;
+  }
   const auto before = std::ranges::find(document.nodes, position.before, &Node::id);
-  document.nodes.insert(before, std::move(node));
+  const auto inserted = document.nodes.insert(before, std::move(node));
+  NodeId selected = id;
+  if (with_page) {
+    selected = document.next_id++;
+    document.nodes.insert(inserted + 1, Node{.id = selected, .kind = Kind::tab_page,
+        .label = _("Tab page"), .value = {}, .action = {}, .parent = id});
+  }
   if (!commit_design(std::move(document))) {
     status(_("This layout cannot contain another widget. Choose a different insertion point."));
     return;
   }
-  selection_ = id;
+  selection_ = selected;
   status(refresh() ? _("Widget added.") : _("Could not update the design view."));
 }
 
@@ -576,6 +603,8 @@ void DesignerUi::run(Command command) {
     case Command::add_overlay:
     case Command::add_toolbar:
     case Command::add_split_pane:
+    case Command::add_tabs:
+    case Command::add_tab_page:
     case Command::add_grid:
     case Command::add_responsive:
     case Command::add_slider:

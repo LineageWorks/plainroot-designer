@@ -73,6 +73,27 @@ bool DesignerUi::refresh_dropdown_options() {
   return true;
 }
 
+bool DesignerUi::refresh_initial_tab(const Node& node) {
+  const bool enabled = node.kind == Kind::tabs;
+  (void)plainroot_ui_widget_set_visible_v1(initial_tab_.group, enabled);
+  if (!enabled) return true;
+  const std::string_view title = _("Initial tab");
+  auto dropdown = own_widget(plainroot_ui_dropdown_create_v1(
+      context_, title.data(), text_length(title), 0, nullptr, nullptr));
+  const auto append = [&](std::string_view caption, NodeId id) {
+    return add_child(dropdown.get(), plainroot_ui_list_box_option_create_v1(
+        context_, caption.data(), text_length(caption), id, 0));
+  };
+  if (!name_widget(dropdown.get(), title) || !append(_("First tab"), 0) ||
+      plainroot_ui_widget_set_input_callbacks_v1(dropdown.get(), overlay_input, nullptr, nullptr, this) !=
+          PLAINROOT_UI_RESULT_OK)
+    return false;
+  for (const auto* page : children_of(history_.document(), node.id))
+    if (!append(page->label, page->id)) return false;
+  return plainroot_ui_dropdown_set_value_v1(dropdown.get(), node.initial_tab) == PLAINROOT_UI_RESULT_OK &&
+      replace_child(initial_tab_.group, initial_tab_.input, dropdown.release());
+}
+
 void DesignerUi::refresh_option_fields() {
   const auto& options = dropdown_draft_.options;
   const auto selected = std::ranges::find(options, edited_option_, &DropdownOption::value);
