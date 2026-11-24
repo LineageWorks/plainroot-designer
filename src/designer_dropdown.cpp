@@ -79,7 +79,7 @@ bool DesignerUi::refresh_option_choices() {
 bool DesignerUi::refresh_initial_page(const Node& node) {
   const bool tabs = node.kind == Kind::tabs;
   (void)plainroot_ui_widget_set_visible_v1(initial_tab_.group, tabs);
-  (void)plainroot_ui_widget_set_visible_v1(initial_page_.group, node.kind == Kind::view_switcher);
+  (void)plainroot_ui_widget_set_visible_v1(initial_page_.group, has_authored_pages(node.kind) && !tabs);
   if (!has_authored_pages(node.kind)) return true;
   return refresh_child_choice(tabs ? initial_tab_ : initial_page_, node, tabs ? _("Initial tab") : _("Initial page"),
                               tabs ? _("First tab") : _("First page"), node.initial_page);

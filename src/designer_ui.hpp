@@ -39,7 +39,7 @@ class DesignerUi {
     add_checkbox, add_card, add_callout, add_divider, add_horizontal_scroll, add_scroll_area,
     add_fixed_grid, add_wrap, add_adaptive_box,
     add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane, add_tabs, add_tab_page,
-    add_view_switcher, add_disclosure,
+    add_pagination, add_carousel, add_view_switcher, add_disclosure,
     move_up, move_down, remove, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,
@@ -303,7 +303,7 @@ class DesignerUi {
   Property multiline_;
   Property placeholder_;
   Property markdown_;
-  Property form_description_, form_input_type_;
+  Property form_description_, form_input_type_, previous_label_, next_label_;
   Property action_name_, secondary_action_;
   Property typography_;
   Property type_size_;

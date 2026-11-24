@@ -1657,3 +1657,47 @@ msgstr "Entfernen Sie Zeilenumbrüche und Tabulatoren vor dem Wechsel zum Textfe
 #: src/designer_ui.cpp
 msgid "Change the input type in the form field inspector."
 msgstr "Ändern Sie den Eingabetyp im Inspektor des Formularfelds."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Pagination"
+msgstr "Seitennavigation"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Carousel"
+msgstr "Karussell"
+
+#: src/designer_ui.cpp
+msgid "Previous"
+msgstr "Zurück"
+
+#: src/designer_ui.cpp
+msgid "Next"
+msgstr "Weiter"
+
+#: src/designer_ui.cpp
+msgid "Slide"
+msgstr "Folie"
+
+#: src/designer_sheet.cpp
+msgid "Page count"
+msgstr "Seitenanzahl"
+
+#: src/designer_sheet.cpp
+msgid "Initial page index"
+msgstr "Index der Startseite"
+
+#: src/designer_sheet.cpp
+msgid "Previous button label"
+msgstr "Beschriftung für Zurück"
+
+#: src/designer_sheet.cpp
+msgid "Next button label"
+msgstr "Beschriftung für Weiter"
+
+#: src/designer_sheet.cpp
+msgid "Enter a navigation label."
+msgstr "Geben Sie eine Navigationsbeschriftung ein."
+
+#: src/designer_sheet.cpp
+msgid "Use zero for an empty pagination or an index below the page count."
+msgstr "Verwenden Sie bei leeren Seitenlisten null oder einen Index unter der Seitenanzahl."

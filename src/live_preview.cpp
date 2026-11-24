@@ -37,6 +37,12 @@ plainroot_ui_widget* preview_text_input(plainroot_ui_context* context, const Nod
       node.placeholder.data(), text_length(node.placeholder), node.max_bytes, 0, nullptr, nullptr);
 }
 
+auto select_authored_page(Kind kind) {
+  if (kind == Kind::tabs) return plainroot_ui_tabs_set_active_v1;
+  if (kind == Kind::carousel) return plainroot_ui_carousel_set_active_v1;
+  return plainroot_ui_view_switcher_set_active_v1;
+}
+
 plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& node) {
   switch (node.kind) {
     case Kind::form_field:
@@ -106,6 +112,12 @@ plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& n
       return plainroot_ui_tab_create_v1(context, node.label.data(), text_length(node.label));
     case Kind::view_switcher:
       return plainroot_ui_view_switcher_create_v1(context, node.flex);
+    case Kind::carousel: {
+      const plainroot_ui_carousel_options_v1 options{sizeof(options), node.previous_label.data(),
+          text_length(node.previous_label), node.next_label.data(), text_length(node.next_label),
+          node.label.data(), text_length(node.label)};
+      return plainroot_ui_carousel_create_v1(context, &options, node.flex);
+    }
     case Kind::disclosure:
       return plainroot_ui_disclosure_create_v1(context, node.label.data(), text_length(node.label),
                                                 node.expanded, node.flex, nullptr, nullptr);
@@ -129,6 +141,15 @@ bool LivePreview::initialize(plainroot_ui_context* context, plainroot_ui_widget*
 bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
   const auto size = text_length(node.label);
   switch (node.kind) {
+    case Kind::pagination: {
+      auto paged = own_widget(plainroot_ui_pagination_create_v1(context_,
+          node.previous_label.data(), text_length(node.previous_label),
+          node.next_label.data(), text_length(node.next_label),
+          node.label.data(), size, node.flex, nullptr, nullptr));
+      return paged && plainroot_ui_pagination_set_page_count_v1(paged.get(), node.page_count) == PLAINROOT_UI_RESULT_OK &&
+          plainroot_ui_pagination_set_page_v1(paged.get(), node.page_index) == PLAINROOT_UI_RESULT_OK &&
+          add_child(root, paged.release());
+    }
     case Kind::label: {
       auto widget = own_widget(label(context_, node.label));
       const auto* option = appearance_option(node);
@@ -310,9 +331,7 @@ void LivePreview::reveal_selection() const {
       const auto index = std::count_if(items_.begin(), current, [&](const auto& item) {
         return item.parent == parent->id;
       });
-      const auto select = parent->kind == Kind::tabs
-          ? plainroot_ui_tabs_set_active_v1 : plainroot_ui_view_switcher_set_active_v1;
-      (void)select(parent->widget, static_cast<uint32_t>(index));
+      (void)select_authored_page(parent->kind)(parent->widget, static_cast<uint32_t>(index));
     }
     if (parent->kind == Kind::disclosure && current->id != parent->header_action)
       open_disclosures.push_back(parent->id);
@@ -365,7 +384,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
           : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
       if (!add_child(frame.get(), body) ||
           ((layout || ((has_selection_options(node->kind) || supports_icon(node->kind) || node->kind == Kind::code_block ||
-                        node->kind == Kind::progress_indicator) &&
+                        node->kind == Kind::progress_indicator || node->kind == Kind::pagination) &&
                        node->flex != 0)) &&
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
         return false;
@@ -378,7 +397,8 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
     style_frame(items.back(), false);
     if (layout) {
       const auto children = children_of(document, node->id);
-      if (node->kind != Kind::split_pane && node->kind != Kind::tabs && children.empty() &&
+      if (node->kind != Kind::split_pane && node->kind != Kind::tabs &&
+          node->kind != Kind::carousel && children.empty() &&
           !add_child(body, label(context_, _("Empty layout")))) return false;
       if (!append_nodes(body, document, node->id, items, branches)) return false;
       if (node->kind == Kind::form_field && !node->required_message.empty() && children.front()->value.empty() &&
@@ -391,9 +411,13 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
           return false;
       }
       if (has_authored_pages(node->kind) && !children.empty()) {
-        const auto select = node->kind == Kind::tabs
-            ? plainroot_ui_tabs_set_active_v1 : plainroot_ui_view_switcher_set_active_v1;
-        if (select(body, static_cast<uint32_t>(initial_page_index(document, *node))) != PLAINROOT_UI_RESULT_OK)
+        if (select_authored_page(node->kind)(body, static_cast<uint32_t>(initial_page_index(document, *node))) !=
+            PLAINROOT_UI_RESULT_OK) return false;
+      }
+      if (node->kind == Kind::carousel) {
+        if (plainroot_ui_carousel_set_navigation_enabled_v1(body, 0) != PLAINROOT_UI_RESULT_OK ||
+            plainroot_ui_widget_set_input_callbacks_v1(body, input_, nullptr, nullptr, owner_) != PLAINROOT_UI_RESULT_OK ||
+            (children.empty() && plainroot_ui_widget_set_minimum_size_v1(body, 0, 40) != PLAINROOT_UI_RESULT_OK))
           return false;
       }
       if (node->kind == Kind::split_pane) {
@@ -409,7 +433,10 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
                            !append_node(body, *node))) {
       return false;
     }
-    if (!add_child(parent, frame.release())) return false;
+    if (parent_node && parent_node->kind == Kind::carousel) {
+      if (plainroot_ui_carousel_add_slide_v1(parent, frame.get()) != PLAINROOT_UI_RESULT_OK) return false;
+      (void)frame.release();
+    } else if (!add_child(parent, frame.release())) return false;
   }
   return true;
 }

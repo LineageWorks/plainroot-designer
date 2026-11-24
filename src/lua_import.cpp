@@ -32,7 +32,7 @@ std::optional<Integer> integer_number(const LuaLiteral* literal) {
 std::optional<Kind> import_kind(std::string_view type) {
   constexpr std::array kinds{Kind::label, Kind::button, Kind::paragraph, Kind::code_block, Kind::slot, Kind::toggle,
                              Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab,
-                             Kind::split_button, Kind::form_field,
+                             Kind::split_button, Kind::form_field, Kind::pagination, Kind::carousel,
                              Kind::progress_indicator,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
@@ -344,9 +344,16 @@ class ViewReader {
       node.checked = field->text == "true";
     }
     if (has_authored_pages(node.kind)) (void)get("initial_index");
-    if (node.kind == Kind::view_switcher) {
+    if (has_page_binding(node.kind)) {
       node.page_key = scalar(get("page_binding"), Type::string);
       if (node.page_key.empty() || !valid_numeric_key(node.page_key)) return false;
+    }
+    if (is_paged_widget(node.kind)) {
+      node.label = message(get("accessible_name"), issues);
+      node.previous_label = message(get("previous_label"), issues);
+      node.next_label = message(get("next_label"), issues);
+      if (!valid_label(node.label) || !valid_label(node.previous_label) || !valid_label(node.next_label) ||
+          (node.kind == Kind::pagination && node.page_index != 0 && node.page_index >= node.page_count)) return false;
     }
     if (node.kind == Kind::disclosure) {
       (void)get("header_action_index");
@@ -355,7 +362,7 @@ class ViewReader {
         node.expanded = expanded->text == "true";
       }
     }
-    if (has_layout_name(node.kind) && node.kind != Kind::form_field) {
+    if (has_layout_name(node.kind) && node.kind != Kind::form_field && node.kind != Kind::carousel) {
       const bool titled = node.kind == Kind::tab_page || node.kind == Kind::disclosure;
       if (const auto* name = get(titled ? "label" : "accessible_name")) {
         const auto text = message(name, issues);

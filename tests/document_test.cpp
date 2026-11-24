@@ -99,6 +99,28 @@ int main() {
   forms.nodes.pop_back();
   if (!check(!encode_document(forms), "Form fields require exactly one input")) return 1;
 
+  Document paging{{{1, Kind::pagination, "Results", {}, {}, false},
+                   {2, Kind::carousel, "Highlights", {}, {}, false},
+                   {3, Kind::label, "First", {}, {}, false, 2},
+                   {4, Kind::label, "Second", {}, {}, false, 2}}, 5};
+  for (auto& node : paging.nodes) {
+    if (!is_paged_widget(node.kind)) continue;
+    node.previous_label = "Previous";
+    node.next_label = "Next";
+  }
+  paging.nodes[0].page_count = UINT32_MAX;
+  paging.nodes[0].page_index = UINT32_MAX - 1;
+  paging.nodes[1].initial_page = 4;
+  const auto pages = encode_document(paging);
+  if (!check(pages && decode_document(*pages) == paging && move_node(paging, 4, 2, 3) &&
+        initial_page_index(paging, paging.nodes[1]) == 0,
+      "Pagination preserves unsigned bounds and carousel selection follows the stable slide ID")) return 1;
+  paging.nodes[1].page_key = page_binding(paging.nodes[0]);
+  if (!check(!encode_document(paging), "Page controls reject duplicate binding IDs")) return 1;
+  paging.nodes[1].page_key.clear();
+  paging.nodes[0].page_count = 0;
+  if (!check(!encode_document(paging), "Empty pagination only allows index zero")) return 1;
+
   Document card_form{{
       {1, Kind::card, "Options", {}, {}, false},
       {2, Kind::checkbox, "Share draft", {}, {}, true, 1},

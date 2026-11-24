@@ -440,6 +440,19 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_split_pane: node.kind = Kind::split_pane; node.label = _("Split pane"); break;
     case Command::add_tabs: node.kind = Kind::tabs; node.label = _("Tabs"); break;
     case Command::add_view_switcher: node.kind = Kind::view_switcher; node.label = _("View switcher"); break;
+    case Command::add_pagination:
+      node.kind = Kind::pagination;
+      node.label = _("Pagination");
+      node.page_count = 3;
+      node.previous_label = _("Previous");
+      node.next_label = _("Next");
+      break;
+    case Command::add_carousel:
+      node.kind = Kind::carousel;
+      node.label = _("Carousel");
+      node.previous_label = _("Previous");
+      node.next_label = _("Next");
+      break;
     case Command::add_disclosure: node.kind = Kind::disclosure; node.label = _("Disclosure"); break;
     case Command::add_tab_page: {
       const auto* container = find_node(document, position.parent);
@@ -478,7 +491,8 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     node.selection = {{{1, _("First option")}, {2, _("Second option")}}, 1};
   const bool with_page = node.kind == Kind::tabs;
   const bool with_input = node.kind == Kind::form_field;
-  if ((with_page || with_input) && (document.nodes.size() + 2 > maximum_nodes ||
+  const bool with_slide = node.kind == Kind::carousel;
+  if ((with_page || with_input || with_slide) && (document.nodes.size() + 2 > maximum_nodes ||
                                     document.next_id == std::numeric_limits<NodeId>::max())) {
     status(_("The design has reached its widget limit."));
     return;
@@ -493,6 +507,9 @@ void DesignerUi::add_widget(Command command, Insertion position) {
   } else if (with_input) {
     document.nodes.insert(inserted + 1, Node{.id = document.next_id++, .kind = Kind::text_field,
         .label = _("Text field"), .value = {}, .action = {}, .parent = id});
+  } else if (with_slide) {
+    document.nodes.insert(inserted + 1, Node{.id = document.next_id++, .kind = Kind::column,
+        .label = _("Slide"), .value = {}, .action = {}, .parent = id});
   }
   if (!commit_design(std::move(document))) {
     status(_("This layout cannot contain another widget. Choose a different insertion point."));
@@ -696,6 +713,8 @@ void DesignerUi::run(Command command) {
     case Command::add_split_pane:
     case Command::add_tabs:
     case Command::add_tab_page:
+    case Command::add_pagination:
+    case Command::add_carousel:
     case Command::add_view_switcher:
     case Command::add_disclosure:
     case Command::add_grid:

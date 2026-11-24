@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.25 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.26 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
@@ -31,6 +31,8 @@ Split-button accessibility dispatch requires UI 0.34.24. Its Lua export
 requires Toolkit Lua 0.9.17.
 Generic form fields require UI 0.34.25 for multiline supporting text and
 Toolkit Lua 0.9.18 for matching single-line byte limits.
+Pagination and Carousel require UI 0.34.26 for native page observation
+and Toolkit Lua 0.9.19 for exported views.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -76,6 +78,8 @@ view tests.
 | Dropdown | Localized label and up to 64 ordered options, each with a localized caption and unique signed 32-bit value. The initial choice must be an available value. Reordering keeps the values, and both hosts report a change through the numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Radio group, list box, and button group | One selected option, a localized group label, ordering, stable signed option values, and flex. Radio groups and list boxes add row spacing. Button groups accept an optional bundled leading icon per option and follow the reading direction. Each group exposes one tab stop and reports selection changes through a numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired selection fixture](../tests/selection_view_test.cpp) |
 | Validated text field | Text field with a localized required-field message and host-triggered validation. | [Nested form fixture](../tests/nested_view_test.cpp) |
+| Pagination | Localized name and navigation labels, unsigned page count, zero-based initial page, flex, and a named native widget binding. Count zero shows an empty indicator and disables both buttons. Hosts may change the count and observe the clamped selection. | [Paired paging fixture](../tests/paging_view_test.cpp) |
+| Carousel | Ordered child slides, a stable initial slide ID, localized name and buttons, flex, and a named native widget binding. Navigation respects reading direction and the UI motion preference. Preview reveals slides from the outline while native navigation remains disabled. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired paging fixture](../tests/paging_view_test.cpp) |
 | Form field | One stable typed text field or text area, localized caption and supporting text, optional required-input message, spacing from 0 to 64 logical units, and flex. The form assigns its caption to the native input's accessible name. Each input owns its sample and local text binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired form fixture](../tests/form_fields_view_test.cpp) |
 | Switch | Localized label, initial checked state, and a stable boolean binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Checkbox | Localized label and accessible name, initial checked state, and a stable boolean binding. Keyboard activation reports the new value once. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
@@ -334,6 +338,13 @@ The document rejects a missing or incompatible child. Rule authoring covers
 the required-input check. Hosts can add domain-specific validation when they
 handle the submit action.
 
+The paging fixture checks initial selection at 390×844, 768×1024, and
+1366×768 under light, dark, and high contrast in both reading directions.
+It exercises native keyboard navigation, clamping and empty state, and the
+exact page-change events. The reduced-motion theme displays the incoming
+slide immediately. A Lua reload recreates the authored selection and both
+static importers recover the page bounds, labels, bindings, and selected slide.
+
 Paragraph input accepts line feeds and reports unsupported characters in the
 inspector before updating the preview.
 
@@ -370,7 +381,6 @@ and a passing preview and export fixture establish the supported targets.
 | Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
 | Assist, filter, suggestion, and input chips | Pending. UI. | Model filter state and input-chip removal, with accessible captions and keyboard actions. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
-| Pagination and carousel | Pending. UI. | Define bounds and selection, then test paging under keyboard, resize, and reduced motion. |
 | Date picker and time picker | Pending. UI. | Define civil date and wall-clock values, calendar and time bounds, and localized labels. The host owns timezone policy. |
 
 ## Dependency and export diagnostics

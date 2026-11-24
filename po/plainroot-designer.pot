@@ -1624,3 +1624,47 @@ msgstr ""
 #: src/designer_ui.cpp
 msgid "Change the input type in the form field inspector."
 msgstr ""
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Pagination"
+msgstr ""
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Carousel"
+msgstr ""
+
+#: src/designer_ui.cpp
+msgid "Previous"
+msgstr ""
+
+#: src/designer_ui.cpp
+msgid "Next"
+msgstr ""
+
+#: src/designer_ui.cpp
+msgid "Slide"
+msgstr ""
+
+#: src/designer_sheet.cpp
+msgid "Page count"
+msgstr ""
+
+#: src/designer_sheet.cpp
+msgid "Initial page index"
+msgstr ""
+
+#: src/designer_sheet.cpp
+msgid "Previous button label"
+msgstr ""
+
+#: src/designer_sheet.cpp
+msgid "Next button label"
+msgstr ""
+
+#: src/designer_sheet.cpp
+msgid "Enter a navigation label."
+msgstr ""
+
+#: src/designer_sheet.cpp
+msgid "Use zero for an empty pagination or an index below the page count."
+msgstr ""

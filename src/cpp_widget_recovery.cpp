@@ -100,6 +100,28 @@ std::optional<Text> Reader::counted_text(TSNode pointer, TSNode size) const {
       ? value : std::nullopt;
 }
 
+std::optional<CarouselLabels> Reader::carousel_labels(TSNode initializer) const {
+  if (!is(initializer, "initializer_list")) return std::nullopt;
+  const auto args = children(initializer);
+  if (args.size() != 7 || (!is(args[0], "sizeof_expression") && !number(args[0]))) return std::nullopt;
+  const auto previous = counted_text(args[1], args[2]);
+  const auto next = counted_text(args[3], args[4]);
+  const auto title = counted_text(args[5], args[6]);
+  if (!previous || !next || !title) return std::nullopt;
+  return CarouselLabels{*previous, *next, *title};
+}
+
+bool Reader::paging_labels(Widget& widget, const CarouselLabels& labels) const {
+  if (!valid_label(labels.previous.value) || !valid_label(labels.next.value) || !valid_label(labels.title.value))
+    return false;
+  widget.node.previous_label = labels.previous.value;
+  widget.node.next_label = labels.next.value;
+  widget.node.label = labels.title.value;
+  if (labels.previous.translated || labels.next.translated || labels.title.translated)
+    issue(widget, Issue::unmapped_text_metadata, widget.source, "navigation text contexts");
+  return true;
+}
+
 bool Reader::caption(Widget& widget, TSNode pointer, TSNode size) const {
   const auto value = counted_text(pointer, size);
   if (!value || !valid_label(value->value)) return false;
@@ -241,6 +263,22 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
         issue(widget, Issue::unmapped_text_metadata, range(args[3]), "supporting text context");
     }
     return integer(args[5], node.form_spacing, 0, 64) && caption(widget, args[1], args[2]);
+  }
+  if (name == "plainroot_ui_pagination_create_v1" && args.size() == 10) {
+    node.kind = Kind::pagination;
+    flex(widget, args[7]);
+    if (bytes(args[8]) != "nullptr") issue(widget, Issue::host_callback, range(args[8]), "page observer");
+    const auto previous = counted_text(args[1], args[2]);
+    const auto next = counted_text(args[3], args[4]);
+    const auto title = counted_text(args[5], args[6]);
+    return previous && next && title && paging_labels(widget, {*previous, *next, *title});
+  }
+  if (name == "plainroot_ui_carousel_create_v1" && args.size() == 3) {
+    node.kind = Kind::carousel;
+    flex(widget, args[2]);
+    if (!bytes(args[1]).starts_with('&')) return false;
+    const auto options = binding(ref(field(args[1], "argument"))).carousel;
+    return options && paging_labels(widget, *options);
   }
   if (name == "plainroot_ui_toolbar_create_v1" && args.size() == 4) {
     node.kind = Kind::toolbar;
@@ -561,13 +599,27 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
     toolbar_last_item.set(item.node, toolbar_last_item_options[number(args[1]) == 1 ? 1 : 0]);
     return;
   } else if (((name == "plainroot_ui_tabs_set_active_v1" && item.node.kind == Kind::tabs) ||
-              (name == "plainroot_ui_view_switcher_set_active_v1" && item.node.kind == Kind::view_switcher)) &&
+              (name == "plainroot_ui_view_switcher_set_active_v1" && item.node.kind == Kind::view_switcher) ||
+              (name == "plainroot_ui_carousel_set_active_v1" && item.node.kind == Kind::carousel)) &&
              args.size() == 2) {
     unsigned index = 0;
     if (integer(args[1], index, 0, maximum_nodes - 1) && index < item.children.size()) {
       item.initial_index = index;
       return;
     }
+  } else if (name == "record_paged" && is_paged_widget(item.node.kind) && args.size() == 2) {
+    if (const auto key = literal(args[1]); key && !key->value.empty() && valid_numeric_key(key->value)) {
+      item.node.page_key = key->value;
+      return;
+    }
+  } else if (name == "plainroot_ui_pagination_set_page_count_v1" && item.node.kind == Kind::pagination &&
+             args.size() == 2 && integer(args[1], item.node.page_count, 0, UINT32_MAX)) {
+    item.node.page_index = std::min(item.node.page_index, item.node.page_count > 0 ? item.node.page_count - 1 : 0);
+    return;
+  } else if (name == "plainroot_ui_pagination_set_page_v1" && item.node.kind == Kind::pagination &&
+             args.size() == 2 && integer(args[1], item.node.page_index, 0,
+                 item.node.page_count > 0 ? item.node.page_count - 1 : 0)) {
+    return;
   } else if (name == "record_form_rule" && item.node.kind == Kind::form_field && args.size() == 4) {
     const auto message = literal(args[2]);
     const auto context = literal(args[3]);

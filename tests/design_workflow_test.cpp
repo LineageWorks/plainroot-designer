@@ -679,6 +679,45 @@ int main(int argc, char** argv) {
     }
   }
 
+  {
+    const auto paging_path = (temporary.path / "paging.json").string();
+    if (write_design_file(paging_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+    ui.open(paging_path);
+    if (!fixture::layout(context.get(), 1366, 768) || !act("Pagination", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !act("Inspect selection") || !set_property("Page count", PLAINROOT_UI_WIDGET_TEXT_FIELD, "2") ||
+        !set_property("Initial page index", PLAINROOT_UI_WIDGET_TEXT_FIELD, "2") || !act("Apply properties") ||
+        !fixture::named(root, "Use zero for an empty pagination or an index below the page count.") ||
+        !set_property("Initial page index", PLAINROOT_UI_WIDGET_TEXT_FIELD, "1") ||
+        !set_property("Previous button label", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Back a page") ||
+        !act("Apply properties") || !act("Close side sheet") ||
+        !act("Carousel", PLAINROOT_UI_WIDGET_BUTTON) || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+      std::cerr << "Authoring must validate the page bounds and add ordered carousel slides\n";
+      return 1;
+    }
+    const auto paging_bytes = read_design_file(paging_path);
+    const auto authored = paging_bytes ? decode_document(*paging_bytes) : std::nullopt;
+    if (!authored || authored->nodes.size() != 4 || authored->nodes[0].kind != Kind::pagination ||
+        authored->nodes[0].page_index != 1 || authored->nodes[0].page_count != 2 ||
+        authored->nodes[0].previous_label != "Back a page" || authored->nodes[1].kind != Kind::carousel ||
+        authored->nodes[3].parent != authored->nodes[1].id ||
+        !act("Carousel", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) || !act("Inspect selection")) return 1;
+    auto* initial = const_cast<plainroot_ui_widget*>(fixture::named(root, "Initial page", PLAINROOT_UI_WIDGET_DROPDOWN));
+    if (plainroot_ui_dropdown_set_value_v1(initial, authored->nodes[3].id) != PLAINROOT_UI_RESULT_OK ||
+        !set_property("Previous button label", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Previous slide") ||
+        !act("Apply properties") || !act("Close side sheet") || !save()) return 1;
+    ui.open(paging_path);
+    if (!fixture::layout(context.get(), 1366, 768)) return 1;
+    const auto* carousel = fixture::named(root, "Carousel", PLAINROOT_UI_WIDGET_CAROUSEL);
+    uint32_t index = 0, count = 0;
+    if (plainroot_ui_carousel_get_active_v1(carousel, &index, &count) != PLAINROOT_UI_RESULT_OK ||
+        index != 1 || count != 2 || fixture::activate(carousel, "Previous slide") ||
+        !act("Slide", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) ||
+        plainroot_ui_carousel_get_active_v1(carousel, &index, &count) != PLAINROOT_UI_RESULT_OK || index != 0) {
+      std::cerr << "Preview must reopen the chosen slide and reveal outline selection with inert controls\n";
+      return 1;
+    }
+  }
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

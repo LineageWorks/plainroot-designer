@@ -1652,3 +1652,47 @@ msgstr "Удалите переводы строк и табуляцию пер�
 #: src/designer_ui.cpp
 msgid "Change the input type in the form field inspector."
 msgstr "Измените тип ввода в инспекторе поля формы."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Pagination"
+msgstr "Постраничная навигация"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Carousel"
+msgstr "Карусель"
+
+#: src/designer_ui.cpp
+msgid "Previous"
+msgstr "Назад"
+
+#: src/designer_ui.cpp
+msgid "Next"
+msgstr "Далее"
+
+#: src/designer_ui.cpp
+msgid "Slide"
+msgstr "Слайд"
+
+#: src/designer_sheet.cpp
+msgid "Page count"
+msgstr "Число страниц"
+
+#: src/designer_sheet.cpp
+msgid "Initial page index"
+msgstr "Индекс начальной страницы"
+
+#: src/designer_sheet.cpp
+msgid "Previous button label"
+msgstr "Подпись кнопки «Назад»"
+
+#: src/designer_sheet.cpp
+msgid "Next button label"
+msgstr "Подпись кнопки «Далее»"
+
+#: src/designer_sheet.cpp
+msgid "Enter a navigation label."
+msgstr "Введите подпись для навигации."
+
+#: src/designer_sheet.cpp
+msgid "Use zero for an empty pagination or an index below the page count."
+msgstr "Укажите ноль при отсутствии страниц или индекс меньше числа страниц."

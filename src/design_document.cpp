@@ -28,7 +28,8 @@ constexpr std::array kinds{
     Kind::overlay, Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher,
     Kind::disclosure, Kind::radio_group, Kind::list_box, Kind::button_group,
     Kind::search_field, Kind::password_field, Kind::code_block, Kind::progress_indicator,
-    Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field};
+    Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field,
+    Kind::pagination, Kind::carousel};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -92,6 +93,10 @@ Json encode_properties(const Node& node) {
   if (node.initial_page != 0)
     properties[node.kind == Kind::tabs ? "initial_tab" : "initial_page"] = node.initial_page;
   if (!node.page_key.empty()) properties["page_binding"] = node.page_key;
+  if (is_paged_widget(node.kind)) {
+    properties["previous_label"] = node.previous_label;
+    properties["next_label"] = node.next_label;
+  }
   if (node.header_action != 0) properties["header_action"] = node.header_action;
   if (node.expanded) properties["expanded"] = true;
   if (node.indeterminate) properties["indeterminate"] = true;
@@ -188,11 +193,19 @@ void decode_properties(Node& node, const Json& properties) {
       continue;
     }
     if ((key == "initial_tab" && node.kind == Kind::tabs) ||
-        (key == "initial_page" && node.kind == Kind::view_switcher)) {
+        (key == "initial_page" && (node.kind == Kind::view_switcher || node.kind == Kind::carousel))) {
       node.initial_page = static_cast<NodeId>(unsigned_value(value, 0, std::numeric_limits<NodeId>::max()));
       continue;
     }
-    if (key == "page_binding" && node.kind == Kind::view_switcher) {
+    if (is_paged_widget(node.kind) && key == "previous_label") {
+      node.previous_label = value.get<std::string>();
+      continue;
+    }
+    if (is_paged_widget(node.kind) && key == "next_label") {
+      node.next_label = value.get<std::string>();
+      continue;
+    }
+    if (key == "page_binding" && has_page_binding(node.kind)) {
       node.page_key = value.get<std::string>();
       continue;
     }
@@ -263,6 +276,8 @@ std::string_view kind_name(Kind kind) {
     case Kind::tabs: return "tabs";
     case Kind::tab_page: return "tab";
     case Kind::view_switcher: return "view_switcher";
+    case Kind::pagination: return "pagination";
+    case Kind::carousel: return "carousel";
     case Kind::disclosure: return "disclosure";
     case Kind::responsive: return "responsive_view";
     case Kind::slider: return "slider";
@@ -303,6 +318,7 @@ std::size_t child_limit(Kind kind) {
     case Kind::toolbar:
     case Kind::tabs:
     case Kind::view_switcher:
+    case Kind::carousel:
     case Kind::disclosure:
     case Kind::adaptive_grid: return maximum_nodes;
     case Kind::centered_row: return 3;
@@ -326,7 +342,13 @@ bool accepts_child(Kind parent, Kind child) {
   return is_layout(parent) && (parent == Kind::tabs) == (child == Kind::tab_page);
 }
 
-bool has_authored_pages(Kind kind) { return kind == Kind::tabs || kind == Kind::view_switcher; }
+bool has_authored_pages(Kind kind) {
+  return kind == Kind::tabs || kind == Kind::view_switcher || kind == Kind::carousel;
+}
+
+bool is_paged_widget(Kind kind) { return kind == Kind::pagination || kind == Kind::carousel; }
+
+bool has_page_binding(Kind kind) { return kind == Kind::view_switcher || is_paged_widget(kind); }
 
 std::size_t initial_page_index(const Document& document, const Node& layout) {
   if (!layout.initial_page) return 0;
@@ -350,7 +372,7 @@ bool is_scroll_area(Kind kind) {
 bool has_layout_name(Kind kind) {
   return kind == Kind::horizontal_scroll || kind == Kind::scroll_area || kind == Kind::toolbar ||
       kind == Kind::split_pane || kind == Kind::tabs || kind == Kind::tab_page || kind == Kind::view_switcher ||
-      kind == Kind::disclosure || kind == Kind::form_field;
+      kind == Kind::disclosure || kind == Kind::form_field || kind == Kind::carousel;
 }
 
 bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }
@@ -550,7 +572,10 @@ bool valid_document(const Document& document) {
     if (node.kind == Kind::progress_indicator) {
       if (!valid_numeric_key(node.progress_key) || !progress_keys.insert(progress_binding(node)).second) return false;
     } else if (node.indeterminate || !node.progress_key.empty()) return false;
-    if (node.kind == Kind::view_switcher) {
+    if (is_paged_widget(node.kind) ? !valid_label(node.previous_label) || !valid_label(node.next_label)
+                                  : !node.previous_label.empty() || !node.next_label.empty()) return false;
+    if (node.kind == Kind::pagination && node.page_index != 0 && node.page_index >= node.page_count) return false;
+    if (has_page_binding(node.kind)) {
       if (!valid_numeric_key(node.page_key) || !page_keys.insert(page_binding(node)).second) return false;
     } else if (!node.page_key.empty()) return false;
     if (is_numeric(node.kind)) {

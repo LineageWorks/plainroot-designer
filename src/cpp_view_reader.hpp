@@ -27,9 +27,16 @@ struct Text {
   bool translated = false;
 };
 
+struct CarouselLabels {
+  Text previous;
+  Text next;
+  Text title;
+};
+
 struct Binding {
   std::size_t widget = no_widget;
   std::optional<Text> text;
+  std::optional<CarouselLabels> carousel{};
 };
 
 class Reader {
@@ -52,6 +59,8 @@ class Reader {
   bool integer(TSNode expression, unsigned& target, unsigned min = 0, unsigned max = 256) const;
   std::optional<std::int32_t> selection_value(TSNode expression) const;
   std::optional<Text> counted_text(TSNode pointer, TSNode size) const;
+  std::optional<CarouselLabels> carousel_labels(TSNode initializer) const;
+  bool paging_labels(Widget& widget, const CarouselLabels& labels) const;
   bool caption(Widget& widget, TSNode pointer, TSNode size) const;
   void flex(Widget& widget, TSNode argument, double expected = 0) const;
   std::string action(TSNode callback) const;

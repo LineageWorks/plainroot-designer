@@ -14,6 +14,7 @@ PROGRESS = Path(sys.argv[5]).resolve()
 ATTACHMENTS = Path(sys.argv[6]).resolve()
 ICON_ACTIONS = Path(sys.argv[7]).resolve()
 FORM_FIELDS = Path(sys.argv[8]).resolve()
+PAGING = Path(sys.argv[9]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -246,6 +247,23 @@ def test_form_fields(temporary):
     assert invalid.read_bytes() == mismatch
 
 
+def test_paging(temporary):
+    source = temporary / "paging.ui.lua"
+    run("--export-lua", PAGING, source)
+    original = source.read_bytes()
+    output = temporary / "paging-copy"
+    run("--import-lua", temporary, source.name, output)
+    nodes = json.loads((output / "view.json").read_bytes())["nodes"]
+    expected = json.loads(PAGING.read_bytes())["nodes"]
+    assert nodes[1]["kind"] == "pagination" and nodes[1]["label"] == "Results pages"
+    assert nodes[1]["properties"] == expected[0]["properties"]
+    assert nodes[2]["kind"] == "carousel" and nodes[2]["label"] == "Highlights"
+    expected_carousel = dict(expected[1]["properties"], initial_page=nodes[5]["id"])
+    assert nodes[2]["properties"] == expected_carousel
+    assert nodes[5]["parent"] == nodes[2]["id"]
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -257,3 +275,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_attachments(Path(directory))
     test_icon_actions(Path(directory))
     test_form_fields(Path(directory))
+    test_paging(Path(directory))

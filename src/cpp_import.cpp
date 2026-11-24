@@ -97,7 +97,8 @@ bool known_generated_append(std::string_view source, TSNode body) {
       const auto first = statements.front();
       std::string check(text(source, first));
       std::erase_if(check, [](char byte) { return byte == ' ' || byte == '\n' || byte == '\r' || byte == '\t'; });
-      return check == "if(child&&plainroot_ui_widget_add_child_v1(parent?parent:root,child)==PLAINROOT_UI_RESULT_OK)returntrue;";
+      return check == "if(child&&plainroot_ui_widget_add_child_v1(parent?parent:root,child)==PLAINROOT_UI_RESULT_OK)returntrue;" ||
+          check == "if(child&&attach_child(parent?parent:root,child)==PLAINROOT_UI_RESULT_OK)returntrue;";
     }
   }
   return false;
@@ -209,7 +210,8 @@ bool Reader::direct_call(TSNode expression) {
   if (name.empty()) return false;
   const auto args = children(field(expression, "arguments"));
   const auto known = [&](std::size_t index) { return binding(ref(args[index])).widget; };
-  if ((name == "plainroot_ui_widget_add_child_v1" || (name == "add_child" && add_child_wrapper_)) &&
+  if ((name == "plainroot_ui_widget_add_child_v1" || name == "plainroot_ui_carousel_add_slide_v1" ||
+       (name == "add_child" && add_child_wrapper_)) &&
       args.size() == 2) {
     attach(known(0), args[1], expression);
   } else if (name == "append" && generated_append_ && (args.size() == 1 || args.size() == 2)) {
@@ -218,8 +220,8 @@ bool Reader::direct_call(TSNode expression) {
   } else if (name == "plainroot_ui_context_set_root_v1" && args.size() == 2) {
     set_root(widget(args[1]));
   } else if ((name.starts_with("plainroot_ui_") || name == "host.slot" ||
-              ((name == "record_page" || name == "record_progress" || name == "record_form_rule") &&
-               generated_append_)) && !args.empty()) {
+              ((name == "record_page" || name == "record_progress" || name == "record_form_rule" ||
+                name == "record_paged") && generated_append_)) && !args.empty()) {
     if (name == "host.slot" && generated_append_ && args.size() == 3) mount_slot(known(2), args[1], expression);
     else property(name, known(0), args, expression);
   } else {
@@ -243,7 +245,9 @@ void Reader::declare(TSNode statement) {
           (void)direct_call(expression);
       }
     }
-    scope_.back()[name] = {target, literal(expression)};
+    const auto carousel = bytes(field(statement, "type")) == "plainroot_ui_carousel_options_v1"
+        ? carousel_labels(expression) : std::nullopt;
+    scope_.back()[name] = {target, literal(expression), carousel};
   }
 }
 
@@ -262,7 +266,8 @@ void Reader::expression(TSNode value) {
 bool Reader::dynamic_ui(TSNode node) const {
   const auto name = call(node);
   if (native_constructor(name) || name == "plainroot_ui_widget_add_child_v1" ||
-      name == "plainroot_ui_context_set_root_v1" || name == "add_child" || name == "append") return true;
+      name == "plainroot_ui_context_set_root_v1" || name == "plainroot_ui_carousel_add_slide_v1" ||
+      name == "add_child" || name == "append") return true;
   if (name.starts_with("plainroot_ui_") && name.contains("_set_")) {
     const auto arguments = children(field(node, "arguments"));
     if (!arguments.empty() && binding(ref(arguments.front())).widget != no_widget) return true;

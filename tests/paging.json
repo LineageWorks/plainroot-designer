@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "next_id": 7,
+  "root": {"kind":"column","spacing":12},
+  "nodes": [
+    {"id":1,"kind":"pagination","label":"Results pages","value":"","action":"","checked":false,"parent":0,
+      "properties":{"page_binding":"results","page_count":4,"page_index":1,"previous_label":"Earlier","next_label":"Later"}},
+    {"id":2,"kind":"carousel","label":"Highlights","value":"","action":"","checked":false,"parent":0,
+      "properties":{"page_binding":"highlights","initial_page":5,"previous_label":"Previous slide","next_label":"Next slide"}},
+    {"id":3,"kind":"card","label":"First slide","value":"","action":"","checked":false,"parent":2,"properties":{}},
+    {"id":4,"kind":"label","label":"First highlight","value":"","action":"","checked":false,"parent":3,"properties":{}},
+    {"id":5,"kind":"card","label":"Second slide","value":"","action":"","checked":false,"parent":2,"properties":{}},
+    {"id":6,"kind":"label","label":"Second highlight","value":"","action":"","checked":false,"parent":5,"properties":{}}
+  ]
+}

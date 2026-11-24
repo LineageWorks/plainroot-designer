@@ -20,6 +20,7 @@ PROGRESS = Path(sys.argv[12]).resolve()
 ATTACHMENTS = Path(sys.argv[13]).resolve()
 ICON_ACTIONS = Path(sys.argv[14]).resolve()
 FORM_FIELDS = Path(sys.argv[15]).resolve()
+PAGING = Path(sys.argv[16]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -350,6 +351,23 @@ def test_form_fields(project):
     assert invalid.read_bytes() == mismatch
 
 
+def test_paging(project):
+    source = project / "paging.hpp"
+    run("--export-cpp", PAGING, source)
+    original = source.read_bytes()
+    output = project / "paging-copy"
+    run("--import-cpp", project, source.name, "create", output)
+    nodes = json.loads((output / "view.json").read_bytes())["nodes"]
+    expected = json.loads(PAGING.read_bytes())["nodes"]
+    assert nodes[1]["kind"] == "pagination" and nodes[1]["label"] == "Results pages"
+    assert nodes[1]["properties"] == expected[0]["properties"]
+    assert nodes[2]["kind"] == "carousel" and nodes[2]["label"] == "Highlights"
+    expected_carousel = dict(expected[1]["properties"], initial_page=nodes[5]["id"])
+    assert nodes[2]["properties"] == expected_carousel
+    assert nodes[5]["parent"] == nodes[2]["id"]
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -368,6 +386,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_attachments(project)
         test_icon_actions(project)
         test_form_fields(project)
+        test_paging(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

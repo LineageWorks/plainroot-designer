@@ -30,7 +30,7 @@ enum class Kind {
   checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
   alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher, disclosure,
   radio_group, list_box, button_group, search_field, password_field, code_block, progress_indicator,
-  icon_button, toggle_icon_button, fab, extended_fab, split_button, form_field,
+  icon_button, toggle_icon_button, fab, extended_fab, split_button, form_field, pagination, carousel,
 };
 
 struct NumericProperties {
@@ -122,6 +122,10 @@ struct Node {
   std::string secondary_action{};
   std::string form_description{};
   unsigned form_spacing = 8;
+  std::string previous_label{};
+  std::string next_label{};
+  unsigned page_count = 0;
+  unsigned page_index = 0;
 
   bool operator==(const Node&) const = default;
 };
@@ -147,7 +151,8 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::disclosure) | kind_mask(Kind::radio_group) | kind_mask(Kind::list_box) |
     kind_mask(Kind::button_group) | kind_mask(Kind::code_block) | kind_mask(Kind::progress_indicator) |
     kind_mask(Kind::icon_button) | kind_mask(Kind::toggle_icon_button) | kind_mask(Kind::fab) |
-    kind_mask(Kind::extended_fab) | kind_mask(Kind::split_button) | kind_mask(Kind::form_field);
+    kind_mask(Kind::extended_fab) | kind_mask(Kind::split_button) | kind_mask(Kind::form_field) |
+    kind_mask(Kind::pagination) | kind_mask(Kind::carousel);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -180,6 +185,8 @@ inline constexpr std::array integer_properties{
     IntegerProperty{"second_minimum", &Node::second_minimum, 0, 4096, kind_mask(Kind::split_pane)},
     IntegerProperty{"divider_size", &Node::divider_size, 1, 64, kind_mask(Kind::split_pane)},
     IntegerProperty{"percent", &Node::progress_percent, 0, 100, kind_mask(Kind::progress_indicator)},
+    IntegerProperty{"page_count", &Node::page_count, 0, UINT32_MAX, kind_mask(Kind::pagination)},
+    IntegerProperty{"page_index", &Node::page_index, 0, UINT32_MAX, kind_mask(Kind::pagination)},
 };
 
 bool integer_property_applies(const IntegerProperty& property, Kind kind);
@@ -215,6 +222,8 @@ std::string numeric_binding(const Node& node);
 std::size_t child_limit(Kind kind);
 bool accepts_child(Kind parent, Kind child);
 bool has_authored_pages(Kind kind);
+bool is_paged_widget(Kind kind);
+bool has_page_binding(Kind kind);
 std::size_t initial_page_index(const Document& document, const Node& layout);
 std::string page_binding(const Node& node);
 std::string progress_binding(const Node& node);

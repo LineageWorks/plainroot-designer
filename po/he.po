@@ -1640,3 +1640,47 @@ msgstr "יש להסיר מעברי שורה וטאבים לפני המעבר ל�
 #: src/designer_ui.cpp
 msgid "Change the input type in the form field inspector."
 msgstr "יש לשנות את סוג הקלט במפקח שדה הטופס."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Pagination"
+msgstr "דפדוף"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Carousel"
+msgstr "קרוסלה"
+
+#: src/designer_ui.cpp
+msgid "Previous"
+msgstr "הקודם"
+
+#: src/designer_ui.cpp
+msgid "Next"
+msgstr "הבא"
+
+#: src/designer_ui.cpp
+msgid "Slide"
+msgstr "שקופית"
+
+#: src/designer_sheet.cpp
+msgid "Page count"
+msgstr "מספר עמודים"
+
+#: src/designer_sheet.cpp
+msgid "Initial page index"
+msgstr "אינדקס עמוד התחלתי"
+
+#: src/designer_sheet.cpp
+msgid "Previous button label"
+msgstr "תווית כפתור הקודם"
+
+#: src/designer_sheet.cpp
+msgid "Next button label"
+msgstr "תווית כפתור הבא"
+
+#: src/designer_sheet.cpp
+msgid "Enter a navigation label."
+msgstr "יש להזין תווית ניווט."
+
+#: src/designer_sheet.cpp
+msgid "Use zero for an empty pagination or an index below the page count."
+msgstr "יש להשתמש באפס כשאין עמודים, או באינדקס קטן ממספר העמודים."

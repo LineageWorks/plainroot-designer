@@ -1638,3 +1638,47 @@ msgstr "أزل فواصل الأسطر وعلامات الجدولة قبل ال
 #: src/designer_ui.cpp
 msgid "Change the input type in the form field inspector."
 msgstr "غيّر نوع الإدخال في فاحص حقل النموذج."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Pagination"
+msgstr "ترقيم الصفحات"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Carousel"
+msgstr "عرض شرائح"
+
+#: src/designer_ui.cpp
+msgid "Previous"
+msgstr "السابق"
+
+#: src/designer_ui.cpp
+msgid "Next"
+msgstr "التالي"
+
+#: src/designer_ui.cpp
+msgid "Slide"
+msgstr "شريحة"
+
+#: src/designer_sheet.cpp
+msgid "Page count"
+msgstr "عدد الصفحات"
+
+#: src/designer_sheet.cpp
+msgid "Initial page index"
+msgstr "فهرس الصفحة الأولى"
+
+#: src/designer_sheet.cpp
+msgid "Previous button label"
+msgstr "تسمية زر السابق"
+
+#: src/designer_sheet.cpp
+msgid "Next button label"
+msgstr "تسمية زر التالي"
+
+#: src/designer_sheet.cpp
+msgid "Enter a navigation label."
+msgstr "أدخل تسمية للتنقل."
+
+#: src/designer_sheet.cpp
+msgid "Use zero for an empty pagination or an index below the page count."
+msgstr "استخدم صفرًا عند عدم وجود صفحات، أو فهرسًا أقل من عدد الصفحات."

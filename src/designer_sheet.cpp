@@ -126,10 +126,12 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
       _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight"),
       _("Scroll viewport width"), _("Scroll viewport height"), _("Fixed content width"),
       _("Fixed content height"), _("Row spacing"), _("First pane percentage"),
-      _("First pane minimum"), _("Second pane minimum"), _("Divider size"), _("Initial percentage")};
+      _("First pane minimum"), _("Second pane minimum"), _("Divider size"), _("Initial percentage"),
+      _("Page count"), _("Initial page index")};
   for (std::size_t index = 0; index < captions.size(); ++index) {
     auto& field = integer_fields_[index];
-    if (!add_property(parent, field, captions[index], 4) ||
+    const auto digits = integer_properties[index].maximum == UINT32_MAX ? 10U : 4U;
+    if (!add_property(parent, field, captions[index], digits) ||
         plainroot_ui_widget_set_text_direction_v1(field.input, PLAINROOT_UI_TEXT_LTR) !=
             PLAINROOT_UI_RESULT_OK) return false;
   }
@@ -250,9 +252,11 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   if (node.kind == Kind::slot) replace_text(slot_name_.input, node.value);
   (void)plainroot_ui_form_field_set_error_v1(slot_name_.group, "", 0);
   refresh_selection_fields(node);
-  const bool switcher = node.kind == Kind::view_switcher;
-  (void)plainroot_ui_widget_set_visible_v1(page_key_.group, switcher);
-  if (switcher) {
+  const bool has_binding = has_page_binding(node.kind);
+  refresh_text(previous_label_, is_paged_widget(node.kind), node.previous_label);
+  refresh_text(next_label_, is_paged_widget(node.kind), node.next_label);
+  (void)plainroot_ui_widget_set_visible_v1(page_key_.group, has_binding);
+  if (has_binding) {
     replace_text(page_key_.input, page_binding(node));
     (void)plainroot_ui_form_field_set_error_v1(page_key_.group, "", 0);
   }
@@ -318,12 +322,12 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
       return field_error(initial, tabs ? _("Choose an initial tab.") : _("Choose an initial page."));
     node.initial_page = selected;
   }
-  if (node.kind == Kind::view_switcher) {
+  if (has_page_binding(node.kind)) {
     const auto key = field_text(page_key_.input);
     node.page_key = key == "page_" + std::to_string(node.id) ? std::string_view{} : key;
     const auto binding = page_binding(node);
     const bool used = std::ranges::any_of(document.nodes, [&](const Node& peer) {
-      return peer.id != node.id && peer.kind == Kind::view_switcher && page_binding(peer) == binding;
+      return peer.id != node.id && has_page_binding(peer.kind) && page_binding(peer) == binding;
     });
     if (used || !valid_numeric_key(node.page_key))
       return field_error(page_key_, _("Use a unique page binding with letters, digits, and underscores."));
@@ -382,6 +386,17 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
     }
     node.*descriptor.value = amount;
     (void)plainroot_ui_form_field_set_error_v1(field.group, "", 0);
+  }
+  if (is_paged_widget(node.kind)) {
+    node.previous_label = field_text(previous_label_.input);
+    node.next_label = field_text(next_label_.input);
+    if (!valid_label(node.previous_label)) return field_error(previous_label_, _("Enter a navigation label."));
+    if (!valid_label(node.next_label)) return field_error(next_label_, _("Enter a navigation label."));
+  }
+  if (node.kind == Kind::pagination && node.page_index != 0 && node.page_index >= node.page_count) {
+    const auto field = std::ranges::find(integer_properties, &Node::page_index, &IntegerProperty::value);
+    return field_error(integer_fields_[static_cast<std::size_t>(field - integer_properties.begin())],
+        _("Use zero for an empty pagination or an index below the page count."));
   }
   if ((node.content_width == 0) != (node.content_height == 0)) {
     const auto missing = node.content_width == 0 ? &Node::content_width : &Node::content_height;
@@ -509,6 +524,8 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !add_property(properties_, secondary_action_, _("Secondary action ID"), maximum_action_bytes) ||
       !add_property(properties_, submit_action_, _("Enter action ID"), maximum_action_bytes) ||
       !add_property(properties_, progress_key_, _("Progress binding"), maximum_action_bytes) ||
+      !add_property(properties_, previous_label_, _("Previous button label"), maximum_label_bytes) ||
+      !add_property(properties_, next_label_, _("Next button label"), maximum_label_bytes) ||
       !add_property(properties_, tooltip_text_, _("Tooltip text or title"), maximum_label_bytes) ||
       !add_property(properties_, tooltip_support_, _("Tooltip details"), maximum_tooltip_support_bytes, true) ||
       !add_property(properties_, badge_description_, _("Badge description"), maximum_label_bytes) ||
@@ -532,6 +549,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   for (auto* widget : {sheet_surface_, caption_.input, sample_.input, multiline_.input, placeholder_.input, markdown_.input,
                        action_name_.input, secondary_action_.input, submit_action_.input, progress_key_.input, numeric_key_.input,
                        required_message_.input, form_description_.input, slot_name_.input,
+                       previous_label_.input, next_label_.input,
                        tooltip_text_.input, tooltip_support_.input, badge_description_.input, badge_label_.input,
                        checked_, initially_expanded_, outlines_, apply, close}) {
     if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
