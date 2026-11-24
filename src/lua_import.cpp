@@ -29,7 +29,7 @@ std::optional<unsigned> unsigned_number(const LuaLiteral* literal) {
 std::optional<Kind> import_kind(std::string_view type) {
   constexpr std::array kinds{Kind::label, Kind::button, Kind::paragraph, Kind::slot, Kind::toggle,
                              Kind::text_field, Kind::text_area, Kind::column, Kind::row, Kind::padding,
-                             Kind::checkbox, Kind::card};
+                             Kind::checkbox, Kind::card, Kind::callout, Kind::divider};
   for (const auto kind : kinds)
     if (type == kind_name(kind)) return kind;
   return std::nullopt;

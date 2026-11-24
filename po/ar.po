@@ -1254,3 +1254,33 @@ msgstr "خانة اختيار"
 
 msgid "Initially checked"
 msgstr "محددة مبدئيًا"
+
+msgid "Callout"
+msgstr "مربع تنبيه"
+
+msgid "Callout tone"
+msgstr "نوع التنبيه"
+
+msgid "Divider"
+msgstr "فاصل"
+
+msgid "Divider orientation"
+msgstr "اتجاه الفاصل"
+
+msgid "Horizontal"
+msgstr "أفقي"
+
+msgid "Vertical"
+msgstr "عمودي"
+
+msgid "Information"
+msgstr "معلومات"
+
+msgid "Success"
+msgstr "نجاح"
+
+msgid "Warning"
+msgstr "تحذير"
+
+msgid "Error"
+msgstr "خطأ"

@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 DESIGNER = Path(sys.argv[1]).resolve()
 MODE = sys.argv[2]
 SETTINGS = Path(sys.argv[3]).resolve()
+CONTENT = Path(sys.argv[4]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -122,12 +123,34 @@ def test_generated(project):
     assert source.read_bytes() == previous
 
 
+def test_feedback_content(project):
+    source = project / "feedback.hpp"
+    run("--export-cpp", CONTENT, source)
+    previous = source.read_bytes()
+    output = project / "feedback"
+    run("--import-cpp", project, source.name, "create", output)
+    nodes, report = bundle(output)
+    dividers = [node["properties"]["orientation"] for node in nodes if node["kind"] == "divider"]
+    assert sorted(dividers) == ["horizontal", "vertical"]
+    callouts = [node for node in nodes if node["kind"] == "callout"]
+    assert sorted(node["properties"]["tone"] for node in callouts) == ["error", "info", "success", "warning"]
+    warning = next(node for node in callouts if node["properties"]["tone"] == "warning")
+    paragraph = next(node for node in nodes if node["parent"] == warning["id"])
+    assert paragraph["kind"] == "paragraph" and paragraph["value"].startswith("A compact workspace")
+    position = nodes.index(paragraph)
+    recovered = report["nodes"][position]
+    assert recovered["status"] == "partial"
+    assert all(issue["code"] == "unmapped_text_metadata" for issue in recovered["issues"])
+    assert source.read_bytes() == previous
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
         test_handwritten(project)
         test_selection(project)
         test_generated(project)
+        test_feedback_content(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

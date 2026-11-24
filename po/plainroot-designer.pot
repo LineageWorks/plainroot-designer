@@ -1240,3 +1240,33 @@ msgstr ""
 
 msgid "Initially checked"
 msgstr ""
+
+msgid "Callout"
+msgstr ""
+
+msgid "Callout tone"
+msgstr ""
+
+msgid "Divider"
+msgstr ""
+
+msgid "Divider orientation"
+msgstr ""
+
+msgid "Horizontal"
+msgstr ""
+
+msgid "Vertical"
+msgstr ""
+
+msgid "Information"
+msgstr ""
+
+msgid "Success"
+msgstr ""
+
+msgid "Warning"
+msgstr ""
+
+msgid "Error"
+msgstr ""

@@ -65,10 +65,17 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
       automatic, _("Filled"), _("Filled tonal"), _("Outlined"), _("Elevated"), _("Text")};
   const std::array<std::string_view, card_variants.size() + 1> variants{
       automatic, _("Filled"), _("Outlined"), _("Elevated")};
+  const std::array<std::string_view, callout_tones.size() + 1> tones{
+      automatic, _("Information"), _("Success"), _("Warning"), _("Error")};
+  const std::array<std::string_view, divider_orientations.size() + 1> orientations{
+      automatic, _("Horizontal"), _("Vertical")};
   if (!add_appearance_field(parent, typography_, _("Typography"), families) ||
       !add_appearance_field(parent, type_size_, _("Type size"), sizes) ||
       !add_appearance_field(parent, button_style_, _("Button style"), styles) ||
-      !add_appearance_field(parent, card_variant_, _("Card style"), variants)) return false;
+      !add_appearance_field(parent, card_variant_, _("Card style"), variants) ||
+      !add_appearance_field(parent, callout_tone_, _("Callout tone"), tones) ||
+      !add_appearance_field(parent, divider_orientation_, _("Divider orientation"), orientations))
+    return false;
   const std::array<std::string_view, integer_properties.size()> captions{
       _("Spacing"), _("Padding size"), _("Maximum columns"), _("Minimum column width"),
       _("Compact breakpoint"), _("Visible lines"), _("Maximum text bytes"), _("Flex weight")};
@@ -98,20 +105,23 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
 void DesignerUi::refresh_component_fields(const Node& node) {
   (void)plainroot_ui_widget_set_visible_v1(typography_.group, node.kind == Kind::label);
   (void)plainroot_ui_widget_set_visible_v1(type_size_.group, node.kind == Kind::label);
-  (void)plainroot_ui_widget_set_visible_v1(button_style_.group, node.kind == Kind::button);
-  (void)plainroot_ui_widget_set_visible_v1(card_variant_.group, node.kind == Kind::card);
   const auto* option = appearance_option(node);
+  for (const auto& [kind, field] : {std::pair{Kind::button, &button_style_},
+           std::pair{Kind::card, &card_variant_}, std::pair{Kind::callout, &callout_tone_},
+           std::pair{Kind::divider, &divider_orientation_}}) {
+    const bool visible = node.kind == kind;
+    (void)plainroot_ui_widget_set_visible_v1(field->group, visible);
+    if (visible) {
+      const auto options = appearance_options(kind);
+      const auto selected = option ? static_cast<std::int32_t>(option - options.data() + 1) : 0;
+      (void)plainroot_ui_dropdown_set_value_v1(field->input, selected);
+    }
+  }
   if (node.kind == Kind::label) {
     const auto index = option ? static_cast<std::int32_t>(option - label_typography.data()) : 0;
     (void)plainroot_ui_dropdown_set_value_v1(typography_.input, option ? index / type_sizes + 1 : 0);
     (void)plainroot_ui_dropdown_set_value_v1(type_size_.input, index % type_sizes);
     (void)plainroot_ui_widget_set_enabled_v1(type_size_.input, option != nullptr);
-  } else if (node.kind == Kind::button) {
-    const auto style = option ? static_cast<std::int32_t>(option - button_styles.data() + 1) : 0;
-    (void)plainroot_ui_dropdown_set_value_v1(button_style_.input, style);
-  } else if (node.kind == Kind::card) {
-    const auto variant = option ? static_cast<std::int32_t>(option - card_variants.data() + 1) : 0;
-    (void)plainroot_ui_dropdown_set_value_v1(card_variant_.input, variant);
   }
   for (std::size_t index = 0; index < integer_properties.size(); ++index) {
     const auto& descriptor = integer_properties[index];
@@ -163,15 +173,16 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
         size < 0 || size >= type_sizes) return false;
     node.appearance = family == 0 ? std::string_view{} :
         label_typography[static_cast<std::size_t>((family - 1) * type_sizes + size)].token;
-  } else if (node.kind == Kind::button) {
-    const auto style = choice(button_style_.input);
-    if (style < 0 || static_cast<std::size_t>(style) > button_styles.size()) return false;
-    node.appearance = style == 0 ? std::string_view{} : button_styles[static_cast<std::size_t>(style - 1)].token;
-  } else if (node.kind == Kind::card) {
-    const auto variant = choice(card_variant_.input);
-    if (variant < 0 || static_cast<std::size_t>(variant) > card_variants.size()) return false;
-    node.appearance = variant == 0 ? std::string_view{} :
-        card_variants[static_cast<std::size_t>(variant - 1)].token;
+  }
+  for (const auto& [kind, field] : {std::pair{Kind::button, &button_style_},
+           std::pair{Kind::card, &card_variant_}, std::pair{Kind::callout, &callout_tone_},
+           std::pair{Kind::divider, &divider_orientation_}}) {
+    if (kind != node.kind) continue;
+    const auto options = appearance_options(kind);
+    const auto selected = choice(field->input);
+    if (selected < 0 || static_cast<std::size_t>(selected) > options.size()) return false;
+    node.appearance = selected == 0 ? std::string_view{} :
+        options[static_cast<std::size_t>(selected - 1)].token;
   }
   for (std::size_t index = 0; index < integer_properties.size(); ++index) {
     const auto& descriptor = integer_properties[index];

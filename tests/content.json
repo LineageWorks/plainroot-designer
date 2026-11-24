@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "next_id": 15,
+  "next_id": 25,
   "root": {"kind": "column", "spacing": 12},
   "nodes": [
     {
@@ -14,14 +14,34 @@
       "properties": {"typography": "display_medium"}
     },
     {
+      "id": 15,
+      "kind": "callout",
+      "label": "Overview callout",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {"tone": "warning"}
+    },
+    {
       "id": 1,
       "kind": "paragraph",
       "label": "Overview paragraph",
       "value": "A compact workspace should keep long instructions readable. This paragraph wraps at the phone width and keeps the full text available as the window grows.",
       "action": "",
       "checked": false,
-      "parent": 0,
+      "parent": 15,
       "properties": {}
+    },
+    {
+      "id": 16,
+      "kind": "divider",
+      "label": "Horizontal divider",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {"orientation": "horizontal"}
     },
     {
       "id": 2,
@@ -115,6 +135,16 @@
       "properties": {}
     },
     {
+      "id": 17,
+      "kind": "divider",
+      "label": "Vertical divider",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 8,
+      "properties": {"orientation": "vertical"}
+    },
+    {
       "id": 11,
       "kind": "card",
       "label": "Feedback card",
@@ -152,6 +182,76 @@
       "action": "",
       "checked": false,
       "parent": 13,
+      "properties": {}
+    },
+    {
+      "id": 24,
+      "kind": "row",
+      "label": "Additional callout styles",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 0,
+      "properties": {"spacing": 4}
+    },
+    {
+      "id": 18,
+      "kind": "callout",
+      "label": "Information callout",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 24,
+      "properties": {"flex": 1}
+    },
+    {
+      "id": 19,
+      "kind": "label",
+      "label": "Info",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 18,
+      "properties": {}
+    },
+    {
+      "id": 20,
+      "kind": "callout",
+      "label": "Success callout",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 24,
+      "properties": {"tone": "success", "flex": 1}
+    },
+    {
+      "id": 21,
+      "kind": "label",
+      "label": "Saved",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 20,
+      "properties": {}
+    },
+    {
+      "id": 22,
+      "kind": "callout",
+      "label": "Error callout",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 24,
+      "properties": {"tone": "error", "flex": 1}
+    },
+    {
+      "id": 23,
+      "kind": "label",
+      "label": "Error",
+      "value": "",
+      "action": "",
+      "checked": false,
+      "parent": 22,
       "properties": {}
     }
   ]

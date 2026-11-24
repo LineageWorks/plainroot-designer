@@ -23,7 +23,7 @@ using NodeId = std::int32_t;
 enum class Kind {
   label, text_field, toggle, button, markdown, row, column, padding, scroll, adaptive_grid,
   responsive, slider, number_stepper, validated_text, slot, paragraph, text_area, dropdown,
-  checkbox, card,
+  checkbox, card, callout, divider,
 };
 
 struct NumericProperties {
@@ -87,7 +87,8 @@ constexpr unsigned kind_mask(Kind kind) { return 1u << static_cast<unsigned>(kin
 
 inline constexpr unsigned maximum_flex_weight = 100;
 inline constexpr unsigned flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column) |
-    kind_mask(Kind::padding) | kind_mask(Kind::label) | kind_mask(Kind::button) | kind_mask(Kind::card);
+    kind_mask(Kind::padding) | kind_mask(Kind::label) | kind_mask(Kind::button) |
+    kind_mask(Kind::card) | kind_mask(Kind::callout);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,

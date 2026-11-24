@@ -7,8 +7,11 @@
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 #endif
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <iostream>
+#include <vector>
 
 namespace {
 constexpr std::string_view paragraph_text =
@@ -73,10 +76,12 @@ plainroot_ui_rect_v1 bounds_of(const plainroot_ui_widget* widget) {
   return bounds;
 }
 
-const plainroot_ui_widget* card_with(const plainroot_ui_widget* root, std::string_view content) {
-  uint32_t variant = 0;
-  if (plainroot_ui_card_get_variant_v1(root, &variant) == PLAINROOT_UI_RESULT_OK &&
-      fixture::named(root, content))
+const plainroot_ui_widget* container_with(const plainroot_ui_widget* root,
+                                          uint32_t role, std::string_view content) {
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  if (plainroot_ui_widget_accessibility_v1(root, &info) == PLAINROOT_UI_RESULT_OK &&
+      info.role == role && fixture::named(root, content))
     return root;
   std::size_t count = 0;
   if (plainroot_ui_widget_accessibility_child_count_v1(root, &count) != PLAINROOT_UI_RESULT_OK)
@@ -84,9 +89,43 @@ const plainroot_ui_widget* card_with(const plainroot_ui_widget* root, std::strin
   for (std::size_t index = 0; index < count; ++index) {
     const plainroot_ui_widget* child = nullptr;
     if (plainroot_ui_widget_accessibility_child_at_v1(root, index, &child) == PLAINROOT_UI_RESULT_OK)
-      if (const auto* card = card_with(child, content)) return card;
+      if (const auto* container = container_with(child, role, content)) return container;
   }
   return nullptr;
+}
+
+void collect_dividers(const plainroot_ui_widget* root, std::vector<const plainroot_ui_widget*>& matches) {
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  if (plainroot_ui_widget_accessibility_v1(root, &info) == PLAINROOT_UI_RESULT_OK &&
+      info.role == PLAINROOT_UI_WIDGET_DIVIDER)
+    matches.push_back(root);
+  size_t count = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(root, &count) != PLAINROOT_UI_RESULT_OK) return;
+  for (size_t index = 0; index < count; ++index) {
+    const plainroot_ui_widget* child = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(root, index, &child) == PLAINROOT_UI_RESULT_OK)
+      collect_dividers(child, matches);
+  }
+}
+
+bool has_accent(const plainroot::render::CommandListV2& commands, plainroot_ui_rect_v1 bounds,
+                const plainroot_ui_theme_v5& theme, uint32_t role, bool rtl) {
+  float rgba[4]{};
+  if (plainroot_ui_theme_color_v5(&theme, role, rgba) != PLAINROOT_UI_RESULT_OK) return false;
+  for (size_t index = 0; index < commands.size(); ++index) {
+    plainroot::render::CommandV2 command{};
+    if (!commands.get(index, &command)) return false;
+    const auto& rect = command.base;
+    if (rect.type == PLAINROOT_RENDER_COMMAND_RECTANGLE && rect.y == bounds.y &&
+        rect.height == bounds.height && rect.width > 0 && rect.width < bounds.width &&
+        std::equal(std::begin(rgba), std::end(rgba), rect.color)) {
+      const float leading = rtl ? bounds.x + bounds.width : bounds.x;
+      const float accent_edge = rtl ? rect.x + rect.width : rect.x;
+      if (std::abs(leading - accent_edge) < 0.01F) return true;
+    }
+  }
+  return false;
 }
 
 bool exercise_checkbox(plainroot_ui_context* context, const plainroot_ui_widget* root,
@@ -161,7 +200,8 @@ bool exercise_dropdown(plainroot_ui_context* context, const plainroot_ui_widget*
   return passed;
 }
 
-bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, const Binding& events) {
+bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root,
+              const Binding& events, std::uint32_t direction) {
   constexpr std::array sizes{std::pair{390, 844}, std::pair{768, 1024}, std::pair{1366, 768}};
   auto* field = const_cast<plainroot_ui_widget*>(fixture::named(root, "Notes", PLAINROOT_UI_WIDGET_TEXT_AREA));
   const auto* paragraph = fixture::named(root, paragraph_text, PLAINROOT_UI_WIDGET_RICH_TEXT);
@@ -169,11 +209,18 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, co
   const auto* caption = fixture::named(root, "Workspace status", PLAINROOT_UI_WIDGET_LABEL);
   const auto* primary = fixture::named(root, "Save draft", PLAINROOT_UI_WIDGET_BUTTON);
   const auto* secondary = fixture::named(root, "Discard draft", PLAINROOT_UI_WIDGET_BUTTON);
-  const auto* sharing = card_with(root, "Share draft");
-  const auto* feedback = card_with(root, "Feedback");
-  const auto* status = card_with(root, "Status");
+  const auto* sharing = container_with(root, PLAINROOT_UI_WIDGET_CARD, "Share draft");
+  const auto* feedback = container_with(root, PLAINROOT_UI_WIDGET_CARD, "Feedback");
+  const auto* status = container_with(root, PLAINROOT_UI_WIDGET_CARD, "Status");
+  const auto* warning = container_with(root, PLAINROOT_UI_WIDGET_CALLOUT, paragraph_text);
+  const auto* info = container_with(root, PLAINROOT_UI_WIDGET_CALLOUT, "Info");
+  const auto* success = container_with(root, PLAINROOT_UI_WIDGET_CALLOUT, "Saved");
+  const auto* error = container_with(root, PLAINROOT_UI_WIDGET_CALLOUT, "Error");
+  std::vector<const plainroot_ui_widget*> dividers;
+  collect_dividers(root, dividers);
   if (!field || !paragraph || !heading || !caption || !primary || !secondary ||
-      !sharing || !feedback || !status || text(field) != initial || !events.paragraph || !events.placeholder) {
+      !sharing || !feedback || !status || !warning || !info || !success || !error || dividers.size() != 2 ||
+      text(field) != initial || !events.paragraph || !events.placeholder) {
     std::cerr << "Missing authored content, text area, or localization context\n";
     return false;
   }
@@ -185,10 +232,10 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, co
       return false;
   }
   for (const auto preset : {PLAINROOT_UI_THEME_LIGHT, PLAINROOT_UI_THEME_DARK, PLAINROOT_UI_THEME_HIGH_CONTRAST}) {
-    plainroot_ui_theme_v3 theme{};
+    plainroot_ui_theme_v5 theme{};
     theme.struct_size = sizeof(theme);
-    if (plainroot_ui_theme_default_v3(preset, &theme) != PLAINROOT_UI_RESULT_OK ||
-        plainroot_ui_context_set_theme_v3(context, &theme) != PLAINROOT_UI_RESULT_OK)
+    if (plainroot_ui_theme_default_v5(preset, &theme) != PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_context_set_theme_v5(context, &theme) != PLAINROOT_UI_RESULT_OK)
       return false;
     std::array<float, sizes.size()> heights{};
     for (std::size_t index = 0; index < sizes.size(); ++index) {
@@ -207,6 +254,22 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root, co
           bounds_of(feedback).height <= 0 || bounds_of(status).height <= 0 ||
           !exercise_checkbox(context, root, events))
         return false;
+      const auto horizontal = bounds_of(dividers[0]);
+      const auto vertical = bounds_of(dividers[1]);
+      if (horizontal.width <= 1.0F || horizontal.height != 1.0F ||
+          vertical.width != 1.0F || vertical.height <= 1.0F) {
+        std::cerr << "The generated dividers must occupy their authored axes\n";
+        return false;
+      }
+      for (const auto& [callout, color] : {std::pair{warning, uint32_t{PLAINROOT_UI_COLOR_WARNING_V5}},
+               std::pair{info, uint32_t{PLAINROOT_UI_COLOR_INFO_V5}},
+               std::pair{success, uint32_t{PLAINROOT_UI_COLOR_SUCCESS_V5}},
+               std::pair{error, uint32_t{PLAINROOT_UI_COLOR_ERROR_V3}}}) {
+        if (!has_accent(commands, bounds_of(callout), theme, color, direction == PLAINROOT_UI_TEXT_RTL)) {
+          std::cerr << "The generated callout did not render its tone at the inline start\n";
+          return false;
+        }
+      }
       heights[index] = bounds_of(paragraph).height;
     }
     if (heights.front() <= heights.back() || heights.back() <= 0) {
@@ -257,7 +320,7 @@ bool test_cpp(const char* language, std::uint32_t direction) {
   if (!context) return false;
   auto* root = plainroot_generated_view::create(context.get(), host);
   return root && plainroot_ui_context_set_root_v1(context.get(), root) == PLAINROOT_UI_RESULT_OK &&
-      exercise(context.get(), root, events);
+      exercise(context.get(), root, events, direction);
 }
 
 #ifdef TEST_LUA_EXPORT
@@ -301,7 +364,7 @@ bool test_lua(const char* path, const char* language, std::uint32_t direction) {
       plainroot_toolkit_lua_view_set_number_changed_v1(view, selected, &events, error.data(), error.size()) ==
           PLAINROOT_TOOLKIT_LUA_RESULT_OK &&
       plainroot_toolkit_lua_view_set_boolean_changed_v1(view, toggled, &events, error.data(), error.size()) ==
-          PLAINROOT_TOOLKIT_LUA_RESULT_OK && exercise(context.get(), root, events);
+          PLAINROOT_TOOLKIT_LUA_RESULT_OK && exercise(context.get(), root, events, direction);
   return plainroot_toolkit_lua_view_destroy_v1(view, nullptr, 0) == PLAINROOT_TOOLKIT_LUA_RESULT_OK && passed;
 }
 #endif

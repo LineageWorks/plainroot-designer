@@ -70,6 +70,22 @@ int main() {
   card.flex = 0;
   card.checked = true;
   if (!check(!encode_document(card_form), "Reject a checked state outside a boolean control")) return 1;
+  Document feedback{{
+      {1, Kind::callout, "Results", {}, {}, false},
+      {2, Kind::paragraph, "Message", "Review the changes.", {}, false, 1},
+      {3, Kind::divider, "Separator", {}, {}, false},
+  }, 4};
+  feedback.nodes[0].appearance = "warning";
+  feedback.nodes[2].appearance = "vertical";
+  const auto feedback_bytes = encode_document(feedback);
+  if (!check(feedback_bytes && decode_document(*feedback_bytes) == feedback &&
+                 !move_node(feedback, 2, 3, 0),
+             "Callout children and divider orientation must round-trip")) return 1;
+  feedback.nodes[2].appearance = "warning";
+  if (!check(!generate_views(feedback), "A divider rejects callout tones")) return 1;
+  feedback.nodes[2].appearance = "horizontal";
+  feedback.nodes[0].appearance = "purple";
+  if (!check(!generate_views(feedback), "A callout rejects arbitrary tones")) return 1;
   History history;
   if (!check(history.commit(design) && history.undo() &&
                  history.document().nodes.empty() && history.document().next_id == 6 &&

@@ -9,7 +9,7 @@ project(
 )
 
 toolkit_dep = dependency('plainroot-toolkit', method: 'pkg-config')
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.14', method: 'pkg-config')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.16', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
@@ -97,7 +97,8 @@ test('designer rejects unsupported exports', python,
 test('designer static Lua source import', python, args: [files('tests/import_lua_test.py'), designer])
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
-  args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode, files('tests/settings.json')])
+  args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
+    files('tests/settings.json', 'tests/content.json')])
 
 subdir('po')
 
@@ -110,7 +111,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.1', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.2', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []

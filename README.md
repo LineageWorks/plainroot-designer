@@ -27,6 +27,11 @@ toolbar adds, removes, and reorders rows. **Initial option** sets the first
 selection for Preview and the generated views. **Apply properties** commits
 the option edits together as one undo step.
 
+Use **Divider orientation** for a horizontal rule between rows or a vertical
+rule between columns. Add a **Callout** and put a Label or Paragraph inside
+it. **Callout tone** sets the accent, and the child text communicates the
+message.
+
 Use **Preview** and **Code** at the end of the workspace toolbar to switch
 between the rendered layout and the selectable C++ and Lua output. In Preview,
 the toolbar shows the layout's
@@ -50,10 +55,11 @@ both exporters support.
 
 ## Build and run
 
-Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.14 or later, `plainroot-core`,
+Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.16 or later, `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
-also load exported Lua in a native host when `plainroot-toolkit-lua` is installed.
+also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.2 or
+later is installed. Use `-Dlua_export_tests=enabled` to require the adapter.
 
 ```sh
 meson setup build

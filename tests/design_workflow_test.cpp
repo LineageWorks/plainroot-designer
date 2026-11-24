@@ -632,6 +632,36 @@ int main(int argc, char** argv) {
   ui.open(card_path);
   if (!fixture::layout(context.get(), 1366, 768) || !checkbox_preview_is(1)) return 1;
 
+  const auto feedback_path = (temporary.path / "feedback.json").string();
+  if (write_design_file(feedback_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(feedback_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Row", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Divider", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !select_next("Divider orientation") || !select_next("Divider orientation") ||
+      !act("Apply properties") || !act("Close side sheet") ||
+      !act("Callout", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !select_next("Callout tone") || !select_next("Callout tone") || !select_next("Callout tone") ||
+      !act("Apply properties") || !act("Close side sheet") ||
+      !act("Paragraph", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+    std::cerr << "Callout tone and divider orientation must be editable with the keyboard\n";
+    return 1;
+  }
+  const auto feedback_bytes = read_design_file(feedback_path);
+  const auto feedback = feedback_bytes ? decode_document(*feedback_bytes) : std::nullopt;
+  if (!feedback || feedback->nodes.size() != 4 || feedback->nodes[1].kind != Kind::divider ||
+      feedback->nodes[1].appearance != "vertical" || feedback->nodes[2].kind != Kind::callout ||
+      feedback->nodes[2].appearance != "warning" || feedback->nodes[3].parent != feedback->nodes[2].id)
+    return 1;
+  ui.open(feedback_path);
+  if (!fixture::layout(context.get(), 1366, 768)) return 1;
+  const auto* feedback_preview = fixture::named(root, "Rendered design");
+  const auto line = widget_bounds(fixture::named(feedback_preview, "Divider", PLAINROOT_UI_WIDGET_DIVIDER));
+  if (line.width != 1 || line.height <= 1 ||
+      !fixture::named(feedback_preview, "Callout", PLAINROOT_UI_WIDGET_CALLOUT)) {
+    std::cerr << "The reopened preview must show a vertical divider and a native callout\n";
+    return 1;
+  }
+
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;

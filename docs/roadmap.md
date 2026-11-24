@@ -138,9 +138,9 @@ The native Tabs API is in UI `334c143`. The workbench tabs are in IDE
 With `-Ddesigner_export_check=enabled`, the IDE's Meson tests require an
 installed Designer. The check passed for both fresh exports and rejected
 the original C++ header and Lua view paired with the reordered project.
-These commits are on the `document-tabs-activation` and
-`designer-gate-4-tabs` branches. The shared SDK and IDE pins still need
-those changes through their owning branches.
+Desktop `a5634b2` pins UI 0.34.16, including the native Tabs API.
+The IDE acceptance commits stay on the integration branches while the
+main IDE worktree is in use.
 
 The `designer-gate-4-current` branch reapplies the tabs and freshness check
 on top of IDE `3ee903c`, which adds document language overrides and local

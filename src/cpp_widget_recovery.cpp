@@ -186,6 +186,25 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[2]);
     return true;
   }
+  if (name == "plainroot_ui_callout_create_v1" && args.size() == 3) {
+    node.kind = Kind::callout;
+    const auto tone = std::ranges::find(callout_tones, bytes(args[1]), &AppearanceOption::cpp_constant);
+    if (tone == callout_tones.end()) return false;
+    node.appearance = tone->token;
+    flex(widget, args[2]);
+    return true;
+  }
+  if (name == "plainroot_ui_divider_create_v1" && args.size() == 4) {
+    node.kind = Kind::divider;
+    const auto orientation = std::ranges::find(divider_orientations, bytes(args[1]),
+                                                &AppearanceOption::cpp_constant);
+    if (orientation == divider_orientations.end()) return false;
+    node.appearance = orientation->token;
+    if (bytes(args[2]) != "PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3")
+      issue(widget, Issue::unsupported_property, range(args[2]), "color");
+    flex(widget, args[3]);
+    return true;
+  }
   if ((name == "plainroot_ui_text_field_create_v1" && args.size() == 9) ||
       (name == "plainroot_ui_text_area_create_v1" && args.size() == 10)) {
     const bool multiline = args.size() == 10;
@@ -248,9 +267,9 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
       }
     }
   } else if (name == "plainroot_ui_rich_text_append_v1" && item.node.kind == Kind::paragraph &&
-             args.size() == 8 && bytes(args[3]) == "PLAINROOT_UI_COLOR_ON_SURFACE_V3" &&
+             args.size() == 9 && bytes(args[3]) == "PLAINROOT_UI_COLOR_ON_SURFACE_V3" &&
              number(args[4]) == 0 && bytes(args[5]) == "nullptr" && number(args[6]) == 0 &&
-             bytes(args[7]) == "nullptr") {
+             bytes(args[7]) == "nullptr" && bytes(args[8]) == "nullptr") {
     if (const auto text = counted_text(args[1], args[2])) {
       item.node.value += text->value;
       if (text->translated) issue(item, Issue::unmapped_text_metadata, range(args[1]), "context");

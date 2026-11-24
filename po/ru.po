@@ -1268,3 +1268,33 @@ msgstr "Флажок"
 
 msgid "Initially checked"
 msgstr "Изначально установлен"
+
+msgid "Callout"
+msgstr "Блок сообщения"
+
+msgid "Callout tone"
+msgstr "Тип сообщения"
+
+msgid "Divider"
+msgstr "Разделитель"
+
+msgid "Divider orientation"
+msgstr "Ориентация разделителя"
+
+msgid "Horizontal"
+msgstr "Горизонтально"
+
+msgid "Vertical"
+msgstr "Вертикально"
+
+msgid "Information"
+msgstr "Информация"
+
+msgid "Success"
+msgstr "Успех"
+
+msgid "Warning"
+msgstr "Предупреждение"
+
+msgid "Error"
+msgstr "Ошибка"

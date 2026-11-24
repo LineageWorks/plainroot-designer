@@ -357,6 +357,8 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_switch: node.kind = Kind::toggle; node.label = _("Switch"); break;
     case Command::add_checkbox: node.kind = Kind::checkbox; node.label = _("Checkbox"); break;
     case Command::add_card: node.kind = Kind::card; node.label = _("Card"); break;
+    case Command::add_callout: node.kind = Kind::callout; node.label = _("Callout"); break;
+    case Command::add_divider: node.kind = Kind::divider; node.label = _("Divider"); break;
     case Command::add_button:
       node.kind = Kind::button;
       node.label = _("Apply");
@@ -544,6 +546,8 @@ void DesignerUi::run(Command command) {
     case Command::add_switch:
     case Command::add_checkbox:
     case Command::add_card:
+    case Command::add_callout:
+    case Command::add_divider:
     case Command::add_button:
     case Command::add_markdown:
     case Command::add_row:

@@ -28,6 +28,10 @@ plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& n
       const auto* variant = appearance_option(node);
       return plainroot_ui_card_create_v1(context, variant ? variant->value : card_variants.front().value, 1);
     }
+    case Kind::callout: {
+      const auto* tone = appearance_option(node);
+      return plainroot_ui_callout_create_v1(context, tone ? tone->value : callout_tones.front().value, 1);
+    }
     case Kind::scroll:
       return plainroot_ui_vertical_scroll_area_create_v1(context, 0, 0, 1);
     case Kind::adaptive_grid:
@@ -169,11 +173,15 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
                                std::vector<ResponsiveBranch>& branches) {
   for (const Node* node : children_of(document, parent_id)) {
     const bool layout = is_layout(node->kind);
-    auto frame = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0,
-                                                      node->kind == Kind::scroll ? 1 : node->flex));
-    auto* body = layout ? preview_layout(context_, *node)
+    const bool divider = node->kind == Kind::divider;
+    const auto* axis = divider ? appearance_option(*node) : nullptr;
+    auto frame = own_widget(divider ? plainroot_ui_divider_create_v1(context_,
+        axis ? axis->value : divider_orientations.front().value, PLAINROOT_UI_COLOR_OUTLINE_VARIANT_V3, 0)
+        : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0,
+                                      node->kind == Kind::scroll ? 1 : node->flex));
+    auto* body = divider ? nullptr : layout ? preview_layout(context_, *node)
         : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
-    if (!add_child(frame.get(), body) || !name_widget(frame.get(), node->label) ||
+    if ((!divider && !add_child(frame.get(), body)) || !name_widget(frame.get(), node->label) ||
         plainroot_ui_widget_set_input_callbacks_v1(frame.get(), input_, nullptr, nullptr, owner_) !=
             PLAINROOT_UI_RESULT_OK)
       return false;
@@ -188,8 +196,8 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
         if (plainroot_ui_view_switcher_set_active_v1(body, viewport_width_ < node->breakpoint ? 0 : 1) !=
             PLAINROOT_UI_RESULT_OK) return false;
       }
-    } else if (plainroot_ui_widget_set_enabled_v1(body, 0) != PLAINROOT_UI_RESULT_OK ||
-               !append_node(body, *node)) {
+    } else if (!divider && (plainroot_ui_widget_set_enabled_v1(body, 0) != PLAINROOT_UI_RESULT_OK ||
+                           !append_node(body, *node))) {
       return false;
     }
     if (!add_child(parent, frame.release())) return false;

@@ -1273,3 +1273,33 @@ msgstr "Kontrollkästchen"
 
 msgid "Initially checked"
 msgstr "Anfangs aktiviert"
+
+msgid "Callout"
+msgstr "Hinweisbox"
+
+msgid "Callout tone"
+msgstr "Hinweistyp"
+
+msgid "Divider"
+msgstr "Trennlinie"
+
+msgid "Divider orientation"
+msgstr "Ausrichtung der Trennlinie"
+
+msgid "Horizontal"
+msgstr "Waagerecht"
+
+msgid "Vertical"
+msgstr "Senkrecht"
+
+msgid "Information"
+msgstr "Information"
+
+msgid "Success"
+msgstr "Erfolg"
+
+msgid "Warning"
+msgstr "Warnung"
+
+msgid "Error"
+msgstr "Fehler"

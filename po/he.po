@@ -1256,3 +1256,33 @@ msgstr "תיבת סימון"
 
 msgid "Initially checked"
 msgstr "מסומנת בתחילה"
+
+msgid "Callout"
+msgstr "תיבת הודעה"
+
+msgid "Callout tone"
+msgstr "סוג ההודעה"
+
+msgid "Divider"
+msgstr "קו מפריד"
+
+msgid "Divider orientation"
+msgstr "כיוון הקו המפריד"
+
+msgid "Horizontal"
+msgstr "אופקי"
+
+msgid "Vertical"
+msgstr "אנכי"
+
+msgid "Information"
+msgstr "מידע"
+
+msgid "Success"
+msgstr "הצלחה"
+
+msgid "Warning"
+msgstr "אזהרה"
+
+msgid "Error"
+msgstr "שגיאה"

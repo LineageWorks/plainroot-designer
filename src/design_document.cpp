@@ -22,7 +22,7 @@ constexpr std::array kinds{
     Kind::label, Kind::text_field, Kind::toggle, Kind::button, Kind::markdown,
     Kind::row, Kind::column, Kind::padding, Kind::scroll, Kind::adaptive_grid, Kind::responsive,
     Kind::slider, Kind::number_stepper, Kind::validated_text, Kind::slot, Kind::paragraph, Kind::text_area,
-    Kind::dropdown, Kind::checkbox, Kind::card};
+    Kind::dropdown, Kind::checkbox, Kind::card, Kind::callout, Kind::divider};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -157,6 +157,8 @@ std::string_view kind_name(Kind kind) {
     case Kind::dropdown: return "dropdown";
     case Kind::checkbox: return "checkbox";
     case Kind::card: return "card";
+    case Kind::callout: return "callout";
+    case Kind::divider: return "divider";
   }
   return {};
 }
@@ -170,6 +172,7 @@ std::size_t child_limit(Kind kind) {
     case Kind::row:
     case Kind::column:
     case Kind::card:
+    case Kind::callout:
     case Kind::adaptive_grid: return maximum_nodes;
     case Kind::padding:
     case Kind::scroll: return 1;

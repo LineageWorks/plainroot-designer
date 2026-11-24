@@ -3,6 +3,7 @@
 #include "design_document.hpp"
 
 #include <plainroot/ui/widgets.h>
+#include <plainroot/ui/theme.h>
 
 #include <algorithm>
 #include <span>
@@ -47,12 +48,24 @@ inline constexpr std::array card_variants{
     APPEARANCE("outlined", PLAINROOT_UI_CARD_OUTLINED),
     APPEARANCE("elevated", PLAINROOT_UI_CARD_ELEVATED),
 };
+inline constexpr std::array callout_tones{
+    APPEARANCE("info", PLAINROOT_UI_COLOR_INFO_V5),
+    APPEARANCE("success", PLAINROOT_UI_COLOR_SUCCESS_V5),
+    APPEARANCE("warning", PLAINROOT_UI_COLOR_WARNING_V5),
+    APPEARANCE("error", PLAINROOT_UI_COLOR_ERROR_V3),
+};
+inline constexpr std::array divider_orientations{
+    APPEARANCE("horizontal", PLAINROOT_UI_AXIS_HORIZONTAL),
+    APPEARANCE("vertical", PLAINROOT_UI_AXIS_VERTICAL),
+};
 #undef APPEARANCE
 
 inline std::string_view appearance_key(Kind kind) {
   if (kind == Kind::label) return "typography";
   if (kind == Kind::button) return "style";
   if (kind == Kind::card) return "variant";
+  if (kind == Kind::callout) return "tone";
+  if (kind == Kind::divider) return "orientation";
   return {};
 }
 
@@ -60,6 +73,8 @@ inline std::span<const AppearanceOption> appearance_options(Kind kind) {
   if (kind == Kind::label) return label_typography;
   if (kind == Kind::button) return button_styles;
   if (kind == Kind::card) return card_variants;
+  if (kind == Kind::callout) return callout_tones;
+  if (kind == Kind::divider) return divider_orientations;
   return {};
 }
 

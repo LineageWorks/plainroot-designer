@@ -1,8 +1,11 @@
 # Designer component catalog
 
-The native dependency floors are Plainroot UI 0.34.14 and Toolkit 0.22.15.
+Designer builds against Plainroot UI 0.34.16 and Toolkit 0.22.15 or later.
+The original content and layout fixtures use UI 0.34.14. Mirrored callout
+accents and the workbench tab callback require UI 0.34.16.
 Toolkit Lua 0.9.0 is the baseline for the original components. Cards and
-checkboxes require Toolkit Lua 0.9.1. Configure Designer with
+checkboxes require Toolkit Lua 0.9.1. Callouts and dividers require Toolkit
+Lua 0.9.2. Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
 
@@ -13,11 +16,13 @@ view tests.
 | Row and column | Spacing in logical units and ordered children. The document root is a column. | [Nested layout fixture](../tests/nested.json) |
 | Padding | Uniform logical inset and one child. | [Nested layout fixture](../tests/nested.json) |
 | Card | Ordered children, a flex weight from 0 to 100, and filled, outlined, or elevated style. Automatic uses filled. | [Content fixture](../tests/content.json) · [Authoring workflow](../tests/design_workflow_test.cpp) |
+| Callout | Ordered children, a flex weight from 0 to 100, and information, success, warning, or error tone. Automatic uses information. Add a label or wrapping paragraph to communicate the message. The accent follows the reading direction. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Vertical scroll area | One child with its own layout. | [Nested layout fixture](../tests/nested.json) |
 | Adaptive grid | Spacing, minimum column width, maximum columns, and ordered children. | [Nested layout fixture](../tests/nested.json) |
 | Responsive view | Compact and wide children, with a logical-width breakpoint. | [Nested layout fixture](../tests/nested_view_test.cpp) |
 | Label | Localized text and 15 typography roles across Display, Headline, Title, Body, and Label. Choose a family and size in the inspector, or leave the native default with Automatic. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
+| Divider | Horizontal or vertical orientation and the theme's outline color. Automatic uses horizontal. The outline label identifies the node in Designer. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Text field | Localized label and accessible name, initial text, and a stable string binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Text area | Localized label, accessible name and optional single-line placeholder, multiline initial text, 1–100 visible lines, 1–2048 UTF-8 bytes, and a stable string binding. The byte limit also applies to the initial text. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Dropdown | Localized label and up to 64 ordered options, each with a localized caption and unique signed 32-bit value. The initial choice must be an available value. Reordering keeps the values, and both hosts report a change through the numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
@@ -56,6 +61,19 @@ opened the updated fixture in English on the laptop profile and Arabic on the
 tablet profile. The staged C++ and Lua exports matched the test fixtures
 byte for byte. Importing them recovered the three card styles, flex weights,
 and checked child control.
+
+The content fixture also checks both divider axes and the four callout
+accents at the inline start in both generated hosts, using the same three
+sizes, themes, and layout directions. The authoring workflow changes a
+divider to vertical, adds a warning callout with a paragraph, and reopens
+the saved preview. The document test rejects unsupported tones and children
+under a divider.
+
+The installed Designer showed the mirrored accents in an Arabic tablet
+session and the left-side accents in an English laptop session. Both
+installed import paths recovered the divider orientations, callout tones,
+and wrapped body text from the generated files. The import reports flag
+translation context metadata for review.
 
 Rows, columns, padding, cards, labels, and buttons accept a whole-number flex weight
 from 0 to 100 in the inspector. In a linear parent, positive weights let
@@ -115,9 +133,7 @@ and a passing preview and export fixture establish the supported targets.
 | List box and options | Pending. UI. | Define stable option identities and test keyboard selection across changes. |
 | Table and repeat | Pending. UI table API and Toolkit Lua collection support. | Specify typed host data, stable item keys, and parity for reorder, selection, and removal. |
 | Disclosure | Pending. UI. | Define expanded state, content and header action children, and focus when closing. |
-| Divider | Pending. UI. | Define logical orientation and semantic style in both exports. |
 | Link and rich text | Pending. UI. | Validate span and link IDs, then qualify keyboard activation and host-owned link policy. |
-| Callout | Pending. UI. | Map semantic tone and body text, including wrapping and accessible feedback. |
 | Code block | Pending. UI. | Define immutable text, scrolling bounds, and source-mode ownership before enabling syntax styles. |
 | Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
 | Assist, filter, suggestion, and input chips | Pending. UI. | Model filter state and input-chip removal, with accessible captions and keyboard actions. |
