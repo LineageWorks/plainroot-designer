@@ -172,6 +172,10 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   refresh_text(tooltip_support_, supports_tooltip(node.kind), node.tooltip.supporting_text);
   refresh_text(badge_description_, supports_badge(node.kind), node.badge.description);
   refresh_text(badge_label_, supports_badge(node.kind), node.badge.label);
+  const bool filter = node.kind == Kind::filter_chip;
+  (void)plainroot_ui_widget_set_visible_v1(selection_indicator_, filter);
+  if (filter)
+    (void)plainroot_ui_switch_set_checked_v1(selection_indicator_, !node.hide_selection_indicator);
   (void)plainroot_ui_widget_set_visible_v1(typography_.group, node.kind == Kind::label);
   (void)plainroot_ui_widget_set_visible_v1(type_size_.group, node.kind == Kind::label);
   const auto* option = appearance_option(node);
@@ -287,6 +291,11 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
     if (!name && (selected != 0 || node.kind != Kind::extended_fab))
       return field_error(icon_, _("Choose a bundled icon."));
     node.icon = name ? name : "";
+  }
+  if (node.kind == Kind::filter_chip) {
+    std::uint32_t show = 0;
+    if (plainroot_ui_switch_get_checked_v1(selection_indicator_, &show) != PLAINROOT_UI_RESULT_OK) return false;
+    node.hide_selection_indicator = show == 0;
   }
   if (supports_tooltip(node.kind)) {
     node.tooltip.text = field_text(tooltip_text_.input);
@@ -539,7 +548,10 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   const std::string_view checked = _("Initially on");
   checked_ = plainroot_ui_switch_create_v1(context_, checked.data(), text_length(checked),
                                          0, 0, nullptr, nullptr);
-  if (!add_child(properties_, checked_) ||
+  const std::string_view indicator = _("Show selection indicator");
+  selection_indicator_ = plainroot_ui_switch_create_v1(context_, indicator.data(), text_length(indicator),
+                                                        1, 0, nullptr, nullptr);
+  if (!add_child(properties_, checked_) || !add_child(properties_, selection_indicator_) ||
       !add_child(properties_, button(Command::apply, _("Apply properties"),
                                       PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL)))
     return false;
@@ -551,7 +563,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
                        required_message_.input, form_description_.input, slot_name_.input,
                        previous_label_.input, next_label_.input,
                        tooltip_text_.input, tooltip_support_.input, badge_description_.input, badge_label_.input,
-                       checked_, initially_expanded_, outlines_, apply, close}) {
+                       checked_, selection_indicator_, initially_expanded_, outlines_, apply, close}) {
     if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK)
       return false;

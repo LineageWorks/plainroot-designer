@@ -780,19 +780,26 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
     }
     case Kind::toggle:
     case Kind::checkbox:
-    case Kind::toggle_icon_button: {
+    case Kind::toggle_icon_button:
+    case Kind::filter_chip: {
       const auto type = kind_name(node.kind);
+      const bool filter = node.kind == Kind::filter_chip;
       const bool attached = has_attachments(node);
-      output << (attached ? "    auto* widget = plainroot_ui_" : "    if (!append(plainroot_ui_")
-             << type << "_create_v1(context, ";
+      output << (attached ? "    auto* widget = plainroot_ui_" : "    if (!append(plainroot_ui_");
+      if (filter) output << "chip_create_v2(context, PLAINROOT_UI_CHIP_FILTER, ";
+      else output << type << "_create_v1(context, ";
       if (supports_icon(node.kind)) output << icon_constant(node.icon) << ", ";
-      output << "label.data(), length(label), " << (node.checked ? '1' : '0') << ", " << node.flex << ".0F,\n"
+      output << "label.data(), length(label), " << (node.checked ? '1' : '0') << ", ";
+      if (filter) output << (node.hide_selection_indicator ? '0' : '1') << ", ";
+      output << node.flex << ".0F,\n"
              << "        [](void* data, plainroot_ui_widget* widget) {\n"
              << "          auto& owner = *static_cast<Host*>(data);\n"
              << "          std::uint32_t checked = 0;\n"
              << "          if (owner.toggle_changed &&\n"
-             << "              plainroot_ui_" << (supports_icon(node.kind) ? "icon_button" : type)
-             << "_get_checked_v1(widget, &checked) == PLAINROOT_UI_RESULT_OK)\n"
+             << "              plainroot_ui_";
+      if (filter) output << "chip_get_selected_v1";
+      else output << (supports_icon(node.kind) ? "icon_button" : type) << "_get_checked_v1";
+      output << "(widget, &checked) == PLAINROOT_UI_RESULT_OK)\n"
              << "            owner.toggle_changed(owner.data, " << literal(binding_id(node.id))
              << ", checked != 0);\n"
              << "        }, &host)";
@@ -803,16 +810,22 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
     }
     case Kind::button:
     case Kind::split_button:
+    case Kind::assist_chip:
+    case Kind::suggestion_chip:
+    case Kind::input_chip:
     case Kind::icon_button:
     case Kind::fab:
     case Kind::extended_fab: {
       const bool split = node.kind == Kind::split_button;
       const bool text_style = (node.kind == Kind::button || split) && appearance;
       const bool named = text_style || header_action || has_attachments(node);
-      output << (named ? "    auto* widget = " : "    if (!append(")
-             << "plainroot_ui_" << kind_name(node.kind) << "_create_v1(context, ";
+      const auto* face = chip_face(node.kind);
+      output << (named ? "    auto* widget = " : "    if (!append(") << "plainroot_ui_";
+      if (face) output << "chip_create_v2(context, " << face->cpp_constant << ", ";
+      else output << kind_name(node.kind) << "_create_v1(context, ";
       if (supports_icon(node.kind)) output << icon_constant(node.icon) << ", ";
       output << "label.data(), length(label), ";
+      if (face) output << "0, 0, ";
       if (node.kind == Kind::fab)
         output << (appearance ? appearance->cpp_constant : fab_sizes.front().cpp_constant) << ", ";
       const auto callback = [&](std::string_view action) {
@@ -1096,18 +1109,22 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
     case Kind::toggle:
     case Kind::checkbox:
     case Kind::toggle_icon_button:
+    case Kind::filter_chip:
       output << "{ type = " << literal(kind_name(node.kind)) << ", text = " << label << ", binding = "
              << literal(binding_id(node.id)) << ", checked = "
              << (node.checked ? "true" : "false");
-      if (supports_icon(node.kind)) {
-        output << ", icon = " << literal(node.icon);
-        if (node.flex != 0) output << ", flex = " << node.flex;
-      }
+      if (supports_icon(node.kind)) output << ", icon = " << literal(node.icon);
+      if (node.hide_selection_indicator) output << ", show_selection_indicator = false";
+      if (node.flex != 0 && (supports_icon(node.kind) || node.kind == Kind::filter_chip))
+        output << ", flex = " << node.flex;
       write_lua_attachments(output, node);
       output << " }";
       break;
     case Kind::button:
     case Kind::split_button:
+    case Kind::assist_chip:
+    case Kind::suggestion_chip:
+    case Kind::input_chip:
     case Kind::icon_button:
     case Kind::fab:
     case Kind::extended_fab:

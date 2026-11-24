@@ -46,7 +46,14 @@ void DesignerUi::open(std::string path) {
     history_.reset(std::move(*design));
   }
   sync_agent_document(true);
-  status(refresh() ? _("Design opened.") : _("Could not update the design view."));
+  if (!refresh()) {
+    status(_("Could not update the design view."));
+    return;
+  }
+  if (history_.document().nodes.empty() && preview_visible())
+    (void)plainroot_ui_widget_accessibility_perform_action_v1(
+        buttons_[static_cast<std::size_t>(Command::open_palette)], PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  status(_("Design opened."));
 }
 
 void DesignerUi::save_to(std::string path, bool compare_saved) {

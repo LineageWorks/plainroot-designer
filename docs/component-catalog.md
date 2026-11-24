@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.26 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.27 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
@@ -33,6 +33,8 @@ Generic form fields require UI 0.34.25 for multiline supporting text and
 Toolkit Lua 0.9.18 for matching single-line byte limits.
 Pagination and Carousel require UI 0.34.26 for native page observation
 and Toolkit Lua 0.9.19 for exported views.
+Chips use UI 0.34.27 for bundled checkmark and remove symbols. Their
+Lua export requires Toolkit Lua 0.9.20.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -78,6 +80,9 @@ view tests.
 | Dropdown | Localized label and up to 64 ordered options, each with a localized caption and unique signed 32-bit value. The initial choice must be an available value. Reordering keeps the values, and both hosts report a change through the numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Radio group, list box, and button group | One selected option, a localized group label, ordering, stable signed option values, and flex. Radio groups and list boxes add row spacing. Button groups accept an optional bundled leading icon per option and follow the reading direction. Each group exposes one tab stop and reports selection changes through a numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired selection fixture](../tests/selection_view_test.cpp) |
 | Validated text field | Text field with a localized required-field message and host-triggered validation. | [Nested form fixture](../tests/nested_view_test.cpp) |
+| Assist and suggestion chips | Localized text and accessible name, named action, and flex. Native activation dispatches the action by keyboard or pointer. | [Paired chip fixture](../tests/chips_view_test.cpp) |
+| Filter chip | Localized text and accessible name, initial selected state, an optional checkmark, stable boolean binding, and flex. A synchronized state change is reported through the binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired chip fixture](../tests/chips_view_test.cpp) |
+| Input chip | Localized text and accessible name, named removal request, and flex. The close target follows reading direction. The host decides whether to remove the value. | [Paired chip fixture](../tests/chips_view_test.cpp) |
 | Pagination | Localized name and navigation labels, unsigned page count, zero-based initial page, flex, and a named native widget binding. Count zero shows an empty indicator and disables both buttons. Hosts may change the count and observe the clamped selection. | [Paired paging fixture](../tests/paging_view_test.cpp) |
 | Carousel | Ordered child slides, a stable initial slide ID, localized name and buttons, flex, and a named native widget binding. Navigation respects reading direction and the UI motion preference. Preview reveals slides from the outline while native navigation remains disabled. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired paging fixture](../tests/paging_view_test.cpp) |
 | Form field | One stable typed text field or text area, localized caption and supporting text, optional required-input message, spacing from 0 to 64 logical units, and flex. The form assigns its caption to the native input's accessible name. Each input owns its sample and local text binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired form fixture](../tests/form_fields_view_test.cpp) |
@@ -345,6 +350,16 @@ exact page-change events. The reduced-motion theme displays the incoming
 slide immediately. A Lua reload recreates the authored selection and both
 static importers recover the page bounds, labels, bindings, and selected slide.
 
+All four chip types accept tooltips and badges through the shared
+attachment properties. The paired fixture checks the checkmark and close
+glyph placement, selected state, and authored captions at 390×844,
+768×1024, and 1366×768 under light, dark, and high contrast in both reading
+directions. It verifies keyboard dispatch, that the input-chip label click
+leaves the chip in place, and that the trailing target requests removal.
+Both static importers recover the chip types, action IDs, and filter state.
+The authoring workflow checks blank-canvas focus and direct focus on the
+inserted outline row as the palette grows.
+
 Paragraph input accepts line feeds and reports unsupported characters in the
 inspector before updating the preview.
 
@@ -379,7 +394,6 @@ and a passing preview and export fixture establish the supported targets.
 | Table and repeat | Pending. UI table API and Toolkit Lua collection support. | Specify typed host data, stable item keys, and parity for reorder, selection, and removal. |
 | Link and rich text | Pending. UI. | Validate span and link IDs, then qualify keyboard activation and host-owned link policy. |
 | Image and icon | Pending. UI. | Define host-resolved image resources, bundled icon IDs, size policies, and accessible names. |
-| Assist, filter, suggestion, and input chips | Pending. UI. | Model filter state and input-chip removal, with accessible captions and keyboard actions. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
 | Date picker and time picker | Pending. UI. | Define civil date and wall-clock values, calendar and time bounds, and localized labels. The host owns timezone policy. |
 

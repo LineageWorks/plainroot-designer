@@ -303,6 +303,7 @@ void DesignerUi::refresh_inspector() {
   (void)plainroot_ui_widget_set_visible_v1(checked_, is_boolean(node->kind) || progress);
   if (is_boolean(node->kind) || progress)
     replace_text(checked_, progress ? _("Initially indeterminate")
+        : node->kind == Kind::filter_chip ? _("Initially selected")
         : node->kind != Kind::toggle ? _("Initially checked") : _("Initially on"));
   switch (node->kind) {
     case Kind::text_field:
@@ -317,6 +318,7 @@ void DesignerUi::refresh_inspector() {
     case Kind::progress_indicator: (void)plainroot_ui_switch_set_checked_v1(checked_, node->indeterminate); break;
     case Kind::toggle:
     case Kind::toggle_icon_button:
+    case Kind::filter_chip:
     case Kind::checkbox: (void)plainroot_ui_switch_set_checked_v1(checked_, node->checked); break;
     default: break;
   }
@@ -409,6 +411,25 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.label = _("Create");
       node.icon = "add";
       node.action = "item.create";
+      break;
+    case Command::add_assist_chip:
+      node.kind = Kind::assist_chip;
+      node.label = _("Assist chip");
+      node.action = "chip.assist";
+      break;
+    case Command::add_filter_chip:
+      node.kind = Kind::filter_chip;
+      node.label = _("Filter chip");
+      break;
+    case Command::add_suggestion_chip:
+      node.kind = Kind::suggestion_chip;
+      node.label = _("Suggestion chip");
+      node.action = "chip.suggest";
+      break;
+    case Command::add_input_chip:
+      node.kind = Kind::input_chip;
+      node.label = _("Input chip");
+      node.action = "chip.remove";
       break;
     case Command::add_split_button:
       node.kind = Kind::split_button;
@@ -516,7 +537,16 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     return;
   }
   selection_ = selected;
-  status(refresh() ? _("Widget added.") : _("Could not update the design view."));
+  if (!refresh()) {
+    status(_("Could not update the design view."));
+    return;
+  }
+  if (widgets_visible()) {
+    const auto row = std::ranges::find(outline_items_, selection_, &DesignWidget::id);
+    if (row != outline_items_.end())
+      (void)plainroot_ui_widget_accessibility_perform_action_v1(row->widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  }
+  status(_("Widget added."));
 }
 
 void DesignerUi::apply() {
@@ -540,6 +570,7 @@ void DesignerUi::apply() {
     case Kind::progress_indicator:
     case Kind::toggle:
     case Kind::toggle_icon_button:
+    case Kind::filter_chip:
     case Kind::checkbox: {
       std::uint32_t checked = 0;
       if (plainroot_ui_switch_get_checked_v1(checked_, &checked) != PLAINROOT_UI_RESULT_OK)
@@ -696,6 +727,10 @@ void DesignerUi::run(Command command) {
     case Command::add_fab:
     case Command::add_extended_fab:
     case Command::add_split_button:
+    case Command::add_assist_chip:
+    case Command::add_filter_chip:
+    case Command::add_suggestion_chip:
+    case Command::add_input_chip:
     case Command::add_markdown:
     case Command::add_row:
     case Command::add_column:

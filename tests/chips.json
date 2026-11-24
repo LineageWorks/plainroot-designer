@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "next_id": 6,
+  "root": {"kind":"column","spacing":12},
+  "nodes": [
+    {"id":1,"kind":"assist_chip","label":"Get directions","value":"","action":"guide.open","checked":false,"parent":0,"properties":{}},
+    {"id":2,"kind":"filter_chip","label":"Open now","value":"","action":"","checked":true,"parent":0,
+      "properties":{"tooltip":{"text":"Show open places"}}},
+    {"id":3,"kind":"suggestion_chip","label":"Try nearby","value":"","action":"search.nearby","checked":false,"parent":0,"properties":{"flex":1}},
+    {"id":4,"kind":"input_chip","label":"Review group","value":"","action":"tag.remove","checked":false,"parent":0,
+      "properties":{"tooltip":{"text":"Remove this group"}}},
+    {"id":5,"kind":"filter_chip","label":"With parking","value":"","action":"","checked":true,"parent":0,
+      "properties":{"show_selection_indicator":false,"badge":{"description":"Available at two sites","label":"2"}}}
+  ]
+}

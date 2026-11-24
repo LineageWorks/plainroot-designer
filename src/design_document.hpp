@@ -31,6 +31,7 @@ enum class Kind {
   alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher, disclosure,
   radio_group, list_box, button_group, search_field, password_field, code_block, progress_indicator,
   icon_button, toggle_icon_button, fab, extended_fab, split_button, form_field, pagination, carousel,
+  assist_chip, filter_chip, suggestion_chip, input_chip,
 };
 
 struct NumericProperties {
@@ -126,6 +127,7 @@ struct Node {
   std::string next_label{};
   unsigned page_count = 0;
   unsigned page_index = 0;
+  bool hide_selection_indicator = false;
 
   bool operator==(const Node&) const = default;
 };
@@ -152,7 +154,8 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::button_group) | kind_mask(Kind::code_block) | kind_mask(Kind::progress_indicator) |
     kind_mask(Kind::icon_button) | kind_mask(Kind::toggle_icon_button) | kind_mask(Kind::fab) |
     kind_mask(Kind::extended_fab) | kind_mask(Kind::split_button) | kind_mask(Kind::form_field) |
-    kind_mask(Kind::pagination) | kind_mask(Kind::carousel);
+    kind_mask(Kind::pagination) | kind_mask(Kind::carousel) | kind_mask(Kind::assist_chip) |
+    kind_mask(Kind::filter_chip) | kind_mask(Kind::suggestion_chip) | kind_mask(Kind::input_chip);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,
@@ -205,6 +208,7 @@ bool is_scroll_area(Kind kind);
 bool has_layout_name(Kind kind);
 bool is_numeric(Kind kind);
 bool is_boolean(Kind kind);
+bool is_chip(Kind kind);
 bool is_action_button(Kind kind);
 bool supports_icon(Kind kind);
 bool supports_tooltip(Kind kind);

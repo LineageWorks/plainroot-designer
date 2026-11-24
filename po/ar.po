@@ -1682,3 +1682,27 @@ msgstr "أدخل تسمية للتنقل."
 #: src/designer_sheet.cpp
 msgid "Use zero for an empty pagination or an index below the page count."
 msgstr "استخدم صفرًا عند عدم وجود صفحات، أو فهرسًا أقل من عدد الصفحات."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Assist chip"
+msgstr "شريحة مساعدة"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Filter chip"
+msgstr "شريحة تصفية"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Suggestion chip"
+msgstr "شريحة اقتراح"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Input chip"
+msgstr "شريحة إدخال"
+
+#: src/designer_ui.cpp
+msgid "Initially selected"
+msgstr "محدد مبدئيًا"
+
+#: src/designer_sheet.cpp
+msgid "Show selection indicator"
+msgstr "إظهار مؤشر التحديد"

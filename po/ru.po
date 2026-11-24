@@ -1696,3 +1696,27 @@ msgstr "Введите подпись для навигации."
 #: src/designer_sheet.cpp
 msgid "Use zero for an empty pagination or an index below the page count."
 msgstr "Укажите ноль при отсутствии страниц или индекс меньше числа страниц."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Assist chip"
+msgstr "Чип подсказки"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Filter chip"
+msgstr "Чип фильтра"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Suggestion chip"
+msgstr "Чип предложения"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Input chip"
+msgstr "Чип ввода"
+
+#: src/designer_ui.cpp
+msgid "Initially selected"
+msgstr "Выбран изначально"
+
+#: src/designer_sheet.cpp
+msgid "Show selection indicator"
+msgstr "Показывать индикатор выбора"

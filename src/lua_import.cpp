@@ -33,6 +33,7 @@ std::optional<Kind> import_kind(std::string_view type) {
   constexpr std::array kinds{Kind::label, Kind::button, Kind::paragraph, Kind::code_block, Kind::slot, Kind::toggle,
                              Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab,
                              Kind::split_button, Kind::form_field, Kind::pagination, Kind::carousel,
+                             Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
                              Kind::progress_indicator,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
@@ -248,6 +249,7 @@ class ViewReader {
     }
     switch (node.kind) {
       case Kind::label: case Kind::button: case Kind::split_button: case Kind::toggle: case Kind::checkbox:
+      case Kind::assist_chip: case Kind::filter_chip: case Kind::suggestion_chip: case Kind::input_chip:
       case Kind::icon_button: case Kind::toggle_icon_button: case Kind::fab: case Kind::extended_fab: {
         const auto* field = get("text");
         const auto text = message(field, issues);
@@ -342,6 +344,12 @@ class ViewReader {
       const auto* field = get("checked");
       if (!field || field->type != Type::boolean) return false;
       node.checked = field->text == "true";
+      if (node.kind == Kind::filter_chip) {
+        if (const auto* indicator = get("show_selection_indicator")) {
+          if (indicator->type != Type::boolean) return false;
+          node.hide_selection_indicator = indicator->text == "false";
+        }
+      }
     }
     if (has_authored_pages(node.kind)) (void)get("initial_index");
     if (has_page_binding(node.kind)) {

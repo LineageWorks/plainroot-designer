@@ -15,6 +15,7 @@ ATTACHMENTS = Path(sys.argv[6]).resolve()
 ICON_ACTIONS = Path(sys.argv[7]).resolve()
 FORM_FIELDS = Path(sys.argv[8]).resolve()
 PAGING = Path(sys.argv[9]).resolve()
+CHIPS = Path(sys.argv[10]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -264,6 +265,20 @@ def test_paging(temporary):
     assert source.read_bytes() == original
 
 
+def test_chips(temporary):
+    source = temporary / "chips.ui.lua"
+    run("--export-lua", CHIPS, source)
+    original = source.read_bytes()
+    output = temporary / "chips-copy"
+    run("--import-lua", temporary, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(CHIPS.read_bytes())["nodes"]
+    for expected, node in zip(authored, recovered, strict=True):
+        for key in ("kind", "label", "properties", "action", "checked"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -276,3 +291,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_icon_actions(Path(directory))
     test_form_fields(Path(directory))
     test_paging(Path(directory))
+    test_chips(Path(directory))

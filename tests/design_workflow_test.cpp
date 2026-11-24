@@ -148,8 +148,15 @@ int main(int argc, char** argv) {
     return false;
   };
   const auto* palette_search = fixture::named(root, "Search widgets", PLAINROOT_UI_WIDGET_TEXT_FIELD);
-  if (!palette_search || !tab_to("Add widget", PLAINROOT_UI_WIDGET_BUTTON) || !key(PLAINROOT_UI_KEY_ENTER) ||
-      plainroot_ui_context_insert_text_v1(context.get(), "LAB", 3) != PLAINROOT_UI_RESULT_OK ||
+  plainroot_ui_accessibility_info_v1 add_info{};
+  add_info.struct_size = sizeof(add_info);
+  if (!palette_search || plainroot_ui_widget_accessibility_v1(
+          fixture::named(root, "Add widget", PLAINROOT_UI_WIDGET_BUTTON), &add_info) != PLAINROOT_UI_RESULT_OK ||
+      !(add_info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) || !key(PLAINROOT_UI_KEY_ENTER)) {
+    std::cerr << "An opened empty design must focus Add widget and enter the palette on Enter\n";
+    return 1;
+  }
+  if (plainroot_ui_context_insert_text_v1(context.get(), "LAB", 3) != PLAINROOT_UI_RESULT_OK ||
       !fixture::layout(context.get(), 1366, 768) || fixture::named(root, "Switch", PLAINROOT_UI_WIDGET_BUTTON) ||
       !fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON) ||
       plainroot_ui_context_insert_text_v1(context.get(), "z", 1) != PLAINROOT_UI_RESULT_OK ||
@@ -157,10 +164,17 @@ int main(int argc, char** argv) {
       !key(PLAINROOT_UI_KEY_BACKSPACE) || !key(PLAINROOT_UI_KEY_BACKSPACE) ||
       !key(PLAINROOT_UI_KEY_BACKSPACE) || !key(PLAINROOT_UI_KEY_BACKSPACE) ||
       !tab_to("Label", PLAINROOT_UI_WIDGET_BUTTON) ||
-      !key(PLAINROOT_UI_KEY_ENTER) || fixture::named(root, "Add widget", PLAINROOT_UI_WIDGET_BUTTON) ||
-      !tab_to("Label", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) || !key(PLAINROOT_UI_KEY_ENTER) ||
+      !key(PLAINROOT_UI_KEY_ENTER) || fixture::named(root, "Add widget", PLAINROOT_UI_WIDGET_BUTTON)) {
+    std::cerr << "The empty canvas should lead to keyboard search and insertion\n";
+    return 1;
+  }
+  const auto* added_row = fixture::named(root, "Label", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  plainroot_ui_accessibility_info_v1 added_info{};
+  added_info.struct_size = sizeof(added_info);
+  if (plainroot_ui_widget_accessibility_v1(added_row, &added_info) != PLAINROOT_UI_RESULT_OK ||
+      !(added_info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) || !key(PLAINROOT_UI_KEY_ENTER) ||
       !sheet("Properties") || !key(PLAINROOT_UI_KEY_ESCAPE) || sheet("Properties")) {
-    std::cerr << "The empty canvas should lead to keyboard search, insertion, and outline inspection\n";
+    std::cerr << "Keyboard insertion must focus the new outline entry and open its inspector on Enter\n";
     return 1;
   }
   const auto canvas_before = widget_bounds(stage);
@@ -714,6 +728,43 @@ int main(int argc, char** argv) {
         !act("Slide", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) ||
         plainroot_ui_carousel_get_active_v1(carousel, &index, &count) != PLAINROOT_UI_RESULT_OK || index != 0) {
       std::cerr << "Preview must reopen the chosen slide and reveal outline selection with inert controls\n";
+      return 1;
+    }
+  }
+
+  {
+    const auto chips_path = (temporary.path / "chips.json").string();
+    if (write_design_file(chips_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+    ui.open(chips_path);
+    if (!fixture::layout(context.get(), 1366, 768) || !act("Assist chip", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !act("Suggestion chip", PLAINROOT_UI_WIDGET_BUTTON) || !act("Filter chip", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !act("Inspect selection")) return 1;
+    const auto set_switch = [&](std::string_view name, uint32_t selected) {
+      auto* input = const_cast<plainroot_ui_widget*>(fixture::named(root, name, PLAINROOT_UI_WIDGET_SWITCH));
+      return plainroot_ui_switch_set_checked_v1(input, selected) == PLAINROOT_UI_RESULT_OK;
+    };
+    if (!set_switch("Initially selected", 1) || !set_switch("Show selection indicator", 0) ||
+        !act("Apply properties") || !act("Close side sheet") ||
+        !act("Input chip", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !set_property("Action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "item.remove") ||
+        !act("Apply properties") || !act("Close side sheet") || !save()) {
+      std::cerr << "The chip inspector must preserve authored filter and removal settings\n";
+      return 1;
+    }
+    const auto bytes = read_design_file(chips_path);
+    const auto authored = bytes ? decode_document(*bytes) : std::nullopt;
+    if (!authored || authored->nodes.size() != 4 || authored->nodes[0].kind != Kind::assist_chip ||
+        authored->nodes[1].kind != Kind::suggestion_chip || authored->nodes[2].kind != Kind::filter_chip ||
+        !authored->nodes[2].checked || !authored->nodes[2].hide_selection_indicator ||
+        authored->nodes[3].kind != Kind::input_chip || authored->nodes[3].action != "item.remove") return 1;
+    ui.open(chips_path);
+    if (!fixture::layout(context.get(), 1366, 768)) return 1;
+    const auto* filter = fixture::named(root, "Filter chip", PLAINROOT_UI_WIDGET_CHIP);
+    uint32_t selected = 0;
+    if (plainroot_ui_chip_get_selected_v1(filter, &selected) != PLAINROOT_UI_RESULT_OK || selected != 1 ||
+        !fixture::named(root, "Input chip", PLAINROOT_UI_WIDGET_CHIP) ||
+        fixture::activate(root, "Input chip", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, PLAINROOT_UI_WIDGET_CHIP)) {
+      std::cerr << "Preview must show selected filters and keep chip actions inactive\n";
       return 1;
     }
   }

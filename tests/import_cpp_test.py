@@ -21,6 +21,7 @@ ATTACHMENTS = Path(sys.argv[13]).resolve()
 ICON_ACTIONS = Path(sys.argv[14]).resolve()
 FORM_FIELDS = Path(sys.argv[15]).resolve()
 PAGING = Path(sys.argv[16]).resolve()
+CHIPS = Path(sys.argv[17]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -368,6 +369,20 @@ def test_paging(project):
     assert source.read_bytes() == original
 
 
+def test_chips(project):
+    source = project / "chips.hpp"
+    run("--export-cpp", CHIPS, source)
+    original = source.read_bytes()
+    output = project / "chips-copy"
+    run("--import-cpp", project, source.name, "create", output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(CHIPS.read_bytes())["nodes"]
+    for expected, node in zip(authored, recovered, strict=True):
+        for key in ("kind", "label", "properties", "action", "checked"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -387,6 +402,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_icon_actions(project)
         test_form_fields(project)
         test_paging(project)
+        test_chips(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

@@ -238,6 +238,21 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
       return select(control.get(), node.selection.initial) == PLAINROOT_UI_RESULT_OK &&
           add_child(group.get(), control.release()) && add_child(root, group.release());
     }
+    case Kind::assist_chip:
+    case Kind::filter_chip:
+    case Kind::suggestion_chip:
+    case Kind::input_chip: {
+      const auto* face = chip_face(node.kind);
+      auto chip = own_widget(face ? plainroot_ui_chip_create_v2(context_, face->value, node.label.data(), size,
+              node.checked, node.kind == Kind::filter_chip && !node.hide_selection_indicator, node.flex, nullptr, nullptr)
+          : plainroot_ui_input_chip_create_v1(context_, node.label.data(), size, node.flex,
+                [](void*, plainroot_ui_widget*) {}, nullptr));
+      const auto& badge = node.badge;
+      return chip && (badge.description.empty() || plainroot_ui_widget_set_badge_v1(chip.get(),
+          badge.label.empty() ? PLAINROOT_UI_BADGE_DOT : PLAINROOT_UI_BADGE_LABEL,
+          badge.label.data(), text_length(badge.label), badge.description.data(), text_length(badge.description)) ==
+              PLAINROOT_UI_RESULT_OK) && add_child(root, chip.release());
+    }
     case Kind::button:
     case Kind::split_button:
     case Kind::icon_button:
@@ -383,7 +398,8 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
       body = layout ? preview_layout(context_, *node)
           : plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
       if (!add_child(frame.get(), body) ||
-          ((layout || ((has_selection_options(node->kind) || supports_icon(node->kind) || node->kind == Kind::code_block ||
+          ((layout || ((has_selection_options(node->kind) || supports_icon(node->kind) || is_chip(node->kind) ||
+                        node->kind == Kind::code_block ||
                         node->kind == Kind::progress_indicator || node->kind == Kind::pagination) &&
                        node->flex != 0)) &&
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))

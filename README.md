@@ -12,8 +12,9 @@ widget before or into another item. **Move up** and **Move down** reorder
 siblings. Each drop is one undoable edit.
 
 Select a widget in Preview to reveal **Inspect** and **Delete widget** in a
-floating toolbar. Press Enter on an outline row to open the inspector with
-the keyboard. The saved JSON holds the hierarchy, order, properties, and
+floating toolbar. An opened empty design focuses **Add widget**. Adding a
+widget focuses its new outline row when the panel is visible. Press Enter
+there to open the inspector. The saved JSON holds the hierarchy, order, properties, and
 stable IDs. Older flat designs open under a column and save in version 2.
 Sliders and number steppers can share a numeric binding, and required text
 fields carry their own validation messages. Use **Native slot** to reserve a
@@ -40,6 +41,12 @@ Add a **Split button** when a primary command has related options. Set
 trailing segment. In generated views, Enter or Space activates the primary
 command and Down opens the secondary options. The host owns the menu or
 other surface opened by the secondary command.
+
+Use **Assist chip** and **Suggestion chip** for named commands. A **Filter
+chip** has an initial selection, an optional checkmark, and a boolean
+binding. An **Input chip** sends its named action when the user activates
+the trailing close target or presses Enter, Space, Backspace, or Delete
+while focused. The host decides whether to remove the represented value.
 
 Use **Pagination** for results the host loads page by page. Set **Page
 count**, **Initial page index** (zero-based), and the button labels. Use a
@@ -108,10 +115,10 @@ both exporters support.
 
 ## Build and run
 
-Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.26 or later, `plainroot-core`,
+Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.27 or later, `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
-also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.19 or
+also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.20 or
 later is installed. Use `-Dlua_export_tests=enabled` to require the adapter.
 
 ```sh

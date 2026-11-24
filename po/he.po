@@ -1684,3 +1684,27 @@ msgstr "יש להזין תווית ניווט."
 #: src/designer_sheet.cpp
 msgid "Use zero for an empty pagination or an index below the page count."
 msgstr "יש להשתמש באפס כשאין עמודים, או באינדקס קטן ממספר העמודים."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Assist chip"
+msgstr "שבב עזר"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Filter chip"
+msgstr "שבב סינון"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Suggestion chip"
+msgstr "שבב הצעה"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Input chip"
+msgstr "שבב קלט"
+
+#: src/designer_ui.cpp
+msgid "Initially selected"
+msgstr "מסומן בהתחלה"
+
+#: src/designer_sheet.cpp
+msgid "Show selection indicator"
+msgstr "הצגת מחוון בחירה"

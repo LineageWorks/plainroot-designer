@@ -29,7 +29,7 @@ constexpr std::array kinds{
     Kind::disclosure, Kind::radio_group, Kind::list_box, Kind::button_group,
     Kind::search_field, Kind::password_field, Kind::code_block, Kind::progress_indicator,
     Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field,
-    Kind::pagination, Kind::carousel};
+    Kind::pagination, Kind::carousel, Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -88,6 +88,7 @@ Json encode_properties(const Node& node) {
   if (!node.appearance.empty()) properties[appearance_key(node.kind)] = node.appearance;
   if (!node.icon.empty()) properties["icon"] = node.icon;
   if (!node.secondary_action.empty()) properties["secondary_action"] = node.secondary_action;
+  if (node.hide_selection_indicator) properties["show_selection_indicator"] = false;
   if (has_placeholder(node.kind) && !node.placeholder.empty())
     properties["placeholder"] = node.placeholder;
   if (node.initial_page != 0)
@@ -172,6 +173,10 @@ void decode_properties(Node& node, const Json& properties) {
     }
     if (node.kind == Kind::form_field && key == "required_message") {
       node.required_message = value.get<std::string>();
+      continue;
+    }
+    if (key == "show_selection_indicator" && node.kind == Kind::filter_chip) {
+      node.hide_selection_indicator = !value.get<bool>();
       continue;
     }
     if (key == "secondary_action" && node.kind == Kind::split_button) {
@@ -278,6 +283,10 @@ std::string_view kind_name(Kind kind) {
     case Kind::view_switcher: return "view_switcher";
     case Kind::pagination: return "pagination";
     case Kind::carousel: return "carousel";
+    case Kind::assist_chip: return "assist_chip";
+    case Kind::filter_chip: return "filter_chip";
+    case Kind::suggestion_chip: return "suggestion_chip";
+    case Kind::input_chip: return "input_chip";
     case Kind::disclosure: return "disclosure";
     case Kind::responsive: return "responsive_view";
     case Kind::slider: return "slider";
@@ -378,12 +387,19 @@ bool has_layout_name(Kind kind) {
 bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }
 
 bool is_boolean(Kind kind) {
-  return kind == Kind::toggle || kind == Kind::checkbox || kind == Kind::toggle_icon_button;
+  return kind == Kind::toggle || kind == Kind::checkbox ||
+      kind == Kind::toggle_icon_button || kind == Kind::filter_chip;
+}
+
+bool is_chip(Kind kind) {
+  return kind == Kind::assist_chip || kind == Kind::filter_chip ||
+      kind == Kind::suggestion_chip || kind == Kind::input_chip;
 }
 
 bool is_action_button(Kind kind) {
   return kind == Kind::button || kind == Kind::icon_button || kind == Kind::fab ||
-      kind == Kind::extended_fab || kind == Kind::split_button;
+      kind == Kind::extended_fab || kind == Kind::split_button ||
+      (is_chip(kind) && kind != Kind::filter_chip);
 }
 
 bool supports_icon(Kind kind) {
@@ -393,7 +409,9 @@ bool supports_icon(Kind kind) {
 
 bool supports_tooltip(Kind kind) { return is_action_button(kind) || is_boolean(kind); }
 
-bool supports_badge(Kind kind) { return is_action_button(kind) || kind == Kind::toggle_icon_button; }
+bool supports_badge(Kind kind) {
+  return is_action_button(kind) || kind == Kind::toggle_icon_button || kind == Kind::filter_chip;
+}
 
 bool valid_tooltip(const TooltipProperties& tooltip) {
   if (tooltip.text.empty()) return tooltip.supporting_text.empty();
@@ -549,6 +567,7 @@ bool valid_document(const Document& document) {
     if (node.kind == Kind::split_button
             ? !valid_action_id(node.secondary_action) || node.secondary_action == node.action
             : !node.secondary_action.empty()) return false;
+    if (node.hide_selection_indicator && node.kind != Kind::filter_chip) return false;
     if (!node.appearance.empty() && !appearance_option(node)) return false;
     if ((!node.icon.empty() && (!supports_icon(node.kind) || bundled_icon_id(node.icon) == 0)) ||
         (node.icon.empty() && supports_icon(node.kind) && node.kind != Kind::extended_fab)) return false;

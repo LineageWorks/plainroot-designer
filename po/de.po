@@ -1701,3 +1701,27 @@ msgstr "Geben Sie eine Navigationsbeschriftung ein."
 #: src/designer_sheet.cpp
 msgid "Use zero for an empty pagination or an index below the page count."
 msgstr "Verwenden Sie bei leeren Seitenlisten null oder einen Index unter der Seitenanzahl."
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Assist chip"
+msgstr "Assistenz-Chip"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Filter chip"
+msgstr "Filter-Chip"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Suggestion chip"
+msgstr "Vorschlags-Chip"
+
+#: src/designer_layout.cpp src/designer_ui.cpp
+msgid "Input chip"
+msgstr "Eingabe-Chip"
+
+#: src/designer_ui.cpp
+msgid "Initially selected"
+msgstr "Anfangs ausgewählt"
+
+#: src/designer_sheet.cpp
+msgid "Show selection indicator"
+msgstr "Auswahlmarkierung anzeigen"

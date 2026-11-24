@@ -146,6 +146,10 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !build_palette_button(palette, Command::add_fab, _("Floating action button")) ||
       !build_palette_button(palette, Command::add_extended_fab, _("Extended floating action button")) ||
       !build_palette_button(palette, Command::add_split_button, _("Split button")) ||
+      !build_palette_button(palette, Command::add_assist_chip, _("Assist chip")) ||
+      !build_palette_button(palette, Command::add_filter_chip, _("Filter chip")) ||
+      !build_palette_button(palette, Command::add_suggestion_chip, _("Suggestion chip")) ||
+      !build_palette_button(palette, Command::add_input_chip, _("Input chip")) ||
       !build_palette_button(palette, Command::add_markdown, _("Markdown")) ||
       !build_palette_button(palette, Command::add_row, _("Row")) ||
       !build_palette_button(palette, Command::add_column, _("Column")) ||

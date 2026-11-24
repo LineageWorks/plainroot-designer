@@ -343,6 +343,43 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[4]);
     return caption(widget, args[1], args[2]);
   }
+  if ((name == "plainroot_ui_chip_create_v1" && args.size() == 8) ||
+      (name == "plainroot_ui_chip_create_v2" && args.size() == 9)) {
+    const auto token = bytes(args[1]);
+    const auto type = number(args[1]);
+    const auto face = std::ranges::find_if(chip_faces, [&](const ChipFace& candidate) {
+      return candidate.cpp_constant == token || type == static_cast<double>(candidate.value);
+    });
+    if (face == chip_faces.end()) return false;
+    node.kind = face->kind;
+    const bool filter = node.kind == Kind::filter_chip;
+    const auto checked = number(args[4]);
+    const bool explicit_indicator = args.size() == 9;
+    const auto indicator = explicit_indicator ? number(args[5]) : std::optional<double>(filter);
+    if ((checked != 0 && checked != 1) || (indicator != 0 && indicator != 1) ||
+        (!filter && (checked == 1 || indicator == 1))) return false;
+    node.checked = checked == 1;
+    node.hide_selection_indicator = filter && indicator == 0;
+    const std::size_t weight = explicit_indicator ? 6 : 5;
+    flex(widget, args[weight]);
+    if (filter) {
+      if (bytes(args[weight + 1]) != "nullptr")
+        issue(widget, Issue::host_callback, range(args[weight + 1]), "binding");
+    } else {
+      node.action = action(args[weight + 1]);
+      if (node.action.empty()) node.action = "imported.activate";
+      issue(widget, Issue::host_callback, range(args[weight + 1]), "action");
+    }
+    return caption(widget, args[2], args[3]);
+  }
+  if (name == "plainroot_ui_input_chip_create_v1" && args.size() == 6) {
+    node.kind = Kind::input_chip;
+    flex(widget, args[3]);
+    node.action = action(args[4]);
+    if (node.action.empty()) node.action = "imported.remove";
+    issue(widget, Issue::host_callback, range(args[4]), "remove action");
+    return caption(widget, args[1], args[2]);
+  }
   if (name == "plainroot_ui_split_button_create_v1" && args.size() == 7) {
     node.kind = Kind::split_button;
     node.action = action(args[4]);
@@ -607,6 +644,10 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
       item.initial_index = index;
       return;
     }
+  } else if (name == "plainroot_ui_chip_set_selected_v1" && item.node.kind == Kind::filter_chip &&
+             args.size() == 2 && (number(args[1]) == 0 || number(args[1]) == 1)) {
+    item.node.checked = number(args[1]) == 1;
+    return;
   } else if (name == "record_paged" && is_paged_widget(item.node.kind) && args.size() == 2) {
     if (const auto key = literal(args[1]); key && !key->value.empty() && valid_numeric_key(key->value)) {
       item.node.page_key = key->value;

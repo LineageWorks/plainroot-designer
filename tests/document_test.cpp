@@ -121,6 +121,21 @@ int main() {
   paging.nodes[0].page_count = 0;
   if (!check(!encode_document(paging), "Empty pagination only allows index zero")) return 1;
 
+  Document chips{{{1, Kind::filter_chip, "Open now", {}, {}, true},
+                   {2, Kind::input_chip, "Member", {}, "member.remove", false}}, 3};
+  chips.nodes[0].hide_selection_indicator = true;
+  const auto chip_bytes = encode_document(chips);
+  if (!check(chip_bytes && decode_document(*chip_bytes) == chips,
+      "Filter state and input-chip removal action must round-trip")) return 1;
+  chips.nodes[1].checked = true;
+  if (!check(!encode_document(chips), "Input chips reject filter state")) return 1;
+  chips.nodes[1].checked = false;
+  chips.nodes[1].hide_selection_indicator = true;
+  if (!check(!encode_document(chips), "Only filter chips accept a selection indicator")) return 1;
+  chips.nodes[1].hide_selection_indicator = false;
+  chips.nodes[1].action.clear();
+  if (!check(!encode_document(chips), "Input chips require an action for removal requests")) return 1;
+
   Document card_form{{
       {1, Kind::card, "Options", {}, {}, false},
       {2, Kind::checkbox, "Share draft", {}, {}, true, 1},

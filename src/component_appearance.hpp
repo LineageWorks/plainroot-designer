@@ -16,6 +16,23 @@ struct AppearanceOption {
   std::string_view cpp_constant;
 };
 
+struct ChipFace {
+  Kind kind;
+  std::uint32_t value;
+  std::string_view cpp_constant;
+};
+
+inline constexpr std::array chip_faces{
+    ChipFace{Kind::assist_chip, PLAINROOT_UI_CHIP_ASSIST, "PLAINROOT_UI_CHIP_ASSIST"},
+    ChipFace{Kind::filter_chip, PLAINROOT_UI_CHIP_FILTER, "PLAINROOT_UI_CHIP_FILTER"},
+    ChipFace{Kind::suggestion_chip, PLAINROOT_UI_CHIP_SUGGESTION, "PLAINROOT_UI_CHIP_SUGGESTION"},
+};
+
+inline const ChipFace* chip_face(Kind kind) {
+  const auto face = std::ranges::find(chip_faces, kind, &ChipFace::kind);
+  return face == chip_faces.end() ? nullptr : &*face;
+}
+
 inline std::uint32_t bundled_icon_id(std::string_view name) {
   return name.size() <= 32
       ? plainroot_ui_icon_from_name_v1(name.data(), static_cast<std::uint32_t>(name.size())) : 0;
