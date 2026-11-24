@@ -321,18 +321,26 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     flex(widget, args[3]);
     return true;
   }
-  if ((name == "plainroot_ui_text_field_create_v1" && args.size() == 9) ||
+  if (((name == "plainroot_ui_text_field_create_v1" || name == "plainroot_ui_search_field_create_v1" ||
+        name == "plainroot_ui_password_field_create_v1") && args.size() == 9) ||
       (name == "plainroot_ui_text_area_create_v1" && args.size() == 10)) {
     const bool multiline = args.size() == 10;
-    node.kind = multiline ? Kind::text_area : Kind::text_field;
+    node.kind = multiline ? Kind::text_area
+        : name == "plainroot_ui_search_field_create_v1" ? Kind::search_field
+        : name == "plainroot_ui_password_field_create_v1" ? Kind::password_field : Kind::text_field;
     const auto initial = counted_text(args[1], args[2]);
     const auto hint = counted_text(args[3], args[4]);
     if (!initial || initial->value.size() > maximum_value_bytes || !hint) return false;
-    node.value = initial->value;
-    if (multiline) {
+    if (node.kind == Kind::password_field) {
+      if (!initial->value.empty()) issue(widget, Issue::unsupported_property, range(args[1]), "password initial value");
+    } else {
+      node.value = initial->value;
+    }
+    if (has_placeholder(node.kind)) {
       if ((!hint->value.empty() && !valid_label(hint->value)) ||
           !integer(args[5], node.max_bytes, 1, maximum_value_bytes) ||
-          node.value.size() > node.max_bytes || !integer(args[6], node.visible_lines, 1, 100)) return false;
+          node.value.size() > node.max_bytes || (multiline && !integer(args[6], node.visible_lines, 1, 100)) ||
+          (!multiline && node.value.find_first_of("\r\n\t") != std::string::npos)) return false;
       node.placeholder = hint->value;
     } else if (number(args[5]) != maximum_value_bytes || !hint->value.empty()) {
       issue(widget, Issue::unsupported_property, range(args[3]), "text field bounds");
@@ -392,10 +400,17 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
       return;
     }
   } else if (name == "plainroot_ui_widget_set_accessible_name_v1" &&
-             (item.node.kind == Kind::text_field || item.node.kind == Kind::text_area ||
+             (item.node.kind == Kind::text_field || has_placeholder(item.node.kind) ||
               has_layout_name(item.node.kind) || has_selection_options(item.node.kind)) &&
              args.size() == 3 && caption(item, args[1], args[2])) {
     return;
+  } else if (name == "plainroot_ui_text_field_set_submit_callback_v1" && is_field_variant(item.node.kind) &&
+             args.size() == 3) {
+    const auto submit = action(args[1]);
+    if (valid_action_id(submit)) {
+      item.node.action = submit;
+      return;
+    }
   } else if (has_selection_options(item.node.kind) && args.size() == 2 &&
              name == "plainroot_ui_" + std::string(kind_name(item.node.kind)) + "_set_value_v1") {
     if (const auto value = selection_value(args[1])) {

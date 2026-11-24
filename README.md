@@ -21,6 +21,12 @@ named region for a consumer-owned component such as an editor or Canvas.
 For a text area, set the initial text, placeholder, visible line count, and
 maximum UTF-8 bytes in **Properties**.
 
+Search and password fields take an accessible caption, a placeholder, a byte
+limit, and an optional **Enter action ID**. Search fields can have initial
+text. Password fields start empty and mask text at runtime. Enter dispatches
+the named command through the host. The host can read the input through its
+string binding.
+
 Dropdowns, radio groups, list boxes, and button groups share an options
 editor. Use **Option to edit** to choose a row. Edit its label and
 value, then select **Update option** before choosing another row. The option
@@ -80,10 +86,10 @@ both exporters support.
 
 ## Build and run
 
-Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.18 or later, `plainroot-core`,
+Configure with `plainroot-toolkit`, `plainroot-ui` 0.34.19 or later, `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` available through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
-also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.10 or
+also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.11 or
 later is installed. Use `-Dlua_export_tests=enabled` to require the adapter.
 
 ```sh

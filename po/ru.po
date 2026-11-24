@@ -1480,3 +1480,15 @@ msgstr "Список выбора"
 #: src/designer_ui.cpp:355 src/designer_layout.cpp:136
 msgid "Button group"
 msgstr "Группа кнопок"
+
+#: src/designer_ui.cpp:357 src/designer_layout.cpp:133
+msgid "Search field"
+msgstr "Поле поиска"
+
+#: src/designer_ui.cpp:358 src/designer_layout.cpp:134
+msgid "Password field"
+msgstr "Поле пароля"
+
+#: src/designer_sheet.cpp:402
+msgid "Enter action ID"
+msgstr "Идентификатор действия по Enter"

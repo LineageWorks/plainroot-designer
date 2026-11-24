@@ -26,7 +26,7 @@ enum class Kind {
   responsive, slider, number_stepper, validated_text, slot, paragraph, text_area, dropdown,
   checkbox, card, callout, divider, horizontal_scroll, scroll_area, grid, wrap, adaptive_box,
   alignment, centered_row, overlay, toolbar, split_pane, tabs, tab_page, view_switcher, disclosure,
-  radio_group, list_box, button_group,
+  radio_group, list_box, button_group, search_field, password_field,
 };
 
 struct NumericProperties {
@@ -130,7 +130,8 @@ inline constexpr std::array integer_properties{
     IntegerProperty{"breakpoint", &Node::breakpoint, 240, 3840,
         kind_mask(Kind::responsive) | kind_mask(Kind::adaptive_box)},
     IntegerProperty{"visible_lines", &Node::visible_lines, 1, 100, kind_mask(Kind::text_area)},
-    IntegerProperty{"max_bytes", &Node::max_bytes, 1, maximum_value_bytes, kind_mask(Kind::text_area)},
+    IntegerProperty{"max_bytes", &Node::max_bytes, 1, maximum_value_bytes,
+        kind_mask(Kind::text_area) | kind_mask(Kind::search_field) | kind_mask(Kind::password_field)},
     IntegerProperty{"flex", &Node::flex, 0, maximum_flex_weight, flex_kinds, true},
     IntegerProperty{"viewport_width", &Node::viewport_width, 0, maximum_scroll_extent,
         kind_mask(Kind::scroll) | kind_mask(Kind::horizontal_scroll) | kind_mask(Kind::scroll_area), true},
@@ -163,6 +164,8 @@ bool is_scroll_area(Kind kind);
 bool has_layout_name(Kind kind);
 bool is_numeric(Kind kind);
 bool is_boolean(Kind kind);
+bool is_field_variant(Kind kind);
+bool has_placeholder(Kind kind);
 bool has_selection_options(Kind kind);
 bool valid_selection(const SelectionProperties& selection);
 std::string_view selection_option_name(Kind kind);

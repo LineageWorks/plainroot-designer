@@ -14,6 +14,7 @@ TABS = Path(sys.argv[6]).resolve()
 SWITCHER = Path(sys.argv[7]).resolve()
 DISCLOSURE = Path(sys.argv[8]).resolve()
 SELECTION = Path(sys.argv[9]).resolve()
+FIELD_VARIANTS = Path(sys.argv[10]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -236,6 +237,29 @@ def test_selection_controls(project):
     assert source.read_bytes() == original
 
 
+def test_field_variants(project):
+    source = project / "fields.hpp"
+    run("--export-cpp", FIELD_VARIANTS, source)
+    synthetic = 'Q7qP'
+    original = source.read_text().replace('constexpr std::string_view initial = "";',
+                                          f'constexpr std::string_view initial = "{synthetic}";')
+    assert synthetic in original
+    source.write_text(original)
+    output = project / "fields"
+    run("--import-cpp", project, source.name, "create", output)
+    nodes, report = bundle(output)
+    assert len(nodes) == 3
+    authored = json.loads(FIELD_VARIANTS.read_bytes())["nodes"]
+    for expected, recovered in zip(authored, nodes[1:], strict=True):
+        for key in ("kind", "label", "value", "action", "properties"):
+            assert recovered[key] == expected[key], (key, recovered, expected)
+    assert any(issue.get("field") == "password initial value"
+               for issue in report["nodes"][2]["issues"])
+    assert synthetic not in (output / "view.json").read_text()
+    assert synthetic not in (output / "import-report.json").read_text()
+    assert source.read_text() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -248,6 +272,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_switcher(project)
         test_disclosure(project)
         test_selection_controls(project)
+        test_field_variants(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

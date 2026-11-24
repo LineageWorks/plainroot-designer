@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 DESIGNER = Path(sys.argv[1]).resolve()
 SELECTION = Path(sys.argv[2]).resolve()
+FIELD_VARIANTS = Path(sys.argv[3]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -137,8 +138,32 @@ def test_selection_controls(temporary):
     assert source.read_bytes() == original
 
 
+def test_field_variants(temporary):
+    source = temporary / "fields.ui.lua"
+    run("--export-lua", FIELD_VARIANTS, source)
+    synthetic = 'Q7qP'
+    original = source.read_text().replace('type = "password_field",',
+                                          f'type = "password_field", value = "{synthetic}",')
+    assert synthetic in original
+    source.write_text(original)
+    output = temporary / "fields-copy"
+    run("--import-lua", temporary, source.name, output)
+    design = (output / "view.json").read_text()
+    report = (output / "import-report.json").read_text()
+    nodes = json.loads(design)["nodes"]
+    assert len(nodes) == 3
+    authored = json.loads(FIELD_VARIANTS.read_bytes())["nodes"]
+    for expected, recovered in zip(authored, nodes[1:], strict=True):
+        for key in ("kind", "label", "value", "action", "properties"):
+            assert recovered[key] == expected[key], (key, recovered, expected)
+    assert "password initial value" in report
+    assert synthetic not in design and synthetic not in report
+    assert source.read_text() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
     test_invalid_tab_contents(Path(directory))
     test_selection_controls(Path(directory))
+    test_field_variants(Path(directory))

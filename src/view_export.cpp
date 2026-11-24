@@ -456,6 +456,8 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
              << "    if (host.slot) host.slot(host.data, " << literal(node.value) << ", slot);\n";
       break;
     case Kind::text_field:
+    case Kind::search_field:
+    case Kind::password_field:
     case Kind::text_area:
     case Kind::validated_text: {
       const bool required = node.kind == Kind::validated_text;
@@ -470,13 +472,18 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
       if (!required)
         output << "    if (!append(plainroot_ui_label_create_v1(context, label.data(), length(label),\n"
                << "            PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0.0F), group)) return nullptr;\n";
+      if (!node.placeholder.empty())
+        output << "    const auto hint = translate(" << literal(node.placeholder) << ", "
+               << literal(placeholder_context(node.id)) << ");\n";
       if (multiline) {
-        if (!node.placeholder.empty())
-          output << "    const auto hint = translate(" << literal(node.placeholder) << ", "
-                 << literal(placeholder_context(node.id)) << ");\n";
         output << "    auto* field = plainroot_ui_text_area_create_v1(context, initial.data(), length(initial),\n"
                << (node.placeholder.empty() ? "        \"\", 0, " : "        hint.data(), length(hint), ")
                << node.max_bytes << ", " << node.visible_lines << ", 0.0F,\n";
+      } else if (is_field_variant(node.kind)) {
+        output << "    auto* field = plainroot_ui_" << kind_name(node.kind)
+               << "_create_v1(context, initial.data(), length(initial),\n"
+               << (node.placeholder.empty() ? "        \"\", 0, " : "        hint.data(), length(hint), ")
+               << node.max_bytes << ", 0.0F,\n";
       } else {
         output << "    auto* field = plainroot_ui_text_field_create_v1(context, initial.data(), length(initial),\n"
                << "        \"\", 0, " << maximum_value_bytes << ", 0.0F,\n";
@@ -504,6 +511,13 @@ void write_cpp_node(std::ostringstream& output, const Document& document, const 
         output << "    host.required_fields[host.field_count++] = {field, group, "
                << literal(node.required_message) << ", "
                << literal("Designer validation " + std::to_string(node.id)) << "};\n";
+      if (is_field_variant(node.kind) && !node.action.empty())
+        output << "    if (plainroot_ui_text_field_set_submit_callback_v1(field,\n"
+               << "        [](void* data, plainroot_ui_widget*) {\n"
+               << "          auto& owner = *static_cast<Host*>(data);\n"
+               << "          if (owner.action) owner.action(owner.data, " << literal(node.action) << ");\n"
+               << "        }, &host) != PLAINROOT_UI_RESULT_OK) {\n"
+               << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
       break;
     }
     case Kind::slider:
@@ -709,6 +723,18 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
              << ", value = " << literal(node.value)
              << ", accessible_name = " << label << " } } }";
       break;
+    case Kind::search_field:
+    case Kind::password_field:
+      output << "{ type = \"column\", spacing = 4, children = {"
+             << " { type = \"label\", text = " << label << " },"
+             << " { type = " << literal(kind_name(node.kind)) << ", binding = " << literal(binding_id(node.id))
+             << ", accessible_name = " << label << ", max_bytes = " << node.max_bytes;
+      if (node.kind == Kind::search_field) output << ", value = " << literal(node.value);
+      if (!node.placeholder.empty())
+        output << ", placeholder = " << localized_lua(node.placeholder, placeholder_context(node.id));
+      if (!node.action.empty()) output << ", submit_action = " << literal(node.action);
+      output << " } } }";
+      break;
     case Kind::text_area:
       output << "{ type = \"column\", spacing = 4, children = {"
              << " { type = \"label\", text = " << label << " },"
@@ -872,7 +898,7 @@ std::optional<ApplicationBundle> generate_application(const ApplicationDesign& a
         add_message(message_context(node.id), node.label);
       else if (!is_layout(node.kind) && node.kind != Kind::slot && node.kind != Kind::divider)
         add_message(message_context(node.id), node.label);
-      if (node.kind == Kind::text_area)
+      if (has_placeholder(node.kind))
         add_message(placeholder_context(node.id), node.placeholder);
       if (has_selection_options(node.kind))
         for (const auto& option : node.selection.options)

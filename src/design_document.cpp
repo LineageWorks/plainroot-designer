@@ -26,7 +26,8 @@ constexpr std::array kinds{
     Kind::dropdown, Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::horizontal_scroll,
     Kind::scroll_area, Kind::grid, Kind::wrap, Kind::adaptive_box, Kind::alignment, Kind::centered_row,
     Kind::overlay, Kind::toolbar, Kind::split_pane, Kind::tabs, Kind::tab_page, Kind::view_switcher,
-    Kind::disclosure, Kind::radio_group, Kind::list_box, Kind::button_group};
+    Kind::disclosure, Kind::radio_group, Kind::list_box, Kind::button_group,
+    Kind::search_field, Kind::password_field};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -76,7 +77,7 @@ Json encode_properties(const Node& node) {
     properties = {{"initial", node.selection.initial}, {"options", std::move(options)}};
   }
   if (!node.appearance.empty()) properties[appearance_key(node.kind)] = node.appearance;
-  if (node.kind == Kind::text_area && !node.placeholder.empty())
+  if (has_placeholder(node.kind) && !node.placeholder.empty())
     properties["placeholder"] = node.placeholder;
   if (node.initial_page != 0)
     properties[node.kind == Kind::tabs ? "initial_tab" : "initial_page"] = node.initial_page;
@@ -125,7 +126,7 @@ void decode_properties(Node& node, const Json& properties) {
       if (!appearance_option(node)) throw std::invalid_argument("unknown component appearance");
       continue;
     }
-    if (key == "placeholder" && node.kind == Kind::text_area) {
+    if (key == "placeholder" && has_placeholder(node.kind)) {
       node.placeholder = value.get<std::string>();
       continue;
     }
@@ -167,6 +168,8 @@ std::string_view kind_name(Kind kind) {
   switch (kind) {
     case Kind::label: return "label";
     case Kind::text_field: return "text_field";
+    case Kind::search_field: return "search_field";
+    case Kind::password_field: return "password_field";
     case Kind::toggle: return "switch";
     case Kind::button: return "button";
     case Kind::markdown: return "markdown";
@@ -273,6 +276,10 @@ bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number
 
 bool is_boolean(Kind kind) { return kind == Kind::toggle || kind == Kind::checkbox; }
 
+bool is_field_variant(Kind kind) { return kind == Kind::search_field || kind == Kind::password_field; }
+
+bool has_placeholder(Kind kind) { return kind == Kind::text_area || is_field_variant(kind); }
+
 bool has_selection_options(Kind kind) {
   return !selection_option_name(kind).empty();
 }
@@ -373,14 +380,17 @@ bool valid_document(const Document& document) {
         kind_name(node.kind).empty() || !valid_label(node.label) ||
         !valid_text(node.value, maximum_value_bytes, multiline))
       return false;
-    if ((node.kind == Kind::button ? !valid_action_id(node.action) : !node.action.empty()) ||
+    if ((node.kind == Kind::button && !valid_action_id(node.action)) ||
+        (!node.action.empty() && node.kind != Kind::button &&
+         (!is_field_variant(node.kind) || !valid_action_id(node.action))) ||
         (node.checked && !is_boolean(node.kind)) ||
         (!node.value.empty() && node.kind != Kind::text_field && node.kind != Kind::validated_text &&
+         node.kind != Kind::search_field &&
          !multiline && node.kind != Kind::slot))
       return false;
     if (node.kind == Kind::paragraph && !valid_paragraph_text(node.value)) return false;
-    if (node.kind == Kind::text_area && node.value.size() > node.max_bytes) return false;
-    if (!node.placeholder.empty() && (node.kind != Kind::text_area || !valid_label(node.placeholder)))
+    if (has_placeholder(node.kind) && node.value.size() > node.max_bytes) return false;
+    if (!node.placeholder.empty() && (!has_placeholder(node.kind) || !valid_label(node.placeholder)))
       return false;
     if (node.kind == Kind::slot && (node.value.empty() || !valid_numeric_key(node.value) ||
         !slots.insert(node.value).second)) return false;

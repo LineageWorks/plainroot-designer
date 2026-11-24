@@ -326,9 +326,9 @@ int main(int argc, char** argv) {
     return 1;
   }
   first = fixture::named(root, "Appearance", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
-  const auto palette = visual_bounds(fixture::named(root, "Widget palette", PLAINROOT_UI_WIDGET_SCROLL_AREA));
-  if (plainroot_ui_context_handle_scroll_v1(context.get(), palette.x + palette.width / 2,
-          palette.y + palette.height / 2, 0, -1000) != PLAINROOT_UI_RESULT_OK ||
+  auto* palette = const_cast<plainroot_ui_widget*>(
+      fixture::named(root, "Widget palette", PLAINROOT_UI_WIDGET_SCROLL_AREA));
+  if (plainroot_ui_scroll_area_set_offset_v1(palette, 0, 0) != PLAINROOT_UI_RESULT_OK ||
       !fixture::layout(context.get(), 1366, 768)) return 1;
   const auto* palette_button = fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON);
   if (!drag(context.get(), palette_button, first, 0.25F) || !save()) return 1;
@@ -578,6 +578,7 @@ int main(int argc, char** argv) {
     if (plainroot_ui_dropdown_set_value_v1(initial, 2) != PLAINROOT_UI_RESULT_OK ||
         !act("Apply properties") || !act("Close side sheet")) return 1;
   }
+
   if (!save()) return 1;
   const auto choices_bytes = read_design_file(choices_path);
   const auto choices = choices_bytes ? decode_document(*choices_bytes) : std::nullopt;
@@ -600,6 +601,35 @@ int main(int argc, char** argv) {
       return 1;
     }
   }
+
+  const auto fields_path = (temporary.path / "field-variants.json").string();
+  if (write_design_file(fields_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(fields_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Search field", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Inspect selection") || !set_property("Initial text", PLAINROOT_UI_WIDGET_TEXT_FIELD, "draft") ||
+      !set_property("Placeholder", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Search by name") ||
+      !set_property("Enter action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "workspace.find") ||
+      !act("Apply properties") || !act("Close side sheet") ||
+      !act("Password field", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      fixture::named(root, "Initial text", PLAINROOT_UI_WIDGET_TEXT_FIELD) ||
+      !set_property("Placeholder", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Enter an access code") ||
+      !set_property("Enter action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Bad ID") ||
+      !act("Apply properties") ||
+      !fixture::named(root, "Use lowercase letters, digits, dots, underscores, or hyphens.") ||
+      !set_property("Enter action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "workspace.unlock") ||
+      !act("Apply properties") || !act("Close side sheet") || !save()) {
+    std::cerr << "Search and password fields must expose their own authored properties\n";
+    return 1;
+  }
+  const auto fields_bytes = read_design_file(fields_path);
+  const auto fields = fields_bytes ? decode_document(*fields_bytes) : std::nullopt;
+  if (!fields || fields->nodes.size() != 2 || fields->nodes[0].value != "draft" ||
+      fields->nodes[0].action != "workspace.find" || fields->nodes[1].kind != Kind::password_field ||
+      !fields->nodes[1].value.empty() || fields->nodes[1].action != "workspace.unlock") return 1;
+  ui.open(fields_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !fixture::named(fixture::named(root, "Rendered design"), "Password field", PLAINROOT_UI_WIDGET_TEXT_FIELD))
+    return 1;
 
   const auto appearance_path = (temporary.path / "appearance.json").string();
   if (write_design_file(appearance_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;

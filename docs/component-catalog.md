@@ -1,10 +1,11 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.18 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.19 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
 Disclosure focus recovery and accessibility tree updates require UI 0.34.18.
+Password clipboard protection requires UI 0.34.19.
 Toolkit Lua 0.9.0 is the baseline for the original components. Cards and
 checkboxes require Toolkit Lua 0.9.1. Callouts and dividers require Toolkit
 Lua 0.9.2. Horizontal and two-axis scroll areas require Toolkit Lua 0.9.3.
@@ -16,6 +17,7 @@ Tabs and tab pages require Toolkit Lua 0.9.7.
 View switcher bindings require Toolkit Lua 0.9.8.
 Disclosure requires Toolkit Lua 0.9.9.
 Radio groups, list boxes, and button groups require Toolkit Lua 0.9.10.
+Search and password fields require Toolkit Lua 0.9.11.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -49,6 +51,7 @@ view tests.
 | Divider | Horizontal or vertical orientation and the theme's outline color. Automatic uses horizontal. The outline label identifies the node in Designer. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Text field | Localized label and accessible name, initial text, and a stable string binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Text area | Localized label, accessible name and optional single-line placeholder, multiline initial text, 1–100 visible lines, 1–2048 UTF-8 bytes, and a stable string binding. The byte limit also applies to the initial text. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
+| Search and password fields | Localized caption and optional placeholder, a 1–2048 UTF-8 byte limit, a local string binding, and an optional Enter action ID. Search supports initial text. Passwords start empty, mask the entered text, and keep it out of clipboard selections. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired field fixture](../tests/field_variants_test.cpp) |
 | Dropdown | Localized label and up to 64 ordered options, each with a localized caption and unique signed 32-bit value. The initial choice must be an available value. Reordering keeps the values, and both hosts report a change through the numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
 | Radio group, list box, and button group | One selected option, a localized group label, ordering, stable signed option values, and flex. Radio groups and list boxes add row spacing. Button groups arrange text options in reading order. Each group exposes one tab stop and reports selection changes through a numeric binding. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired selection fixture](../tests/selection_view_test.cpp) |
 | Validated text field | Text field with a localized required-field message and host-triggered validation. | [Nested form fixture](../tests/nested_view_test.cpp) |
@@ -65,6 +68,25 @@ name, localized message contexts, and a keyboard edit that reaches the UTF-8
 byte limit in both generated hosts. The dropdown check opens the list with the
 keyboard, cancels a candidate with Escape, then selects it and verifies one
 numeric binding event in the authored option order.
+
+The field fixture checks UTF-8 edit limits, Tab focus, the string bindings,
+and a single Enter action on release. It exercises repeated key-down events
+and a change of focus between press and release. The password field emits
+the same masked glyphs for different synthetic values of the same length,
+exposes an empty clipboard selection, and keeps the accessibility value
+empty. Both generated hosts pass at the three reference sizes in English
+and Arabic under light, dark, and high-contrast themes.
+
+The Lua loader rejects authored password defaults, external state keys,
+shared field bindings, and labels bound to a password. A named submit
+action requires the host's callback. The C++ and Lua import tests recover
+the authored field settings and report an existing password default without
+copying it into the design or report. [Field fixture](../tests/field_variants.json) · [Paired host test](../tests/field_variants_test.cpp)
+
+The installed Designer opens the field fixture in Wayland. Its installed
+localization runtime resolves both palette labels in English, German, Russian,
+Arabic, and Hebrew. The installed exporters reproduce the fixture outputs and
+both import commands recover the field settings without changing their sources.
 
 The selection fixture checks signed option values, initial selection without
 a callback, one tab stop per group, arrow and Home/End selection, mirrored
@@ -250,7 +272,6 @@ and a passing preview and export fixture establish the supported targets.
 | Capability | Disposition and dependency | Qualification needed |
 | --- | --- | --- |
 | Generic form field | Pending beyond the qualified required text field. UI and Toolkit Lua. | Allow a typed input child and map helper and error text, validation, and focus. |
-| Search and password fields | Pending. UI. | Define accessible captions and value/submit behavior. Password fixtures need synthetic input and masked display. |
 | Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
 | App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |

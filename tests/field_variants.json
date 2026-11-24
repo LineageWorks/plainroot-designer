@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "next_id": 3,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id":1,"kind":"search_field","label":"Find files","value":"draft","action":"workspace.find",
+      "checked":false,"parent":0,"properties":{"placeholder":"Search by name","max_bytes":8}},
+    {"id":2,"kind":"password_field","label":"Access code","value":"","action":"workspace.unlock",
+      "checked":false,"parent":0,"properties":{"placeholder":"Enter an access code","max_bytes":4}}
+  ]
+}

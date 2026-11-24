@@ -312,12 +312,14 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
     return field_error(multiline_, _("Enter paragraph text."));
   if (node.kind == Kind::paragraph && !valid_paragraph_text(node.value))
     return field_error(multiline_, _("Use spaces and line breaks in paragraph text."));
-  if (node.kind == Kind::text_area) {
+  if (has_placeholder(node.kind)) {
     if (node.value.size() > node.max_bytes)
-      return field_error(multiline_, _("The text exceeds the byte limit."));
+      return field_error(node.kind == Kind::text_area ? multiline_ : sample_, _("The text exceeds the byte limit."));
     if (!node.placeholder.empty() && !valid_label(node.placeholder))
       return field_error(placeholder_, _("Enter a single-line placeholder."));
   }
+  if (is_field_variant(node.kind) && !node.action.empty() && !valid_action_id(node.action))
+    return field_error(submit_action_, _("Use lowercase letters, digits, dots, underscores, or hyphens."));
   if (has_selection_options(node.kind)) {
     node.selection = selection_draft_;
     auto selected = edited_option_;
@@ -397,9 +399,11 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !add_property(properties_, placeholder_, _("Placeholder"), maximum_label_bytes) ||
       !add_property(properties_, markdown_, _("Sample Markdown"), maximum_value_bytes, true) ||
       !add_property(properties_, action_name_, _("Action ID"), maximum_action_bytes) ||
+      !add_property(properties_, submit_action_, _("Enter action ID"), maximum_action_bytes) ||
       !add_component_fields(properties_) || !build_selection_fields(properties_))
     return false;
   (void)plainroot_ui_widget_set_text_direction_v1(action_name_.input, PLAINROOT_UI_TEXT_LTR);
+  (void)plainroot_ui_widget_set_text_direction_v1(submit_action_.input, PLAINROOT_UI_TEXT_LTR);
   const std::string_view checked = _("Initially on");
   checked_ = plainroot_ui_switch_create_v1(context_, checked.data(), text_length(checked),
                                          0, 0, nullptr, nullptr);
@@ -411,7 +415,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   auto* close = buttons_[static_cast<std::size_t>(Command::close_sheet)];
   (void)plainroot_ui_widget_set_flex_v1(apply, 0);
   for (auto* widget : {sheet_surface_, caption_.input, sample_.input, multiline_.input, placeholder_.input, markdown_.input,
-                       action_name_.input, numeric_key_.input, required_message_.input, slot_name_.input,
+                       action_name_.input, submit_action_.input, numeric_key_.input, required_message_.input, slot_name_.input,
                        checked_, initially_expanded_, outlines_, apply, close}) {
     if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK)

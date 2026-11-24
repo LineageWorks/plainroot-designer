@@ -276,12 +276,17 @@ void DesignerUi::refresh_inspector() {
 
   (void)plainroot_ui_form_field_set_error_v1(caption_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(action_name_.group, "", 0);
+  (void)plainroot_ui_form_field_set_error_v1(submit_action_.group, "", 0);
+  (void)plainroot_ui_form_field_set_error_v1(sample_.group, "", 0);
   replace_text(caption_.input, node->label);
   (void)plainroot_ui_widget_set_visible_v1(sample_.group,
-      node->kind == Kind::text_field || node->kind == Kind::validated_text);
+      node->kind == Kind::text_field || node->kind == Kind::validated_text || node->kind == Kind::search_field);
   (void)plainroot_ui_widget_set_visible_v1(multiline_.group,
       node->kind == Kind::paragraph || node->kind == Kind::text_area);
-  (void)plainroot_ui_widget_set_visible_v1(placeholder_.group, node->kind == Kind::text_area);
+  (void)plainroot_ui_widget_set_visible_v1(placeholder_.group, has_placeholder(node->kind));
+  (void)plainroot_ui_widget_set_visible_v1(submit_action_.group, is_field_variant(node->kind));
+  if (has_placeholder(node->kind)) replace_text(placeholder_.input, node->placeholder);
+  if (is_field_variant(node->kind)) replace_text(submit_action_.input, node->action);
   (void)plainroot_ui_form_field_set_error_v1(multiline_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(placeholder_.group, "", 0);
   (void)plainroot_ui_widget_set_visible_v1(markdown_.group, node->kind == Kind::markdown);
@@ -291,11 +296,11 @@ void DesignerUi::refresh_inspector() {
     replace_text(checked_, node->kind == Kind::checkbox ? _("Initially checked") : _("Initially on"));
   switch (node->kind) {
     case Kind::text_field:
+    case Kind::search_field:
     case Kind::validated_text: replace_text(sample_.input, node->value); break;
     case Kind::paragraph: replace_text(multiline_.input, node->value); break;
     case Kind::text_area:
       replace_text(multiline_.input, node->value);
-      replace_text(placeholder_.input, node->placeholder);
       break;
     case Kind::markdown: replace_text(markdown_.input, node->value); break;
     case Kind::button: replace_text(action_name_.input, node->action); break;
@@ -349,6 +354,8 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       break;
     case Command::add_field: node.kind = Kind::text_field; node.label = _("Text field"); break;
     case Command::add_text_area: node.kind = Kind::text_area; node.label = _("Text area"); break;
+    case Command::add_search_field: node.kind = Kind::search_field; node.label = _("Search field"); break;
+    case Command::add_password_field: node.kind = Kind::password_field; node.label = _("Password field"); break;
     case Command::add_dropdown: node.kind = Kind::dropdown; node.label = _("Dropdown"); break;
     case Command::add_radio_group: node.kind = Kind::radio_group; node.label = _("Radio group"); break;
     case Command::add_list_box: node.kind = Kind::list_box; node.label = _("List box"); break;
@@ -446,13 +453,15 @@ void DesignerUi::apply() {
   const auto node = std::ranges::find(document.nodes, selection_, &Node::id);
   if (node == document.nodes.end()) return;
   const bool valid_caption = rename_node(document, node->id, field_text(caption_.input));
+  if (has_placeholder(node->kind)) node->placeholder = field_text(placeholder_.input);
+  if (is_field_variant(node->kind)) node->action = field_text(submit_action_.input);
   switch (node->kind) {
     case Kind::text_field:
+    case Kind::search_field:
     case Kind::validated_text: node->value = field_text(sample_.input); break;
     case Kind::paragraph: node->value = field_text(multiline_.input); break;
     case Kind::text_area:
       node->value = field_text(multiline_.input);
-      node->placeholder = field_text(placeholder_.input);
       break;
     case Kind::markdown: node->value = field_text(markdown_.input); break;
     case Kind::button: node->action = field_text(action_name_.input); break;
@@ -618,6 +627,8 @@ void DesignerUi::run(Command command) {
     case Command::add_slot:
     case Command::add_paragraph:
     case Command::add_text_area:
+    case Command::add_search_field:
+    case Command::add_password_field:
     case Command::add_dropdown:
     case Command::add_radio_group:
     case Command::add_list_box:

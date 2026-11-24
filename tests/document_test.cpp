@@ -270,6 +270,21 @@ int main() {
   field.placeholder = "Add\nnotes";
   if (!check(!encode_document(content), "Placeholder text must be a single line")) return 1;
 
+  Document field_variants{{
+      {1, Kind::search_field, "Find files", "draft", "workspace.find", false},
+      {2, Kind::password_field, "Access code", {}, "workspace.unlock", false},
+  }, 3};
+  field_variants.nodes[0].placeholder = "Search by name";
+  field_variants.nodes[0].max_bytes = 5;
+  const auto variants_bytes = encode_document(field_variants);
+  if (!check(variants_bytes && decode_document(*variants_bytes) == field_variants,
+             "Search and password settings must round-trip")) return 1;
+  field_variants.nodes[1].value = "synthetic";
+  if (!check(!encode_document(field_variants), "Password designs reject initial text")) return 1;
+  field_variants.nodes[1].value.clear();
+  field_variants.nodes[0].max_bytes = 4;
+  if (!check(!encode_document(field_variants), "Search initial text must fit its byte limit")) return 1;
+
   Document choices{{{1, Kind::dropdown, "Project source", {}, {}, false}}, 2};
   auto& dropdown = choices.nodes.front().selection;
   dropdown = {{{7, "Local"}, {-2147483647 - 1, "Remote"}, {2147483647, "Sample"}}, 7};

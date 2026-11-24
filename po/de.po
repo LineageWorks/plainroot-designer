@@ -1485,3 +1485,15 @@ msgstr "Listenfeld"
 #: src/designer_ui.cpp:355 src/designer_layout.cpp:136
 msgid "Button group"
 msgstr "Schaltflächengruppe"
+
+#: src/designer_ui.cpp:357 src/designer_layout.cpp:133
+msgid "Search field"
+msgstr "Suchfeld"
+
+#: src/designer_ui.cpp:358 src/designer_layout.cpp:134
+msgid "Password field"
+msgstr "Passwortfeld"
+
+#: src/designer_sheet.cpp:402
+msgid "Enter action ID"
+msgstr "Aktions-ID für die Eingabetaste"

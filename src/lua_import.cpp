@@ -30,7 +30,8 @@ std::optional<Integer> integer_number(const LuaLiteral* literal) {
 
 std::optional<Kind> import_kind(std::string_view type) {
   constexpr std::array kinds{Kind::label, Kind::button, Kind::paragraph, Kind::slot, Kind::toggle,
-                             Kind::text_field, Kind::text_area, Kind::column, Kind::row, Kind::padding,
+                             Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
+                             Kind::column, Kind::row, Kind::padding,
                              Kind::checkbox, Kind::card, Kind::callout, Kind::divider, Kind::scroll,
                              Kind::horizontal_scroll, Kind::scroll_area, Kind::grid, Kind::wrap,
                              Kind::adaptive_box, Kind::alignment, Kind::centered_row, Kind::overlay,
@@ -93,7 +94,8 @@ class ViewReader {
       const auto& control = children->fields.back();
       const auto control_kind = import_kind(scalar(control.field("type"), Type::string));
       std::vector<ImportIssue> ignored;
-      if (control_kind && has_selection_options(*control_kind) && caption.fields.size() == 2 &&
+      if (control_kind && (has_selection_options(*control_kind) || is_field_variant(*control_kind)) &&
+          caption.fields.size() == 2 &&
           scalar(caption.field("type"), Type::string) == "label" &&
           integer_number(literal.field("flex")) == integer_number(control.field("flex")) &&
           message(caption.field("text"), ignored) == message(control.field("accessible_name"), ignored))
@@ -218,20 +220,31 @@ class ViewReader {
         node.value = message(get("text"), issues);
         if (!valid_paragraph_text(node.value)) return false;
         break;
-      case Kind::text_field: case Kind::text_area: {
+      case Kind::text_field: case Kind::text_area: case Kind::search_field: case Kind::password_field: {
         const auto* name = get("accessible_name");
         const auto label = message(name, issues);
         if (name && !valid_label(label)) return false;
         if (name) node.label = label;
         const auto* value = get("value");
-        if (value && value->type != Type::string) return false;
-        node.value = scalar(value, Type::string);
-        if (node.value.size() > node.max_bytes || (node.kind == Kind::text_field &&
+        if (node.kind == Kind::password_field) {
+          if (value) issue(issues, Issue::unsupported_property, value->range, "password initial value");
+        } else {
+          if (value && value->type != Type::string) return false;
+          node.value = scalar(value, Type::string);
+        }
+        if (node.value.size() > node.max_bytes || (node.kind != Kind::text_area &&
             node.value.find_first_of("\r\n\t") != std::string::npos)) return false;
-        if (node.kind == Kind::text_area) {
+        if (has_placeholder(node.kind)) {
           const auto* placeholder = get("placeholder");
           node.placeholder = message(placeholder, issues);
           if (placeholder && !node.placeholder.empty() && !valid_label(node.placeholder)) return false;
+        }
+        if (is_field_variant(node.kind)) {
+          if (!name) return false;
+          if (const auto* command = get("submit_action")) {
+            node.action = scalar(command, Type::string);
+            if (!valid_action_id(node.action)) return false;
+          }
         }
         break;
       }

@@ -378,7 +378,8 @@ bool Reader::emit(ImportedView& view, std::size_t index, NodeId parent, std::siz
     const auto& label = widgets_[wrapper.children.front()];
     const auto& selection = widgets_[wrapper.children.back()];
     if (label.node.kind == Kind::label && label.node.label == selection.node.label &&
-        has_selection_options(selection.node.kind) && wrapper.node.flex == selection.node.flex)
+        (has_selection_options(selection.node.kind) || is_field_variant(selection.node.kind)) &&
+        wrapper.node.flex == selection.node.flex)
       index = wrapper.children.back();
   }
   auto& item = widgets_[index];
