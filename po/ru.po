@@ -2016,3 +2016,31 @@ msgstr "Высота изображения"
 #: src/designer_sheet.cpp:130
 msgid "Icon size"
 msgstr "Размер значка"
+
+#: src/designer_layout.cpp:162 src/designer_ui.cpp:447
+msgid "List"
+msgstr "Список"
+
+#: src/designer_layout.cpp:163 src/designer_ui.cpp:528 src/designer_ui.cpp:572
+msgid "List item"
+msgstr "Элемент списка"
+
+#: src/designer_sheet.cpp:87
+msgid "List item height"
+msgstr "Высота элемента списка"
+
+#: src/designer_sheet.cpp:89
+msgid "One line"
+msgstr "Одна строка"
+
+#: src/designer_sheet.cpp:89
+msgid "Two lines"
+msgstr "Две строки"
+
+#: src/designer_sheet.cpp:89
+msgid "Three lines"
+msgstr "Три строки"
+
+#: src/designer_ui.cpp:523
+msgid "Select a list to add an item."
+msgstr "Выберите список, чтобы добавить элемент."

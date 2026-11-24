@@ -2004,3 +2004,31 @@ msgstr "גובה התמונה"
 #: src/designer_sheet.cpp:130
 msgid "Icon size"
 msgstr "גודל הסמל"
+
+#: src/designer_layout.cpp:162 src/designer_ui.cpp:447
+msgid "List"
+msgstr "רשימה"
+
+#: src/designer_layout.cpp:163 src/designer_ui.cpp:528 src/designer_ui.cpp:572
+msgid "List item"
+msgstr "פריט ברשימה"
+
+#: src/designer_sheet.cpp:87
+msgid "List item height"
+msgstr "גובה פריט ברשימה"
+
+#: src/designer_sheet.cpp:89
+msgid "One line"
+msgstr "שורה אחת"
+
+#: src/designer_sheet.cpp:89
+msgid "Two lines"
+msgstr "שתי שורות"
+
+#: src/designer_sheet.cpp:89
+msgid "Three lines"
+msgstr "שלוש שורות"
+
+#: src/designer_ui.cpp:523
+msgid "Select a list to add an item."
+msgstr "יש לבחור רשימה כדי להוסיף לה פריט."

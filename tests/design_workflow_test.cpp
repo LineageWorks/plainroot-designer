@@ -923,6 +923,49 @@ int main(int argc, char** argv) {
     }
   }
 
+  {
+    const auto path = (temporary.path / "list.json").string();
+    if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+    ui.open(path);
+    const auto edit_item = [&](std::string_view name, int32_t height) {
+      if (!act("Inspect selection")) return false;
+      auto* field = const_cast<plainroot_ui_widget*>(
+          fixture::named(root, "List item height", PLAINROOT_UI_WIDGET_DROPDOWN));
+      return set_property("Widget label", PLAINROOT_UI_WIDGET_TEXT_FIELD, name) &&
+          plainroot_ui_dropdown_set_value_v1(field, height) == PLAINROOT_UI_RESULT_OK &&
+          act("Apply properties") && act("Close side sheet");
+    };
+    if (!fixture::layout(context.get(), 1366, 768) ||
+        !act("List item", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !fixture::named(root, "Select a list to add an item.") ||
+        !act("List", PLAINROOT_UI_WIDGET_BUTTON) || !edit_item("First task", 2) ||
+        !act("Checkbox", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !act("List item", PLAINROOT_UI_WIDGET_BUTTON) || !edit_item("Second task", 3) ||
+        !act("Move up") || !undo() || !redo() || !save()) {
+      std::cerr << "List authoring must constrain item placement, edit variants, and undo reorder\n";
+      return 1;
+    }
+    const auto bytes = read_design_file(path);
+    const auto document = bytes ? decode_document(*bytes) : std::nullopt;
+    if (!document || document->nodes.size() != 4) return 1;
+    const auto& list = document->nodes.front();
+    const auto items = children_of(*document, list.id);
+    if (list.kind != Kind::list || items.size() != 2 ||
+        items[0]->label != "Second task" || items[0]->appearance != "three_line" ||
+        items[1]->label != "First task" || items[1]->appearance != "two_line" ||
+        items[0]->id <= items[1]->id)
+      return 1;
+    ui.open(path);
+    if (!fixture::layout(context.get(), 1366, 768)) return 1;
+    const auto* preview = fixture::named(root, "List", PLAINROOT_UI_WIDGET_LIST);
+    const auto* first_task = fixture::named(preview, "First task", PLAINROOT_UI_WIDGET_LIST_ITEM);
+    if (!fixture::named(preview, "Second task", PLAINROOT_UI_WIDGET_LIST_ITEM) ||
+        !fixture::named(first_task, "Checkbox", PLAINROOT_UI_WIDGET_CHECKBOX)) {
+      std::cerr << "Reopening must restore native list items and their embedded controls\n";
+      return 1;
+    }
+  }
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

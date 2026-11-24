@@ -105,7 +105,7 @@ test('designer static Lua source import', python,
   args: [files('tests/import_lua_test.py'), designer,
     files('tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
-      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json')])
+      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json')])
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
@@ -113,7 +113,7 @@ test('designer static C++ source import', python,
       'tests/tabs.json', 'tests/switcher.json', 'tests/disclosure.json',
       'tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
       'tests/attachments.json', 'tests/icon_actions.json', 'tests/form_fields.json', 'tests/paging.json', 'tests/chips.json',
-      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json')])
+      'tests/date_time.json', 'tests/rich_text.json', 'tests/media.json', 'tests/list.json')])
 
 subdir('po')
 
@@ -126,7 +126,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.23', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.24', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -485,6 +485,24 @@ media_test = executable('designer-media-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated images and icons', media_test, args: media_args)
+
+list_cpp = custom_target('list C++ test view',
+  input: 'tests/list.json', output: 'list_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+list_args = []
+if lua_dep.found()
+  list_args += custom_target('list Lua test view',
+    input: 'tests/list.json', output: 'list_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+    build_by_default: true,
+  )
+endif
+list_test = executable('designer-list-view-test',
+  ['tests/list_view_test.cpp', list_cpp], dependencies: host_deps,
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated list layout and item controls', list_test, args: list_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

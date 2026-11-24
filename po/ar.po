@@ -2002,3 +2002,31 @@ msgstr "ارتفاع الصورة"
 #: src/designer_sheet.cpp:130
 msgid "Icon size"
 msgstr "حجم الأيقونة"
+
+#: src/designer_layout.cpp:162 src/designer_ui.cpp:447
+msgid "List"
+msgstr "قائمة"
+
+#: src/designer_layout.cpp:163 src/designer_ui.cpp:528 src/designer_ui.cpp:572
+msgid "List item"
+msgstr "عنصر قائمة"
+
+#: src/designer_sheet.cpp:87
+msgid "List item height"
+msgstr "ارتفاع عنصر القائمة"
+
+#: src/designer_sheet.cpp:89
+msgid "One line"
+msgstr "سطر واحد"
+
+#: src/designer_sheet.cpp:89
+msgid "Two lines"
+msgstr "سطران"
+
+#: src/designer_sheet.cpp:89
+msgid "Three lines"
+msgstr "ثلاثة أسطر"
+
+#: src/designer_ui.cpp:523
+msgid "Select a list to add an item."
+msgstr "حدّد قائمة لإضافة عنصر إليها."

@@ -40,6 +40,7 @@ class DesignerUi {
     add_checkbox, add_card, add_callout, add_divider, add_horizontal_scroll, add_scroll_area,
     add_fixed_grid, add_wrap, add_adaptive_box,
     add_alignment, add_centered_row, add_overlay, add_toolbar, add_split_pane, add_tabs, add_tab_page,
+    add_list, add_list_item,
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
     add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
     move_up, move_down, remove, apply, export_source,
@@ -342,6 +343,7 @@ class DesignerUi {
   Property submit_action_;
   Property button_style_;
   Property card_variant_;
+  Property list_item_variant_;
   Property callout_tone_;
   Property divider_orientation_;
   Property progress_shape_;

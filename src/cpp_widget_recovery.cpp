@@ -381,6 +381,12 @@ bool Reader::known_widget(Widget& widget, std::string_view name, const std::vect
     const auto options = binding(ref(field(args[1], "argument"))).picker_options;
     return picker_options(widget, node.kind, options);
   }
+  if ((name == "plainroot_ui_list_create_v1" || name == "plainroot_ui_list_item_create_v1") &&
+      args.size() == 2) {
+    node.kind = name == "plainroot_ui_list_create_v1" ? Kind::list : Kind::list_item;
+    flex(widget, args[1]);
+    return true;
+  }
   if (name == "plainroot_ui_toolbar_create_v1" && args.size() == 4) {
     node.kind = Kind::toolbar;
     flex(widget, args[3]);
@@ -770,6 +776,13 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
               item.node.kind == Kind::paragraph || item.node.kind == Kind::rich_text) &&
              args.size() == 3 && caption(item, args[1], args[2])) {
     return;
+  } else if (name == "plainroot_ui_list_item_set_variant_v1" && item.node.kind == Kind::list_item &&
+             args.size() == 2) {
+    const auto variant = std::ranges::find(list_item_variants, bytes(args[1]), &AppearanceOption::cpp_constant);
+    if (variant != list_item_variants.end()) {
+      item.node.appearance = variant->token;
+      return;
+    }
   } else if (name == "record_progress" && item.node.kind == Kind::progress_indicator && args.size() == 2) {
     if (const auto key = literal(args[1]); key && !key->value.empty() && valid_numeric_key(key->value)) {
       item.node.progress_key = key->value;

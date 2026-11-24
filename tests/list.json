@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "next_id": 14,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id": 1, "kind": "list", "label": "Folders", "value": "", "action": "", "checked": false, "parent": 0,
+      "properties": {}},
+    {"id": 2, "kind": "list_item", "label": "Inbox row", "value": "", "action": "", "checked": false, "parent": 1,
+      "properties": {"variant": "one_line"}},
+    {"id": 3, "kind": "label", "label": "Inbox", "value": "", "action": "", "checked": false, "parent": 2,
+      "properties": {"flex": 1}},
+    {"id": 4, "kind": "checkbox", "label": "Pin inbox", "value": "", "action": "", "checked": false, "parent": 2,
+      "properties": {}},
+    {"id": 5, "kind": "list_item", "label": "Archive row", "value": "", "action": "", "checked": false, "parent": 1,
+      "properties": {"variant": "two_line"}},
+    {"id": 6, "kind": "column", "label": "column", "value": "", "action": "", "checked": false, "parent": 5,
+      "properties": {"spacing": 2, "flex": 1}},
+    {"id": 7, "kind": "label", "label": "Archive", "value": "", "action": "", "checked": false, "parent": 6,
+      "properties": {}},
+    {"id": 8, "kind": "label", "label": "Completed tasks", "value": "", "action": "", "checked": false, "parent": 6,
+      "properties": {"typography": "body_small"}},
+    {"id": 9, "kind": "button", "label": "Open", "value": "", "action": "archive.open", "checked": false, "parent": 5,
+      "properties": {"style": "text"}},
+    {"id": 10, "kind": "list_item", "label": "Labels row", "value": "", "action": "", "checked": false, "parent": 1,
+      "properties": {"variant": "three_line"}},
+    {"id": 11, "kind": "column", "label": "column", "value": "", "action": "", "checked": false, "parent": 10,
+      "properties": {"spacing": 2, "flex": 1}},
+    {"id": 12, "kind": "label", "label": "Labels", "value": "", "action": "", "checked": false, "parent": 11,
+      "properties": {}},
+    {"id": 13, "kind": "label", "label": "Show project and personal labels", "value": "", "action": "", "checked": false,
+      "parent": 11, "properties": {"typography": "body_small"}}
+  ]
+}

@@ -32,7 +32,8 @@ constexpr std::array kinds{
     Kind::search_field, Kind::password_field, Kind::code_block, Kind::progress_indicator,
     Kind::icon_button, Kind::toggle_icon_button, Kind::fab, Kind::extended_fab, Kind::split_button, Kind::form_field,
     Kind::pagination, Kind::carousel, Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
-    Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text, Kind::image, Kind::icon};
+    Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text, Kind::image, Kind::icon,
+    Kind::list, Kind::list_item};
 
 bool valid_text(std::string_view value, std::size_t maximum, bool multiline) {
   return value.size() <= maximum && std::ranges::all_of(value, [=](unsigned char byte) {
@@ -374,6 +375,8 @@ std::string_view kind_name(Kind kind) {
     case Kind::rich_text: return "rich_text";
     case Kind::image: return "image";
     case Kind::icon: return "icon";
+    case Kind::list: return "list";
+    case Kind::list_item: return "list_item";
     case Kind::code_block: return "code_block";
     case Kind::progress_indicator: return "progress_indicator";
     case Kind::text_area: return "text_area";
@@ -408,6 +411,8 @@ std::size_t child_limit(Kind kind) {
     case Kind::view_switcher:
     case Kind::carousel:
     case Kind::disclosure:
+    case Kind::list:
+    case Kind::list_item:
     case Kind::adaptive_grid: return maximum_nodes;
     case Kind::centered_row: return 3;
     case Kind::padding:
@@ -427,6 +432,8 @@ bool is_layout(Kind kind) { return child_limit(kind) != 0; }
 
 bool accepts_child(Kind parent, Kind child) {
   if (parent == Kind::form_field) return child == Kind::text_field || child == Kind::text_area;
+  if (parent == Kind::list || child == Kind::list_item)
+    return parent == Kind::list && child == Kind::list_item;
   return is_layout(parent) && (parent == Kind::tabs) == (child == Kind::tab_page);
 }
 
@@ -464,7 +471,8 @@ bool is_scroll_area(Kind kind) {
 bool has_layout_name(Kind kind) {
   return kind == Kind::horizontal_scroll || kind == Kind::scroll_area || kind == Kind::toolbar ||
       kind == Kind::split_pane || kind == Kind::tabs || kind == Kind::tab_page || kind == Kind::view_switcher ||
-      kind == Kind::disclosure || kind == Kind::form_field || kind == Kind::carousel;
+      kind == Kind::disclosure || kind == Kind::form_field || kind == Kind::carousel ||
+      kind == Kind::list || kind == Kind::list_item;
 }
 
 bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number_stepper; }
@@ -706,7 +714,8 @@ bool valid_document(const Document& document) {
         return false;
     }
     const auto* container = find_node(document, node.parent);
-    if (node.parent ? !container || !accepts_child(container->kind, node.kind) : node.kind == Kind::tab_page)
+    if ((node.parent && !container) ||
+        !accepts_child(container ? container->kind : Kind::column, node.kind))
       return false;
     NodeId parent = node.parent;
     for (std::size_t depth = 1; parent != 0; ++depth) {

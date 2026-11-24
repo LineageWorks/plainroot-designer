@@ -19,6 +19,7 @@ CHIPS = Path(sys.argv[10]).resolve()
 DATE_TIME = Path(sys.argv[11]).resolve()
 RICH_TEXT = Path(sys.argv[12]).resolve()
 MEDIA = Path(sys.argv[13]).resolve()
+LIST = Path(sys.argv[14]).resolve()
 SOURCE = """
 --[=[ An authored layout. ]=]
 return {
@@ -320,6 +321,30 @@ def test_media(project):
     assert source.read_bytes() == original
 
 
+def test_list(project):
+    source = project / "list.ui.lua"
+    run("--export-lua", LIST, source)
+    original = source.read_bytes()
+    output = project / "list-lua-copy"
+    run("--import-lua", project, source.name, output)
+    recovered = json.loads((output / "view.json").read_bytes())["nodes"][1:]
+    authored = json.loads(LIST.read_bytes())["nodes"]
+    for expected, node in zip(authored, recovered, strict=True):
+        for key in ("kind", "label", "properties", "action", "checked"):
+            assert node[key] == expected[key], (key, node, expected)
+        assert node["parent"] == expected["parent"] + 1
+    assert source.read_bytes() == original
+
+    invalid = project / "broken-list.ui.lua"
+    invalid.write_text('return {api_version=1,root={type="list",children={{type="label",text="Orphan"}}}}\n')
+    invalid_output = project / "broken-list-copy"
+    run("--import-lua", project, invalid.name, invalid_output)
+    repaired = json.loads((invalid_output / "view.json").read_bytes())["nodes"]
+    assert [node["kind"] for node in repaired] == ["list", "list_item"]
+    report = json.loads((invalid_output / "import-report.json").read_bytes())
+    assert report["nodes"][-1]["status"] == "opaque"
+
+
 with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     test_import(Path(directory))
     test_rejected_sources(Path(directory))
@@ -347,3 +372,4 @@ with TemporaryDirectory(prefix="plainroot-designer-import-") as directory:
     assert source.read_bytes() == original
     test_rich_text(project)
     test_media(project)
+    test_list(project)

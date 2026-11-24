@@ -506,7 +506,8 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
     output << "    const plainroot_ui_carousel_options_v1 carousel{sizeof(carousel),\n"
            << "        previous.data(), length(previous), next.data(), length(next), title.data(), length(title)};\n";
   } else if (node.kind == Kind::toolbar || node.kind == Kind::split_pane || has_authored_pages(node.kind) ||
-             node.kind == Kind::tab_page || node.kind == Kind::disclosure) {
+             node.kind == Kind::tab_page || node.kind == Kind::disclosure ||
+             node.kind == Kind::list || node.kind == Kind::list_item) {
     output << "    const auto layout_name = translate(" << literal(node.label) << ", "
            << literal(message_context(node.id)) << ");\n";
   }
@@ -591,6 +592,10 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
     case Kind::tabs:
       output << "plainroot_ui_tabs_create_v1(context, " << node.flex << ".0F)";
       break;
+    case Kind::list:
+    case Kind::list_item:
+      output << "plainroot_ui_" << kind_name(node.kind) << "_create_v1(context, " << node.flex << ".0F)";
+      break;
     case Kind::tab_page:
       output << "plainroot_ui_tab_create_v1(context, layout_name.data(), length(layout_name))";
       break;
@@ -614,9 +619,14 @@ void write_cpp_layout(std::ostringstream& output, const Document& document, cons
     output << "    if (plainroot_ui_toolbar_set_end_slot_v1(" << name
            << ", 1) != PLAINROOT_UI_RESULT_OK) {\n"
            << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
-  if (node.kind == Kind::split_pane || (has_authored_pages(node.kind) && node.kind != Kind::carousel))
+  if (node.kind == Kind::split_pane || (has_authored_pages(node.kind) && node.kind != Kind::carousel) ||
+      node.kind == Kind::list || node.kind == Kind::list_item)
     output << "    if (plainroot_ui_widget_set_accessible_name_v1(" << name
            << ", layout_name.data(), length(layout_name)) != PLAINROOT_UI_RESULT_OK) {\n"
+           << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
+  if (node.kind == Kind::list_item && !node.appearance.empty())
+    output << "    if (plainroot_ui_list_item_set_variant_v1(" << name << ", "
+           << appearance_option(node)->cpp_constant << ") != PLAINROOT_UI_RESULT_OK) {\n"
            << "      (void)plainroot_ui_widget_destroy_subtree_v1(root);\n      return nullptr;\n    }\n";
   if (is_scroll_area(node.kind) && node.kind != Kind::scroll) {
     output << "    const auto scroll_name = translate(" << literal(node.label) << ", "

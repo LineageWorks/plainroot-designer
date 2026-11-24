@@ -84,6 +84,9 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
       !add_appearance_field(parent, type_size_, _("Type size"), sizes) ||
       !add_appearance_field(parent, button_style_, _("Button style"), styles) ||
       !add_appearance_field(parent, card_variant_, _("Card style"), variants) ||
+      !add_appearance_field(parent, list_item_variant_, _("List item height"),
+          std::array<std::string_view, list_item_variants.size() + 1>{
+              automatic, _("One line"), _("Two lines"), _("Three lines")}) ||
       !add_appearance_field(parent, callout_tone_, _("Callout tone"), tones) ||
       !add_appearance_field(parent, divider_orientation_, _("Divider orientation"), orientations) ||
       !add_appearance_field(parent, progress_shape_, _("Progress shape"),
@@ -185,7 +188,7 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   for (const auto& [kind, field] : {std::pair{Kind::button, &button_style_},
            std::pair{Kind::card, &card_variant_}, std::pair{Kind::callout, &callout_tone_},
            std::pair{Kind::divider, &divider_orientation_}, std::pair{Kind::progress_indicator, &progress_shape_},
-           std::pair{Kind::fab, &fab_size_}}) {
+           std::pair{Kind::fab, &fab_size_}, std::pair{Kind::list_item, &list_item_variant_}}) {
     const bool visible = node.kind == kind || (kind == Kind::button && node.kind == Kind::split_button);
     (void)plainroot_ui_widget_set_visible_v1(field->group, visible);
     if (visible) {
@@ -362,7 +365,7 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
   for (const auto& [kind, field] : {std::pair{Kind::button, &button_style_},
            std::pair{Kind::card, &card_variant_}, std::pair{Kind::callout, &callout_tone_},
            std::pair{Kind::divider, &divider_orientation_}, std::pair{Kind::progress_indicator, &progress_shape_},
-           std::pair{Kind::fab, &fab_size_}}) {
+           std::pair{Kind::fab, &fab_size_}, std::pair{Kind::list_item, &list_item_variant_}}) {
     if (kind != node.kind && !(kind == Kind::button && node.kind == Kind::split_button)) continue;
     const auto options = appearance_options(kind);
     const auto selected = choice(field->input);

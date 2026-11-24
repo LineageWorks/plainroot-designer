@@ -444,6 +444,7 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       break;
     case Command::add_row: node.kind = Kind::row; node.label = _("Row"); break;
     case Command::add_column: node.kind = Kind::column; node.label = _("Column"); break;
+    case Command::add_list: node.kind = Kind::list; node.label = _("List"); break;
     case Command::add_padding: node.kind = Kind::padding; node.label = _("Padding"); break;
     case Command::add_scroll: node.kind = Kind::scroll; node.label = _("Vertical scroll area"); break;
     case Command::add_horizontal_scroll:
@@ -511,17 +512,20 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.picker.input_label = _("Keyboard");
       break;
     case Command::add_disclosure: node.kind = Kind::disclosure; node.label = _("Disclosure"); break;
-    case Command::add_tab_page: {
+    case Command::add_tab_page:
+    case Command::add_list_item: {
+      const bool tab_page = command == Command::add_tab_page;
+      const auto parent_kind = tab_page ? Kind::tabs : Kind::list;
       const auto* container = find_node(document, position.parent);
-      while (container && container->kind != Kind::tabs)
+      while (container && container->kind != parent_kind)
         container = find_node(document, container->parent);
       if (!container) {
-        status(_("Select a tab group to add a page."));
+        status(tab_page ? _("Select a tab group to add a page.") : _("Select a list to add an item."));
         return;
       }
       if (position.parent != container->id) position = {container->id, 0};
-      node.kind = Kind::tab_page;
-      node.label = _("Tab page");
+      node.kind = tab_page ? Kind::tab_page : Kind::list_item;
+      node.label = tab_page ? _("Tab page") : _("List item");
       node.parent = position.parent;
       break;
     }
@@ -547,9 +551,10 @@ void DesignerUi::add_widget(Command command, Insertion position) {
   if (has_selection_options(node.kind))
     node.selection = {{{1, _("First option")}, {2, _("Second option")}}, 1};
   const bool with_page = node.kind == Kind::tabs;
+  const bool with_list_item = node.kind == Kind::list;
   const bool with_input = node.kind == Kind::form_field;
   const bool with_slide = node.kind == Kind::carousel;
-  if ((with_page || with_input || with_slide) && (document.nodes.size() + 2 > maximum_nodes ||
+  if ((with_page || with_input || with_slide || with_list_item) && (document.nodes.size() + 2 > maximum_nodes ||
                                     document.next_id == std::numeric_limits<NodeId>::max())) {
     status(_("The design has reached its widget limit."));
     return;
@@ -561,6 +566,10 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     selected = document.next_id++;
     document.nodes.insert(inserted + 1, Node{.id = selected, .kind = Kind::tab_page,
         .label = _("Tab page"), .value = {}, .action = {}, .parent = id});
+  } else if (with_list_item) {
+    selected = document.next_id++;
+    document.nodes.insert(inserted + 1, Node{.id = selected, .kind = Kind::list_item,
+        .label = _("List item"), .value = {}, .action = {}, .parent = id});
   } else if (with_input) {
     document.nodes.insert(inserted + 1, Node{.id = document.next_id++, .kind = Kind::text_field,
         .label = _("Text field"), .value = {}, .action = {}, .parent = id});
@@ -784,6 +793,8 @@ void DesignerUi::run(Command command) {
     case Command::add_split_pane:
     case Command::add_tabs:
     case Command::add_tab_page:
+    case Command::add_list:
+    case Command::add_list_item:
     case Command::add_pagination:
     case Command::add_carousel:
     case Command::add_date_picker:

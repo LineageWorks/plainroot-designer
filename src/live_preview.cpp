@@ -56,6 +56,16 @@ plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& n
       return plainroot_ui_box_create_v1(context, node.kind == Kind::row ? PLAINROOT_UI_AXIS_HORIZONTAL
                                                                       : PLAINROOT_UI_AXIS_VERTICAL,
                                         node.spacing, 1);
+    case Kind::list:
+      return plainroot_ui_list_create_v1(context, node.flex);
+    case Kind::list_item: {
+      auto item = own_widget(plainroot_ui_list_item_create_v1(context, node.flex));
+      const auto* variant = appearance_option(node);
+      if (!item || (variant && plainroot_ui_list_item_set_variant_v1(item.get(), variant->value) !=
+                                  PLAINROOT_UI_RESULT_OK))
+        return nullptr;
+      return item.release();
+    }
     case Kind::padding:
       return plainroot_ui_padding_create_v1(context, node.padding, node.padding, node.padding, node.padding, 1);
     case Kind::card: {
@@ -457,8 +467,13 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
     style_frame(items.back(), false);
     if (layout) {
       const auto children = children_of(document, node->id);
+      if (node->kind == Kind::list && children.empty()) {
+        auto placeholder = own_widget(plainroot_ui_list_item_create_v1(context_, 0));
+        if (!add_child(placeholder.get(), label(context_, _("Empty layout"))) ||
+            !add_child(body, placeholder.release())) return false;
+      }
       if (node->kind != Kind::split_pane && node->kind != Kind::tabs &&
-          node->kind != Kind::carousel && children.empty() &&
+          node->kind != Kind::carousel && node->kind != Kind::list && children.empty() &&
           !add_child(body, label(context_, _("Empty layout")))) return false;
       if (!append_nodes(body, document, node->id, items, branches)) return false;
       if (node->kind == Kind::form_field && !node->required_message.empty() && children.front()->value.empty() &&

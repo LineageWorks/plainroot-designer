@@ -211,6 +211,16 @@ int main() {
   composition.nodes[0].horizontal_alignment = "end";
   composition.nodes[6].expanded_axis = "diagonal";
   if (!check(!generate_views(composition), "Reject unknown adaptive axes")) return 1;
+  Document list{{{1, Kind::list, "Tasks", {}, {}, false},
+                 {2, Kind::list_item, "Row", {}, {}, false, 1},
+                 {3, Kind::checkbox, "Completed", {}, {}, false, 2}}, 4};
+  list.nodes[1].appearance = "two_line";
+  const auto list_bytes = encode_document(list);
+  if (!check(list_bytes && decode_document(*list_bytes) == list &&
+                !move_node(list, 2, 0, 0) && !move_node(list, 3, 1, 0),
+             "List items require a list parent, and list children must be list items")) return 1;
+  list.nodes[1].appearance = "four_line";
+  if (!check(!encode_document(list), "Reject unsupported list item variants")) return 1;
   Document tabs{{
       {1, Kind::tabs, "Document tabs", {}, {}, false},
       {2, Kind::tab_page, "First", {}, {}, false, 1},

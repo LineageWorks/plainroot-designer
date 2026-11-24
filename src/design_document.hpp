@@ -35,7 +35,7 @@ enum class Kind {
   assist_chip, filter_chip, suggestion_chip, input_chip,
   date_picker, time_picker,
   link, rich_text,
-  image, icon,
+  image, icon, list, list_item,
 };
 
 struct NumericProperties {
@@ -195,7 +195,8 @@ inline constexpr auto flex_kinds = kind_mask(Kind::row) | kind_mask(Kind::column
     kind_mask(Kind::filter_chip) | kind_mask(Kind::suggestion_chip) | kind_mask(Kind::input_chip) |
     kind_mask(Kind::date_picker) | kind_mask(Kind::time_picker) |
     kind_mask(Kind::link) | kind_mask(Kind::rich_text) |
-    kind_mask(Kind::image) | kind_mask(Kind::icon);
+    kind_mask(Kind::image) | kind_mask(Kind::icon) |
+    kind_mask(Kind::list) | kind_mask(Kind::list_item);
 
 inline constexpr std::array integer_properties{
     IntegerProperty{"spacing", &Node::spacing, 0, 256,

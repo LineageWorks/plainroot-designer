@@ -44,6 +44,8 @@ Links and rich text reuse the native UI controls. UI 0.34.29 and Toolkit
 Lua 0.9.22.
 Image and standalone Icon use the native controls with explicit decorative
 semantics. Lua export requires Toolkit Lua 0.9.23.
+List and List item use native layout and accessibility roles. Their Lua
+export requires Toolkit Lua 0.9.24.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -54,6 +56,7 @@ view tests.
 | --- | --- | --- |
 | Row and column | Spacing in logical units and ordered children. The document root is a column. | [Nested layout fixture](../tests/nested.json) |
 | Padding | Uniform logical inset and one child. | [Nested layout fixture](../tests/nested.json) |
+| List and list items | Named ordered collection of items. Each item has a localized accessible name, a one-, two-, or three-line minimum height, flex weight, and ordered content at logical start and end. Add a checkbox or switch for item state and a button for named actions. Use List box for single selection with arrow-key navigation. | [Paired list fixture](../tests/list_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Card | Ordered children, a flex weight from 0 to 100, and filled, outlined, or elevated style. Automatic uses filled. | [Content fixture](../tests/content.json) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Callout | Ordered children, a flex weight from 0 to 100, and information, success, warning, or error tone. Automatic uses information. Add a label or wrapping paragraph to communicate the message. The accent follows the reading direction. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Vertical scroll area | One child that reflows at the available width. Preferred viewport width and height accept 0–4096 logical units. Zero uses automatic sizing. | [Nested layout fixture](../tests/nested.json) · [Scroll fixture](../tests/scroll.json) |
@@ -426,6 +429,29 @@ build measured medians of 265 ms and 191.4 MiB. The build with deferred font
 resolution measured 264 ms and 191.9 MiB, within the 400 ms and 225 MiB
 baseline targets.
 
+## Lists
+
+Adding a List creates its first item. Select the list or a descendant
+to insert another List item. Move an item in the outline to change its
+order while retaining its design ID and the bindings of its children.
+Place a flexible Column inside an item to stack its headline and supporting
+text. A List can also be placed in a vertical scroll area for longer content.
+Preview shows the list layout. The generated host dispatches a row's
+checkbox or switch binding and any named button action.
+
+The paired fixture checks native list roles, minimum heights, logical
+ordering, and keyboard activation at 390×844, 768×1024, and 1366×768 with
+light, dark, and high-contrast themes and both reading directions. Both
+static importers recover the item variants, nested content, and actions.
+[Design fixture](../tests/list.json) · [Paired test](../tests/list_view_test.cpp)
+
+The installed Designer keyboard check opened the list fixture on the phone,
+tablet, and laptop profiles. Select Archive row in the outline, open its
+inspector, change the height from Two lines to Three lines, and save.
+Compare the saved document with the fixture. Only that variant should
+change. The tablet check used Arabic. Both exports also passed through the
+installed CLI.
+
 ## Images and standalone icons
 
 | Component | Authored properties and behavior | Evidence |
@@ -487,7 +513,6 @@ and a passing preview and export fixture establish the supported targets.
 | Navigation drawer and items | Pending for direct authoring. UI and Toolkit. | Map stable route IDs, compact presentation, and keyboard navigation. |
 | App bar | Pending for direct authoring. Toolkit. | Define named action slots and title, icon and overflow mappings. |
 | Action menus, items, separators and submenus | Pending. UI. | Describe command item roles and bounded nesting. Test dismissal, focus return, and RTL placement. |
-| List and list item | Pending. UI. | Define static content templates with stable keys and selectable item behavior. |
 | Table and repeat | Pending. UI table API and Toolkit Lua collection support. | Specify typed host data, stable item keys, and parity for reorder, selection, and removal. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
 

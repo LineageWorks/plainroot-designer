@@ -37,6 +37,7 @@ std::optional<Kind> import_kind(std::string_view type) {
                              Kind::split_button, Kind::form_field, Kind::pagination, Kind::carousel,
                              Kind::assist_chip, Kind::filter_chip, Kind::suggestion_chip, Kind::input_chip,
                              Kind::date_picker, Kind::time_picker, Kind::link, Kind::rich_text, Kind::image, Kind::icon,
+                             Kind::list, Kind::list_item,
                              Kind::progress_indicator,
                              Kind::text_field, Kind::text_area, Kind::search_field, Kind::password_field,
                              Kind::column, Kind::row, Kind::padding,
@@ -110,7 +111,10 @@ class ViewReader {
         return recover(control, parent, depth);
     }
     const auto placeholder = valid_label(type) ? "[" + std::string(type) + "]" : "[?]";
-    const Node fallback{.id = document_.next_id++, .label = valid_label(placeholder) ? placeholder : "[?]",
+    const auto* container = find_node(document_, parent);
+    const bool in_list = container && container->kind == Kind::list;
+    const Node fallback{.id = document_.next_id++, .kind = in_list ? Kind::list_item : Kind::label,
+                         .label = valid_label(placeholder) ? placeholder : "[?]",
                          .value = {}, .action = {}, .parent = parent};
     Node node = fallback;
     std::vector<ImportIssue> issues;
@@ -121,8 +125,8 @@ class ViewReader {
     bool opaque = !kind;
     if (kind) {
       node.kind = *kind;
-      const auto* container = find_node(document_, parent);
       if ((node.kind == Kind::tab_page && (!container || container->kind != Kind::tabs)) ||
+          (in_list != (node.kind == Kind::list_item)) ||
           (node.kind == Kind::tabs && children && !std::ranges::all_of(children->fields, valid_tab_record)) ||
           (initial && (!initial_index || !children || *initial_index >= children->fields.size())) ||
           (header && (!header_index || !children || *header_index >= children->fields.size() ||
