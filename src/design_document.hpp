@@ -15,6 +15,8 @@ inline constexpr std::size_t maximum_layout_depth = 12;
 inline constexpr std::size_t maximum_label_bytes = 160;
 inline constexpr std::size_t maximum_value_bytes = 2048;
 inline constexpr std::size_t maximum_action_bytes = 64;
+inline constexpr std::size_t maximum_tooltip_support_bytes = 512;
+inline constexpr std::size_t maximum_badge_label_bytes = 16;
 inline constexpr std::size_t maximum_document_bytes = 256 * 1024;
 inline constexpr std::size_t maximum_selection_options = 64;
 inline constexpr unsigned maximum_scroll_extent = 4096;
@@ -51,6 +53,20 @@ struct SelectionProperties {
   std::int32_t initial = 0;
 
   bool operator==(const SelectionProperties&) const = default;
+};
+
+struct TooltipProperties {
+  std::string text;
+  std::string supporting_text;
+
+  bool operator==(const TooltipProperties&) const = default;
+};
+
+struct BadgeProperties {
+  std::string description;
+  std::string label;
+
+  bool operator==(const BadgeProperties&) const = default;
 };
 
 struct Node {
@@ -97,6 +113,8 @@ struct Node {
   unsigned progress_percent = 0;
   bool indeterminate = false;
   std::string progress_key{};
+  TooltipProperties tooltip{};
+  BadgeProperties badge{};
 
   bool operator==(const Node&) const = default;
 };
@@ -170,6 +188,10 @@ bool is_scroll_area(Kind kind);
 bool has_layout_name(Kind kind);
 bool is_numeric(Kind kind);
 bool is_boolean(Kind kind);
+bool supports_tooltip(Kind kind);
+bool supports_badge(Kind kind);
+bool valid_tooltip(const TooltipProperties& tooltip);
+bool valid_badge(const BadgeProperties& badge);
 bool is_field_variant(Kind kind);
 bool has_placeholder(Kind kind);
 bool has_selection_options(Kind kind);

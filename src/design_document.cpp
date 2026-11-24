@@ -86,6 +86,16 @@ Json encode_properties(const Node& node) {
   if (node.expanded) properties["expanded"] = true;
   if (node.indeterminate) properties["indeterminate"] = true;
   if (!node.progress_key.empty()) properties["progress_binding"] = node.progress_key;
+  if (!node.tooltip.text.empty()) {
+    auto tooltip = Json{{"text", node.tooltip.text}};
+    if (!node.tooltip.supporting_text.empty()) tooltip["supporting_text"] = node.tooltip.supporting_text;
+    properties["tooltip"] = std::move(tooltip);
+  }
+  if (!node.badge.description.empty()) {
+    auto badge = Json{{"description", node.badge.description}};
+    if (!node.badge.label.empty()) badge["label"] = node.badge.label;
+    properties["badge"] = std::move(badge);
+  }
   for (const auto& property : layout_choices)
     if (property.kind == node.kind && !(node.*property.value).empty())
       properties[property.key] = node.*property.value;
@@ -130,6 +140,20 @@ void decode_properties(Node& node, const Json& properties) {
     }
     if (key == "placeholder" && has_placeholder(node.kind)) {
       node.placeholder = value.get<std::string>();
+      continue;
+    }
+    if (key == "tooltip" && supports_tooltip(node.kind)) {
+      node.tooltip.text = value.at("text").get<std::string>();
+      node.tooltip.supporting_text = value.value("supporting_text", std::string{});
+      if (node.tooltip.text.empty() || value.size() != 1U + value.contains("supporting_text"))
+        throw std::invalid_argument("invalid tooltip properties");
+      continue;
+    }
+    if (key == "badge" && supports_badge(node.kind)) {
+      node.badge.description = value.at("description").get<std::string>();
+      node.badge.label = value.value("label", std::string{});
+      if (node.badge.description.empty() || value.size() != 1U + value.contains("label"))
+        throw std::invalid_argument("invalid badge properties");
       continue;
     }
     if ((key == "initial_tab" && node.kind == Kind::tabs) ||
@@ -292,6 +316,28 @@ bool is_numeric(Kind kind) { return kind == Kind::slider || kind == Kind::number
 
 bool is_boolean(Kind kind) { return kind == Kind::toggle || kind == Kind::checkbox; }
 
+bool supports_tooltip(Kind kind) { return kind == Kind::button || is_boolean(kind); }
+
+bool supports_badge(Kind kind) { return kind == Kind::button; }
+
+bool valid_tooltip(const TooltipProperties& tooltip) {
+  if (tooltip.text.empty()) return tooltip.supporting_text.empty();
+  return tooltip.text.find_first_not_of(' ') != std::string::npos &&
+      valid_label(tooltip.text) && valid_paragraph_text(tooltip.text) &&
+      (tooltip.supporting_text.empty() || (tooltip.supporting_text.size() <= maximum_tooltip_support_bytes &&
+                                         tooltip.supporting_text.find_first_not_of(" \n") != std::string::npos &&
+                                         valid_paragraph_text(tooltip.supporting_text)));
+}
+
+bool valid_badge(const BadgeProperties& badge) {
+  if (badge.description.empty()) return badge.label.empty();
+  return badge.description.find_first_not_of(' ') != std::string::npos &&
+      valid_label(badge.description) && valid_paragraph_text(badge.description) &&
+      (badge.label.empty() || (badge.label.size() <= maximum_badge_label_bytes && valid_label(badge.label) &&
+                              badge.label.find_first_not_of(' ') != std::string::npos &&
+                              valid_paragraph_text(badge.label)));
+}
+
 bool is_field_variant(Kind kind) { return kind == Kind::search_field || kind == Kind::password_field; }
 
 bool has_placeholder(Kind kind) { return kind == Kind::text_area || is_field_variant(kind); }
@@ -418,6 +464,8 @@ bool valid_document(const Document& document) {
     if (has_selection_options(node.kind) ? !valid_selection(node.selection)
                                     : node.selection != SelectionProperties{}) return false;
     if (!node.appearance.empty() && !appearance_option(node)) return false;
+    if (supports_tooltip(node.kind) ? !valid_tooltip(node.tooltip) : node.tooltip != TooltipProperties{}) return false;
+    if (supports_badge(node.kind) ? !valid_badge(node.badge) : node.badge != BadgeProperties{}) return false;
     for (const auto& property : layout_choices) {
       if ((node.*property.value).empty()) continue;
       if (property.kind != node.kind || !property.selected(node)) return false;

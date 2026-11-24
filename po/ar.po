@@ -1518,3 +1518,35 @@ msgstr "ربط مؤشر التقدم"
 #: src/designer_sheet.cpp:291
 msgid "This progress binding is already in use."
 msgstr "ربط مؤشر التقدم هذا مستخدم بالفعل."
+
+#: src/designer_sheet.cpp:453
+msgid "Tooltip text or title"
+msgstr "نص التلميح أو عنوانه"
+
+#: src/designer_sheet.cpp:454
+msgid "Tooltip details"
+msgstr "تفاصيل التلميح"
+
+#: src/designer_sheet.cpp:455
+msgid "Badge description"
+msgstr "وصف الشارة"
+
+#: src/designer_sheet.cpp:456
+msgid "Badge label"
+msgstr "نص الشارة"
+
+#: src/designer_sheet.cpp:254
+msgid "Enter a single line of tooltip text or a title."
+msgstr "أدخل نصًا أو عنوانًا للتلميح في سطر واحد."
+
+#: src/designer_sheet.cpp:256
+msgid "Use spaces and line breaks in tooltip details."
+msgstr "استخدم المسافات وفواصل الأسطر في تفاصيل التلميح."
+
+#: src/designer_sheet.cpp:263
+msgid "Describe the status indicated by this badge."
+msgstr "صِف الحالة التي تشير إليها هذه الشارة."
+
+#: src/designer_sheet.cpp:265
+msgid "Enter a short, single-line badge label."
+msgstr "أدخل نصًا قصيرًا للشارة في سطر واحد."

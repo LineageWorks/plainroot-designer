@@ -44,7 +44,7 @@ std::optional<Text> Reader::literal(TSNode expression) const {
     }
     return value;
   }
-  if (generated_append_ && call(expression) == "translate") {
+  if (generated_append_ && (call(expression) == "translate" || call(expression) == "copy_translate")) {
     const auto args = children(field(expression, "arguments"));
     if (args.size() == 2 && is(args.front(), "string_literal")) {
       if (auto value = string_literal(bytes(args.front()))) return Text{std::move(*value), true};
@@ -409,7 +409,32 @@ void Reader::property(std::string_view name, std::size_t target, const std::vect
   if (target == no_widget) return;
   auto& item = widgets_[target];
   const auto options = appearance_options(item.node.kind);
-  if ((name == "plainroot_ui_label_set_typography_v1" && item.node.kind == Kind::label) ||
+  if (supports_tooltip(item.node.kind) && ((name == "plainroot_ui_widget_set_tooltip_v1" && args.size() == 3) ||
+      (name == "plainroot_ui_widget_set_rich_tooltip_v1" && args.size() == 5))) {
+    const auto title = counted_text(args[1], args[2]);
+    const auto details = args.size() == 5 ? counted_text(args[3], args[4]) : std::optional<Text>(Text{});
+    if (title && details && !title->value.empty() && (args.size() == 3 || !details->value.empty()) &&
+        valid_tooltip({title->value, details->value})) {
+      item.node.tooltip = {title->value, details->value};
+      if (title->translated || details->translated)
+        issue(item, Issue::unmapped_text_metadata, range(at), "tooltip context");
+      return;
+    }
+  } else if (supports_badge(item.node.kind) && name == "plainroot_ui_widget_set_badge_v1" && args.size() == 6) {
+    const auto variant = bytes(args[1]);
+    const auto description = counted_text(args[4], args[5]);
+    const auto label = variant == "PLAINROOT_UI_BADGE_DOT" && bytes(args[2]) == "nullptr" && number(args[3]) == 0
+        ? std::optional<Text>(Text{}) : counted_text(args[2], args[3]);
+    if (description && label && !description->value.empty() &&
+        ((variant == "PLAINROOT_UI_BADGE_DOT" && label->value.empty()) ||
+         (variant == "PLAINROOT_UI_BADGE_LABEL" && !label->value.empty())) &&
+        valid_badge({description->value, label->value})) {
+      item.node.badge = {description->value, label->value};
+      if (description->translated || label->translated)
+        issue(item, Issue::unmapped_text_metadata, range(at), "badge context");
+      return;
+    }
+  } else if ((name == "plainroot_ui_label_set_typography_v1" && item.node.kind == Kind::label) ||
       (name == "plainroot_ui_button_set_style_v1" && item.node.kind == Kind::button)) {
     if (args.size() == 2) {
       const auto value = std::ranges::find(options, bytes(args[1]), &AppearanceOption::cpp_constant);

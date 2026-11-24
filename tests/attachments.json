@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "next_id": 5,
+  "root": {"kind": "column", "spacing": 12},
+  "nodes": [
+    {"id":1,"kind":"button","label":"Export report","value":"","action":"report.export","checked":false,"parent":0,
+      "properties":{"tooltip":{"text":"Write the generated files"},"badge":{"description":"Three pending exports","label":"3"}}},
+    {"id":2,"kind":"button","label":"Open inbox","value":"","action":"inbox.open","checked":false,"parent":0,
+      "properties":{"badge":{"description":"New messages"}}},
+    {"id":3,"kind":"switch","label":"Include notes","value":"","action":"","checked":false,"parent":0,
+      "properties":{"tooltip":{"text":"Export options","supporting_text":"Add private notes to the report.\nCheck recipients before sharing."}}},
+    {"id":4,"kind":"checkbox","label":"Include source","value":"","action":"","checked":false,"parent":0,
+      "properties":{"tooltip":{"text":"Attach the original files"}}}
+  ]
+}

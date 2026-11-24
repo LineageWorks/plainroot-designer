@@ -140,6 +140,17 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
 }
 
 void DesignerUi::refresh_component_fields(const Node& node) {
+  const auto refresh_text = [](const Property& field, bool visible, std::string_view text) {
+    (void)plainroot_ui_widget_set_visible_v1(field.group, visible);
+    if (visible) {
+      replace_text(field.input, text);
+      (void)plainroot_ui_form_field_set_error_v1(field.group, "", 0);
+    }
+  };
+  refresh_text(tooltip_text_, supports_tooltip(node.kind), node.tooltip.text);
+  refresh_text(tooltip_support_, supports_tooltip(node.kind), node.tooltip.supporting_text);
+  refresh_text(badge_description_, supports_badge(node.kind), node.badge.description);
+  refresh_text(badge_label_, supports_badge(node.kind), node.badge.label);
   (void)plainroot_ui_widget_set_visible_v1(typography_.group, node.kind == Kind::label);
   (void)plainroot_ui_widget_set_visible_v1(type_size_.group, node.kind == Kind::label);
   const auto* option = appearance_option(node);
@@ -235,6 +246,24 @@ bool DesignerUi::field_error(const Property& field, std::string_view message) {
 }
 
 bool DesignerUi::read_component_fields(Document& document, Node& node) {
+  if (supports_tooltip(node.kind)) {
+    node.tooltip.text = field_text(tooltip_text_.input);
+    node.tooltip.supporting_text = field_text(tooltip_support_.input);
+    if (!valid_tooltip({node.tooltip.text, {}}) ||
+        (node.tooltip.text.empty() && !node.tooltip.supporting_text.empty()))
+      return field_error(tooltip_text_, _("Enter a single line of tooltip text or a title."));
+    if (!valid_tooltip(node.tooltip))
+      return field_error(tooltip_support_, _("Use spaces and line breaks in tooltip details."));
+  }
+  if (supports_badge(node.kind)) {
+    node.badge.description = field_text(badge_description_.input);
+    node.badge.label = field_text(badge_label_.input);
+    if (!valid_badge({node.badge.description, {}}) ||
+        (node.badge.description.empty() && !node.badge.label.empty()))
+      return field_error(badge_description_, _("Describe the status indicated by this badge."));
+    if (!valid_badge(node.badge))
+      return field_error(badge_label_, _("Enter a short, single-line badge label."));
+  }
   if (node.kind == Kind::disclosure) {
     const auto action = choice(header_action_.input);
     if (action < 0) return field_error(header_action_, _("Choose a header action."));
@@ -421,6 +450,10 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !add_property(properties_, action_name_, _("Action ID"), maximum_action_bytes) ||
       !add_property(properties_, submit_action_, _("Enter action ID"), maximum_action_bytes) ||
       !add_property(properties_, progress_key_, _("Progress binding"), maximum_action_bytes) ||
+      !add_property(properties_, tooltip_text_, _("Tooltip text or title"), maximum_label_bytes) ||
+      !add_property(properties_, tooltip_support_, _("Tooltip details"), maximum_tooltip_support_bytes, true) ||
+      !add_property(properties_, badge_description_, _("Badge description"), maximum_label_bytes) ||
+      !add_property(properties_, badge_label_, _("Badge label"), maximum_badge_label_bytes) ||
       !add_component_fields(properties_) || !build_selection_fields(properties_))
     return false;
   (void)plainroot_ui_widget_set_text_direction_v1(action_name_.input, PLAINROOT_UI_TEXT_LTR);
@@ -439,6 +472,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   for (auto* widget : {sheet_surface_, caption_.input, sample_.input, multiline_.input, placeholder_.input, markdown_.input,
                        action_name_.input, submit_action_.input, progress_key_.input, numeric_key_.input,
                        required_message_.input, slot_name_.input,
+                       tooltip_text_.input, tooltip_support_.input, badge_description_.input, badge_label_.input,
                        checked_, initially_expanded_, outlines_, apply, close}) {
     if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK)

@@ -16,6 +16,16 @@
 namespace plainroot::designer {
 namespace {
 
+bool set_preview_tooltip(plainroot_ui_widget* widget, const TooltipProperties& tooltip) {
+  if (!widget) return false;
+  if (tooltip.text.empty()) return true;
+  const auto result = tooltip.supporting_text.empty()
+      ? plainroot_ui_widget_set_tooltip_v1(widget, tooltip.text.data(), text_length(tooltip.text))
+      : plainroot_ui_widget_set_rich_tooltip_v1(widget, tooltip.text.data(), text_length(tooltip.text),
+            tooltip.supporting_text.data(), text_length(tooltip.supporting_text));
+  return result == PLAINROOT_UI_RESULT_OK;
+}
+
 plainroot_ui_widget* preview_layout(plainroot_ui_context* context, const Node& node) {
   switch (node.kind) {
     case Kind::row:
@@ -200,8 +210,12 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
       auto widget = own_widget(plainroot_ui_button_create_v1(
           context_, node.label.data(), size, 0, nullptr, nullptr));
       const auto* option = appearance_option(node);
+      const auto& badge = node.badge;
       return (!option || plainroot_ui_button_set_style_v1(widget.get(), option->value) ==
-          PLAINROOT_UI_RESULT_OK) && add_child(root, widget.release());
+          PLAINROOT_UI_RESULT_OK) && (badge.description.empty() || plainroot_ui_widget_set_badge_v1(widget.get(),
+              badge.label.empty() ? PLAINROOT_UI_BADGE_DOT : PLAINROOT_UI_BADGE_LABEL,
+              badge.label.data(), text_length(badge.label), badge.description.data(),
+              text_length(badge.description)) == PLAINROOT_UI_RESULT_OK) && add_child(root, widget.release());
     }
     case Kind::slot:
       return add_child(root, label(context_, node.label)) &&
@@ -316,7 +330,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
         return false;
     }
-    if (!name_widget(frame.get(), node->label) ||
+    if (!name_widget(frame.get(), node->label) || !set_preview_tooltip(frame.get(), node->tooltip) ||
         plainroot_ui_widget_set_input_callbacks_v1(frame.get(), input_, nullptr, nullptr, owner_) !=
             PLAINROOT_UI_RESULT_OK)
       return false;

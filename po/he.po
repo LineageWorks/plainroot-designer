@@ -1520,3 +1520,35 @@ msgstr "קישור התקדמות"
 #: src/designer_sheet.cpp:291
 msgid "This progress binding is already in use."
 msgstr "קישור התקדמות זה כבר נמצא בשימוש."
+
+#: src/designer_sheet.cpp:453
+msgid "Tooltip text or title"
+msgstr "טקסט או כותרת של עצת הכלי"
+
+#: src/designer_sheet.cpp:454
+msgid "Tooltip details"
+msgstr "פרטי עצת הכלי"
+
+#: src/designer_sheet.cpp:455
+msgid "Badge description"
+msgstr "תיאור התג"
+
+#: src/designer_sheet.cpp:456
+msgid "Badge label"
+msgstr "טקסט התג"
+
+#: src/designer_sheet.cpp:254
+msgid "Enter a single line of tooltip text or a title."
+msgstr "יש להזין טקסט או כותרת בשורה אחת."
+
+#: src/designer_sheet.cpp:256
+msgid "Use spaces and line breaks in tooltip details."
+msgstr "יש להשתמש ברווחים ובמעברי שורה בפרטי עצת הכלי."
+
+#: src/designer_sheet.cpp:263
+msgid "Describe the status indicated by this badge."
+msgstr "יש לתאר את המצב שהתג מציין."
+
+#: src/designer_sheet.cpp:265
+msgid "Enter a short, single-line badge label."
+msgstr "יש להזין טקסט קצר לתג בשורה אחת."

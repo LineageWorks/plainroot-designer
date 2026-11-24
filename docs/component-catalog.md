@@ -1,6 +1,6 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.21 and Toolkit 0.22.15 or later.
+Designer builds against Plainroot UI 0.34.22 and Toolkit 0.22.15 or later.
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
@@ -8,6 +8,7 @@ Disclosure focus recovery and accessibility tree updates require UI 0.34.18.
 Password clipboard protection requires UI 0.34.19.
 Keyboard paging and unwrapped source in code blocks require UI 0.34.20.
 Progress notifications and mirrored linear indicators require UI 0.34.21.
+Tooltip dismissal and placement, and viewport-aware badge placement, require UI 0.34.22.
 Toolkit Lua 0.9.0 is the baseline for the original components. Cards and
 checkboxes require Toolkit Lua 0.9.1. Callouts and dividers require Toolkit
 Lua 0.9.2. Horizontal and two-axis scroll areas require Toolkit Lua 0.9.3.
@@ -22,6 +23,7 @@ Radio groups, list boxes, and button groups require Toolkit Lua 0.9.10.
 Search and password fields require Toolkit Lua 0.9.11.
 Code blocks require Toolkit Lua 0.9.12.
 Progress indicators require Toolkit Lua 0.9.13.
+Tooltips and badges require Toolkit Lua 0.9.14.
 Configure Designer with
 `-Dlua_export_tests=enabled` to require the current adapter for the generated
 view tests.
@@ -54,6 +56,8 @@ view tests.
 | Paragraph | Wrapping plain UTF-8 text with line breaks. The outline label identifies the node in Designer. The paragraph body gets its own gettext context. | [Content fixture](../tests/content_view_test.cpp) |
 | Code block | Read-only UTF-8 source of up to 2048 bytes with spaces and line feeds, a localized accessible name, 1–100 preferred visible lines, 0–4096 logical units of preferred viewport width, and flex weight. Zero width uses the native default. Long lines retain their indentation and can be selected and scrolled in the generated host. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired code block fixture](../tests/code_block_view_test.cpp) |
 | Progress indicator | Standard linear or circular shape, a localized accessible name, an initial percentage from 0 to 100, optional indeterminate state, flex weight, and a distinct progress binding ID. Omit the ID to derive it from the node ID. The preview shows a static sample. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired progress fixture](../tests/progress_view_test.cpp) |
+| Tooltips | Optional plain text or a title and wrapped details on action buttons, switches, and checkboxes. The text or title is a single line of up to 160 UTF-8 bytes. Optional details allow line breaks and up to 512 bytes. Each string has a stable translation context. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired tooltip and badge fixture](../tests/attachments_view_test.cpp) |
+| Badges | Action buttons accept a localized status description of up to 160 UTF-8 bytes. An optional single-line label of up to 16 bytes produces a labeled badge. A description alone produces a dot. Placement follows the reading direction. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Paired tooltip and badge fixture](../tests/attachments_view_test.cpp) |
 | Divider | Horizontal or vertical orientation and the theme's outline color. Automatic uses horizontal. The outline label identifies the node in Designer. | [Content fixture](../tests/content_view_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp) |
 | Text field | Localized label and accessible name, initial text, and a stable string binding. | [Settings fixture](../tests/generated_view_test.cpp) |
 | Text area | Localized label, accessible name and optional single-line placeholder, multiline initial text, 1–100 visible lines, 1–2048 UTF-8 bytes, and a stable string binding. The byte limit also applies to the initial text. | [Authoring workflow](../tests/design_workflow_test.cpp) · [Content fixture](../tests/content_view_test.cpp) |
@@ -273,6 +277,17 @@ intact. Both hosts run against the installed SDK. A rejected Lua reload keeps
 the live widget and its current value when the replacement has a bad value,
 duplicate binding, unsupported shape, or invalid mode.
 
+The Designer preview keeps action controls inert and attaches tooltips to
+their selection frames. Generated hosts show tooltips after a hover or
+keyboard focus delay. Escape dismisses the tooltip without moving focus.
+The native fixture checks placement on a scaled anchor and verifies both
+badge variants at viewport edges. The badge description takes precedence in
+the accessibility snapshot when both properties are set. Both static
+importers preserve the authored strings and leave the source files intact.
+The paired hosts run from the installed SDK. A Lua reload with a missing
+title or badge description, a blank badge label, or an unknown tooltip
+option leaves the current view mounted.
+
 Paragraph input accepts line feeds and reports unsupported characters in the
 inspector before updating the preview.
 
@@ -312,8 +327,6 @@ and a passing preview and export fixture establish the supported targets.
 | Icon and toggle buttons, standard, large, and extended FAB | Pending. UI. | Require accessible labels and stable icon IDs. Define toggle state and separate action and visual roles. |
 | Button-group option icons and split button | Pending. UI. | Qualify bundled icon IDs for options. For split buttons, map the primary command and secondary action or menu separately and exercise both focus paths. |
 | Snackbar | Host operation. Toolkit. | Keep window lifetime and deadline handling in the host. A future authored fragment needs a localized message and optional named action. |
-| Badges | Pending attached property. UI. | Distinguish dot and labeled variants and require a localized accessibility description. |
-| Tooltips | Pending attached property. UI. | Validate the simple or rich text fields and verify delayed pointer and keyboard presentation. |
 | Pagination and carousel | Pending. UI. | Define bounds and selection, then test paging under keyboard, resize, and reduced motion. |
 | Date picker and time picker | Pending. UI. | Define civil date and wall-clock values, calendar and time bounds, and localized labels. The host owns timezone policy. |
 

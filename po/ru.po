@@ -1532,3 +1532,35 @@ msgstr "Привязка индикатора"
 #: src/designer_sheet.cpp:291
 msgid "This progress binding is already in use."
 msgstr "Эта привязка индикатора уже используется."
+
+#: src/designer_sheet.cpp:453
+msgid "Tooltip text or title"
+msgstr "Текст или заголовок подсказки"
+
+#: src/designer_sheet.cpp:454
+msgid "Tooltip details"
+msgstr "Подробности подсказки"
+
+#: src/designer_sheet.cpp:455
+msgid "Badge description"
+msgstr "Описание значка"
+
+#: src/designer_sheet.cpp:456
+msgid "Badge label"
+msgstr "Текст значка"
+
+#: src/designer_sheet.cpp:254
+msgid "Enter a single line of tooltip text or a title."
+msgstr "Введите текст или заголовок подсказки в одну строку."
+
+#: src/designer_sheet.cpp:256
+msgid "Use spaces and line breaks in tooltip details."
+msgstr "Используйте в подробностях подсказки пробелы и переносы строк."
+
+#: src/designer_sheet.cpp:263
+msgid "Describe the status indicated by this badge."
+msgstr "Опишите состояние, которое обозначает этот значок."
+
+#: src/designer_sheet.cpp:265
+msgid "Enter a short, single-line badge label."
+msgstr "Введите короткий текст значка в одну строку."

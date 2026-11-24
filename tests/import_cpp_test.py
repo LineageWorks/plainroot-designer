@@ -17,6 +17,7 @@ SELECTION = Path(sys.argv[9]).resolve()
 FIELD_VARIANTS = Path(sys.argv[10]).resolve()
 CODE_BLOCK = Path(sys.argv[11]).resolve()
 PROGRESS = Path(sys.argv[12]).resolve()
+ATTACHMENTS = Path(sys.argv[13]).resolve()
 VIEW = """
 #include "absent-header.hpp"
 bool add_child(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
@@ -291,6 +292,21 @@ def test_progress(project):
     assert source.read_bytes() == original
 
 
+def test_attachments(project):
+    source = project / "attachments.hpp"
+    run("--export-cpp", ATTACHMENTS, source)
+    original = source.read_bytes()
+    output = project / "attachments-copy"
+    run("--import-cpp", project, source.name, "create", output)
+    nodes, report = bundle(output)
+    authored = json.loads(ATTACHMENTS.read_bytes())["nodes"]
+    for expected, node in zip(authored, nodes[1:], strict=True):
+        for key in ("kind", "label", "properties"):
+            assert node[key] == expected[key], (key, node, expected)
+    assert all(entry["status"] != "opaque" for entry in report["nodes"])
+    assert source.read_bytes() == original
+
+
 with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
     project = Path(directory)
     if MODE == "enabled":
@@ -306,6 +322,7 @@ with TemporaryDirectory(prefix="plainroot-designer-cpp-import-") as directory:
         test_field_variants(project)
         test_code_block(project)
         test_progress(project)
+        test_attachments(project)
     else:
         output = project / "copy"
         assert "requires Tree-sitter" in run("--import-cpp", project, "example.cpp", output, expected=1)

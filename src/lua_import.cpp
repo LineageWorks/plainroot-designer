@@ -328,6 +328,30 @@ class ViewReader {
         if (!appearance_option(node)) return false;
       }
     }
+    if (supports_tooltip(node.kind)) {
+      if (const auto* tooltip = get("tooltip")) {
+        if (tooltip->type != Type::table || tooltip->fields.size() != 1U + (tooltip->field("supporting_text") != nullptr))
+          return false;
+        node.tooltip.text = message(tooltip->field("text"), issues);
+        if (const auto* detail = tooltip->field("supporting_text")) {
+          node.tooltip.supporting_text = message(detail, issues);
+          if (node.tooltip.supporting_text.empty()) return false;
+        }
+        if (node.tooltip.text.empty() || !valid_tooltip(node.tooltip)) return false;
+      }
+    }
+    if (supports_badge(node.kind)) {
+      if (const auto* badge = get("badge")) {
+        if (badge->type != Type::table || badge->fields.size() != 1U + (badge->field("label") != nullptr))
+          return false;
+        node.badge.description = message(badge->field("description"), issues);
+        if (const auto* label = badge->field("label")) {
+          node.badge.label = message(label, issues);
+          if (node.badge.label.empty()) return false;
+        }
+        if (node.badge.description.empty() || !valid_badge(node.badge)) return false;
+      }
+    }
     if (node.kind == Kind::slot) {
       const auto* flex = get("flex");
       if (integer_number(flex) != 1)

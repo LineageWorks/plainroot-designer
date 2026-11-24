@@ -1537,3 +1537,35 @@ msgstr "Fortschrittsbindung"
 #: src/designer_sheet.cpp:291
 msgid "This progress binding is already in use."
 msgstr "Diese Fortschrittsbindung wird bereits verwendet."
+
+#: src/designer_sheet.cpp:453
+msgid "Tooltip text or title"
+msgstr "Tooltip-Text oder -Titel"
+
+#: src/designer_sheet.cpp:454
+msgid "Tooltip details"
+msgstr "Tooltip-Details"
+
+#: src/designer_sheet.cpp:455
+msgid "Badge description"
+msgstr "Beschreibung des Abzeichens"
+
+#: src/designer_sheet.cpp:456
+msgid "Badge label"
+msgstr "Text des Abzeichens"
+
+#: src/designer_sheet.cpp:254
+msgid "Enter a single line of tooltip text or a title."
+msgstr "Geben Sie einen einzeiligen Tooltip-Text oder -Titel ein."
+
+#: src/designer_sheet.cpp:256
+msgid "Use spaces and line breaks in tooltip details."
+msgstr "Verwenden Sie in den Tooltip-Details Leerzeichen und Zeilenumbrüche."
+
+#: src/designer_sheet.cpp:263
+msgid "Describe the status indicated by this badge."
+msgstr "Beschreiben Sie den Status, den dieses Abzeichen anzeigt."
+
+#: src/designer_sheet.cpp:265
+msgid "Enter a short, single-line badge label."
+msgstr "Geben Sie einen kurzen, einzeiligen Text für das Abzeichen ein."

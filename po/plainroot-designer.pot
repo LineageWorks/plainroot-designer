@@ -1504,3 +1504,35 @@ msgstr ""
 #: src/designer_sheet.cpp:291
 msgid "This progress binding is already in use."
 msgstr ""
+
+#: src/designer_sheet.cpp:453
+msgid "Tooltip text or title"
+msgstr ""
+
+#: src/designer_sheet.cpp:454
+msgid "Tooltip details"
+msgstr ""
+
+#: src/designer_sheet.cpp:455
+msgid "Badge description"
+msgstr ""
+
+#: src/designer_sheet.cpp:456
+msgid "Badge label"
+msgstr ""
+
+#: src/designer_sheet.cpp:254
+msgid "Enter a single line of tooltip text or a title."
+msgstr ""
+
+#: src/designer_sheet.cpp:256
+msgid "Use spaces and line breaks in tooltip details."
+msgstr ""
+
+#: src/designer_sheet.cpp:263
+msgid "Describe the status indicated by this badge."
+msgstr ""
+
+#: src/designer_sheet.cpp:265
+msgid "Enter a short, single-line badge label."
+msgstr ""

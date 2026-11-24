@@ -9,7 +9,7 @@ project(
 )
 
 toolkit_dep = dependency('plainroot-toolkit', method: 'pkg-config')
-ui_dep = dependency('plainroot-ui', version: '>= 0.34.21', method: 'pkg-config')
+ui_dep = dependency('plainroot-ui', version: '>= 0.34.22', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
@@ -97,13 +97,15 @@ test('designer rejects unsupported exports', python,
   args: [files('tests/export_diagnostics_test.py'), designer, files('tests/application.json')])
 test('designer static Lua source import', python,
   args: [files('tests/import_lua_test.py'), designer,
-    files('tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json')])
+    files('tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
+      'tests/attachments.json')])
 cpp_import_test_mode = cpp_import_deps.length() == 2 ? 'enabled' : 'unavailable'
 test('designer static C++ source import', python,
   args: [files('tests/import_cpp_test.py'), designer, cpp_import_test_mode,
     files('tests/settings.json', 'tests/content.json', 'tests/shell_layout.json',
       'tests/tabs.json', 'tests/switcher.json', 'tests/disclosure.json',
-      'tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json')])
+      'tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',
+      'tests/attachments.json')])
 
 subdir('po')
 
@@ -116,7 +118,7 @@ generated_lua = custom_target('generated Lua test view',
   command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   build_by_default: true,
 )
-lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.13', method: 'pkg-config',
+lua_dep = dependency('plainroot-toolkit-lua', version: '>= 0.9.14', method: 'pkg-config',
   required: get_option('lua_export_tests'))
 host_deps = [toolkit_dep, ui_dep]
 host_flags = []
@@ -336,6 +338,23 @@ progress_test = executable('designer-progress-view-test',
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated progress indicators', progress_test, args: progress_args)
+
+attachments_cpp = custom_target('attached properties C++ test view',
+  input: 'tests/attachments.json', output: 'attachments_view.hpp',
+  command: [designer, '--export-cpp', '@INPUT@', '@OUTPUT@'],
+)
+attachments_args = []
+if lua_dep.found()
+  attachments_args += custom_target('attached properties Lua test view',
+    input: 'tests/attachments.json', output: 'attachments_view.ui.lua',
+    command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
+  )
+endif
+attachments_test = executable('designer-attachments-view-test',
+  ['tests/attachments_view_test.cpp', attachments_cpp], dependencies: host_deps + [render_dep],
+  cpp_args: host_flags, include_directories: designer_include,
+)
+test('designer generated tooltips and badges', attachments_test, args: attachments_args)
 
 application_fixture = files('tests/application.json')
 application_cpp = custom_target('application C++ fixture',

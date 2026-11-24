@@ -560,6 +560,37 @@ int main(int argc, char** argv) {
   if (!fixture::layout(context.get(), 1366, 768) ||
       !fixture::named(root, "Progress indicator", PLAINROOT_UI_WIDGET_PROGRESS_INDICATOR)) return 1;
 
+  const auto attachments_path = (temporary.path / "attachments.json").string();
+  if (write_design_file(attachments_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(attachments_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !act("Button", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !act("Inspect selection") ||
+      !set_property("Tooltip details", PLAINROOT_UI_WIDGET_TEXT_AREA, "Reports include notes.") ||
+      !act("Apply properties") || !fixture::named(root, "Enter a single line of tooltip text or a title.") ||
+      !set_property("Tooltip text or title", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Review the report") ||
+      !set_property("Badge label", PLAINROOT_UI_WIDGET_TEXT_FIELD, "3") ||
+      !act("Apply properties") || !fixture::named(root, "Describe the status indicated by this badge.") ||
+      !set_property("Badge description", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Three drafts pending") ||
+      !act("Apply properties") || !act("Close side sheet") || !save()) {
+    std::cerr << "Tooltip and badge fields must report missing title and description\n";
+    return 1;
+  }
+  const auto attachments_bytes = read_design_file(attachments_path);
+  const auto attachments = attachments_bytes ? decode_document(*attachments_bytes) : std::nullopt;
+  if (!attachments || attachments->nodes.size() != 1 ||
+      attachments->nodes[0].tooltip != TooltipProperties{"Review the report", "Reports include notes."} ||
+      attachments->nodes[0].badge != BadgeProperties{"Three drafts pending", "3"}) return 1;
+  ui.open(attachments_path);
+  if (!fixture::layout(context.get(), 1366, 768)) return 1;
+  const auto has_description = [](const plainroot_ui_widget* widget, std::string_view expected) {
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    return plainroot_ui_widget_accessibility_v1(widget, &info) == PLAINROOT_UI_RESULT_OK &&
+        info.description_utf8 && std::string_view(info.description_utf8, info.description_length) == expected;
+  };
+  if (!has_description(fixture::named(root, "Apply", PLAINROOT_UI_WIDGET_CONTAINER), "Reports include notes.") ||
+      !has_description(fixture::named(root, "Apply", PLAINROOT_UI_WIDGET_BUTTON), "Three drafts pending")) return 1;
+
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);

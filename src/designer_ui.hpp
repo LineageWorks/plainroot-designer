@@ -311,6 +311,10 @@ class DesignerUi {
   Property divider_orientation_;
   Property progress_shape_;
   Property progress_key_;
+  Property tooltip_text_;
+  Property tooltip_support_;
+  Property badge_description_;
+  Property badge_label_;
   std::array<Property, integer_properties.size()> integer_fields_{};
   std::array<Property, layout_choices.size()> layout_fields_{};
   Property initial_tab_{};
