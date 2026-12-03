@@ -123,6 +123,8 @@ Each verified the localized labels, dispatched the confirm and cancel
 commands, and returned to the same page. Designer previewed a draft label
 and saved identical files in English and Hebrew at 1366×768, German at
 390×844, and Russian and Arabic at 768×1024.
+Both staged hosts also opened a side-sheet variant in English and Hebrew
+at 1366×768.
 [Application fixture](../tests/application_host_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp)
 
 Application settings renames the current page, dialog, or partial in one

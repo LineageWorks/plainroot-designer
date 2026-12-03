@@ -3305,11 +3305,11 @@ msgstr "Vorgabe der Hostanwendung"
 
 #: src/designer_project.cpp:210
 msgid "Side sheet"
-msgstr "Seitliche Fläche"
+msgstr "Seitenbereich"
 
 #: src/designer_project.cpp:210
 msgid "Bottom sheet"
-msgstr "Untere Fläche"
+msgstr "Unterer Bereich"
 
 #: src/designer_project.cpp:210
 msgid "Confirmation dialog"
@@ -3317,7 +3317,7 @@ msgstr "Bestätigungsdialog"
 
 #: src/designer_project.cpp:599
 msgid "Choose a sheet for a dialog view that contains widgets."
-msgstr "Wählen Sie für einen Dialog mit Widgets eine seitliche oder untere Fläche."
+msgstr "Wählen Sie für einen Dialog mit Widgets einen Seitenbereich oder einen unteren Bereich."
 
 #: src/designer_project.cpp:606
 msgid "Enter a confirmation message."
