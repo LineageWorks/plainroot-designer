@@ -3008,3 +3008,11 @@ msgstr "В этом представлении нет проблем."
 #: src/designer_problems.cpp:126
 msgid "Go to problem"
 msgstr "Перейти к проблеме"
+
+#: src/designer_layout.cpp:181
+msgid "Preview and code"
+msgstr "Предпросмотр и код"
+
+#: src/designer_layout.cpp:238
+msgid "Preview beside code"
+msgstr "Предпросмотр рядом с кодом"

@@ -2994,3 +2994,11 @@ msgstr "لا توجد مشكلات في طريقة العرض هذه."
 #: src/designer_problems.cpp:126
 msgid "Go to problem"
 msgstr "الانتقال إلى المشكلة"
+
+#: src/designer_layout.cpp:181
+msgid "Preview and code"
+msgstr "المعاينة والشفرة"
+
+#: src/designer_layout.cpp:238
+msgid "Preview beside code"
+msgstr "المعاينة بجانب الشفرة"

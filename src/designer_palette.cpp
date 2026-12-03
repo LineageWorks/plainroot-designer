@@ -13,8 +13,8 @@ icu::UnicodeString folded(std::string_view text) {
 }
 
 plainroot_ui_widget* attach_panel(plainroot_ui_context* context, plainroot_ui_widget* parent,
-                                 plainroot_ui_widget*& panel, std::string_view name) {
-  panel = plainroot_ui_vertical_scroll_area_create_v1(context, 304, 0, 0);
+                                 plainroot_ui_widget*& panel, std::string_view name, float width) {
+  panel = plainroot_ui_vertical_scroll_area_create_v1(context, width, 0, 0);
   auto* padding = plainroot_ui_padding_create_v1(context, 12, 12, 12, 12, 0);
   auto* column = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
   if (!add_child(parent, panel) || !name_widget(panel, name) || !add_child(panel, padding) ||
@@ -28,7 +28,7 @@ plainroot_ui_widget* attach_panel(plainroot_ui_context* context, plainroot_ui_wi
 }  // namespace
 
 bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
-  auto* column = attach_panel(context_, parent, start_panel_, _("Widget panel"));
+  auto* column = attach_panel(context_, parent, start_panel_, _("Widget panel"), widgets_panel_width);
   if (!column) return false;
   palette_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 260, 196, 1);
   auto* palette = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 12, 0);

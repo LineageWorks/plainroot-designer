@@ -115,6 +115,12 @@ current widget. In Code, place the caret inside a widget's code or select a
 range, then use **Reveal widget in Blueprint**. Code expanded from a reusable
 view leads back to that particular instance in the outline.
 
+When there is room for both panes, Code opens beside the live Preview.
+Selecting a widget in Preview highlights its generated code. Focus the divider
+and use the arrow keys, or drag it to adjust the widths. Use **Preview beside
+code** in the Code toolbar to give the source the full workspace. Code falls
+back to a single pane as the window narrows and resumes the split when it fits.
+
 Open **Problems** from the workspace toolbar to see failed validation,
 missing preview dependencies, and the latest export issue. Use **Go to
 problem** to return to the affected field or export action. The property draft

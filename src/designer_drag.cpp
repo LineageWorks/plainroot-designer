@@ -47,6 +47,7 @@ bool DesignerUi::select_node(NodeId id) {
   refresh_inspector();
   update_menu_state();
   follow_import_selection(id);
+  if (workspace_view_ == WorkspaceView::code && !code_review_) (void)show_selected_code_range();
   if (sheet_ == Sheet::problems) show_sheet(Sheet::problems);
   return true;
 }

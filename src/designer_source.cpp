@@ -105,7 +105,11 @@ bool DesignerUi::refresh_source() {
   close_code_review(false);
   const auto& source = show_lua_ ? sources_.lua : sources_.cpp;
   auto code = make_source_block(context_, source, show_lua_ ? PLAINROOT_SOURCE_LUA : PLAINROOT_SOURCE_CPP);
+  plainroot_ui_widget* text = nullptr;
   if (!name_widget(code.get(), _("Generated code")) ||
+      plainroot_ui_code_block_get_text_widget_v1(code.get(), &text) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_input_callbacks_v1(text, overlay_input, nullptr, nullptr, this) !=
+          PLAINROOT_UI_RESULT_OK ||
       !replace_child(code_host_, code_, code.release())) return false;
   const auto& ranges = code_ranges();
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::reveal_code_widget)],

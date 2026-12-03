@@ -293,6 +293,150 @@ bool check_problems(const std::string& design_path, const std::string& markdown_
   return true;
 }
 
+bool check_split_workspace(const std::string& path, const Document& design, std::uint32_t direction) {
+  fixture::Context context{create_context(direction == PLAINROOT_UI_TEXT_RTL ? "ar" : "en", direction),
+      plainroot_ui_context_destroy};
+  if (!context) return false;
+  DesignerUi ui(context.get(), direction);
+  if (!ui.build()) return false;
+  ui.open(path);
+  const plainroot_ui_widget* root = nullptr;
+  if (plainroot_ui_context_get_accessibility_root_v1(context.get(), &root) != PLAINROOT_UI_RESULT_OK) return false;
+  int width = 390;
+  int height = 844;
+  const auto layout = [&] { return fixture::layout(context.get(), width, height); };
+  const auto resize = [&](int next_width, int next_height) {
+    width = next_width;
+    height = next_height;
+    ui.resize(width);
+    return layout();
+  };
+  const auto activate = [&](std::string_view name, std::uint32_t role = PLAINROOT_UI_WIDGET_BUTTON) {
+    return fixture::activate(root, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, role) && layout();
+  };
+  const auto state = [](const plainroot_ui_widget* widget, std::uint32_t expected) {
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    return plainroot_ui_widget_accessibility_v1(widget, &info) == PLAINROOT_UI_RESULT_OK &&
+        (info.state & expected) == expected;
+  };
+  constexpr auto area = PLAINROOT_UI_WIDGET_SCROLL_AREA;
+  const auto code_view = [&] { return fixture::named(root, "Generated code", area); };
+  const auto preview = [&] { return fixture::named(root, "Preview viewport", area); };
+  const auto toggle = [&] { return fixture::named(root, "Preview beside code", PLAINROOT_UI_WIDGET_BUTTON); };
+  const auto is_split = [&](bool expected) {
+    if (!state(code_view(), PLAINROOT_UI_WIDGET_STATE_SHOWING) ||
+        state(preview(), PLAINROOT_UI_WIDGET_STATE_SHOWING) != expected) {
+      std::cerr << "Unexpected pane visibility at " << width << " × " << height << '\n';
+      return false;
+    }
+    if (!expected) return true;
+    const auto preview_rect = widget_bounds(preview());
+    const auto code_rect = widget_bounds(code_view());
+    return preview_rect.width >= 400.0F && code_rect.width >= 400.0F &&
+        (direction == PLAINROOT_UI_TEXT_RTL ? preview_rect.x >= code_rect.x + code_rect.width
+                                         : code_rect.x >= preview_rect.x + preview_rect.width);
+  };
+  if (!resize(390, 844) || !activate("Code", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      !is_split(false) || state(toggle(), PLAINROOT_UI_WIDGET_STATE_SHOWING) || !resize(768, 1024) || !is_split(false) ||
+      !resize(1100, 768) || !is_split(false) ||
+      !activate("Widgets") || !is_split(true) || !activate("Widgets") || !is_split(false) ||
+      !resize(1151, 768) || !is_split(false) || !resize(1152, 768) || !is_split(true) ||
+      !resize(1366, 768) || !is_split(true) ||
+      !state(toggle(), PLAINROOT_UI_WIDGET_STATE_CHECKED)) {
+    std::cerr << "The split preference or pane widths are incorrect at " << width << " × " << height << '\n';
+    return false;
+  }
+
+  const auto key = [&](std::uint32_t keycode) {
+    for (const auto type : {PLAINROOT_UI_EVENT_KEY_DOWN, PLAINROOT_UI_EVENT_KEY_UP}) {
+      const plainroot_ui_event_v1 event{sizeof(event), type, keycode, 0, 0, 0};
+      if (plainroot_ui_context_handle_event_v1(context.get(), &event) != PLAINROOT_UI_RESULT_OK || !layout())
+        return false;
+    }
+    return true;
+  };
+  const auto focus = [](const plainroot_ui_widget* widget) {
+    return plainroot_ui_widget_accessibility_perform_action_v1(const_cast<plainroot_ui_widget*>(widget),
+        PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) == PLAINROOT_UI_RESULT_OK;
+  };
+  const auto sources = generate_views(design);
+  if (!sources) return false;
+  const auto range = std::ranges::find(sources->cpp_ranges, 2, &NodeSourceRange::node);
+  auto* code = const_cast<plainroot_ui_widget*>(code_view());
+  plainroot_ui_widget* text = nullptr;
+  std::size_t anchor = 0, cursor = 0;
+  if (range == sources->cpp_ranges.end()) return false;
+  const auto* widget = fixture::named(root, "Outer narrow – مرحبا", PLAINROOT_UI_WIDGET_CONTAINER);
+  if (!focus(widget) || !key(PLAINROOT_UI_KEY_ENTER)) {
+    std::cerr << "The visible widget in the split preview must accept keyboard selection\n";
+    return false;
+  }
+  if (plainroot_ui_code_block_get_text_widget_v1(code, &text) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_code_block_get_selection_v1(code, &anchor, &cursor) != PLAINROOT_UI_RESULT_OK ||
+      anchor != range->end || cursor != range->begin) {
+    std::cerr << "Selecting a widget in the split preview must select its generated code. Expected "
+              << range->begin << "–" << range->end << ", got " << cursor << "–" << anchor << '\n';
+    return false;
+  }
+  if (!focus(text)) {
+    std::cerr << "The generated source must remain focusable in the split layout\n";
+    return false;
+  }
+
+  auto* split = const_cast<plainroot_ui_widget*>(fixture::named(root, "Preview and code", PLAINROOT_UI_WIDGET_SPLIT_PANE));
+  if (plainroot_ui_split_pane_set_ratio_v1(split, 0.43F) != PLAINROOT_UI_RESULT_OK || !layout()) return false;
+  const auto original_width = widget_bounds(preview()).width;
+  auto* preview_scroll = const_cast<plainroot_ui_widget*>(preview());
+  float x = 0, y = 0;
+  if (plainroot_ui_scroll_area_set_content_scale_v1(preview_scroll, 1.25F) != PLAINROOT_UI_RESULT_OK || !layout() ||
+      plainroot_ui_scroll_area_set_offset_v1(preview_scroll, 0, 52) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_scroll_area_set_offset_v1(code, 0, 46) != PLAINROOT_UI_RESULT_OK || !layout() ||
+      !resize(768, 1024) || !is_split(false) || !resize(1366, 768) || !is_split(true) || code_view() != code ||
+      !state(text, PLAINROOT_UI_WIDGET_STATE_FOCUSED | PLAINROOT_UI_WIDGET_STATE_SHOWING) ||
+      plainroot_ui_code_block_get_selection_v1(code, &anchor, &cursor) != PLAINROOT_UI_RESULT_OK ||
+      anchor != range->end || cursor != range->begin ||
+      plainroot_ui_scroll_area_get_offset_v1(code, &x, &y) != PLAINROOT_UI_RESULT_OK || y != 46 ||
+      plainroot_ui_scroll_area_get_offset_v1(preview_scroll, &x, &y) != PLAINROOT_UI_RESULT_OK || y != 52 ||
+      std::abs(original_width - widget_bounds(preview()).width) > 0.5F) {
+    std::cerr << "Reflow must retain the code selection, focus, scroll offsets, and divider ratio\n";
+    return false;
+  }
+
+  if (!focus(fixture::named(root, "Viewport size", PLAINROOT_UI_WIDGET_BUTTON)) ||
+      !resize(390, 844) || !is_split(false) || !state(text, PLAINROOT_UI_WIDGET_STATE_FOCUSED) ||
+      !resize(1366, 768) || !is_split(true) || !activate("Inspect")) {
+    std::cerr << "Focus must return to Code when the viewport controls disappear\n";
+    return false;
+  }
+  auto* field = const_cast<plainroot_ui_widget*>(fixture::named(root, "Widget label", PLAINROOT_UI_WIDGET_TEXT_FIELD));
+  if (plainroot_ui_widget_set_text_v1(field, "Draft label", 11) != PLAINROOT_UI_RESULT_OK ||
+      !resize(768, 1024) || !is_split(false) || !state(field, PLAINROOT_UI_WIDGET_STATE_FOCUSED) ||
+      !resize(1366, 768) || !is_split(true) || !state(field, PLAINROOT_UI_WIDGET_STATE_FOCUSED)) {
+    std::cerr << "An open inspector must keep its focused field through both layouts\n";
+    return false;
+  }
+  const char* draft = nullptr;
+  std::uint32_t length = 0;
+  if (plainroot_ui_text_field_get_text_v1(field, &draft, &length) != PLAINROOT_UI_RESULT_OK ||
+      std::string_view(draft, length) != "Draft label" || !resize(768, 1024) || !activate("Close side sheet") ||
+      !state(text, PLAINROOT_UI_WIDGET_STATE_FOCUSED) || !resize(1366, 768) ||
+      !activate("Inspect") || !activate("Apply properties") ||
+      !activate("Close side sheet") || !fixture::named(root, "Draft label", PLAINROOT_UI_WIDGET_LABEL)) return false;
+
+  if (!activate("Preview beside code") || !is_split(false) ||
+      !resize(390, 844) || !is_split(false) || !resize(1366, 768) || !is_split(false) ||
+      !activate("Preview beside code") || !is_split(true)) return false;
+  plainroot_ui_theme_v1 theme{};
+  theme.struct_size = sizeof(theme);
+  if (plainroot_ui_theme_default_v1(PLAINROOT_UI_THEME_HIGH_CONTRAST, &theme) != PLAINROOT_UI_RESULT_OK) return false;
+  theme.font_size = 18;
+  return plainroot_ui_context_set_theme_v1(context.get(), &theme) == PLAINROOT_UI_RESULT_OK && layout() &&
+      is_split(true) && state(toggle(), PLAINROOT_UI_WIDGET_STATE_SHOWING) &&
+      state(fixture::named(root, "Viewport size", PLAINROOT_UI_WIDGET_BUTTON), PLAINROOT_UI_WIDGET_STATE_SHOWING) &&
+      state(fixture::named(root, "Export…", PLAINROOT_UI_WIDGET_BUTTON), PLAINROOT_UI_WIDGET_STATE_SHOWING);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -385,6 +529,10 @@ int main(int argc, char** argv) {
     }
     if (!check_problems(problems_path, markdown_problem_path, direction)) {
       std::cerr << "Problems must preserve drafts and return focus to the affected property at every reference size\n";
+      return 1;
+    }
+    if (!check_split_workspace(responsive_path, responsive, direction)) {
+      std::cerr << "Preview and Code must reflow together, preserving selection, focus, and property drafts\n";
       return 1;
     }
   }
@@ -736,9 +884,9 @@ int main(int argc, char** argv) {
   if (!export_action || widget_bounds(export_action).height <= 0 ||
       !fixture::named(language, "C++", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
       !lua || !act("Lua", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
-      widget_bounds(viewport).width > 0 || fixture::named(root, "Rendered design") ||
-      fixture::named(toolbar, "Viewport size", PLAINROOT_UI_WIDGET_BUTTON)) {
-    std::cerr << "Code should expose language selection and Export in the workspace toolbar\n";
+      widget_bounds(viewport).width != 600 || visual_bounds(viewport).width != 300 ||
+      !fixture::named(toolbar, "Viewport size", PLAINROOT_UI_WIDGET_BUTTON)) {
+    std::cerr << "Wide Code should expose language, export, and viewport controls while preserving preview zoom\n";
     return 1;
   }
   if (!fixture::activate(root, "Code", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,

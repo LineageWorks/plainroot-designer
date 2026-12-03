@@ -72,6 +72,7 @@ std::optional<unsigned> length_value(plainroot_ui_widget* input) {
 
 bool DesignerUi::build_viewport_controls(plainroot_ui_widget* parent) {
   auto* controls = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 4, 0);
+  viewport_tools_ = controls;
   if (!add_child(parent, controls) ||
       !add_menu_anchor(controls, viewport_menu_, _("Viewport size"), PLAINROOT_UI_ICON_DEVICES) ||
       !add_child(controls, icon_button(Command::rotate_viewport,

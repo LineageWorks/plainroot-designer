@@ -2996,3 +2996,11 @@ msgstr "אין בעיות בתצוגה הזאת."
 #: src/designer_problems.cpp:126
 msgid "Go to problem"
 msgstr "מעבר לבעיה"
+
+#: src/designer_layout.cpp:181
+msgid "Preview and code"
+msgstr "תצוגה מקדימה וקוד"
+
+#: src/designer_layout.cpp:238
+msgid "Preview beside code"
+msgstr "תצוגה מקדימה לצד הקוד"

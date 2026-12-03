@@ -571,6 +571,8 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
 bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   auto* edge = plainroot_ui_alignment_create_v1(
       context_, PLAINROOT_UI_ALIGN_END, PLAINROOT_UI_ALIGN_STRETCH, 0);
+  sheet_anchor_ = edge;
+  sheet_parent_ = parent;
   sheet_surface_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
   auto* header_pad = plainroot_ui_padding_create_v1(context_, 16, 8, 8, 8, 0);
   auto* header = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8, 0);
@@ -692,6 +694,7 @@ void DesignerUi::show_sheet(Sheet page) {
   const bool problems = page == Sheet::problems;
   if ((problems ? !workspace_visible() : !preview_visible()) ||
       (page == Sheet::properties && !selected_node()) || (problems && !refresh_problems())) return;
+  if (!place_sheet_in_preview(!problems)) return;
   cancel_drag();
   const bool properties = page == Sheet::properties;
   const bool application = page == Sheet::application;
@@ -740,6 +743,11 @@ void DesignerUi::dismiss_sheet(bool restore_focus) {
   if (return_to_file) update_component_actions();
   if (restore_focus) {
     (void)plainroot_ui_widget_set_visible_transition_v1(sheet_surface_, 0, &sheet_motion);
+    if ((trigger == Command::inspect || trigger == Command::view_settings) &&
+        !preview_visible() && workspace_view_ == WorkspaceView::code && focus_code_pane()) {
+      inspect_origin_ = 0;
+      return;
+    }
     if (trigger == Command::inspect && inspect_origin_) {
       focus_inspected_row();
       return;

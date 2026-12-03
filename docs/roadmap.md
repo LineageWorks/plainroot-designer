@@ -532,6 +532,21 @@ space, preserve focus on resize, and use shared Material 3 theme tokens.
 [Material 3 components](https://m3.material.io/components) ·
 [Adaptive window guidance](https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes)
 
+Code uses the native split pane with Preview at the logical start when the
+workspace can give each pane 400 logical units plus a 12-unit divider. The
+**Preview beside code** toggle restores the full-width source view. Narrowing
+the window keeps the Code selection, scroll offsets, divider ratio, and open
+Properties draft. Selecting a widget in the split Preview selects its source
+range. The workflow test covers 1151 and 1152 logical units with Widgets open,
+RTL ordering, keyboard focus, and a high-contrast theme with larger text.
+
+Staged checks with UI 0.37.2 and Toolkit 0.24.0 showed one Code pane in English
+and German at 390×844 and in Russian and Arabic at 768×1024. Arabic and Hebrew
+at 1366×768 showed two 507-unit panes, and the keyboard toggle preserved the
+same generated source widget. With Widgets open, the English run measured one
+811-unit Code pane at 1151×768 and two 400-unit panes at 1152×768.
+[Workflow test](../tests/design_workflow_test.cpp)
+
 **Acceptance.** Both generated versions run the same settings form. Replay the
 same keyboard and Apply actions against the sample state and compare the layout
 branches, widget roles, focus order, and host events. Verify that regenerating

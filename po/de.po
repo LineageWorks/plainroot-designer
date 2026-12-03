@@ -3013,3 +3013,11 @@ msgstr "Keine Probleme in dieser Ansicht."
 #: src/designer_problems.cpp:126
 msgid "Go to problem"
 msgstr "Zum Problem springen"
+
+#: src/designer_layout.cpp:181
+msgid "Preview and code"
+msgstr "Vorschau und Code"
+
+#: src/designer_layout.cpp:238
+msgid "Preview beside code"
+msgstr "Vorschau neben dem Code"

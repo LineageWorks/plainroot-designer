@@ -81,6 +81,11 @@ class DesignerUi {
   enum class WorkspaceView : std::uint32_t { preview, blueprint, code };
   enum class Sheet { closed, view_settings, properties, application, import_report, proposal, move, problems };
 
+  static constexpr float workspace_inset = 12.0F;
+  static constexpr float workspace_gap = 12.0F;
+  static constexpr float widgets_panel_width = 304.0F;
+  static constexpr float split_minimum_width = 400.0F;
+
   struct MenuAnchor {
     DesignerUi* owner = nullptr;
     plainroot_ui_widget* button = nullptr;
@@ -264,6 +269,9 @@ class DesignerUi {
   void update_responsive_indicator();
   void apply_viewport();
   void update_panes();
+  void update_workspace_views();
+  bool split_fits() const;
+  bool place_sheet_in_preview(bool in_preview);
   bool widgets_visible() const;
   bool workspace_visible() const;
   bool preview_visible() const;
@@ -296,6 +304,7 @@ class DesignerUi {
   static plainroot_ui_result_v1 code_review_input(void* data, plainroot_ui_widget* widget,
       const plainroot_ui_event_v1* event, std::uint8_t* handled);
   bool show_selected_code_range();
+  bool focus_code_pane();
   void show_widget_code();
   void reveal_code_widget();
   const std::vector<NodeSourceRange>& code_ranges() const;
@@ -355,6 +364,7 @@ class DesignerUi {
   static void outline_event(void* data, plainroot_ui_widget* tree, const plainroot_ui_tree_event_v1* event);
   static void view_selected(void* data, plainroot_ui_widget* widget);
   static void source_selected(void* data, plainroot_ui_widget* widget);
+  static void split_preview_toggled(void* data, plainroot_ui_widget* widget);
   static void panel_toggled(void* data, plainroot_ui_widget* widget);
   static void palette_changed(void* data, plainroot_ui_widget* widget);
   static void palette_activated(void* data, plainroot_ui_widget* widget);
@@ -395,7 +405,9 @@ class DesignerUi {
   plainroot_ui_widget* work_ = nullptr;
   plainroot_ui_widget* empty_state_ = nullptr;
   plainroot_ui_widget* workspace_column_ = nullptr;
-  plainroot_ui_widget* toolbar_views_ = nullptr;
+  plainroot_ui_widget* viewport_tools_ = nullptr;
+  plainroot_ui_widget* source_tools_ = nullptr;
+  plainroot_ui_widget* split_preview_toggle_ = nullptr;
   plainroot_ui_widget* view_modes_ = nullptr;
   plainroot_ui_widget* start_toggle_ = nullptr;
   plainroot_ui_widget* start_panel_ = nullptr;
@@ -419,7 +431,13 @@ class DesignerUi {
   plainroot_ui_widget* project_picker_ = nullptr;
   plainroot_ui_widget* project_settings_ = nullptr;
   plainroot_ui_widget* workspace_ = nullptr;
-  plainroot_ui_widget* workspace_views_ = nullptr;
+  plainroot_ui_widget* single_pane_ = nullptr;
+  plainroot_ui_widget* split_pane_ = nullptr;
+  plainroot_ui_widget* split_preview_host_ = nullptr;
+  plainroot_ui_widget* split_code_host_ = nullptr;
+  plainroot_ui_widget* preview_pane_ = nullptr;
+  plainroot_ui_widget* code_pane_ = nullptr;
+  plainroot_ui_widget* preview_sheet_host_ = nullptr;
   plainroot_ui_widget* blueprint_outline_ = nullptr;
   plainroot_ui_widget* drop_marker_ = nullptr;
   plainroot_ui_widget* responsive_indicator_ = nullptr;
@@ -436,6 +454,8 @@ class DesignerUi {
   plainroot_ui_widget* outline_scroll_ = nullptr;
   plainroot_ui_widget* outline_ = nullptr;
   plainroot_ui_widget* sheet_surface_ = nullptr;
+  plainroot_ui_widget* sheet_anchor_ = nullptr;
+  plainroot_ui_widget* sheet_parent_ = nullptr;
   plainroot_ui_widget* sheet_title_ = nullptr;
   plainroot_ui_widget* sheet_scroll_ = nullptr;
   plainroot_ui_widget* sheet_body_padding_ = nullptr;
@@ -602,8 +622,12 @@ class DesignerUi {
   bool editing_viewport_ = false;
   bool document_open_ = true;
   WorkWidth work_width_ = WorkWidth::wide;
+  WorkspaceView workspace_view_ = WorkspaceView::preview;
+  float window_width_ = 1200.0F;
   bool start_expanded_ = true;
   bool narrow_widgets_ = false;
+  bool split_preview_enabled_ = true;
+  bool split_active_ = false;
   Sheet sheet_ = Sheet::closed;
   bool updating_outline_ = false;
   bool show_lua_ = false;

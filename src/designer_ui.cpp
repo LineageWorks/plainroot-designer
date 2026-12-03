@@ -29,9 +29,11 @@ plainroot_toolkit_result_v1 DesignerUi::set_window(plainroot_toolkit_window* win
 }
 
 void DesignerUi::resize(float width) {
+  const bool was_split_available = split_fits();
+  window_width_ = width;
   const auto layout = width < 720 ? WorkWidth::compact
       : width < 1080 ? WorkWidth::medium : WorkWidth::wide;
-  if (work_width_ == layout) return;
+  if (work_width_ == layout && was_split_available == split_fits()) return;
   work_width_ = layout;
   if (layout == WorkWidth::compact && sheet_ == Sheet::properties) narrow_widgets_ = false;
   update_panes();
@@ -46,18 +48,11 @@ bool DesignerUi::workspace_visible() const {
 }
 
 bool DesignerUi::preview_visible() const {
-  std::uint32_t page = 0;
-  return workspace_visible() &&
-      plainroot_ui_view_switcher_get_active_v1(workspace_views_, &page) == PLAINROOT_UI_RESULT_OK &&
-      page == 0;
+  return workspace_visible() && (workspace_view_ != WorkspaceView::code || split_active_);
 }
 
 bool DesignerUi::blueprint_visible() const {
-  std::int32_t view = 0;
-  std::uint32_t has_view = 0;
-  return preview_visible() &&
-      plainroot_ui_button_group_get_value_v1(view_modes_, &view, &has_view) == PLAINROOT_UI_RESULT_OK &&
-      has_view && view == static_cast<int>(WorkspaceView::blueprint);
+  return workspace_visible() && workspace_view_ == WorkspaceView::blueprint;
 }
 
 void DesignerUi::update_panes() {
@@ -75,10 +70,10 @@ void DesignerUi::update_panes() {
     dismiss_sheet(false);
   }
   (void)plainroot_ui_widget_set_flex_v1(workspace_column_, show_workspace ? 1.0F : 0.0F);
-  (void)plainroot_ui_widget_set_visible_v1(toolbar_views_, show_workspace);
   (void)plainroot_ui_widget_set_visible_v1(view_modes_, show_workspace);
   (void)plainroot_ui_widget_set_visible_v1(buttons_[static_cast<std::size_t>(Command::show_problems)], show_workspace);
   (void)plainroot_ui_widget_set_visible_v1(workspace_, show_workspace);
+  update_workspace_views();
   update_component_actions();
   (void)plainroot_ui_icon_button_set_checked_v1(start_toggle_, start);
 }
@@ -144,11 +139,7 @@ void DesignerUi::outlines_changed(void* data, plainroot_ui_widget* widget) {
   std::uint32_t selected = 0;
   if (plainroot_ui_chip_get_selected_v1(widget, &selected) != PLAINROOT_UI_RESULT_OK) return;
   self.cancel_drag();
-  std::int32_t view = 0;
-  std::uint32_t has_view = 0;
-  (void)plainroot_ui_button_group_get_value_v1(self.view_modes_, &view, &has_view);
-  self.preview_.set_show_outlines(selected != 0 ||
-      (has_view && view == static_cast<int>(WorkspaceView::blueprint)));
+  self.preview_.set_show_outlines(selected != 0 || self.workspace_view_ == WorkspaceView::blueprint);
 }
 
 void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
@@ -158,21 +149,22 @@ void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
   if (plainroot_ui_button_group_get_value_v1(widget, &selected, &has_value) != PLAINROOT_UI_RESULT_OK ||
       !has_value)
     return;
-  const bool blueprint = selected == static_cast<int>(WorkspaceView::blueprint);
-  const auto page = selected == static_cast<int>(WorkspaceView::code) ? 1U : 0U;
-  if (plainroot_ui_view_switcher_set_active_v1(self.workspace_views_, page) != PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_view_switcher_set_active_v1(self.toolbar_views_, page) != PLAINROOT_UI_RESULT_OK)
-    return;
+  const auto view = static_cast<WorkspaceView>(selected);
+  const bool entered_code = view == WorkspaceView::code && self.workspace_view_ != WorkspaceView::code;
+  self.workspace_view_ = view;
   self.cancel_drag();
+  const bool blueprint = view == WorkspaceView::blueprint;
   (void)plainroot_ui_widget_set_visible_v1(self.blueprint_outline_, blueprint);
   std::uint32_t outlines = 0;
   (void)plainroot_ui_chip_get_selected_v1(self.outlines_, &outlines);
   self.preview_.set_show_outlines(blueprint || outlines != 0);
-  if (page != 0) {
+  if (entered_code) {
     self.close_viewport_menus();
     self.dismiss_sheet(false);
+  } else if (view != WorkspaceView::code) self.close_code_review(false);
+  self.update_workspace_views();
+  if (entered_code)
     (void)self.show_selected_code_range();
-  } else self.close_code_review(false);
   self.update_component_actions();
 }
 
@@ -213,13 +205,24 @@ bool DesignerUi::show_selected_code_range() {
       plainroot_ui_code_block_select_range_v1(code_, range->end, range->begin) == PLAINROOT_UI_RESULT_OK;
 }
 
+bool DesignerUi::focus_code_pane() {
+  plainroot_ui_widget* text = nullptr;
+  auto* block = code_review_ ? code_review_block_ : code_;
+  float x = 0.0F, y = 0.0F;
+  if (plainroot_ui_code_block_get_text_widget_v1(block, &text) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_scroll_area_get_offset_v1(block, &x, &y) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_accessibility_perform_action_v1(text, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) !=
+          PLAINROOT_UI_RESULT_OK) return false;
+  // The selectable text is taller than its viewport. Focusing it must keep the source position.
+  (void)plainroot_ui_scroll_area_set_offset_v1(block, x, y);
+  return true;
+}
+
 void DesignerUi::show_widget_code() {
   if (plainroot_ui_button_group_set_value_v1(view_modes_, static_cast<int>(WorkspaceView::code)) !=
       PLAINROOT_UI_RESULT_OK) return;
   view_selected(this, view_modes_);
-  plainroot_ui_widget* text = nullptr;
-  if (plainroot_ui_code_block_get_text_widget_v1(code_, &text) == PLAINROOT_UI_RESULT_OK)
-    (void)plainroot_ui_widget_accessibility_perform_action_v1(text, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  (void)focus_code_pane();
 }
 
 void DesignerUi::reveal_code_widget() {
