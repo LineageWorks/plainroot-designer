@@ -114,6 +114,26 @@ int main(int argc, char** argv) {
     std::cerr << "Could not activate " << name << '\n';
     return false;
   };
+  const auto palette_named = [root](std::string_view name) {
+    return fixture::named(fixture::named(root, "Widget palette", PLAINROOT_UI_WIDGET_SCROLL_AREA),
+                          name, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  };
+  const auto palette_act = [root, &context](std::string_view name) {
+    const auto* palette = fixture::named(root, "Widget palette", PLAINROOT_UI_WIDGET_SCROLL_AREA);
+    return fixture::activate(palette, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                             PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) &&
+        fixture::layout(context.get(), 1366, 768);
+  };
+  const auto outline_named = [root](std::string_view name) {
+    return fixture::named(fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX),
+                          name, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  };
+  const auto outline_act = [root, &context](std::string_view name) {
+    const auto* outline = fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX);
+    return fixture::activate(outline, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                             PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) &&
+        fixture::layout(context.get(), 1366, 768);
+  };
   const auto menu_command = [&act, &context](std::string_view name,
       std::initializer_list<std::uint32_t> keys) {
     if (!act(name, PLAINROOT_UI_WIDGET_BUTTON)) return false;
@@ -186,28 +206,42 @@ int main(int argc, char** argv) {
       !fixture::named(root, "Navigation and menus") || !fixture::named(root, "Layout") ||
       plainroot_ui_context_insert_text_v1(context.get(), "image", 5) != PLAINROOT_UI_RESULT_OK ||
       !fixture::layout(context.get(), 1366, 768) ||
-      !fixture::named(root, "Image", PLAINROOT_UI_WIDGET_BUTTON) || fixture::named(root, "Inputs") ||
+      !palette_named("Image") || fixture::named(root, "Inputs") ||
+      !fixture::activate(fixture::named(root, "Widget palette", PLAINROOT_UI_WIDGET_SCROLL_AREA), "Image",
+                         PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) ||
+      !key(PLAINROOT_UI_KEY_DOWN) ||
+      plainroot_ui_widget_accessibility_v1(palette_named("Image"), &add_info) != PLAINROOT_UI_RESULT_OK ||
+      !(add_info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) ||
+      !fixture::activate(root, "Search widgets", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+                         PLAINROOT_UI_WIDGET_TEXT_FIELD) ||
       !key(PLAINROOT_UI_KEY_SELECT_ALL) || !key(PLAINROOT_UI_KEY_BACKSPACE) ||
       plainroot_ui_context_insert_text_v1(context.get(), "layout", 6) != PLAINROOT_UI_RESULT_OK ||
-      !fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "Row", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !fixture::layout(context.get(), 1366, 768) || !palette_named("Row") ||
       fixture::named(root, "Inputs") || !key(PLAINROOT_UI_KEY_SELECT_ALL) || !key(PLAINROOT_UI_KEY_BACKSPACE)) {
-    std::cerr << "Palette categories and search must include all widget types\n";
+    std::cerr << "Palette categories and search must include all widget types: "
+              << "image=" << bool(palette_named("Image")) << " row=" << bool(palette_named("Row"))
+              << " inputs=" << bool(fixture::named(root, "Inputs")) << '\n';
     return 1;
   }
   if (plainroot_ui_context_insert_text_v1(context.get(), "LAB", 3) != PLAINROOT_UI_RESULT_OK ||
-      !fixture::layout(context.get(), 1366, 768) || fixture::named(root, "Switch", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !fixture::layout(context.get(), 1366, 768) || palette_named("Switch") ||
       !fixture::named(root, "Text and media") || fixture::named(root, "Inputs") ||
-      !fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !palette_named("Label") ||
       plainroot_ui_context_insert_text_v1(context.get(), "z", 1) != PLAINROOT_UI_RESULT_OK ||
       !fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "No matching widgets.") ||
       !key(PLAINROOT_UI_KEY_BACKSPACE) || !key(PLAINROOT_UI_KEY_BACKSPACE) ||
       !key(PLAINROOT_UI_KEY_BACKSPACE) || !key(PLAINROOT_UI_KEY_BACKSPACE) ||
-      !tab_to("Label", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !tab_to("Label", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) ||
+      !key(PLAINROOT_UI_KEY_DOWN) ||
+      plainroot_ui_widget_accessibility_v1(palette_named("Paragraph"), &add_info) != PLAINROOT_UI_RESULT_OK ||
+      !(add_info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) ||
+      !fixture::named(root, "Add widget", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !key(PLAINROOT_UI_KEY_UP) ||
       !key(PLAINROOT_UI_KEY_ENTER) || fixture::named(root, "Add widget", PLAINROOT_UI_WIDGET_BUTTON)) {
     std::cerr << "The empty canvas should lead to keyboard search and insertion\n";
     return 1;
   }
-  const auto* added_row = fixture::named(root, "Label", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  const auto* added_row = outline_named("Label");
   plainroot_ui_accessibility_info_v1 added_info{};
   added_info.struct_size = sizeof(added_info);
   if (plainroot_ui_widget_accessibility_v1(added_row, &added_info) != PLAINROOT_UI_RESULT_OK ||
@@ -369,8 +403,8 @@ int main(int argc, char** argv) {
     std::cerr << "Keyboard switching should return to Preview and preserve the viewport\n";
     return 1;
   }
-  const auto* first = fixture::named(root, "Appearance", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
-  const auto* second = fixture::named(root, "Text field", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  const auto* first = outline_named("Appearance");
+  const auto* second = outline_named("Text field");
   if (!drag(context.get(), second, first, 0.25F) || !save()) return 1;
   auto reordered = read_design_file(path);
   auto moved = reordered ? decode_document(*reordered) : std::nullopt;
@@ -379,13 +413,13 @@ int main(int argc, char** argv) {
     std::cerr << "Dragging an outline row must reorder the existing nodes\n";
     return 1;
   }
-  first = fixture::named(root, "Appearance", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+  first = outline_named("Appearance");
   auto* palette = const_cast<plainroot_ui_widget*>(
       fixture::named(root, "Widget palette", PLAINROOT_UI_WIDGET_SCROLL_AREA));
   if (plainroot_ui_scroll_area_set_offset_v1(palette, 0, 0) != PLAINROOT_UI_RESULT_OK ||
       !fixture::layout(context.get(), 1366, 768)) return 1;
-  const auto* palette_button = fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON);
-  if (!drag(context.get(), palette_button, first, 0.25F) || !save()) return 1;
+  const auto* palette_item = palette_named("Label");
+  if (!drag(context.get(), palette_item, first, 0.25F) || !save()) return 1;
   reordered = read_design_file(path);
   moved = reordered ? decode_document(*reordered) : std::nullopt;
   if (!moved || moved->nodes.size() != 6 || moved->nodes[0].label != "Label" ||
@@ -514,8 +548,8 @@ int main(int argc, char** argv) {
   ui.open(nested_path);
   if (!fixture::layout(context.get(), 1366, 768) ||
       !act("Add widget", PLAINROOT_UI_WIDGET_BUTTON) ||
-      !act("Row", PLAINROOT_UI_WIDGET_BUTTON) || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) ||
-      !act("Switch", PLAINROOT_UI_WIDGET_BUTTON) || !click_preview("Label") || !save()) {
+      !palette_act("Row") || !palette_act("Label") ||
+      !palette_act("Switch") || !click_preview("Label") || !save()) {
     std::cerr << "The palette must insert relative to a selected layout or widget\n";
     return 1;
   }
@@ -526,7 +560,7 @@ int main(int argc, char** argv) {
     std::cerr << "The saved row must contain its two authored children\n";
     return 1;
   }
-  if (!act("Row", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) || !act("Inspect selection") ||
+  if (!outline_act("Row") || !act("Inspect selection") ||
       !fixture::named(root, "Spacing", PLAINROOT_UI_WIDGET_TEXT_FIELD) ||
       !set_dimension("Spacing", "257") || !act("Apply properties") ||
       !fixture::named(root, "Enter a whole number from 0 to 256.") ||
@@ -549,7 +583,7 @@ int main(int argc, char** argv) {
         text.data(), static_cast<std::uint32_t>(text.size())) == PLAINROOT_UI_RESULT_OK;
   };
   if (!fixture::layout(context.get(), 1366, 768) ||
-      !act("Text area", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !palette_act("Text area") || !act("Inspect selection") ||
       !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "A\né") ||
       !set_property("Maximum text bytes", PLAINROOT_UI_WIDGET_TEXT_FIELD, "3") ||
       !act("Apply properties") || !fixture::named(root, "The text exceeds the byte limit.") ||
@@ -557,12 +591,12 @@ int main(int argc, char** argv) {
       !set_property("Visible lines", PLAINROOT_UI_WIDGET_TEXT_FIELD, "5") ||
       !set_property("Placeholder", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Add notes") ||
       !act("Apply properties") || !act("Close side sheet") ||
-      !act("Paragraph", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !palette_act("Paragraph") || !act("Inspect selection") ||
       !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "First line\tSecond line") ||
       !act("Apply properties") || !fixture::named(root, "Use spaces and line breaks in paragraph text.") ||
       !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "First line\nSecond line") ||
       !act("Apply properties") || !act("Close side sheet") ||
-      !act("Code block", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !palette_act("Code block") || !act("Inspect selection") ||
       !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "\treturn 0;") ||
       !act("Apply properties") || !fixture::named(root, "Enter source code using spaces and line breaks.") ||
       !set_property("Text", PLAINROOT_UI_WIDGET_TEXT_AREA, "int main() {\n    return 0;\n}") ||
@@ -593,7 +627,7 @@ int main(int argc, char** argv) {
   const auto progress_path = (temporary.path / "progress.json").string();
   if (write_design_file(progress_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(progress_path);
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Progress indicator", PLAINROOT_UI_WIDGET_BUTTON) ||
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Progress indicator") ||
       !act("Inspect selection") || !set_property("Initial percentage", PLAINROOT_UI_WIDGET_TEXT_FIELD, "101") ||
       !act("Apply properties") || !fixture::named(root, "Enter a whole number from 0 to 100.") ||
       !set_property("Initial percentage", PLAINROOT_UI_WIDGET_TEXT_FIELD, "45") ||
@@ -617,7 +651,7 @@ int main(int argc, char** argv) {
   const auto attachments_path = (temporary.path / "attachments.json").string();
   if (write_design_file(attachments_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(attachments_path);
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Button", PLAINROOT_UI_WIDGET_BUTTON) ||
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Button") ||
       !act("Inspect selection") ||
       !set_property("Tooltip details", PLAINROOT_UI_WIDGET_TEXT_AREA, "Reports include notes.") ||
       !act("Apply properties") || !fixture::named(root, "Enter a single line of tooltip text or a title.") ||
@@ -648,7 +682,7 @@ int main(int argc, char** argv) {
   const auto icon_path = (temporary.path / "icon-actions.json").string();
   if (write_design_file(icon_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(icon_path);
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Floating action button", PLAINROOT_UI_WIDGET_BUTTON) ||
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Floating action button") ||
       !act("Inspect selection")) return 1;
   auto* icon = const_cast<plainroot_ui_widget*>(fixture::named(root, "Bundled icon", PLAINROOT_UI_WIDGET_DROPDOWN));
   auto* fab_size = const_cast<plainroot_ui_widget*>(fixture::named(root, "FAB size", PLAINROOT_UI_WIDGET_DROPDOWN));
@@ -668,7 +702,7 @@ int main(int argc, char** argv) {
       !fixture::named(root, "Create", PLAINROOT_UI_WIDGET_BUTTON) ||
       fixture::activate(root, "Create", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, PLAINROOT_UI_WIDGET_BUTTON)) return 1;
 
-  if (!act("Split button", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+  if (!palette_act("Split button") || !act("Inspect selection") ||
       !set_property("Action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "project.publish") ||
       !set_property("Secondary action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "project.publish") ||
       !act("Apply properties") || !fixture::named(root, "Choose a different secondary action ID.") ||
@@ -690,7 +724,7 @@ int main(int argc, char** argv) {
     const auto form_path = (temporary.path / "form-fields.json").string();
     if (write_design_file(form_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
     ui.open(form_path);
-    if (!fixture::layout(context.get(), 1366, 768) || !act("Form field", PLAINROOT_UI_WIDGET_BUTTON) ||
+    if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Form field") ||
         !act("Inspect selection") || !save()) {
       std::cerr << "The palette must create a form field ready to inspect\n";
       return 1;
@@ -736,14 +770,14 @@ int main(int argc, char** argv) {
     const auto paging_path = (temporary.path / "paging.json").string();
     if (write_design_file(paging_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
     ui.open(paging_path);
-    if (!fixture::layout(context.get(), 1366, 768) || !act("Pagination", PLAINROOT_UI_WIDGET_BUTTON) ||
+    if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Pagination") ||
         !act("Inspect selection") || !set_property("Page count", PLAINROOT_UI_WIDGET_TEXT_FIELD, "2") ||
         !set_property("Initial page index", PLAINROOT_UI_WIDGET_TEXT_FIELD, "2") || !act("Apply properties") ||
         !fixture::named(root, "Use zero for an empty pagination or an index below the page count.") ||
         !set_property("Initial page index", PLAINROOT_UI_WIDGET_TEXT_FIELD, "1") ||
         !set_property("Previous button label", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Back a page") ||
         !act("Apply properties") || !act("Close side sheet") ||
-        !act("Carousel", PLAINROOT_UI_WIDGET_BUTTON) || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+        !palette_act("Carousel") || !palette_act("Label") || !save()) {
       std::cerr << "Authoring must validate the page bounds and add ordered carousel slides\n";
       return 1;
     }
@@ -753,7 +787,7 @@ int main(int argc, char** argv) {
         authored->nodes[0].page_index != 1 || authored->nodes[0].page_count != 2 ||
         authored->nodes[0].previous_label != "Back a page" || authored->nodes[1].kind != Kind::carousel ||
         authored->nodes[3].parent != authored->nodes[1].id ||
-        !act("Carousel", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) || !act("Inspect selection")) return 1;
+        !outline_act("Carousel") || !act("Inspect selection")) return 1;
     auto* initial = const_cast<plainroot_ui_widget*>(fixture::named(root, "Initial page", PLAINROOT_UI_WIDGET_DROPDOWN));
     if (plainroot_ui_dropdown_set_value_v1(initial, authored->nodes[3].id) != PLAINROOT_UI_RESULT_OK ||
         !set_property("Previous button label", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Previous slide") ||
@@ -764,7 +798,7 @@ int main(int argc, char** argv) {
     uint32_t index = 0, count = 0;
     if (plainroot_ui_carousel_get_active_v1(carousel, &index, &count) != PLAINROOT_UI_RESULT_OK ||
         index != 1 || count != 2 || fixture::activate(carousel, "Previous slide") ||
-        !act("Slide", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) ||
+        !outline_act("Slide") ||
         plainroot_ui_carousel_get_active_v1(carousel, &index, &count) != PLAINROOT_UI_RESULT_OK || index != 0) {
       std::cerr << "Preview must reopen the chosen slide and reveal outline selection with inert controls\n";
       return 1;
@@ -775,8 +809,8 @@ int main(int argc, char** argv) {
     const auto chips_path = (temporary.path / "chips.json").string();
     if (write_design_file(chips_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
     ui.open(chips_path);
-    if (!fixture::layout(context.get(), 1366, 768) || !act("Assist chip", PLAINROOT_UI_WIDGET_BUTTON) ||
-        !act("Suggestion chip", PLAINROOT_UI_WIDGET_BUTTON) || !act("Filter chip", PLAINROOT_UI_WIDGET_BUTTON) ||
+    if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Assist chip") ||
+        !palette_act("Suggestion chip") || !palette_act("Filter chip") ||
         !act("Inspect selection")) return 1;
     const auto set_switch = [&](std::string_view name, uint32_t selected) {
       auto* input = const_cast<plainroot_ui_widget*>(fixture::named(root, name, PLAINROOT_UI_WIDGET_SWITCH));
@@ -784,7 +818,7 @@ int main(int argc, char** argv) {
     };
     if (!set_switch("Initially selected", 1) || !set_switch("Show selection indicator", 0) ||
         !act("Apply properties") || !act("Close side sheet") ||
-        !act("Input chip", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !palette_act("Input chip") || !act("Inspect selection") ||
         !set_property("Action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "item.remove") ||
         !act("Apply properties") || !act("Close side sheet") || !save()) {
       std::cerr << "The chip inspector must preserve authored filter and removal settings\n";
@@ -820,14 +854,14 @@ int main(int argc, char** argv) {
       return plainroot_ui_dropdown_set_value_v1(input, value) == PLAINROOT_UI_RESULT_OK;
     };
     if (!fixture::layout(context.get(), 1366, 768) ||
-        !act("Date picker", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !palette_act("Date picker") || !act("Inspect selection") ||
         !set("Starting value", "2025-02-29") || !act("Apply properties") ||
         !fixture::named(root, "Enter a date as YYYY-MM-DD.") ||
         !set("Starting value", "2024-02-29") || !set("Minimum value", "2024-02-28") ||
         !set("Maximum value", "2024-03-01") || !set("Today marker (YYYY-MM-DD)", "2024-02-28") ||
         !choose("Calendar", 1) || !choose("First weekday", 2) ||
         !act("Apply properties") || !act("Close side sheet") ||
-        !act("Time picker", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !palette_act("Time picker") || !act("Inspect selection") ||
         !set("Starting value", "13:45") || !set("Minimum value", "14:00") ||
         !act("Apply properties") || !fixture::named(root, "Enter a starting value within the limits.") ||
         !set("Minimum value", "13:30") || !set("Maximum value", "14:15") ||
@@ -880,13 +914,13 @@ int main(int argc, char** argv) {
     if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
     ui.open(path);
     if (!fixture::layout(context.get(), 1366, 768) ||
-        !act("Link", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !palette_act("Link") || !act("Inspect selection") ||
         !set_property("Action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "https://example.test/") ||
         !act("Apply properties") ||
         !fixture::named(root, "Use lowercase letters, digits, dots, underscores, or hyphens.") ||
         !set_property("Action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "guide.open") ||
         !act("Apply properties") || !act("Close side sheet") ||
-        !act("Rich text", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !palette_act("Rich text") || !act("Inspect selection") ||
         !set_property("Span text", PLAINROOT_UI_WIDGET_TEXT_AREA, "Use ") ||
         !act("Add span")) {
       std::cerr << "Link authoring must validate host action names and rich text must add an editable span\n";
@@ -931,13 +965,13 @@ int main(int argc, char** argv) {
       return set_property(name, PLAINROOT_UI_WIDGET_TEXT_FIELD, text);
     };
     if (!fixture::layout(context.get(), 1366, 768) ||
-        !act("Image", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !palette_act("Image") || !act("Inspect selection") ||
         !field("Image resource ID", "../asset.png") || !act("Apply properties") ||
         !fixture::named(root, "Start with a letter or underscore. Use letters, digits, and underscores.") ||
         !field("Image resource ID", "hero") || !field("Image width", "256") ||
         !field("Image height", "112") || !choose("Image fit", 1) ||
         !act("Apply properties") || !act("Close side sheet") ||
-        !act("Icon", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !palette_act("Icon") || !act("Inspect selection") ||
         !choose("Bundled icon", PLAINROOT_UI_ICON_ARROW_BACK) || !field("Icon size", "40") ||
         !choose("Icon color", 1) || !act("Decorative", PLAINROOT_UI_WIDGET_SWITCH) ||
         !act("Apply properties") || !act("Close side sheet") || !save()) {
@@ -975,11 +1009,11 @@ int main(int argc, char** argv) {
           act("Apply properties") && act("Close side sheet");
     };
     if (!fixture::layout(context.get(), 1366, 768) ||
-        !act("List item", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !palette_act("List item") ||
         !fixture::named(root, "Select a list to add an item.") ||
-        !act("List", PLAINROOT_UI_WIDGET_BUTTON) || !edit_item("First task", 2) ||
-        !act("Checkbox", PLAINROOT_UI_WIDGET_BUTTON) ||
-        !act("List item", PLAINROOT_UI_WIDGET_BUTTON) || !edit_item("Second task", 3) ||
+        !palette_act("List") || !edit_item("First task", 2) ||
+        !palette_act("Checkbox") ||
+        !palette_act("List item") || !edit_item("Second task", 3) ||
         !act("Move up") || !undo() || !redo() || !save()) {
       std::cerr << "List authoring must constrain item placement, edit variants, and undo reorder\n";
       return 1;
@@ -1013,7 +1047,7 @@ int main(int argc, char** argv) {
       return set_property(name, PLAINROOT_UI_WIDGET_TEXT_FIELD, text);
     };
     if (!fixture::layout(context.get(), 1366, 768) ||
-        !act("Table", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection")) {
+        !palette_act("Table") || !act("Inspect selection")) {
       std::cerr << "The table palette action must open an inspectable native table\n";
       return 1;
     }
@@ -1066,12 +1100,12 @@ int main(int argc, char** argv) {
       return set_property(name, PLAINROOT_UI_WIDGET_TEXT_FIELD, text);
     };
     if (!fixture::layout(context.get(), 1366, 768) ||
-        !act("Row selection", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !palette_act("Row selection") ||
         !fixture::named(root, "Select a repeat template to add row selection.") ||
-        !act("Repeat", PLAINROOT_UI_WIDGET_BUTTON) || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !palette_act("Repeat") || !palette_act("Label") ||
         !act("Inspect selection") || !field("Widget label", "Sample task") ||
         !field("Model field ID", "title") || !act("Apply properties") || !act("Close side sheet") ||
-        !act("Row selection", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !palette_act("Row selection") || !act("Inspect selection") ||
         !field("Model field ID", "title") || !act("Apply properties") ||
         !fixture::named(root, "Use different field IDs for text and selection.") ||
         !field("Model field ID", "selected") || !act("Checked in preview", PLAINROOT_UI_WIDGET_SWITCH) ||
@@ -1109,7 +1143,7 @@ int main(int argc, char** argv) {
       return set_property(name, PLAINROOT_UI_WIDGET_TEXT_FIELD, text);
     };
     if (!fixture::layout(context.get(), 1366, 768) ||
-        !act("Navigation drawer", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+        !palette_act("Navigation drawer") || !act("Inspect selection") ||
         !act("Add option") || !field("Route ID", "workspace") || !act("Apply properties") ||
         !fixture::named(root, "Each destination needs a unique route ID.") ||
         !field("Route ID", "settings") || !field("Option label", "Settings") ||
@@ -1135,13 +1169,13 @@ int main(int argc, char** argv) {
     const auto path = (temporary.path / "app_bar.json").string();
     if (write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
     ui.open(path);
-    const auto add = [&](std::string_view name) { return act(name, PLAINROOT_UI_WIDGET_BUTTON); };
+    const auto add = [&](std::string_view name) { return palette_act(name); };
     const auto add_successfully = [&](std::string_view name) {
       if (add(name) && fixture::named(root, "Widget added.")) return true;
       std::cerr << "Could not add " << name << " to the outline\n";
       return false;
     };
-    const auto select = [&](std::string_view name) { return act(name, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION); };
+    const auto select = [&](std::string_view name) { return outline_act(name); };
     if (!fixture::layout(context.get(), 1366, 768) || !add("Menu item") ||
         !fixture::named(root, "Select a menu or submenu to add an entry.") ||
         !add_successfully("App bar") || !add_successfully("App bar action") || !add_successfully("Action menu") ||
@@ -1180,7 +1214,7 @@ int main(int argc, char** argv) {
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Dropdown", PLAINROOT_UI_WIDGET_BUTTON) ||
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Dropdown") ||
       !act("Inspect selection") || !act("Add option") ||
       !set_property("Option label", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Development") ||
       !set_property("Option value", PLAINROOT_UI_WIDGET_TEXT_FIELD, "2") ||
@@ -1223,7 +1257,7 @@ int main(int argc, char** argv) {
   ui.open(choices_path);
   if (!fixture::layout(context.get(), 1366, 768)) return 1;
   for (const auto* caption : {"Radio group", "List box", "Button group"}) {
-    if (!act(caption, PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection")) return 1;
+    if (!palette_act(caption) || !act("Inspect selection")) return 1;
     auto* initial = const_cast<plainroot_ui_widget*>(
         fixture::named(root, "Initial option", PLAINROOT_UI_WIDGET_DROPDOWN));
     auto* icon = const_cast<plainroot_ui_widget*>(fixture::named(root, "Option icon", PLAINROOT_UI_WIDGET_DROPDOWN));
@@ -1265,12 +1299,12 @@ int main(int argc, char** argv) {
   const auto fields_path = (temporary.path / "field-variants.json").string();
   if (write_design_file(fields_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(fields_path);
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Search field", PLAINROOT_UI_WIDGET_BUTTON) ||
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Search field") ||
       !act("Inspect selection") || !set_property("Initial text", PLAINROOT_UI_WIDGET_TEXT_FIELD, "draft") ||
       !set_property("Placeholder", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Search by name") ||
       !set_property("Enter action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "workspace.find") ||
       !act("Apply properties") || !act("Close side sheet") ||
-      !act("Password field", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !palette_act("Password field") || !act("Inspect selection") ||
       fixture::named(root, "Initial text", PLAINROOT_UI_WIDGET_TEXT_FIELD) ||
       !set_property("Placeholder", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Enter an access code") ||
       !set_property("Enter action ID", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Bad ID") ||
@@ -1302,14 +1336,14 @@ int main(int argc, char** argv) {
     const auto* preview = fixture::named(root, "Rendered design");
     return widget_bounds(fixture::named(preview, "Label", PLAINROOT_UI_WIDGET_LABEL)).height;
   };
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) ||
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Label") ||
       !act("Inspect selection")) return 1;
   const auto default_height = preview_label_height();
   if (default_height <= 0 || !select_next("Typography") || !select_next("Type size") ||
       preview_label_height() != default_height || !act("Apply properties") ||
       preview_label_height() <= default_height || !act("Close side sheet") ||
       !undo() || preview_label_height() != default_height || !redo() ||
-      preview_label_height() <= default_height || !act("Button", PLAINROOT_UI_WIDGET_BUTTON) ||
+      preview_label_height() <= default_height || !palette_act("Button") ||
       !act("Inspect selection") || !select_next("Button style") || !select_next("Button style") ||
       !act("Apply properties") || !act("Close side sheet") || !save()) {
     std::cerr << "Typography and style must be editable, previewed on Apply, and undoable\n";
@@ -1339,10 +1373,10 @@ int main(int argc, char** argv) {
     return plainroot_ui_checkbox_get_checked_v1(checkbox, &checked) == PLAINROOT_UI_RESULT_OK &&
         checked == expected;
   };
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Card", PLAINROOT_UI_WIDGET_BUTTON) ||
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Card") ||
       !act("Inspect selection") || !select_next("Card style") || !select_next("Card style") ||
       !set_dimension("Flex weight", "002") || !act("Apply properties") || !act("Close side sheet") ||
-      !act("Checkbox", PLAINROOT_UI_WIDGET_BUTTON) || !checkbox_preview_is(0) ||
+      !palette_act("Checkbox") || !checkbox_preview_is(0) ||
       !act("Inspect selection") || !act("Initially checked", PLAINROOT_UI_WIDGET_SWITCH) ||
       !act("Apply properties") || !checkbox_preview_is(1) || !act("Close side sheet") ||
       !undo() || !checkbox_preview_is(0) || !redo() || !checkbox_preview_is(1) || !save()) {
@@ -1362,14 +1396,14 @@ int main(int argc, char** argv) {
   const auto feedback_path = (temporary.path / "feedback.json").string();
   if (write_design_file(feedback_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(feedback_path);
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Row", PLAINROOT_UI_WIDGET_BUTTON) ||
-      !act("Divider", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Row") ||
+      !palette_act("Divider") || !act("Inspect selection") ||
       !select_next("Divider orientation") || !select_next("Divider orientation") ||
       !act("Apply properties") || !act("Close side sheet") ||
-      !act("Callout", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !palette_act("Callout") || !act("Inspect selection") ||
       !select_next("Callout tone") || !select_next("Callout tone") || !select_next("Callout tone") ||
       !act("Apply properties") || !act("Close side sheet") ||
-      !act("Paragraph", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+      !palette_act("Paragraph") || !save()) {
     std::cerr << "Callout tone and divider orientation must be editable with the keyboard\n";
     return 1;
   }
@@ -1393,12 +1427,12 @@ int main(int argc, char** argv) {
   if (write_design_file(scroll_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(scroll_path);
   if (!fixture::layout(context.get(), 1366, 768) ||
-      !act("Two-axis scroll area", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !palette_act("Two-axis scroll area") || !act("Inspect selection") ||
       !set_dimension("Scroll viewport width", "220") || !set_dimension("Scroll viewport height", "144") ||
       !set_dimension("Fixed content width", "800") || !act("Apply properties") ||
       !fixture::named(root, "Set both fixed content dimensions, or use zero for both.") ||
       !set_dimension("Fixed content height", "600") || !act("Apply properties") ||
-      !act("Close side sheet") || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+      !act("Close side sheet") || !palette_act("Label") || !save()) {
     std::cerr << "The scroll properties must reject a missing dimension and save a valid pair\n";
     return 1;
   }
@@ -1414,13 +1448,13 @@ int main(int argc, char** argv) {
   if (write_design_file(grid_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(grid_path);
   if (!fixture::layout(context.get(), 1366, 768) ||
-      !act("Fixed grid", PLAINROOT_UI_WIDGET_BUTTON) || !act("Inspect selection") ||
+      !palette_act("Fixed grid") || !act("Inspect selection") ||
       !set_dimension("Columns", "000") || !act("Apply properties") ||
       !fixture::named(root, "Enter a whole number from 1 to 12.") ||
       !set_dimension("Columns", "002") || !set_dimension("Spacing", "014") ||
       !set_dimension("Row spacing", "020") || !set_dimension("Flex weight", "003") ||
       !act("Apply properties") || !act("Close side sheet") ||
-      !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+      !palette_act("Label") || !save()) {
     std::cerr << "The fixed grid must accept bounded column and spacing settings\n";
     return 1;
   }
@@ -1440,13 +1474,13 @@ int main(int argc, char** argv) {
   const auto alignment_path = (temporary.path / "alignment.json").string();
   if (write_design_file(alignment_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(alignment_path);
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Alignment", PLAINROOT_UI_WIDGET_BUTTON) ||
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Alignment") ||
       !act("Inspect selection") || !select_next("Horizontal alignment") ||
       !select_next("Horizontal alignment") || !select_next("Horizontal alignment") ||
       !select_next("Vertical alignment") || !select_next("Vertical alignment") ||
       !set_dimension("Flex weight", "001") ||
       !act("Apply properties") || !act("Close side sheet") ||
-      !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+      !palette_act("Label") || !save()) {
     std::cerr << "Alignment choices must be editable and saved by keyboard\n";
     return 1;
   }
@@ -1473,13 +1507,13 @@ int main(int argc, char** argv) {
   if (write_design_file(split_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(split_path);
   constexpr auto split_role = PLAINROOT_UI_WIDGET_SPLIT_PANE;
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Split pane", PLAINROOT_UI_WIDGET_BUTTON) ||
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Split pane") ||
       !act("Inspect selection") || !set_dimension("Divider size", "000") || !act("Apply properties") ||
       !fixture::named(root, "Enter a whole number from 1 to 64.") ||
       !set_dimension("Divider size", "012") || !set_dimension("First pane percentage", "045") ||
       !set_dimension("First pane minimum", "040") || !set_dimension("Second pane minimum", "070") ||
       !set_dimension("Flex weight", "001") || !act("Apply properties") || !act("Close side sheet") ||
-      !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !act("Paragraph", PLAINROOT_UI_WIDGET_BUTTON) || !save())
+      !palette_act("Label") || !palette_act("Paragraph") || !save())
     return 1;
   const auto split_bytes = read_design_file(split_path);
   const auto split_design = split_bytes ? decode_document(*split_bytes) : std::nullopt;
@@ -1504,9 +1538,9 @@ int main(int argc, char** argv) {
   const auto tabs_path = (temporary.path / "tabs.json").string();
   if (write_design_file(tabs_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(tabs_path);
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Tabs", PLAINROOT_UI_WIDGET_BUTTON) ||
-      !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !act("Tab page", PLAINROOT_UI_WIDGET_BUTTON) ||
-      !act("Button", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Tabs") ||
+      !palette_act("Label") || !palette_act("Tab page") ||
+      !palette_act("Button") || !save()) {
     std::cerr << "Adding a tab group must start a page and allow authoring the next page\n";
     return 1;
   }
@@ -1544,8 +1578,8 @@ int main(int argc, char** argv) {
   const auto switcher_path = (temporary.path / "switcher.json").string();
   if (write_design_file(switcher_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(switcher_path);
-  if (!fixture::layout(context.get(), 1366, 768) || !act("View switcher", PLAINROOT_UI_WIDGET_BUTTON) ||
-      !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !act("Button", PLAINROOT_UI_WIDGET_BUTTON) || !save()) {
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("View switcher") ||
+      !palette_act("Label") || !palette_act("Button") || !save()) {
     std::cerr << "The palette must insert a view switcher with two pages\n";
     return 1;
   }
@@ -1599,10 +1633,10 @@ int main(int argc, char** argv) {
     uint32_t state = 0;
     return plainroot_ui_disclosure_get_expanded_v1(disclosure(), &state) == PLAINROOT_UI_RESULT_OK && state == expected;
   };
-  if (!fixture::layout(context.get(), 1366, 768) || !act("Disclosure", PLAINROOT_UI_WIDGET_BUTTON) ||
-      !is_expanded(0) || !act("Label", PLAINROOT_UI_WIDGET_BUTTON) || !is_expanded(1) ||
-      !act("Button", PLAINROOT_UI_WIDGET_BUTTON) || !is_expanded(1) ||
-      !act("Disclosure", PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) || !is_expanded(0) || !act("Inspect selection")) {
+  if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Disclosure") ||
+      !is_expanded(0) || !palette_act("Label") || !is_expanded(1) ||
+      !palette_act("Button") || !is_expanded(1) ||
+      !outline_act("Disclosure") || !is_expanded(0) || !act("Inspect selection")) {
     std::cerr << "Preview must reveal the selected disclosure body and restore the authored default\n";
     return 1;
   }

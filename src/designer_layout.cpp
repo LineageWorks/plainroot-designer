@@ -133,13 +133,13 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
   const auto group = [&](std::string_view title,
                          std::initializer_list<std::pair<Command, std::string_view>> entries) {
     auto* section = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
-    auto* items = plainroot_ui_wrap_create_v1(context_, 4, 4, 0);
+    auto* items = plainroot_ui_navigation_drawer_create_v1(context_, 0, palette_activated, this);
     if (!add_child(palette, section) || !add_child(section, heading(context_, title)) ||
-        !add_child(section, items)) return false;
+        !add_child(section, items) || !name_widget(items, title)) return false;
     palette_groups_.push_back({section, std::string(title), {}});
     auto& category = palette_groups_.back();
     for (const auto& [command, caption] : entries) {
-      if (!build_palette_button(items, command, caption)) return false;
+      if (!build_palette_item(items, command, caption)) return false;
       category.items.push_back({buttons_[static_cast<std::size_t>(command)], std::string(caption)});
     }
     return true;
@@ -245,10 +245,25 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
   return true;
 }
 
-bool DesignerUi::build_palette_button(plainroot_ui_widget* parent, Command command, std::string_view caption) {
-  auto* item = button(command, caption, PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL);
-  return add_child(parent, item) && plainroot_ui_widget_set_input_callbacks_v1(
-      item, drag_input, nullptr, nullptr, this) == PLAINROOT_UI_RESULT_OK;
+bool DesignerUi::build_palette_item(plainroot_ui_widget* parent, Command command, std::string_view caption) {
+  auto* item = plainroot_ui_navigation_drawer_item_create_v1(
+      context_, caption.data(), text_length(caption), static_cast<std::int32_t>(command), 0);
+  if (!add_child(parent, item) || plainroot_ui_widget_set_input_callbacks_v1(
+          item, drag_input, nullptr, nullptr, this) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_accessibility_role_v1(
+          item, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) != PLAINROOT_UI_RESULT_OK) return false;
+  buttons_[static_cast<std::size_t>(command)] = item;
+  return true;
+}
+
+void DesignerUi::palette_activated(void* data, plainroot_ui_widget* widget) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  std::int32_t value = 0;
+  std::uint32_t has_value = 0;
+  if (plainroot_ui_navigation_drawer_get_value_v1(widget, &value, &has_value) == PLAINROOT_UI_RESULT_OK &&
+      has_value && value >= static_cast<std::int32_t>(Command::add_label) &&
+      value <= static_cast<std::int32_t>(Command::add_icon))
+    self.run(static_cast<Command>(value));
 }
 
 void DesignerUi::palette_changed(void* data, plainroot_ui_widget* widget) {
@@ -261,6 +276,7 @@ void DesignerUi::palette_changed(void* data, plainroot_ui_widget* widget) {
     for (const auto& item : category.items) {
       const bool match = query.isEmpty() || category_matches || folded(item.caption).indexOf(query) >= 0;
       (void)plainroot_ui_widget_set_visible_v1(item.widget, match);
+      (void)plainroot_ui_widget_set_enabled_v1(item.widget, match);
       category_found |= match;
     }
     (void)plainroot_ui_widget_set_visible_v1(category.section, category_found);
