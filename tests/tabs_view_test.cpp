@@ -47,6 +47,8 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root,
   using fixture::named;
   const auto* tabs = named(root, "Document tabs", tabs_role);
   if (!tabs) return false;
+  const auto* field = named(tabs, "Draft", editor_role);
+  if (!field) return false;
   constexpr std::array sizes{std::pair{390, 844}, std::pair{768, 1024}, std::pair{1366, 768}};
   for (const auto preset : {PLAINROOT_UI_THEME_LIGHT, PLAINROOT_UI_THEME_DARK, PLAINROOT_UI_THEME_HIGH_CONTRAST}) {
     plainroot_ui_theme_v5 theme{};
@@ -57,7 +59,7 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root,
     for (const auto& [width, height] : sizes)
       if (!fixture::layout(context, width, height) || !active(tabs, 1, "Editor") ||
           !laid_out(named(tabs, "Draft", editor_role), true) ||
-          !laid_out(named(tabs, "Open file", PLAINROOT_UI_WIDGET_BUTTON), false) ||
+          named(tabs, "Open file", PLAINROOT_UI_WIDGET_BUTTON) ||
           fixture::activate(tabs, "Open file", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_BUTTON)) {
         std::cerr << "Unexpected initial tab, page bounds, or inactive focus at width " << width << '\n';
         return false;
@@ -67,10 +69,9 @@ bool exercise(plainroot_ui_context* context, const plainroot_ui_widget* root,
   const auto back = rtl ? PLAINROOT_UI_KEY_RIGHT : PLAINROOT_UI_KEY_LEFT;
   if (!fixture::activate(root, "Document tabs", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, tabs_role) ||
       !key(context, forward) || !fixture::layout(context, 1366, 768) || !active(tabs, 2, "Output") ||
-      !laid_out(named(tabs, "Draft", editor_role), false) || !key(context, back) || !fixture::layout(context, 1366, 768) ||
+      named(tabs, "Draft", editor_role) || !laid_out(field, false) || !key(context, back) || !fixture::layout(context, 1366, 768) ||
       !key(context, PLAINROOT_UI_KEY_TAB))
     return false;
-  const auto* field = named(tabs, "Draft", editor_role);
   if (!state(field, PLAINROOT_UI_WIDGET_STATE_FOCUSED) ||
       plainroot_ui_context_insert_text_v1(context, "!", 1) != PLAINROOT_UI_RESULT_OK)
     return false;

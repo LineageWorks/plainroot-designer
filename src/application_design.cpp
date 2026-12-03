@@ -158,6 +158,15 @@ bool valid_application(const ApplicationDesign& application) {
 
   std::set<std::string_view> view_ids;
   std::set<NodeId> project_ids;
+  const auto valid_target = [&](std::string_view action) {
+    for (const std::string_view prefix : {"route.", "dialog."}) {
+      if (!action.starts_with(prefix)) continue;
+      const auto target = std::ranges::find(application.views, action.substr(prefix.size()), &ApplicationView::id);
+      if (target == application.views.end() || target->role !=
+          (prefix == "route." ? ViewRole::page : ViewRole::dialog)) return false;
+    }
+    return true;
+  };
   for (const auto& view : application.views) {
     if (!valid_project_id(view.id) || !valid_label(view.title) || role_name(view.role).empty() ||
         !view_ids.insert(view.id).second || !valid_document(view.document) ||
@@ -201,15 +210,9 @@ bool valid_application(const ApplicationDesign& application) {
           if (target == application.views.end() || target->role != ViewRole::page) return false;
         }
       }
-      if (!is_action_button(node.kind) && node.kind != Kind::app_bar_action && node.kind != Kind::menu_item) continue;
-      for (const auto action : {std::string_view(node.action), std::string_view(node.secondary_action)}) {
-        for (const std::string_view prefix : {"route.", "dialog."}) {
-          if (!action.starts_with(prefix)) continue;
-          const auto target = std::ranges::find(application.views, action.substr(prefix.size()), &ApplicationView::id);
-          if (target == application.views.end() || target->role !=
-              (prefix == "route." ? ViewRole::page : ViewRole::dialog)) return false;
-        }
-      }
+      if (!valid_target(node.action) || !valid_target(node.secondary_action)) return false;
+      for (const auto& span : node.spans)
+        if (!valid_target(span.action)) return false;
     }
   }
   return true;
@@ -306,10 +309,15 @@ std::optional<std::string> encode_application(const ApplicationDesign& applicati
     Json shortcuts = Json::array();
     for (const auto& shortcut : application.shortcuts)
       shortcuts.push_back({{"scope", shortcut.scope}, {"command", shortcut.command}, {"chord", shortcut.chord}});
-    auto result = Json{{"application_version", 1}, {"id", application.id}, {"name", application.name},
+    const auto json = Json{{"application_version", 1}, {"id", application.id}, {"name", application.name},
         {"version", application.version}, {"summary", application.summary},
         {"initial_route", application.initial_route}, {"views", std::move(views)},
-        {"shortcuts", std::move(shortcuts)}}.dump(2) + '\n';
+        {"shortcuts", std::move(shortcuts)}};
+    auto result = json.dump(2) + '\n';
+    if (result.size() > maximum_document_bytes) {
+      result = json.dump();
+      if (result.size() < maximum_document_bytes) result += '\n';
+    }
     if (result.size() <= maximum_document_bytes) return result;
   } catch (const Json::exception&) {
   }

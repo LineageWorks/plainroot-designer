@@ -22,6 +22,31 @@ int main() {
   if (!check(encoded && decode_document(*encoded) == design,
              "Expected the native design to reopen with its stable IDs and values"))
     return 1;
+  Document dense;
+  for (NodeId id = 1; id <= 32; ++id) {
+    dense.nodes.push_back({id, Kind::list_box, "Options", {}, {}, false});
+    for (int option = 0; option < 64; ++option)
+      dense.nodes.back().selection.options.push_back({option, std::string(64, 'x')});
+  }
+  dense.next_id = 33;
+  const auto dense_bytes = encode_document(dense);
+  if (!check(dense_bytes && dense_bytes->size() <= maximum_document_bytes &&
+                 decode_document(*dense_bytes) == dense && !dense_bytes->contains("\n  \"nodes\""),
+             "Large valid designs must save and reopen using compact JSON")) return 1;
+  ApplicationDesign dense_project{"org.plainroot.dense", "Dense", "1", {}, "main", {
+      {"main", "Main", ViewRole::page, dense, {}, {}},
+  }, {}};
+  const auto dense_project_bytes = encode_application(dense_project);
+  const auto dense_project_reopened = dense_project_bytes ? decode_application(*dense_project_bytes) : std::nullopt;
+  if (!check(dense_project_reopened && encode_application(*dense_project_reopened) == dense_project_bytes,
+             "Large application projects must save and reopen")) return 1;
+  auto oversized = dense;
+  for (auto& node : oversized.nodes)
+    for (auto& option : node.selection.options) option.label = std::string(150, 'x');
+  History size_history;
+  if (!check(valid_document(oversized) && !encode_document(oversized) &&
+                 !size_history.commit(oversized),
+             "Edits that cannot be saved must be rejected")) return 1;
   const auto a = generate_views(design);
   const auto b = generate_views(*decode_document(*encoded));
   if (!check(a && b && a->cpp == b->cpp && a->lua == b->lua &&

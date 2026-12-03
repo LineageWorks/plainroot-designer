@@ -314,6 +314,15 @@ bool test_model(const char* path) {
   if (encode_application(invalid)) return false;
   invalid = *project;
   invalid.views.front().document.nodes[1].action = "route.missing";
+  if (encode_application(invalid)) return false;
+  invalid.views.front().document.nodes[1].kind = Kind::link;
+  if (encode_application(invalid)) return false;
+  invalid.views.front().document.nodes[1].action = "dialog.settings";
+  if (encode_application(invalid)) return false;
+  invalid.views.front().document.nodes[1].action = "route.settings";
+  if (!encode_application(invalid)) return false;
+  invalid.views.front().document.nodes[1] = {2, Kind::rich_text, "Help", {}, {}, false};
+  invalid.views.front().document.nodes[1].spans.push_back({"help", "Help", {}, "route.missing"});
   return !encode_application(invalid);
 }
 

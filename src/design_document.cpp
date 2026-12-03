@@ -981,9 +981,14 @@ std::optional<std::string> encode_document(const Document& document) {
                      {"parent", node.parent}, {"properties", encode_properties(node)}});
   }
   try {
-    auto bytes = Json{{"version", schema_version}, {"next_id", document.next_id},
+    const auto json = Json{{"version", schema_version}, {"next_id", document.next_id},
                       {"root", {{"kind", "column"}, {"spacing", document.root_spacing}}},
-                      {"nodes", std::move(nodes)}}.dump(2) + '\n';
+                      {"nodes", std::move(nodes)}};
+    auto bytes = json.dump(2) + '\n';
+    if (bytes.size() > maximum_document_bytes) {
+      bytes = json.dump();
+      if (bytes.size() < maximum_document_bytes) bytes += '\n';
+    }
     if (bytes.size() <= maximum_document_bytes) return bytes;
   } catch (const Json::type_error&) {
   }
@@ -1045,7 +1050,7 @@ void History::reset(Document document) {
 }
 
 bool History::commit(Document document) {
-  if (document == document_ || !valid_document(document)) return false;
+  if (document == document_ || !encode_document(document)) return false;
   push_snapshot(undo_, document_);
   document_ = std::move(document);
   redo_.clear();
