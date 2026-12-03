@@ -108,12 +108,13 @@ Selecting a body widget in the outline opens it temporarily in Preview.
 
 Use **Preview**, **Blueprint**, and **Code** at the end of the workspace
 toolbar. Preview shows the rendered layout. Blueprint shows the same layout
-as a monochrome schematic. It measures the gaps between widgets and the
-selected widget's width and height in pixels, independent of zoom. The
-hierarchy lets you expand and collapse containers, select and inspect widgets,
-and reorder or remove widgets. The path above the outline shows the selected
-widget's ancestors. Code shows the selectable C++ and Lua output with syntax
-highlighting from Plainroot's shared source library.
+as a monochrome schematic. Text appears as wireframe lines, and widgets show
+their width and height in pixels inside the outline when the label fits.
+The spacing guides and selected-widget size are also measured in pixels,
+independent of zoom. The hierarchy lets you expand and collapse containers,
+select and inspect widgets, and reorder or remove widgets. The path above the
+outline shows the selected widget's ancestors. Code shows the selectable C++
+and Lua output with syntax highlighting from Plainroot's shared source library.
 In Blueprint, **Show widget code** selects the generated range for the
 current widget. In Code, place the caret inside a widget's code or select a
 range, then use **Reveal widget in Blueprint**. Code expanded from a reusable
@@ -146,8 +147,8 @@ so you can inspect or edit it.
 
 In Preview or Blueprint, choose **File → Export Blueprint as PNG…** to save the active view as an image.
 The PNG uses the current viewport dimensions at one image pixel per layout
-pixel. It includes the schematic and spacing measurements. The Designer
-panels, selection highlight, and editor zoom are excluded.
+pixel. It includes the schematic, widget dimensions, and spacing measurements.
+The Designer panels, selection highlight, and editor zoom are excluded.
 
 Designer records applied edits to unsaved designs and applications in private
 recovery drafts under `$XDG_STATE_HOME/plainroot/designer/recovery`. If

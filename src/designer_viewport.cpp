@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
-#include <cstdio>
 #include <string>
 
 namespace plainroot::designer {
@@ -28,16 +27,15 @@ int DesignerUi::render_measurements(void* data, const plainroot_ui_rect_v1* boun
   rect.struct_size = sizeof(rect);
   if (plainroot_ui_widget_bounds_v1(item->widget, &rect) != PLAINROOT_UI_RESULT_OK ||
       rect.width <= 0 || rect.height <= 0) return clear_measurement();
-  std::array<char, 80> text{};
-  const int length = std::snprintf(text.data(), text.size(), _("%.0f × %.0f px"), rect.width, rect.height);
-  if (length <= 0 || static_cast<std::size_t>(length) >= text.size()) return 0;
-  if (self.measurement_description_ != text.data()) {
-    if (plainroot_ui_widget_set_accessible_description_v1(self.measurement_widget_, text.data(), length) !=
+  const auto text = widget_size_pixels(rect.width, rect.height);
+  if (text.empty()) return 0;
+  if (self.measurement_description_ != text) {
+    if (plainroot_ui_widget_set_accessible_description_v1(self.measurement_widget_, text.data(), text_length(text)) !=
         PLAINROOT_UI_RESULT_OK) return 0;
-    self.measurement_description_ = text.data();
+    self.measurement_description_ = text;
   }
   const plainroot_render_text_layout_options_v1 options{
-      sizeof(options), text.data(), static_cast<std::uint32_t>(length), theme->font_size,
+      sizeof(options), text.data(), text_length(text), theme->font_size,
       PLAINROOT_RENDER_TEXT_LTR, 0, "en"};
   std::unique_ptr<plainroot_render_text_layout, decltype(&plainroot_render_text_layout_destroy)> layout(
       plainroot_render_text_layout_create_v1(self.measurement_font_.get(), &options),

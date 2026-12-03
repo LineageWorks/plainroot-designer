@@ -1339,28 +1339,45 @@ int main(int argc, char** argv) {
     std::cerr << "The example must generate the same code as the original Settings fixture\n";
     return 1;
   }
-  const auto blueprint_text = [&](std::string_view expected) {
+  const auto blueprint_text = [&](std::string_view expected, const plainroot_ui_widget* inside = nullptr) {
     using Commands = std::unique_ptr<plainroot_render_command_list_v2, decltype(&plainroot_render_command_list_v2_destroy)>;
     Commands commands(plainroot_render_command_list_v2_create(), plainroot_render_command_list_v2_destroy);
     if (!commands || !fixture::layout(context.get(), 1366, 768) ||
         plainroot_ui_context_emit_v1(context.get(), commands.get()) != PLAINROOT_UI_RESULT_OK)
       return false;
-    const auto viewport = visual_bounds(fixture::named(root, "Preview viewport"));
+    const auto viewport = visual_bounds(inside ? inside : fixture::named(root, "Preview viewport"));
     for (std::size_t index = 0; index < plainroot_render_command_list_v2_count(commands.get()); ++index) {
       plainroot_render_command_v2 command{};
       command.struct_size = sizeof(command);
       command.base.struct_size = sizeof(command.base);
-      if (!plainroot_render_command_list_v2_get(commands.get(), index, &command) || !command.layout) continue;
+      if (!plainroot_render_command_list_v2_get(commands.get(), index, &command)) return false;
+      if (inside && (command.base.x < viewport.x || command.base.x >= viewport.x + viewport.width)) continue;
+      if (command.base.y < viewport.y || command.base.y >= viewport.y + viewport.height) continue;
+      if (expected.empty() && command.base.type == PLAINROOT_RENDER_COMMAND_RECTANGLE &&
+          command.base.color[0] == 0.54F && command.base.color[1] == command.base.color[0] &&
+          command.base.color[2] == command.base.color[0] && command.base.width > command.base.height &&
+          command.base.x + command.base.width <= viewport.x + viewport.width &&
+          command.base.y + command.base.height <= viewport.y + viewport.height) return true;
+      if (!command.layout) continue;
       const char* text = plainroot_render_text_layout_utf8(command.layout, nullptr);
-      if (text && expected == text && command.base.y >= viewport.y &&
-          command.base.y < viewport.y + viewport.height) return true;
+      if (text && expected == text) return true;
     }
     return false;
   };
-  if (!blueprint_text("Appearance") || !act("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
-      !blueprint_text("12 px") || blueprint_text("Appearance") ||
+  const auto* rendered_settings = fixture::named(root, "Rendered design");
+  const auto* appearance = fixture::named(rendered_settings, "Appearance", PLAINROOT_UI_WIDGET_CONTAINER);
+  if (!blueprint_text("Appearance") || !act("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) || !appearance) {
+    std::cerr << "The Settings example must expose its label and open in Blueprint\n";
+    return 1;
+  }
+  const auto appearance_bounds = widget_bounds(appearance);
+  std::array<char, 80> appearance_size{};
+  std::snprintf(appearance_size.data(), appearance_size.size(), "%.0f × %.0f px",
+                appearance_bounds.width, appearance_bounds.height);
+  if (!blueprint_text("12 px") || !blueprint_text(appearance_size.data(), appearance) ||
+      !blueprint_text("", appearance) || blueprint_text("Appearance") ||
       !act("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) || !blueprint_text("Appearance")) {
-    std::cerr << "Blueprint must draw the measured gap with its native Preview paint hidden\n";
+    std::cerr << "Blueprint must show the widget size, text wireframe, and measured gap with Preview paint hidden\n";
     return 1;
   }
   const auto nested_path = (temporary.path / "nested.json").string();

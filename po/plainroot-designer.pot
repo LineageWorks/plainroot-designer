@@ -3348,17 +3348,17 @@ msgstr ""
 msgid "Could not export the Blueprint image."
 msgstr ""
 
-#: src/designer_viewport.cpp:32
+#: src/designer_ui_helpers.hpp:40
 #, c-format
 msgid "%.0f × %.0f px"
 msgstr ""
 
-#: src/designer_blueprint.cpp:124
+#: src/designer_blueprint.cpp:175
 #, c-format
 msgid "%.0f px"
 msgstr ""
 
-#: src/designer_blueprint.cpp:126
+#: src/designer_blueprint.cpp:177
 #, c-format
 msgid "%.1f px"
 msgstr ""

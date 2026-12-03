@@ -5,8 +5,11 @@
 #include <plainroot/ui/style.h>
 #include <plainroot/ui/widgets.h>
 
+#include <array>
+#include <cstdio>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <string_view>
 
 namespace plainroot::designer {
@@ -30,6 +33,13 @@ inline const char* cpp_import_error(CppImportError error) {
 
 inline std::uint32_t text_length(std::string_view text) {
   return static_cast<std::uint32_t>(text.size());
+}
+
+inline std::string widget_size_pixels(double width, double height) {
+  std::array<char, 80> text{};
+  const int length = std::snprintf(text.data(), text.size(), _("%.0f × %.0f px"), width, height);
+  if (length <= 0 || static_cast<std::size_t>(length) >= text.size()) return {};
+  return {text.data(), static_cast<std::size_t>(length)};
 }
 
 using WidgetOwner = std::unique_ptr<plainroot_ui_widget,

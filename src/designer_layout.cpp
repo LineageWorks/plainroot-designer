@@ -127,14 +127,22 @@ bool DesignerUi::build_blueprint_outline(plainroot_ui_widget* parent) {
   blueprint_outline_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
   plainroot_toolkit_font_resolver_options_v1 options{};
   options.struct_size = sizeof(options);
+  options.language = plainroot_i18n_language_tag_v1();
   std::unique_ptr<plainroot_toolkit_font_set, decltype(&plainroot_toolkit_font_set_destroy)> fonts(
       plainroot_toolkit_font_set_create_v1(&options), plainroot_toolkit_font_set_destroy);
-  plainroot_toolkit_font_face_info_v1 face{};
-  face.struct_size = sizeof(face);
-  if (!fonts || !plainroot_toolkit_font_set_face_v1(fonts.get(), 0, &face)) return false;
-  const plainroot_render_text_context_options_v1 text_options{
-      sizeof(text_options), face.font_data, face.font_data_size, face.face_index};
-  measurement_font_.reset(plainroot_render_text_context_create_v1(&text_options));
+  if (!fonts) return false;
+  std::vector<plainroot_render_text_font_source_v1> faces;
+  const auto count = plainroot_toolkit_font_set_face_count(fonts.get());
+  faces.reserve(count);
+  for (std::size_t index = 0; index < count; ++index) {
+    plainroot_toolkit_font_face_info_v1 face{};
+    face.struct_size = sizeof(face);
+    if (!plainroot_toolkit_font_set_face_v1(fonts.get(), index, &face)) return false;
+    faces.push_back({sizeof(plainroot_render_text_font_source_v1), face.font_data, face.font_data_size,
+                     face.face_index, nullptr, 0});
+  }
+  const plainroot_render_text_context_options_v3 text_options{sizeof(text_options), faces.data(), faces.size()};
+  measurement_font_.reset(plainroot_render_text_context_create_v3(&text_options));
   measurement_widget_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
   if (!measurement_font_ || !add_child(parent, blueprint_outline_) ||
       !add_child(blueprint_outline_, heading(context_, _("Widget size"))) ||
