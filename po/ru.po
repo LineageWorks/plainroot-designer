@@ -2282,3 +2282,23 @@ msgstr "Чертёж"
 #: src/designer_layout.cpp
 msgid "Widget size"
 msgstr "Размер виджета"
+
+#: src/designer_menu.cpp
+msgid "Duplicate widget"
+msgstr "Дублировать виджет"
+
+#: src/designer_menu.cpp
+msgid "Wrap in column"
+msgstr "Поместить в колонку"
+
+#: src/designer_project.cpp
+msgid "This widget cannot be duplicated or wrapped in its current layout."
+msgstr "В текущей компоновке этот виджет нельзя дублировать или поместить в колонку."
+
+#: src/designer_project.cpp
+msgid "Widget duplicated."
+msgstr "Виджет продублирован."
+
+#: src/designer_project.cpp
+msgid "Widget wrapped in a column."
+msgstr "Виджет помещён в колонку."

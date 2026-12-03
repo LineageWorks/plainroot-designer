@@ -2254,3 +2254,23 @@ msgstr ""
 #: src/designer_layout.cpp
 msgid "Widget size"
 msgstr ""
+
+#: src/designer_menu.cpp
+msgid "Duplicate widget"
+msgstr ""
+
+#: src/designer_menu.cpp
+msgid "Wrap in column"
+msgstr ""
+
+#: src/designer_project.cpp
+msgid "This widget cannot be duplicated or wrapped in its current layout."
+msgstr ""
+
+#: src/designer_project.cpp
+msgid "Widget duplicated."
+msgstr ""
+
+#: src/designer_project.cpp
+msgid "Widget wrapped in a column."
+msgstr ""

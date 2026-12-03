@@ -185,7 +185,8 @@ int main(int argc, char** argv) {
     return menu_command("Edit", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_ENTER});
   };
   const auto redo = [&menu_command] {
-    return menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_ENTER});
+    return menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP,
+                                 PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER});
   };
   const auto sheet = [&](std::string_view name) {
     return fixture::named(root, name, PLAINROOT_UI_WIDGET_CONTAINER);
@@ -1824,5 +1825,59 @@ int main(int argc, char** argv) {
       std::cerr << "A recovered flex weight must keep the phone-width preview usable\n";
       return 1;
     }
+  }
+
+  const auto structure_path = (temporary.path / "structure.json").string();
+  const Document structure{{{1, Kind::label, "Original", {}, {}, false}}, 2};
+  const auto structure_bytes = encode_document(structure);
+  if (!structure_bytes || write_design_file(structure_path, *structure_bytes) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(structure_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER}) ||
+      !fixture::named(root, "Widget duplicated.") || !save()) return 1;
+  const auto duplicated_bytes = read_design_file(structure_path);
+  const auto duplicated = duplicated_bytes ? decode_document(*duplicated_bytes) : std::nullopt;
+  if (!duplicated || duplicated->nodes.size() != 2 || duplicated->nodes[0].id != 1 ||
+      duplicated->nodes[1].label != "Original" || !undo() ||
+      !menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_ENTER}) ||
+      !fixture::named(root, "Widget wrapped in a column.") || !save()) {
+    std::cerr << "Duplicate and Wrap must work through the keyboard Edit menu\n";
+    return 1;
+  }
+  const auto wrapped_bytes = read_design_file(structure_path);
+  const auto wrapped = wrapped_bytes ? decode_document(*wrapped_bytes) : std::nullopt;
+  if (!wrapped || wrapped->nodes.size() != 2 || wrapped->nodes[0].kind != Kind::column ||
+      wrapped->nodes[1].id != 1 || wrapped->nodes[1].parent != wrapped->nodes[0].id ||
+      !undo() || !save()) return 1;
+  const auto restored_bytes = read_design_file(structure_path);
+  const auto restored = restored_bytes ? decode_document(*restored_bytes) : std::nullopt;
+  if (!restored || restored->nodes != structure.nodes) return 1;
+
+  const ApplicationDesign with_instances{
+      "org.plainroot.structure", "Structure", "1", "", "main",
+      {{"main", "Main", ViewRole::page,
+        {{{1, Kind::column, "Group", {}, {}, false},
+          {2, Kind::label, "Body", {}, {}, false, 1}}, 3},
+        {{10, "summary", 1, 2, {}}, {11, "summary", 0, 1, {}}}, {}},
+       {"summary", "Summary", ViewRole::partial,
+        {{{3, Kind::label, "Summary text", {}, {}, false}}, 4}, {}, {}}}, {}};
+  const auto instance_bytes = encode_application(with_instances);
+  if (!instance_bytes || write_design_file(structure_path, *instance_bytes) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(structure_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER}) ||
+      !fixture::named(root, "Widget duplicated.") ||
+      !menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_ENTER}) ||
+      !fixture::named(root, "Widget wrapped in a column.") || !save()) return 1;
+  const auto saved_instances_bytes = read_design_file(structure_path);
+  const auto saved_instances = saved_instances_bytes ? decode_application(*saved_instances_bytes) : std::nullopt;
+  if (!saved_instances) return 1;
+  const auto& page = saved_instances->views.front();
+  if (page.instances.size() != 3 || page.instances[0].parent != 1 || page.instances[0].before != 2 ||
+      page.instances[1].before != find_node(page.document, 1)->parent ||
+      page.instances[2].parent == 1 || page.instances[2].before == 2 ||
+      find_node(page.document, page.instances[2].before)->parent != page.instances[2].parent) {
+    std::cerr << "Structural edits must preserve and remap reusable view placements\n";
+    return 1;
   }
 }

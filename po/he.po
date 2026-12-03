@@ -2270,3 +2270,23 @@ msgstr "שרטוט"
 #: src/designer_layout.cpp
 msgid "Widget size"
 msgstr "גודל רכיב"
+
+#: src/designer_menu.cpp
+msgid "Duplicate widget"
+msgstr "שכפול רכיב"
+
+#: src/designer_menu.cpp
+msgid "Wrap in column"
+msgstr "עטיפה בעמודה"
+
+#: src/designer_project.cpp
+msgid "This widget cannot be duplicated or wrapped in its current layout."
+msgstr "אי אפשר לשכפל את הרכיב או לעטוף אותו בעמודה בפריסה הנוכחית."
+
+#: src/designer_project.cpp
+msgid "Widget duplicated."
+msgstr "הרכיב שוכפל."
+
+#: src/designer_project.cpp
+msgid "Widget wrapped in a column."
+msgstr "הרכיב נעטף בעמודה."

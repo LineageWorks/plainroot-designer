@@ -22,6 +22,28 @@ int main() {
   if (!check(encoded && decode_document(*encoded) == design,
              "Expected the native design to reopen with its stable IDs and values"))
     return 1;
+  Document structure{{
+      {1, Kind::disclosure, "Details", {}, {}, false},
+      {2, Kind::button, "Reset", {}, "reset", false, 1},
+      {3, Kind::slot, "Content", "document_content", {}, false, 1},
+      {4, Kind::label, "Footer", {}, {}, false},
+  }, 5};
+  structure.nodes.front().header_action = 2;
+  const auto copies = duplicate_subtree(structure, 1);
+  if (!check(copies.size() == 3 && structure.nodes[1].id == copies.at(1) &&
+                 find_node(structure, copies.at(1))->header_action == copies.at(2) &&
+                 find_node(structure, copies.at(2))->parent == copies.at(1) &&
+                 find_node(structure, copies.at(3))->value != "document_content",
+             "Duplication must preserve order and remap private references and slots")) return 1;
+  const auto before_invalid_wrap = structure;
+  if (!check(!wrap_in_column(structure, 2, "Column") && structure == before_invalid_wrap,
+             "Wrapping a disclosure header action must preserve the original on rejection")) return 1;
+  auto footer = std::ranges::find(structure.nodes, 4, &Node::id);
+  footer->flex = 2;
+  const auto wrapper = wrap_in_column(structure, 4, "Column");
+  if (!check(wrapper && find_node(structure, 4)->parent == *wrapper &&
+                 find_node(structure, 4)->flex == 0 && find_node(structure, *wrapper)->flex == 2,
+             "Wrapping must preserve the child's ID and transfer its outer flex")) return 1;
   Document dense;
   for (NodeId id = 1; id <= 32; ++id) {
     dense.nodes.push_back({id, Kind::list_box, "Options", {}, {}, false});

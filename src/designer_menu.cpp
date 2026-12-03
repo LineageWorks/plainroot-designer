@@ -46,6 +46,9 @@ bool DesignerUi::build_app_bar(plainroot_ui_widget* parent) {
       add_menu_anchor(menus, edit_menu_, _("Edit")) &&
       add_menu_item(edit_menu_, Command::undo, _("Undo")) &&
       add_menu_item(edit_menu_, Command::redo, _("Redo")) &&
+      add_child(edit_menu_.menu, plainroot_ui_menu_separator_create_v1(context_, 0)) &&
+      add_menu_item(edit_menu_, Command::duplicate_widget, _("Duplicate widget")) &&
+      add_menu_item(edit_menu_, Command::wrap_widget, _("Wrap in column")) &&
       add_menu_anchor(menus, help_menu_, _("Help")) &&
       add_menu_item(help_menu_, Command::about, _("About"));
 }
@@ -149,7 +152,10 @@ void DesignerUi::update_menu_state() {
   const bool can_redo = project_ ? !project_->redo.empty() : history_.can_redo();
   enable(Command::undo, can_undo);
   enable(Command::redo, can_redo);
-  (void)plainroot_ui_widget_set_enabled_v1(edit_menu_.button, can_undo || can_redo);
+  const bool can_edit = document_open_ && selected_node();
+  enable(Command::duplicate_widget, can_edit);
+  enable(Command::wrap_widget, can_edit);
+  (void)plainroot_ui_widget_set_enabled_v1(edit_menu_.button, can_undo || can_redo || can_edit);
 }
 
 plainroot_toolkit_result_v1 DesignerUi::register_shortcuts() {
@@ -177,6 +183,8 @@ plainroot_toolkit_result_v1 DesignerUi::register_shortcuts() {
       shortcut(Command::exit, "exit", _("Exit"), 'q', control),
       shortcut(Command::undo, "undo", _("Undo"), 'z', control),
       shortcut(Command::redo, "redo", _("Redo"), 'z', control | shift),
+      shortcut(Command::duplicate_widget, "duplicate-widget", _("Duplicate widget"), 'd', control),
+      shortcut(Command::wrap_widget, "wrap-widget", _("Wrap in column"), 'g', control | shift),
   };
   return plainroot_toolkit_window_set_shortcuts_v1(window_, shortcuts, std::size(shortcuts));
 }

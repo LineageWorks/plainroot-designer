@@ -949,6 +949,8 @@ void DesignerUi::run(Command command) {
     case Command::move_up:
     case Command::move_down:
     case Command::remove: edit_order(command); break;
+    case Command::duplicate_widget:
+    case Command::wrap_widget: edit_structure(command); break;
     case Command::apply: apply(); break;
     case Command::view_settings: show_sheet(Sheet::view_settings); break;
     case Command::inspect:

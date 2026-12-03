@@ -193,6 +193,49 @@ bool DesignerUi::commit_design(Document document) {
   return commit_project(std::move(project));
 }
 
+void DesignerUi::edit_structure(Command command) {
+  if (!document_open_ || !selected_node()) return;
+  auto document = history_.document();
+  document.next_id = next_node_id();
+  const bool duplicate = command == Command::duplicate_widget;
+  const auto copies = duplicate ? duplicate_subtree(document, selection_) : std::map<NodeId, NodeId>{};
+  const auto wrapper = duplicate ? std::nullopt : wrap_in_column(document, selection_, _("Column"));
+  if (copies.empty() && !wrapper) {
+    status(_("This widget cannot be duplicated or wrapped in its current layout."));
+    return;
+  }
+
+  if (project_) {
+    auto next = project_->design;
+    auto& view = next.views[project_->current_view];
+    const std::size_t original_instances = view.instances.size();
+    for (std::size_t index = 0; index < original_instances; ++index) {
+      auto& instance = view.instances[index];
+      if (wrapper && instance.before == selection_) instance.before = *wrapper;
+      if (!copies.contains(instance.parent)) continue;
+      if (document.next_id == std::numeric_limits<NodeId>::max()) {
+        status(_("The design has reached its widget limit."));
+        return;
+      }
+      auto copy = instance;
+      copy.id = document.next_id++;
+      copy.parent = copies.at(instance.parent);
+      if (copy.before) copy.before = copies.at(copy.before);
+      view.instances.push_back(std::move(copy));
+    }
+    view.document = std::move(document);
+    if (!commit_project(std::move(next))) return;
+  } else if (!commit_design(std::move(document))) {
+    status(_("The design exceeds the saved file size limit."));
+    return;
+  }
+  if (!refresh()) {
+    status(_("Could not update the design view."));
+    return;
+  }
+  status(duplicate ? _("Widget duplicated.") : _("Widget wrapped in a column."));
+}
+
 bool DesignerUi::restore_project(bool undo) {
   auto& source = undo ? project_->undo : project_->redo;
   auto& destination = undo ? project_->redo : project_->undo;

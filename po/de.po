@@ -2287,3 +2287,23 @@ msgstr "Blaupause"
 #: src/designer_layout.cpp
 msgid "Widget size"
 msgstr "Widget-Größe"
+
+#: src/designer_menu.cpp
+msgid "Duplicate widget"
+msgstr "Widget duplizieren"
+
+#: src/designer_menu.cpp
+msgid "Wrap in column"
+msgstr "In Spalte einbetten"
+
+#: src/designer_project.cpp
+msgid "This widget cannot be duplicated or wrapped in its current layout."
+msgstr "Dieses Widget kann in seiner aktuellen Anordnung weder dupliziert noch eingebettet werden."
+
+#: src/designer_project.cpp
+msgid "Widget duplicated."
+msgstr "Widget dupliziert."
+
+#: src/designer_project.cpp
+msgid "Widget wrapped in a column."
+msgstr "Widget in eine Spalte eingebettet."

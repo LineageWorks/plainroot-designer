@@ -47,7 +47,7 @@ class DesignerUi {
     add_app_bar, add_app_bar_action, add_menu_button, add_menu_item, add_menu_separator, add_submenu,
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
     add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
-    move_up, move_down, remove, apply, export_source,
+    move_up, move_down, remove, duplicate_widget, wrap_widget, apply, export_source,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
     delete_component, close_sheet,
     close_document, exit, about, new_application, application_settings, export_application,
@@ -243,6 +243,7 @@ class DesignerUi {
   void cancel_drag();
   void apply();
   void edit_order(Command command);
+  void edit_structure(Command command);
   const Node* selected_node() const;
 
   bool dirty() const;

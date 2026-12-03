@@ -2268,3 +2268,23 @@ msgstr "المخطط"
 #: src/designer_layout.cpp
 msgid "Widget size"
 msgstr "حجم العنصر"
+
+#: src/designer_menu.cpp
+msgid "Duplicate widget"
+msgstr "تكرار العنصر"
+
+#: src/designer_menu.cpp
+msgid "Wrap in column"
+msgstr "إحاطة بعمود"
+
+#: src/designer_project.cpp
+msgid "This widget cannot be duplicated or wrapped in its current layout."
+msgstr "لا يمكن تكرار هذا العنصر أو إحاطته بعمود في تخطيطه الحالي."
+
+#: src/designer_project.cpp
+msgid "Widget duplicated."
+msgstr "تم تكرار العنصر."
+
+#: src/designer_project.cpp
+msgid "Widget wrapped in a column."
+msgstr "تمت إحاطة العنصر بعمود."

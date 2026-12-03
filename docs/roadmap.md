@@ -88,6 +88,17 @@ and Desktop `c6e0c36`. The SDK used UI 0.34.31, Toolkit 0.22.21, Toolkit Lua
 compiled and ran with the exports from each replay. Shift+Tab from **Code**
 reached **Export** directly with the Arabic tablet palette open.
 
+The current workspace has a searchable, categorized widget palette and
+places the widget hierarchy and logical size readout in Blueprint. The Edit
+menu and keyboard shortcuts support duplicating a widget subtree and wrapping a
+widget in a column. The workflow test exercises both commands with saved
+designs and application projects, including undo and reusable view placement.
+The document test covers reference remapping and rejection of an invalid wrap.
+[Workflow test](../tests/design_workflow_test.cpp) · [Document test](../tests/document_test.cpp)
+
+Expandable hierarchy, breadcrumbs, palette descriptions, and a visible
+responsive branch indicator remain part of the editing work.
+
 ### First-time participant trial
 
 **Deferred.** Designer needs more development before a first-use study, and

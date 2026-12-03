@@ -1027,6 +1027,89 @@ bool move_node(Document& document, NodeId id, NodeId parent, NodeId before) {
   return true;
 }
 
+std::map<NodeId, NodeId> duplicate_subtree(Document& document, NodeId id) {
+  const auto* root = find_node(document, id);
+  if (!root) return {};
+  std::vector<const Node*> subtree{root};
+  for (std::size_t index = 0; index < subtree.size(); ++index) {
+    const auto children = children_of(document, subtree[index]->id);
+    subtree.insert(subtree.end(), children.begin(), children.end());
+  }
+  if (document.nodes.size() + subtree.size() > maximum_nodes) return {};
+
+  auto candidate = document;
+  std::map<NodeId, NodeId> ids;
+  for (const auto* source : subtree) {
+    while (source->kind == Kind::markdown &&
+           std::ranges::any_of(document.nodes, [&](const Node& node) {
+             return node.kind == Kind::slot && node.value == slot_id(candidate.next_id);
+           })) {
+      if (candidate.next_id == std::numeric_limits<NodeId>::max()) return {};
+      ++candidate.next_id;
+    }
+    if (candidate.next_id == std::numeric_limits<NodeId>::max()) return {};
+    ids.emplace(source->id, candidate.next_id++);
+  }
+
+  const auto unique_binding = [&](const Node& copy, std::string_view prefix, const auto& in_use) {
+    const auto base = std::string(prefix) + std::to_string(copy.id);
+    auto key = base;
+    for (unsigned suffix = 2; std::ranges::any_of(candidate.nodes, [&](const Node& peer) {
+           return in_use(peer, key);
+         }); ++suffix)
+      key = base + '_' + std::to_string(suffix);
+    return key;
+  };
+
+  auto insert = std::ranges::find(candidate.nodes, id, &Node::id) + 1;
+  for (const auto* source : subtree) {
+    auto copy = *source;
+    copy.id = ids.at(source->id);
+    if (source != root) copy.parent = ids.at(source->parent);
+    if (copy.initial_page) copy.initial_page = ids.at(copy.initial_page);
+    if (copy.header_action) copy.header_action = ids.at(copy.header_action);
+
+    if (copy.kind == Kind::slot)
+      copy.value = unique_binding(copy, "slot_copy_", [](const Node& peer, std::string_view key) {
+        return peer.kind == Kind::slot && peer.value == key;
+      });
+    if (has_page_binding(copy.kind))
+      copy.page_key = unique_binding(copy, "page_copy_", [](const Node& peer, std::string_view key) {
+        return has_page_binding(peer.kind) && page_binding(peer) == key;
+      });
+    if (copy.kind == Kind::progress_indicator)
+      copy.progress_key = unique_binding(copy, "progress_copy_", [](const Node& peer, std::string_view key) {
+        return peer.kind == Kind::progress_indicator && progress_binding(peer) == key;
+      });
+    if (is_date_time_picker(copy.kind))
+      copy.picker.binding = unique_binding(copy, "picker_copy_", [](const Node& peer, std::string_view key) {
+        return is_date_time_picker(peer.kind) && picker_binding(peer) == key;
+      });
+    insert = candidate.nodes.insert(insert, std::move(copy)) + 1;
+  }
+  if (!valid_document(candidate)) return {};
+  document = std::move(candidate);
+  return ids;
+}
+
+std::optional<NodeId> wrap_in_column(Document& document, NodeId id, std::string label) {
+  if (document.nodes.size() >= maximum_nodes || document.next_id == std::numeric_limits<NodeId>::max())
+    return std::nullopt;
+  auto candidate = document;
+  const auto child = std::ranges::find(candidate.nodes, id, &Node::id);
+  if (child == candidate.nodes.end()) return std::nullopt;
+  const auto wrapper_id = candidate.next_id++;
+  Node wrapper{wrapper_id, Kind::column, std::move(label), {}, {}, false, child->parent};
+  wrapper.flex = std::exchange(child->flex, 0);
+  const auto parent = std::ranges::find(candidate.nodes, child->parent, &Node::id);
+  if (parent != candidate.nodes.end() && parent->initial_page == id) parent->initial_page = wrapper_id;
+  child->parent = wrapper_id;
+  candidate.nodes.insert(child, std::move(wrapper));
+  if (!valid_document(candidate)) return std::nullopt;
+  document = std::move(candidate);
+  return wrapper_id;
+}
+
 void remove_subtree(Document& document, NodeId id) {
   if (!id || !find_node(document, id)) return;
   std::set<NodeId> descendants{id};

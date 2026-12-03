@@ -92,10 +92,14 @@ collapsed, add it directly under the Disclosure and select it in **Header
 action**. **Initially expanded** sets the default for the generated views.
 Selecting a body widget in the outline opens it temporarily in Preview.
 
-Use **Preview** and **Code** at the end of the workspace toolbar to switch
-between the rendered layout and the selectable C++ and Lua output. In Preview,
-the toolbar shows the layout's
-logical dimensions. Use the **Viewport size** icon to choose Phone,
+Use **Preview**, **Blueprint**, and **Code** at the end of the workspace
+toolbar. Preview shows the rendered layout. Blueprint outlines the widgets
+and shows the selected widget's width and height in logical units. Its
+hierarchy lets you select, inspect, reorder, and remove widgets. Code shows
+the selectable C++ and Lua output.
+
+In Preview and Blueprint, the toolbar shows the layout's logical dimensions.
+Use the **Viewport size** icon to choose Phone,
 Tablet, Laptop, or **Custom…**. Custom opens width and height fields that
 collapse after you apply the size. Use **Rotate viewport** to swap the
 dimensions. The **Zoom** menu offers 25% through 200% and **Fit to window**.
@@ -105,8 +109,15 @@ The preview scrolls when the page is larger than the available workspace.
 Use the **View settings** gear to control widget outlines in the side sheet.
 The sheet overlays the end of the workspace, so the preview keeps its current
 size and remains interactive where visible. Close it with the close button or
-Escape while it has keyboard focus. **Widgets** opens the palette and outline
-beside the canvas on wider windows and in place of the canvas on compact windows.
+Escape while it has keyboard focus. **Widgets** opens the searchable,
+categorized palette beside the canvas on wider windows and in place of the
+canvas on compact windows.
+
+Use **Edit → Duplicate widget** (Ctrl+D) to copy the selected widget and its
+children immediately after it. Copied slots, page controls, progress
+indicators, and pickers receive their own identifiers. **Edit → Wrap in
+column** (Ctrl+Shift+G) puts the selected widget inside a new column at its
+current position. Each operation takes one Undo step.
 
 The [Designer roadmap](docs/roadmap.md) covers the IDE integration, additional
 widgets, project import, and MCP edits.

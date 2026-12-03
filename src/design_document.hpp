@@ -346,6 +346,8 @@ std::optional<CollectionFields> repeat_fields(const Document& document, NodeId r
 bool rename_node(Document& document, NodeId id, std::string_view label);
 std::vector<const Node*> children_of(const Document& document, NodeId parent);
 bool move_node(Document& document, NodeId id, NodeId parent, NodeId before);
+std::map<NodeId, NodeId> duplicate_subtree(Document& document, NodeId id);
+std::optional<NodeId> wrap_in_column(Document& document, NodeId id, std::string label);
 void remove_subtree(Document& document, NodeId id);
 std::string binding_id(NodeId id);
 std::string slot_id(NodeId id);
