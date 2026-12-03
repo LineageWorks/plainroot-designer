@@ -563,18 +563,23 @@ after one warm-up. The median was 18.07 ms, with a 17.90–18.37 ms range. This
 run verifies the probe on a virtual output. The Dell Vostro 5590 still needs
 a run on its display before setting the reference budgets.
 
+The runner was verified with installed Designer `337b7ad` at all three
+reference sizes in private nested sessions. Its display mode validated all
+five measured samples at 1200×720 on the headless Labwc output and reported a
+17.92 ms median edit-to-display latency, with a 17.87–18.27 ms range.
+
 Put the staged `plainroot-designer` on `PATH` and the staged SDK on
 `PKG_CONFIG_PATH` and `LD_LIBRARY_PATH`. Build the probe from this repository,
-then run once per display profile from the Desktop workspace. Discard sample
-0, the warm-up. `edit_frame` reports both durations in milliseconds and peak
-RSS in KiB. To collect `edit_display` in milliseconds, add
-`PLAINROOT_DESIGNER_MEASURE_DISPLAY=1` to the consumer's `env` invocation in a
-session that presents the window and advertises Wayland presentation feedback.
-Use numeric `edit_display` values to calculate the baseline.
+then run once per display profile from the Desktop workspace. The runner
+checks the actual size and scale and collects five fresh processes after one
+warm-up. It prints the hardware model and reports medians and ranges for edit
+latency in milliseconds and peak RSS in MiB. It stores any recovery drafts
+from the benchmark edit in a temporary state directory.
 
 ```sh
 designer=$(command -v plainroot-designer)
 design="$PWD/tests/settings.json"
+runner="$PWD/tests/startup-profile/run_edits.py"
 probe="$(mktemp -d)/edit_preview.so"
 c++ -std=c++23 -shared -fPIC $(pkg-config --cflags plainroot-toolkit) \
     tests/startup-profile/edit_preview.cpp -o "$probe" -ldl
@@ -583,11 +588,18 @@ c++ -std=c++23 -shared -fPIC $(pkg-config --cflags plainroot-toolkit) \
 ```sh
 PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT=1 just --set locale en debug-session \
     --existing-only --daemons none --agent-project plainroot-designer --laptop -- \
-    bash -c 'for sample in 0 1 2 3 4 5; do
-      printf "edit_sample %d\n" "$sample"
-      timeout 7s env LD_LIBRARY_PATH="$1" LD_PRELOAD="$2" "$3" "$4" || exit
-    done' _ "$LD_LIBRARY_PATH" "$probe" "$designer" "$design"
+    env LD_LIBRARY_PATH="$LD_LIBRARY_PATH" \
+    python3 "$runner" "$designer" "$probe" "$design" --size 1366 768
 ```
+
+Repeat with `--phone` and `--size 390 844`, then `--tablet` and
+`--size 768 1024`. Use the runner with `--display` in a session that presents
+the window on the reference laptop's display and advertises Wayland
+presentation feedback. The runner stops if a sample has unavailable,
+discarded, or missing feedback, or if the compositor configures a different
+window size or scale. Keep the resulting log with the SDK versions and the
+compositor version when recording the baseline.
+[Edit runner](../tests/startup-profile/run_edits.py)
 
 ## Component catalog acceptance
 
