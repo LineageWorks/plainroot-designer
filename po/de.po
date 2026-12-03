@@ -3077,3 +3077,53 @@ msgstr "Instanz entfernt."
 #: src/designer_sheet.cpp:706
 msgid "Review view removal"
 msgstr "Entfernen der Ansicht prüfen"
+
+#: src/designer_project.cpp:231
+msgid "Apply overrides"
+msgstr "Überschreibungen anwenden"
+
+#: src/designer_project.cpp:232
+msgid "Discard override edits"
+msgstr "Änderungen an Überschreibungen verwerfen"
+
+#: src/designer_project.cpp:233
+msgid "Edit shared definition"
+msgstr "Gemeinsame Definition bearbeiten"
+
+#: src/designer_project.cpp:243
+#, c-format
+msgid "Instance %1$d of %2$s"
+msgstr "Instanz %1$d von %2$s"
+
+#: src/designer_project.cpp:249
+msgid "Expose a property in the shared definition to override it here."
+msgstr "Geben Sie eine Eigenschaft in der gemeinsamen Definition frei, um sie hier zu überschreiben."
+
+#: src/designer_project.cpp:262
+#, c-format
+msgid "Override %s"
+msgstr "%s überschreiben"
+
+#: src/designer_project.cpp:368
+msgid "Enter a value that matches the parameter."
+msgstr "Geben Sie einen für den Parameter gültigen Wert ein."
+
+#: src/designer_project.cpp:377
+msgid "Instance overrides applied."
+msgstr "Überschreibungen für die Instanz angewendet."
+
+#: src/designer_layout.cpp:158
+msgid "Edit instance overrides"
+msgstr "Überschreibungen der Instanz bearbeiten"
+
+#: src/designer_problems.cpp:59 src/designer_sheet.cpp:710
+msgid "Instance overrides"
+msgstr "Überschreibungen der Instanz"
+
+#: src/designer_inspector.cpp:110
+msgid "Discard override edits?"
+msgstr "Änderungen an Überschreibungen verwerfen?"
+
+#: src/designer_inspector.cpp:111
+msgid "Apply the instance overrides to update the design."
+msgstr "Wenden Sie die Überschreibungen der Instanz an, um den Entwurf zu aktualisieren."

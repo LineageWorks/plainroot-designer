@@ -35,7 +35,7 @@ void DesignerUi::resize(float width) {
       : width < 1080 ? WorkWidth::medium : WorkWidth::wide;
   if (work_width_ == layout && was_split_available == split_fits()) return;
   work_width_ = layout;
-  if (layout == WorkWidth::compact && sheet_ == Sheet::properties) narrow_widgets_ = false;
+  if (layout == WorkWidth::compact && (sheet_ == Sheet::properties || sheet_ == Sheet::instance)) narrow_widgets_ = false;
   update_panes();
 }
 
@@ -109,6 +109,10 @@ bool DesignerUi::switch_to_preview() {
 }
 
 void DesignerUi::inspect_outline() {
+  if (find_instance(selection_)) {
+    inspect_instance();
+    return;
+  }
   if (!selected_node() || !switch_to_preview()) return;
   action_selection_ = selection_;
   inspect_origin_ = selection_;
@@ -342,6 +346,10 @@ bool DesignerUi::refresh() {
   refresh_inspector();
   update_menu_state();
   if (sheet_ == Sheet::problems) show_sheet(Sheet::problems);
+  if (sheet_ == Sheet::instance) {
+    const auto* instance = find_instance(selection_);
+    if (!instance || !refresh_instance_properties(*instance)) dismiss_sheet(false);
+  }
   return true;
 }
 
@@ -367,6 +375,8 @@ void DesignerUi::refresh_inspector() {
   const auto* parent = node ? find_node(history_.document(), node->parent) : nullptr;
   enable(Command::remove, instance || (node && (!parent || parent->kind != Kind::form_field)));
   enable(Command::inspect_outline, node != nullptr);
+  (void)plainroot_ui_widget_set_visible_v1(buttons_[static_cast<std::size_t>(Command::inspect_outline)], !instance);
+  (void)plainroot_ui_widget_set_visible_v1(buttons_[static_cast<std::size_t>(Command::edit_instance)], instance != nullptr);
   enable(Command::show_widget_code, node || instance);
   if (!node) {
     clear_field_errors(Sheet::properties);
@@ -993,6 +1003,13 @@ void DesignerUi::run(Command command) {
       }
       break;
     case Command::remove_view: remove_project_view(); break;
+    case Command::edit_instance: inspect_instance(); break;
+    case Command::apply_instance: apply_instance_properties(); break;
+    case Command::discard_instance:
+      if (const auto* instance = find_instance(selection_); sheet_ == Sheet::instance && instance &&
+          refresh_instance_properties(*instance)) show_sheet(Sheet::instance);
+      break;
+    case Command::edit_definition: edit_instance_definition(); break;
     case Command::apply_application:
     case Command::set_initial_view:
     case Command::add_page:

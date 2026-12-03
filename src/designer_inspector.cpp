@@ -76,6 +76,7 @@ void DesignerUi::note_clean_property(const Property& field) {
 }
 
 bool DesignerUi::has_property_draft() const {
+  if (has_instance_draft()) return true;
   const auto* node = selected_node();
   if (!property_widget_ || !node || node->id != property_widget_) return false;
   return (has_selection_options(node->kind) && selection_draft_.options != node->selection.options) ||
@@ -85,6 +86,10 @@ bool DesignerUi::has_property_draft() const {
 }
 
 void DesignerUi::discard_property_draft() {
+  if (const auto* instance = find_instance(selection_); instance && instance_for_edit_ == instance->id) {
+    (void)refresh_instance_properties(*instance);
+    return;
+  }
   property_widget_ = 0;
   refresh_inspector();
 }
@@ -101,7 +106,9 @@ void DesignerUi::confirm_property_discard(std::function<void()> continuation) {
     (void)finish_property_edit_first();
     return;
   }
-  confirm_discard_action(_("Discard property edits?"),
+  const bool instance = has_instance_draft();
+  confirm_discard_action(instance ? _("Discard override edits?") : _("Discard property edits?"),
+      instance ? _("Apply the instance overrides to update the design.") :
       _("These edits are still in Properties. Apply them to update the design."), _("Keep editing"),
       [this, continue_after_discard = std::move(continuation)](bool confirmed) {
         if (!confirmed) {

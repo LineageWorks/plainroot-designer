@@ -48,6 +48,14 @@ std::string view_label(const ApplicationView& view) {
   return view.title + " (" + view.id + ")";
 }
 
+bool set_instance_value(plainroot_ui_widget* control, const Parameter& value) {
+  if (const auto* checked = std::get_if<bool>(&value))
+    return plainroot_ui_switch_set_checked_v1(control, *checked) == PLAINROOT_UI_RESULT_OK;
+  if (const auto* text = std::get_if<std::string>(&value)) replace_text(control, *text);
+  else replace_text(control, std::to_string(std::get<unsigned>(value)));
+  return true;
+}
+
 std::vector<std::string> view_removal_references(const ApplicationDesign& application,
                                                  const ApplicationView& target) {
   std::vector<std::string> references;
@@ -211,6 +219,164 @@ void DesignerUi::remove_view_instance(const ViewInstance& occurrence) {
   }
 }
 
+bool DesignerUi::build_instance_properties(plainroot_ui_widget* parent) {
+  instance_panel_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
+  instance_fields_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+  if (!add_child(parent, instance_panel_) || !add_child(instance_panel_, instance_fields_host_)) return false;
+  const auto action = [&](Command command, std::string_view name, std::uint32_t style) {
+    auto* control = button(command, name, style);
+    return add_child(instance_panel_, control) && plainroot_ui_widget_set_input_callbacks_v1(
+        control, overlay_input, nullptr, nullptr, this) == PLAINROOT_UI_RESULT_OK;
+  };
+  return action(Command::apply_instance, _("Apply overrides"), PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL) &&
+      action(Command::discard_instance, _("Discard override edits"), PLAINROOT_UI_BUTTON_STYLE_TEXT) &&
+      action(Command::edit_definition, _("Edit shared definition"), PLAINROOT_UI_BUTTON_STYLE_TEXT);
+}
+
+bool DesignerUi::refresh_instance_properties(const ViewInstance& instance) {
+  const auto& views = project_->design.views;
+  const auto definition = std::ranges::find(views, instance.partial, &ApplicationView::id);
+  if (definition == views.end()) return false;
+  auto box = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0));
+  std::array<char, maximum_label_bytes + 256> title{};
+  const auto name = view_label(*definition);
+  std::snprintf(title.data(), title.size(), _("Instance %1$d of %2$s"), instance.id, name.c_str());
+  auto* caption = heading(context_, title.data());
+  if (!add_child(box.get(), caption) || plainroot_ui_label_set_overflow_tooltip_v1(caption, 1) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  if (definition->parameters.empty()) {
+    auto* description = plainroot_ui_rich_text_create_v1(context_, 0, 0);
+    const std::string_view message = _("Expose a property in the shared definition to override it here.");
+    if (!add_child(box.get(), description) || plainroot_ui_rich_text_append_v1(description, message.data(),
+        text_length(message), PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 0, nullptr, 0, nullptr, nullptr) !=
+        PLAINROOT_UI_RESULT_OK) return false;
+  }
+  std::vector<InstanceProperty> fields;
+  for (const auto& parameter : definition->parameters) {
+    const auto inherited = parameter_default(*definition, parameter);
+    if (!inherited) return false;
+    auto& field = fields.emplace_back(InstanceProperty{parameter.id, parameter.property, *inherited, nullptr, {}});
+    const auto override = instance.overrides.find(parameter.id);
+    const bool active = override != instance.overrides.end();
+    std::array<char, maximum_project_id_bytes + 128> override_name{};
+    std::snprintf(override_name.data(), override_name.size(), _("Override %s"), parameter.id.c_str());
+    field.override_switch = plainroot_ui_switch_create_v1(context_, override_name.data(),
+        text_length(override_name.data()), active, 0, instance_override_toggled, this);
+    if (!add_child(box.get(), field.override_switch)) return false;
+    if (std::holds_alternative<bool>(*inherited)) {
+      auto* value = plainroot_ui_switch_create_v1(context_, parameter.id.data(), text_length(parameter.id),
+          0, 0, nullptr, nullptr);
+      if (!add_child(box.get(), value)) return false;
+      field.field = {value, value};
+    } else {
+      const auto* node = find_node(definition->document, parameter.node);
+      const bool multiline = parameter.property == "value" &&
+          (node->kind == Kind::text_area || node->kind == Kind::paragraph || node->kind == Kind::markdown);
+      const unsigned limit = std::holds_alternative<unsigned>(*inherited) ? 16 :
+          parameter.property == "value" ? maximum_value_bytes : maximum_label_bytes;
+      if (!add_property(box.get(), field.field, parameter.id, limit, multiline)) return false;
+      if (std::holds_alternative<unsigned>(*inherited))
+        (void)plainroot_ui_widget_set_text_direction_v1(field.field.input, PLAINROOT_UI_TEXT_LTR);
+    }
+    if (!set_instance_value(field.field.input, active ? override->second : *inherited) ||
+        plainroot_ui_widget_set_enabled_v1(field.field.input, active) != PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_widget_set_input_callbacks_v1(field.override_switch, overlay_input, nullptr, nullptr, this) !=
+            PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_widget_set_input_callbacks_v1(field.field.input, overlay_input, nullptr, nullptr, this) !=
+            PLAINROOT_UI_RESULT_OK) return false;
+  }
+  clear_field_errors(Sheet::instance);
+  if (!replace_child(instance_fields_host_, instance_fields_box_, box.release())) return false;
+  instance_for_edit_ = instance.id;
+  instance_fields_ = std::move(fields);
+  for (const auto action : {Command::apply_instance, Command::discard_instance})
+    (void)plainroot_ui_widget_set_visible_v1(buttons_[static_cast<std::size_t>(action)], !instance_fields_.empty());
+  return true;
+}
+
+void DesignerUi::instance_override_toggled(void* data, plainroot_ui_widget* widget) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  const auto field = std::ranges::find(self.instance_fields_, widget, &InstanceProperty::override_switch);
+  std::uint32_t checked = 0;
+  if (field == self.instance_fields_.end() || plainroot_ui_switch_get_checked_v1(widget, &checked) != PLAINROOT_UI_RESULT_OK)
+    return;
+  if (!checked) {
+    (void)set_instance_value(field->field.input, field->inherited);
+    if (!std::holds_alternative<bool>(field->inherited)) self.set_field_error(field->field, {});
+  }
+  (void)plainroot_ui_widget_set_enabled_v1(field->field.input, checked);
+}
+
+std::optional<std::map<std::string, Parameter>> DesignerUi::read_instance_properties(Property* invalid) const {
+  std::map<std::string, Parameter> values;
+  for (const auto& field : instance_fields_) {
+    std::uint32_t overridden = 0;
+    if (plainroot_ui_switch_get_checked_v1(field.override_switch, &overridden) != PLAINROOT_UI_RESULT_OK)
+      return std::nullopt;
+    if (!overridden) continue;
+    if (std::holds_alternative<bool>(field.inherited)) {
+      std::uint32_t checked = 0;
+      if (plainroot_ui_switch_get_checked_v1(field.field.input, &checked) != PLAINROOT_UI_RESULT_OK) return std::nullopt;
+      values.emplace(field.id, checked != 0);
+      continue;
+    }
+    const auto text = field_text(field.field.input);
+    auto value = parameter_value(field.property, text);
+    const auto descriptor = std::ranges::find(integer_properties, field.property, &IntegerProperty::key);
+    if (descriptor != integer_properties.end() && value) {
+      const auto number = std::get<unsigned>(*value);
+      if (number < descriptor->minimum || number > descriptor->maximum) value.reset();
+    }
+    if (!value || (field.property == "label" && !valid_label(text))) {
+      if (invalid) *invalid = field.field;
+      return std::nullopt;
+    }
+    values.emplace(field.id, std::move(*value));
+  }
+  return values;
+}
+
+bool DesignerUi::has_instance_draft() const {
+  const auto* instance = find_instance(selection_);
+  return instance && instance_for_edit_ == instance->id && read_instance_properties() != instance->overrides;
+}
+
+void DesignerUi::inspect_instance() {
+  const auto* instance = find_instance(selection_);
+  if (!instance || !switch_to_preview()) return;
+  if (instance_for_edit_ != instance->id && !refresh_instance_properties(*instance)) return;
+  show_sheet(Sheet::instance);
+}
+
+void DesignerUi::edit_instance_definition() {
+  if (sheet_ != Sheet::instance || finish_property_edit_first()) return;
+  const auto* instance = find_instance(selection_);
+  if (!instance) return;
+  const auto& views = project_->design.views;
+  const auto definition = std::ranges::find(views, instance->partial, &ApplicationView::id);
+  if (definition == views.end()) return;
+  switch_project_view(static_cast<std::size_t>(definition - views.begin()));
+  (void)plainroot_ui_widget_accessibility_perform_action_v1(project_picker_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+}
+
+void DesignerUi::apply_instance_properties() {
+  if (sheet_ != Sheet::instance || !find_instance(selection_)) return;
+  clear_field_errors(Sheet::instance);
+  Property invalid;
+  auto values = read_instance_properties(&invalid);
+  if (!values) {
+    if (invalid.input) field_error(invalid, _("Enter a value that matches the parameter."));
+    return;
+  }
+  auto next = project_->design;
+  auto& instances = next.views[project_->current_view].instances;
+  auto instance = std::ranges::find(instances, selection_, &ViewInstance::id);
+  if (instance->overrides == *values) return;
+  instance->overrides = std::move(*values);
+  if (commit_project(std::move(next)))
+    status(refresh() ? _("Instance overrides applied.") : _("Could not update the design view."));
+}
+
 bool DesignerUi::refresh_project_picker() {
   if (!project_) return true;
   const std::string_view name = _("Application views");
@@ -249,8 +415,10 @@ void DesignerUi::project_view_selected(void* data, plainroot_ui_widget* widget) 
 void DesignerUi::switch_project_view(std::size_t view) {
   if (!project_ || view >= project_->design.views.size()) return;
   if (sheet_ != Sheet::application) dismiss_sheet(false);
-  (void)plainroot_ui_dropdown_set_value_v1(project_picker_, static_cast<std::int32_t>(view));
   project_->current_view = view;
+  (void)plainroot_ui_dropdown_set_value_v1(project_picker_, static_cast<std::int32_t>(view));
+  clear_field_errors(Sheet::instance);
+  instance_for_edit_ = 0;
   if (export_problem_ && export_problem_->destination == Problem::Destination::code) export_problem_.reset();
   history_.reset(project_->design.views[view].document);
   selection_ = action_selection_ = property_widget_ = 0;
@@ -260,6 +428,7 @@ void DesignerUi::switch_project_view(std::size_t view) {
 
 void DesignerUi::load_project(ApplicationDesign project, bool saved) {
   reset_image_previews();
+  instance_for_edit_ = 0;
   const auto current = std::ranges::find(project.views, project.initial_route, &ApplicationView::id);
   const auto index = static_cast<std::size_t>(current - project.views.begin());
   auto original = saved ? encode_application(project) : std::nullopt;
@@ -421,6 +590,8 @@ void DesignerUi::restore_project_view(std::string_view id) {
     action_selection_ = 0;
   }
   history_.reset(project_->design.views[project_->current_view].document);
+  instance_for_edit_ = 0;
+  clear_field_errors(Sheet::instance);
 }
 
 void DesignerUi::edit_project(Command command) {

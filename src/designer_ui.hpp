@@ -63,6 +63,7 @@ class DesignerUi {
     close_document, exit, about, new_application, application_settings, export_application,
     apply_application, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
     insert_partial, assign_shortcut, review_remove_view, back_from_view_removal, remove_view,
+    edit_instance, apply_instance, discard_instance, edit_definition,
     add_option, update_option, remove_option, move_option_up, move_option_down,
     add_span, remove_span, move_span_up, move_span_down,
     add_table_column, update_table_column, remove_table_column, move_table_column_up, move_table_column_down,
@@ -79,7 +80,9 @@ class DesignerUi {
   };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, blueprint, code };
-  enum class Sheet { closed, view_settings, properties, application, import_report, proposal, move, problems, view_removal };
+  enum class Sheet {
+    closed, view_settings, properties, application, import_report, proposal, move, problems, view_removal, instance
+  };
 
   static constexpr float workspace_inset = 12.0F;
   static constexpr float workspace_gap = 12.0F;
@@ -152,6 +155,13 @@ class DesignerUi {
     std::vector<ApplicationDesign> redo;
     NodeId next_id = 1;
   };
+  struct InstanceProperty {
+    std::string id;
+    std::string property;
+    Parameter inherited;
+    plainroot_ui_widget* override_switch = nullptr;
+    Property field;
+  };
   struct ImportSession {
     ImportReport report;
     std::string source;
@@ -211,6 +221,14 @@ class DesignerUi {
   static void dropdown_option_selected(void* data, plainroot_ui_widget* widget);
   bool build_project_settings(plainroot_ui_widget* parent);
   bool build_view_removal(plainroot_ui_widget* parent);
+  bool build_instance_properties(plainroot_ui_widget* parent);
+  bool refresh_instance_properties(const ViewInstance& instance);
+  void inspect_instance();
+  void edit_instance_definition();
+  void apply_instance_properties();
+  std::optional<std::map<std::string, Parameter>> read_instance_properties(Property* invalid = nullptr) const;
+  bool has_instance_draft() const;
+  static void instance_override_toggled(void* data, plainroot_ui_widget* widget);
   bool refresh_project_picker();
   void load_project(ApplicationDesign project, bool saved);
   void new_application();
@@ -438,6 +456,11 @@ class DesignerUi {
   plainroot_ui_widget* view_removal_ = nullptr;
   plainroot_ui_widget* view_removal_details_ = nullptr;
   plainroot_ui_widget* view_removal_report_ = nullptr;
+  plainroot_ui_widget* instance_panel_ = nullptr;
+  plainroot_ui_widget* instance_fields_host_ = nullptr;
+  plainroot_ui_widget* instance_fields_box_ = nullptr;
+  std::vector<InstanceProperty> instance_fields_;
+  NodeId instance_for_edit_ = 0;
   plainroot_ui_widget* workspace_ = nullptr;
   plainroot_ui_widget* single_pane_ = nullptr;
   plainroot_ui_widget* split_pane_ = nullptr;

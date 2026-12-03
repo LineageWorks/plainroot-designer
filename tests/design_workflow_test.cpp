@@ -437,8 +437,14 @@ bool check_split_workspace(const std::string& path, const Document& design, std:
       state(fixture::named(root, "Export…", PLAINROOT_UI_WIDGET_BUTTON), PLAINROOT_UI_WIDGET_STATE_SHOWING);
 }
 
-bool check_view_removal(const std::string& path, ApplicationDesign project, int width, int height,
-                        std::uint32_t direction) {
+bool check_reusable_views(const std::string& path, ApplicationDesign project, int width, int height,
+                          std::uint32_t direction) {
+  auto& definition = project.views[3];
+  definition.document.nodes.push_back({32, Kind::toggle, "Shared toggle", {}, {}, true});
+  definition.document.nodes.push_back({33, Kind::column, "Shared column", {}, {}, false});
+  definition.document.next_id = 34;
+  definition.parameters.push_back({"enabled", 32, "checked"});
+  definition.parameters.push_back({"gap", 33, "spacing"});
   project.views.push_back({"nested", "Nested heading", ViewRole::partial, {}, {{43, "heading", 0, 0, {}}}, {}});
   project.views[1].instances.push_back({44, "nested", 0, 0, {}});
   const auto original = encode_application(project);
@@ -492,12 +498,60 @@ bool check_view_removal(const std::string& path, ApplicationDesign project, int 
     return false;
   }
 
-  const auto remove_instance = [&](NodeId id) {
+  const auto select_instance = [&](NodeId id) {
     auto* tree = const_cast<plainroot_ui_widget*>(fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_TREE));
-    return plainroot_ui_tree_set_selected_v1(tree, id) == PLAINROOT_UI_RESULT_OK && layout() && act("Remove");
+    return plainroot_ui_tree_set_selected_v1(tree, id) == PLAINROOT_UI_RESULT_OK && layout();
   };
-  if (!select_view(0) || !act("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
-      !remove_instance(41) || fixture::named(root, "Main heading", PLAINROOT_UI_WIDGET_LABEL) ||
+  const auto save = [&] {
+    return act("File") && key(PLAINROOT_UI_KEY_HOME) && key(PLAINROOT_UI_KEY_DOWN) &&
+        key(PLAINROOT_UI_KEY_DOWN) && key(PLAINROOT_UI_KEY_ENTER);
+  };
+  const auto history = [&](bool redo) {
+    return act("Edit") && key(PLAINROOT_UI_KEY_HOME) && (!redo || key(PLAINROOT_UI_KEY_DOWN)) && key(PLAINROOT_UI_KEY_ENTER);
+  };
+  const auto edit = [&] { return select_instance(41) && act("Edit instance overrides"); };
+  const auto field = [&](std::string_view name) {
+    return const_cast<plainroot_ui_widget*>(fixture::named(root, name, PLAINROOT_UI_WIDGET_TEXT_FIELD));
+  };
+  const auto set = [&](std::string_view name, std::string_view value) {
+    return plainroot_ui_widget_set_text_v1(field(name), value.data(), value.size()) == PLAINROOT_UI_RESULT_OK && layout();
+  };
+  const auto rendered_label = [&](std::string_view name) {
+    return fixture::named(fixture::named(root, "Rendered design"), name, PLAINROOT_UI_WIDGET_LABEL) != nullptr;
+  };
+  if (!select_view(0) || !act("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) || !edit() ||
+      !set("caption", "First instance") || !act("Override gap", PLAINROOT_UI_WIDGET_SWITCH) || !set("gap", "9000") ||
+      !act("Override enabled", PLAINROOT_UI_WIDGET_SWITCH) || !act("enabled", PLAINROOT_UI_WIDGET_SWITCH) ||
+      !act("Apply overrides") || !rendered_label("Main heading") || !act("Problems") || !act("Go to problem") ||
+      !fixture::named(root, "Instance overrides", PLAINROOT_UI_WIDGET_CONTAINER) ||
+      !act("Edit shared definition") || !fixture::named(root, "Instance overrides", PLAINROOT_UI_WIDGET_CONTAINER) ||
+      !set("gap", "16") || !act("Apply overrides") || !rendered_label("First instance") ||
+      !rendered_label("Document heading") || !act("Close side sheet") ||
+      !history(false) || !rendered_label("Main heading") || !history(true) || !rendered_label("First instance") || !save()) {
+    std::cerr << "Typed instance edits must validate independently and protect a draft before opening the definition\n";
+    return false;
+  }
+  const auto stored_bytes = read_design_file(path);
+  const auto stored = stored_bytes ? decode_application(*stored_bytes) : std::nullopt;
+  const auto stored_view = stored ? expand_view(*stored, stored->views.front()) : std::nullopt;
+  const auto exported = stored_view ? generate_views(*stored_view) : std::nullopt;
+  const std::map<std::string, Parameter> expected{{"caption", std::string("First instance")}, {"enabled", false}, {"gap", 16U}};
+  ui.open(path);
+  if (!stored || stored->views.front().instances.front().overrides != expected ||
+      !exported || !exported->cpp.contains("First instance") || !exported->lua.contains("First instance") ||
+      !layout() || !rendered_label("First instance") || !rendered_label("Document heading") ||
+      !edit() || !act("Override caption", PLAINROOT_UI_WIDGET_SWITCH) || !act("Apply overrides") ||
+      !rendered_label("Section heading") || !rendered_label("Document heading") ||
+      !act("Edit shared definition") || !rendered_label("Section heading") || !select_view(0) ||
+      !history(false) || !rendered_label("First instance")) {
+    std::cerr << "Reopened instances must preserve overrides in preview and exports and be able to restore inheritance\n";
+    return false;
+  }
+
+  const auto remove_instance = [&](NodeId id) {
+    return select_instance(id) && act("Remove");
+  };
+  if (!remove_instance(41) || rendered_label("First instance") ||
       !fixture::named(root, "Document heading", PLAINROOT_UI_WIDGET_LABEL) || !remove_instance(42) ||
       !select_view(4) || !remove_instance(43) || !select_view(3) || !review() || !has("You can undo the removal.") ||
       !state("Remove view", PLAINROOT_UI_WIDGET_STATE_ENABLED) || !act("Remove view") ||
@@ -511,10 +565,6 @@ bool check_view_removal(const std::string& path, ApplicationDesign project, int 
     const auto* picker = fixture::named(root, "Application views", PLAINROOT_UI_WIDGET_DROPDOWN);
     if (plainroot_ui_dropdown_get_value_v1(picker, &value, &present) != PLAINROOT_UI_RESULT_OK || !present) return -1;
     return value;
-  };
-  const auto save = [&] {
-    return act("File") && key(PLAINROOT_UI_KEY_HOME) && key(PLAINROOT_UI_KEY_DOWN) &&
-        key(PLAINROOT_UI_KEY_DOWN) && key(PLAINROOT_UI_KEY_ENTER);
   };
   if (current_view() != 0 || !act("Close side sheet") || !act("Edit") || !key(PLAINROOT_UI_KEY_HOME) ||
       !key(PLAINROOT_UI_KEY_ENTER) || !select_view(3) || !fixture::named(root, "Section heading", PLAINROOT_UI_WIDGET_LABEL) ||
@@ -2293,8 +2343,8 @@ int main(int argc, char** argv) {
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;
   const auto code_project = decode_application(*source);
   if (!code_project ||
-      !check_view_removal((temporary.path / "removal-wide.json").string(), *code_project, 1366, 768, PLAINROOT_UI_TEXT_LTR) ||
-      !check_view_removal((temporary.path / "removal-compact.json").string(), *code_project, 390, 844, PLAINROOT_UI_TEXT_RTL))
+      !check_reusable_views((temporary.path / "reusable-wide.json").string(), *code_project, 1366, 768, PLAINROOT_UI_TEXT_LTR) ||
+      !check_reusable_views((temporary.path / "reusable-compact.json").string(), *code_project, 390, 844, PLAINROOT_UI_TEXT_RTL))
     return 1;
   ui.open(project_path);
   if (!fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "Main heading")) return 1;

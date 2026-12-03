@@ -232,9 +232,11 @@ consumer attaches callbacks for these IDs, About, and any other app commands.
 To reuse a partial, select a widget in its outline, open **Application
 settings**, and expose a property such as `label` under a parameter ID.
 Switch to the destination, then insert the partial using its ID and an optional
-parameter override. Each placement stores its own override. Edit the partial
-definition to update all of its instances. Changes to application settings and
-view contents share the project's Undo and Redo history.
+parameter override. Select a placement in Blueprint and choose **Edit instance
+overrides** to change its exposed parameters. Turn off an override to inherit
+the shared value again. **Apply overrides** commits the changes together.
+**Edit shared definition** opens the partial itself. Changes to application
+settings and view contents share the project's Undo and Redo history.
 
 To remove a view, select it under **Application views** and use **Application
 settings → Review view removal…**. The review identifies the startup page,

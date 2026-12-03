@@ -155,6 +155,7 @@ bool DesignerUi::build_blueprint_outline(plainroot_ui_widget* parent) {
       !add_child(order, icon_button(Command::move_up, PLAINROOT_UI_ICON_ARROW_UP, _("Move up"))) ||
       !add_child(order, icon_button(Command::move_down, PLAINROOT_UI_ICON_ARROW_DOWN, _("Move down"))) ||
       !add_child(order, icon_button(Command::inspect_outline, PLAINROOT_UI_ICON_EDIT, _("Inspect selection"))) ||
+      !add_child(order, icon_button(Command::edit_instance, PLAINROOT_UI_ICON_EDIT, _("Edit instance overrides"))) ||
       !add_child(order, icon_button(Command::show_widget_code, PLAINROOT_UI_ICON_CODE, _("Show widget code"))) ||
       !add_child(order, icon_button(Command::remove, PLAINROOT_UI_ICON_DELETE, _("Remove"))))
     return false;

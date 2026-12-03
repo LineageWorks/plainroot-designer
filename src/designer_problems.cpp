@@ -35,7 +35,7 @@ void focus_field(plainroot_ui_widget* group) {
 void DesignerUi::set_field_error(const Property& field, std::string_view message) {
   (void)plainroot_ui_form_field_set_error_v1(field.group, message.data(), text_length(message));
   if (message.empty()) field_problems_.erase(field.group);
-  else if (sheet_ == Sheet::properties || sheet_ == Sheet::application)
+  else if (sheet_ == Sheet::properties || sheet_ == Sheet::application || sheet_ == Sheet::instance)
     field_problems_.insert_or_assign(field.group, FieldProblem{sheet_, std::string(message)});
 }
 
@@ -55,6 +55,9 @@ void DesignerUi::show_draft_problem(std::string_view message) {
   } else if (sheet_ == Sheet::application) {
     draft_problem_ = Problem{Problem::Destination::field, _("Application settings"), std::string(message),
         nullptr, sheet_};
+  } else if (sheet_ == Sheet::instance) {
+    draft_problem_ = Problem{Problem::Destination::field, _("Instance overrides"), std::string(message),
+        nullptr, sheet_, selection_};
   }
   status(message);
 }
@@ -89,6 +92,7 @@ void DesignerUi::show_export_problem(std::string_view message, Problem::Destinat
 void DesignerUi::clear_document_problems() {
   clear_field_errors(Sheet::properties);
   clear_field_errors(Sheet::application);
+  clear_field_errors(Sheet::instance);
   export_problem_.reset();
 }
 
@@ -100,7 +104,7 @@ bool DesignerUi::refresh_problems() {
     if (plainroot_ui_widget_accessibility_v1(field, &info) != PLAINROOT_UI_RESULT_OK ||
         !(info.state & PLAINROOT_UI_WIDGET_STATE_INVALID)) continue;
     problems.push_back({Problem::Destination::field, accessible_name(field), issue.message, field, issue.sheet,
-        issue.sheet == Sheet::properties ? selection_ : 0});
+        issue.sheet == Sheet::properties || issue.sheet == Sheet::instance ? selection_ : 0});
   }
   if (draft_problem_) problems.push_back(*draft_problem_);
   if (export_problem_) problems.push_back(*export_problem_);

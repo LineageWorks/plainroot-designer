@@ -77,14 +77,16 @@ bool set_parameter(Node& node, std::string_view property, const Parameter& value
   return true;
 }
 
-bool valid_parameter(const Node& node, std::string_view property) {
-  if (property == "label") return true;
-  if (property == "value") return node.kind == Kind::text_field || node.kind == Kind::validated_text ||
-      node.kind == Kind::markdown || node.kind == Kind::paragraph || node.kind == Kind::text_area;
-  if (property == "placeholder") return node.kind == Kind::text_area;
-  if (property == "checked") return is_boolean(node.kind);
+std::optional<Parameter> node_parameter(const Node& node, std::string_view property) {
+  if (property == "label") return node.label;
+  if (property == "value" && (node.kind == Kind::text_field || node.kind == Kind::validated_text ||
+      node.kind == Kind::markdown || node.kind == Kind::paragraph || node.kind == Kind::text_area)) return node.value;
+  if (property == "placeholder" && node.kind == Kind::text_area) return node.placeholder;
+  if (property == "checked" && is_boolean(node.kind)) return node.checked;
   const auto descriptor = std::ranges::find(integer_properties, property, &IntegerProperty::key);
-  return descriptor != integer_properties.end() && integer_property_applies(*descriptor, node.kind);
+  if (descriptor != integer_properties.end() && integer_property_applies(*descriptor, node.kind))
+    return node.*descriptor->value;
+  return std::nullopt;
 }
 
 NodeId clone_id(NodeId instance, NodeId original) {
@@ -180,10 +182,9 @@ bool valid_application(const ApplicationDesign& application) {
     std::set<std::string_view> parameter_ids;
     std::set<std::pair<NodeId, std::string_view>> parameter_targets;
     for (const auto& parameter : view.parameters) {
-      const auto* node = find_node(view.document, parameter.node);
-      if (!node || !valid_project_id(parameter.id) || !parameter_ids.insert(parameter.id).second ||
+      if (!valid_project_id(parameter.id) || !parameter_ids.insert(parameter.id).second ||
           !parameter_targets.emplace(parameter.node, parameter.property).second ||
-          !valid_parameter(*node, parameter.property)) return false;
+          !parameter_default(view, parameter)) return false;
     }
   }
   const auto initial = std::ranges::find(application.views, application.initial_route, &ApplicationView::id);
@@ -219,6 +220,11 @@ bool valid_application(const ApplicationDesign& application) {
 }
 
 }  // namespace
+
+std::optional<Parameter> parameter_default(const ApplicationView& view, const ViewParameter& parameter) {
+  const auto* node = find_node(view.document, parameter.node);
+  return node ? node_parameter(*node, parameter.property) : std::nullopt;
+}
 
 std::optional<Document> expand_view(const ApplicationDesign& application, const ApplicationView& view) {
   if (!valid_document(view.document)) return std::nullopt;

@@ -3060,3 +3060,53 @@ msgstr "המופע הוסר."
 #: src/designer_sheet.cpp:706
 msgid "Review view removal"
 msgstr "סקירת הסרת התצוגה"
+
+#: src/designer_project.cpp:231
+msgid "Apply overrides"
+msgstr "החלת ערכים חלופיים"
+
+#: src/designer_project.cpp:232
+msgid "Discard override edits"
+msgstr "ביטול השינויים בערכים החלופיים"
+
+#: src/designer_project.cpp:233
+msgid "Edit shared definition"
+msgstr "עריכת ההגדרה המשותפת"
+
+#: src/designer_project.cpp:243
+#, c-format
+msgid "Instance %1$d of %2$s"
+msgstr "מופע ⁨%1$d⁩ של ⁨%2$s⁩"
+
+#: src/designer_project.cpp:249
+msgid "Expose a property in the shared definition to override it here."
+msgstr "כדי לקבוע כאן ערך חלופי, יש לחשוף מאפיין בהגדרה המשותפת."
+
+#: src/designer_project.cpp:262
+#, c-format
+msgid "Override %s"
+msgstr "קביעת ערך חלופי עבור ⁨%s⁩"
+
+#: src/designer_project.cpp:368
+msgid "Enter a value that matches the parameter."
+msgstr "יש להזין ערך מתאים לפרמטר."
+
+#: src/designer_project.cpp:377
+msgid "Instance overrides applied."
+msgstr "הערכים החלופיים של המופע הוחלו."
+
+#: src/designer_layout.cpp:158
+msgid "Edit instance overrides"
+msgstr "עריכת ערכים חלופיים למופע"
+
+#: src/designer_problems.cpp:59 src/designer_sheet.cpp:710
+msgid "Instance overrides"
+msgstr "ערכים חלופיים למופע"
+
+#: src/designer_inspector.cpp:110
+msgid "Discard override edits?"
+msgstr "לבטל את השינויים בערכים החלופיים?"
+
+#: src/designer_inspector.cpp:111
+msgid "Apply the instance overrides to update the design."
+msgstr "יש להחיל את הערכים החלופיים של המופע כדי לעדכן את העיצוב."

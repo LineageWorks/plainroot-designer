@@ -42,6 +42,9 @@ bool DesignerUi::select_node(NodeId id) {
     });
     return false;
   }
+  if (sheet_ == Sheet::instance) dismiss_sheet(false);
+  clear_field_errors(Sheet::instance);
+  instance_for_edit_ = 0;
   selection_ = id;
   update_outline_selection();
   refresh_inspector();

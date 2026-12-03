@@ -48,6 +48,17 @@ the original startup budgets.
 
 The routed fixture lives in [tests/application.json](../tests/application.json).
 
+Blueprint edits the text, Boolean, and numeric overrides of an existing
+instance and opens its shared definition through a separate action. Turning
+off an override restores the definition's value when applied. The workflow
+test covers validation and Problems navigation, Undo and Redo, reopening the
+overrides by instance ID, and generating C++ and Lua after the edit. It
+verifies that the second instance retains its own value.
+
+In the staged app with UI 0.37.2 and Toolkit 0.24.0, English and Hebrew at
+1366×768, German at 390×844, and Russian and Arabic at 768×1024 each applied
+an instance edit, restored the shared value, and opened the definition.
+
 **Review view removal** shows startup, route, dialog, shortcut, and instance
 references before enabling removal. It also reports pages and dialogs that use
 the definition through a nested partial. Remove a placement individually in

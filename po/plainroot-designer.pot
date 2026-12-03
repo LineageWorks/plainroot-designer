@@ -3042,3 +3042,53 @@ msgstr ""
 #: src/designer_sheet.cpp:706
 msgid "Review view removal"
 msgstr ""
+
+#: src/designer_project.cpp:231
+msgid "Apply overrides"
+msgstr ""
+
+#: src/designer_project.cpp:232
+msgid "Discard override edits"
+msgstr ""
+
+#: src/designer_project.cpp:233
+msgid "Edit shared definition"
+msgstr ""
+
+#: src/designer_project.cpp:243
+#, c-format
+msgid "Instance %1$d of %2$s"
+msgstr ""
+
+#: src/designer_project.cpp:249
+msgid "Expose a property in the shared definition to override it here."
+msgstr ""
+
+#: src/designer_project.cpp:262
+#, c-format
+msgid "Override %s"
+msgstr ""
+
+#: src/designer_project.cpp:368
+msgid "Enter a value that matches the parameter."
+msgstr ""
+
+#: src/designer_project.cpp:377
+msgid "Instance overrides applied."
+msgstr ""
+
+#: src/designer_layout.cpp:158
+msgid "Edit instance overrides"
+msgstr ""
+
+#: src/designer_problems.cpp:59 src/designer_sheet.cpp:710
+msgid "Instance overrides"
+msgstr ""
+
+#: src/designer_inspector.cpp:110
+msgid "Discard override edits?"
+msgstr ""
+
+#: src/designer_inspector.cpp:111
+msgid "Apply the instance overrides to update the design."
+msgstr ""

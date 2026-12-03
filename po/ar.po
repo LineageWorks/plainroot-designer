@@ -3058,3 +3058,53 @@ msgstr "تمت إزالة النسخة."
 #: src/designer_sheet.cpp:706
 msgid "Review view removal"
 msgstr "مراجعة إزالة العرض"
+
+#: src/designer_project.cpp:231
+msgid "Apply overrides"
+msgstr "تطبيق القيم البديلة"
+
+#: src/designer_project.cpp:232
+msgid "Discard override edits"
+msgstr "تجاهل تعديلات القيم البديلة"
+
+#: src/designer_project.cpp:233
+msgid "Edit shared definition"
+msgstr "تحرير التعريف المشترك"
+
+#: src/designer_project.cpp:243
+#, c-format
+msgid "Instance %1$d of %2$s"
+msgstr "النسخة ⁨%1$d⁩ من ⁨%2$s⁩"
+
+#: src/designer_project.cpp:249
+msgid "Expose a property in the shared definition to override it here."
+msgstr "أتح خاصية في التعريف المشترك لتعيين قيمة بديلة لها هنا."
+
+#: src/designer_project.cpp:262
+#, c-format
+msgid "Override %s"
+msgstr "تعيين قيمة بديلة لـ ⁨%s⁩"
+
+#: src/designer_project.cpp:368
+msgid "Enter a value that matches the parameter."
+msgstr "أدخل قيمة مناسبة للمعلمة."
+
+#: src/designer_project.cpp:377
+msgid "Instance overrides applied."
+msgstr "تم تطبيق القيم البديلة للنسخة."
+
+#: src/designer_layout.cpp:158
+msgid "Edit instance overrides"
+msgstr "تحرير القيم البديلة للنسخة"
+
+#: src/designer_problems.cpp:59 src/designer_sheet.cpp:710
+msgid "Instance overrides"
+msgstr "القيم البديلة للنسخة"
+
+#: src/designer_inspector.cpp:110
+msgid "Discard override edits?"
+msgstr "هل تريد تجاهل تعديلات القيم البديلة؟"
+
+#: src/designer_inspector.cpp:111
+msgid "Apply the instance overrides to update the design."
+msgstr "طبّق القيم البديلة للنسخة لتحديث التصميم."

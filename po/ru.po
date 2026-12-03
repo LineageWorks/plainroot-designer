@@ -3072,3 +3072,53 @@ msgstr "Экземпляр удалён."
 #: src/designer_sheet.cpp:706
 msgid "Review view removal"
 msgstr "Проверка перед удалением представления"
+
+#: src/designer_project.cpp:231
+msgid "Apply overrides"
+msgstr "Применить переопределения"
+
+#: src/designer_project.cpp:232
+msgid "Discard override edits"
+msgstr "Отменить правки переопределений"
+
+#: src/designer_project.cpp:233
+msgid "Edit shared definition"
+msgstr "Редактировать общее определение"
+
+#: src/designer_project.cpp:243
+#, c-format
+msgid "Instance %1$d of %2$s"
+msgstr "Экземпляр %1$d представления «%2$s»"
+
+#: src/designer_project.cpp:249
+msgid "Expose a property in the shared definition to override it here."
+msgstr "Откройте доступ к свойству в общем определении, чтобы переопределить его здесь."
+
+#: src/designer_project.cpp:262
+#, c-format
+msgid "Override %s"
+msgstr "Переопределить %s"
+
+#: src/designer_project.cpp:368
+msgid "Enter a value that matches the parameter."
+msgstr "Введите допустимое значение параметра."
+
+#: src/designer_project.cpp:377
+msgid "Instance overrides applied."
+msgstr "Переопределения экземпляра применены."
+
+#: src/designer_layout.cpp:158
+msgid "Edit instance overrides"
+msgstr "Редактировать переопределения экземпляра"
+
+#: src/designer_problems.cpp:59 src/designer_sheet.cpp:710
+msgid "Instance overrides"
+msgstr "Переопределения экземпляра"
+
+#: src/designer_inspector.cpp:110
+msgid "Discard override edits?"
+msgstr "Отменить правки переопределений?"
+
+#: src/designer_inspector.cpp:111
+msgid "Apply the instance overrides to update the design."
+msgstr "Примените переопределения экземпляра, чтобы обновить проект."
