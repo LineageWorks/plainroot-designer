@@ -2816,3 +2816,92 @@ msgstr "הייצוא הקודם נמצא ב־%s."
 #: src/designer_files.cpp:121
 msgid "Review the export folder or choose a different destination."
 msgstr "אפשר לבדוק את תיקיית הייצוא או לבחור יעד אחר."
+
+#: src/designer_files.cpp:151
+msgid "Choose a file to compare"
+msgstr "בחירת קובץ להשוואה"
+
+#: src/designer_source.cpp:20
+msgid "The file changed during review. Compare it again before replacing it."
+msgstr "הקובץ השתנה במהלך הבדיקה. יש להשוות אותו שוב לפני ההחלפה."
+
+#: src/designer_source.cpp:22
+msgid "Designer kept a copy of the previous file beside the export."
+msgstr "Designer שמר עותק של הקובץ הקודם לצד הייצוא."
+
+#: src/designer_source.cpp:30
+msgid "Generated code actions"
+msgstr "פעולות בקוד שנוצר"
+
+#: src/designer_source.cpp:34
+msgid "Copy code"
+msgstr "העתקת קוד"
+
+#: src/designer_source.cpp:39
+msgid "Compare with file…"
+msgstr "השוואה לקובץ…"
+
+#: src/designer_source.cpp:46
+msgid "Code comparison"
+msgstr "השוואת קוד"
+
+#: src/designer_source.cpp:48
+msgid "Back to code"
+msgstr "חזרה לקוד"
+
+#: src/designer_source.cpp:49
+msgid "Replace file"
+msgstr "החלפת קובץ"
+
+#: src/designer_source.cpp:71
+msgid "Generated code copied."
+msgstr "הקוד שנוצר הועתק."
+
+#: src/designer_source.cpp:71
+msgid "Could not copy generated code."
+msgstr "לא היה אפשר להעתיק את הקוד שנוצר."
+
+#: src/designer_source.cpp:77
+msgid "Choose the file again for the current code."
+msgstr "יש לבחור שוב את הקובץ עבור הקוד הנוכחי."
+
+#: src/designer_source.cpp:91
+msgid "Choose a readable UTF-8 source file or a new export path."
+msgstr "יש לבחור קובץ מקור קריא בקידוד UTF-8 או נתיב ייצוא חדש."
+
+#: src/designer_source.cpp:99
+msgid "The file already matches the generated code."
+msgstr "הקובץ כבר תואם לקוד שנוצר."
+
+#: src/designer_source.cpp:101
+msgid "No newline at end of file"
+msgstr "אין מעבר שורה בסוף הקובץ"
+
+#: src/designer_source.cpp:104
+msgid "Source differences"
+msgstr "הבדלים בקוד המקור"
+
+#: src/designer_source.cpp:113
+msgid "Could not show the code comparison."
+msgstr "לא היה אפשר להציג את השוואת הקוד."
+
+#: src/designer_source.cpp:117
+msgid "− File on disk · + Generated code"
+msgstr "− קובץ בדיסק · + קוד שנוצר"
+
+#: src/designer_source.cpp:118
+msgid "Only part of the comparison fits. Export to a new file to keep both versions."
+msgstr "מוצג רק חלק מההשוואה. כדי לשמור את שתי הגרסאות, יש לייצא לקובץ חדש."
+
+#: src/designer_source.cpp:126
+msgid "Review the existing file before replacing it."
+msgstr "יש לבדוק את הקובץ הקיים לפני ההחלפה."
+
+#: src/designer_source.cpp:126
+msgid "Code comparison ready."
+msgstr "השוואת הקוד מוכנה."
+
+#: src/designer_source.cpp:161
+#, c-format
+msgid "Designer kept the previous file at %s."
+msgstr "Designer שמר את הקובץ הקודם בנתיב %s."

@@ -185,7 +185,7 @@ int run_designer(const char* path, const char* socket_path = nullptr) {
     std::fprintf(stderr, "%s\n", error.data());
     return 1;
   }
-  if (ui.set_window(window) != PLAINROOT_TOOLKIT_RESULT_OK) {
+  if (ui.set_window(window, application.get()) != PLAINROOT_TOOLKIT_RESULT_OK) {
     (void)plainroot_toolkit_window_destroy(window);
     std::fprintf(stderr, "%s\n", _("Could not initialize the design window."));
     return 1;

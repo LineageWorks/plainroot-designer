@@ -68,7 +68,7 @@ if markdown_dep.found()
 endif
 
 designer_ui = static_library('designer-ui', [
-  'src/application_export.cpp',
+  'src/generated_export.cpp',
   'src/chrome_preview.cpp',
   'src/design_files.cpp',
   'src/designer_drag.cpp',
@@ -87,6 +87,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_table.cpp',
   'src/designer_repeat.cpp',
   'src/designer_sheet.cpp',
+  'src/designer_source.cpp',
   'src/designer_inspector.cpp',
   'src/designer_ui.cpp',
   'src/designer_viewport.cpp',
@@ -95,12 +96,17 @@ designer_ui = static_library('designer-ui', [
   'src/mcp_local.cpp',
   'src/preview_image.cpp',
   'src/recovery_store.cpp',
+  'src/source_diff.cpp',
 ], dependencies: designer_deps, cpp_args: designer_args)
 designer_ui_dep = declare_dependency(link_with: designer_ui, dependencies: designer_deps)
 recovery_test = executable('designer-recovery-test', 'tests/recovery_store_test.cpp',
   dependencies: designer_ui_dep,
 )
 test('designer crash recovery records', recovery_test)
+source_export_test = executable('designer-source-export-test', 'tests/source_export_test.cpp',
+  dependencies: designer_ui_dep,
+)
+test('designer compares and replaces single-view exports', source_export_test)
 designer = executable('plainroot-designer', 'src/main.cpp',
   dependencies: designer_ui_dep, install: true,
   cpp_args: ['-DPLAINROOT_DESIGNER_VERSION="@0@"'.format(meson.project_version())],
@@ -120,6 +126,8 @@ export_race = shared_module('designer-export-race', 'tests/application_export_ra
   dependencies: meson.get_compiler('cpp').find_library('dl'))
 test('designer manages application exports', python,
   args: [files('tests/application_export_test.py'), designer, files('tests/application.json'), export_race])
+test('designer preserves a concurrent single-view edit', source_export_test,
+  args: ['--concurrent-edit'], depends: export_race, env: ['LD_PRELOAD=' + export_race.full_path()])
 test('designer static Lua source import', python,
   args: [files('tests/import_lua_test.py'), designer,
     files('tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',

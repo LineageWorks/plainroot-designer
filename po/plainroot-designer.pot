@@ -2798,3 +2798,92 @@ msgstr ""
 #: src/designer_files.cpp:121
 msgid "Review the export folder or choose a different destination."
 msgstr ""
+
+#: src/designer_files.cpp:151
+msgid "Choose a file to compare"
+msgstr ""
+
+#: src/designer_source.cpp:20
+msgid "The file changed during review. Compare it again before replacing it."
+msgstr ""
+
+#: src/designer_source.cpp:22
+msgid "Designer kept a copy of the previous file beside the export."
+msgstr ""
+
+#: src/designer_source.cpp:30
+msgid "Generated code actions"
+msgstr ""
+
+#: src/designer_source.cpp:34
+msgid "Copy code"
+msgstr ""
+
+#: src/designer_source.cpp:39
+msgid "Compare with file…"
+msgstr ""
+
+#: src/designer_source.cpp:46
+msgid "Code comparison"
+msgstr ""
+
+#: src/designer_source.cpp:48
+msgid "Back to code"
+msgstr ""
+
+#: src/designer_source.cpp:49
+msgid "Replace file"
+msgstr ""
+
+#: src/designer_source.cpp:71
+msgid "Generated code copied."
+msgstr ""
+
+#: src/designer_source.cpp:71
+msgid "Could not copy generated code."
+msgstr ""
+
+#: src/designer_source.cpp:77
+msgid "Choose the file again for the current code."
+msgstr ""
+
+#: src/designer_source.cpp:91
+msgid "Choose a readable UTF-8 source file or a new export path."
+msgstr ""
+
+#: src/designer_source.cpp:99
+msgid "The file already matches the generated code."
+msgstr ""
+
+#: src/designer_source.cpp:101
+msgid "No newline at end of file"
+msgstr ""
+
+#: src/designer_source.cpp:104
+msgid "Source differences"
+msgstr ""
+
+#: src/designer_source.cpp:113
+msgid "Could not show the code comparison."
+msgstr ""
+
+#: src/designer_source.cpp:117
+msgid "− File on disk · + Generated code"
+msgstr ""
+
+#: src/designer_source.cpp:118
+msgid "Only part of the comparison fits. Export to a new file to keep both versions."
+msgstr ""
+
+#: src/designer_source.cpp:126
+msgid "Review the existing file before replacing it."
+msgstr ""
+
+#: src/designer_source.cpp:126
+msgid "Code comparison ready."
+msgstr ""
+
+#: src/designer_source.cpp:161
+#, c-format
+msgid "Designer kept the previous file at %s."
+msgstr ""

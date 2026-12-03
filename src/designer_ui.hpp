@@ -29,7 +29,7 @@ class DesignerUi {
  public:
   DesignerUi(plainroot_ui_context* context, std::uint32_t text_direction, const char* language = "en");
   bool build();
-  plainroot_toolkit_result_v1 set_window(plainroot_toolkit_window* window);
+  plainroot_toolkit_result_v1 set_window(plainroot_toolkit_window* window, plainroot_toolkit_application* application);
   void resize(float width);
   void open(std::string path);
   void enable_agent();
@@ -56,7 +56,7 @@ class DesignerUi {
     add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
     move_up, move_down, move_widget, apply_move, remove, duplicate_widget, wrap_widget, apply,
     discard_property_edits, export_source,
-    show_widget_code, reveal_code_widget,
+    show_widget_code, reveal_code_widget, copy_code, compare_code, close_code_review, replace_code,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, reveal_outline, open_palette,
     delete_component, close_sheet,
     close_document, exit, about, new_application, application_settings, export_application,
@@ -72,7 +72,10 @@ class DesignerUi {
     show_recovery, restore_recovery, discard_recovery, close_recovery,
     count,
   };
-  enum class Chooser { none, open, save, cpp, lua, application, import_project, import_view, import_copy, image_preview };
+  enum class Chooser {
+    none, open, save, cpp, lua, compare_cpp, compare_lua, application, import_project, import_view, import_copy,
+    image_preview
+  };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, blueprint, code };
   enum class Sheet { closed, view_settings, properties, application, import_report, proposal, move };
@@ -135,6 +138,11 @@ class DesignerUi {
     std::string source;
     std::size_t result = 0;
     bool viewing_source = false;
+  };
+  struct CodeReview {
+    std::string path;
+    std::string disk;
+    bool replacement_available;
   };
 
   plainroot_ui_widget* button(Command command, std::string_view caption,
@@ -257,6 +265,13 @@ class DesignerUi {
   void update_title();
   bool refresh();
   bool refresh_source();
+  bool build_code_page(plainroot_ui_widget* page);
+  void copy_generated_code();
+  void show_code_review(std::string_view path, std::string disk, bool for_export);
+  void close_code_review(bool restore_focus = true);
+  void replace_reviewed_code();
+  static plainroot_ui_result_v1 code_review_input(void* data, plainroot_ui_widget* widget,
+      const plainroot_ui_event_v1* event, std::uint8_t* handled);
   bool show_selected_code_range();
   void show_widget_code();
   void reveal_code_widget();
@@ -341,6 +356,7 @@ class DesignerUi {
   plainroot_ui_context* context_;
   std::uint32_t text_direction_;
   plainroot_toolkit_window* window_ = nullptr;
+  plainroot_toolkit_application* application_ = nullptr;
   std::unique_ptr<plainroot_toolkit_app_bar, decltype(&plainroot_toolkit_app_bar_destroy)>
       app_bar_{nullptr, plainroot_toolkit_app_bar_destroy};
   MenuAnchor file_menu_;
@@ -500,6 +516,13 @@ class DesignerUi {
   plainroot_ui_widget* action_enabled_ = nullptr;
   plainroot_ui_widget* code_host_ = nullptr;
   plainroot_ui_widget* code_ = nullptr;
+  plainroot_ui_widget* source_panel_ = nullptr;
+  plainroot_ui_widget* code_review_panel_ = nullptr;
+  plainroot_ui_widget* code_review_path_ = nullptr;
+  plainroot_ui_widget* code_review_note_ = nullptr;
+  plainroot_ui_widget* code_review_host_ = nullptr;
+  plainroot_ui_widget* code_review_block_ = nullptr;
+  std::optional<CodeReview> code_review_;
   plainroot_ui_widget* stage_ = nullptr;
   plainroot_ui_widget* preview_page_ = nullptr;
   plainroot_ui_widget* dimensions_ = nullptr;

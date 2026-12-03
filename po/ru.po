@@ -2828,3 +2828,92 @@ msgstr "Предыдущий экспорт находится в %s."
 #: src/designer_files.cpp:121
 msgid "Review the export folder or choose a different destination."
 msgstr "Проверьте папку экспорта или выберите другое место назначения."
+
+#: src/designer_files.cpp:151
+msgid "Choose a file to compare"
+msgstr "Выберите файл для сравнения"
+
+#: src/designer_source.cpp:20
+msgid "The file changed during review. Compare it again before replacing it."
+msgstr "Файл изменился во время просмотра. Сравните его ещё раз перед заменой."
+
+#: src/designer_source.cpp:22
+msgid "Designer kept a copy of the previous file beside the export."
+msgstr "Designer сохранил копию предыдущего файла рядом с экспортом."
+
+#: src/designer_source.cpp:30
+msgid "Generated code actions"
+msgstr "Действия с исходным кодом"
+
+#: src/designer_source.cpp:34
+msgid "Copy code"
+msgstr "Копировать код"
+
+#: src/designer_source.cpp:39
+msgid "Compare with file…"
+msgstr "Сравнить с файлом…"
+
+#: src/designer_source.cpp:46
+msgid "Code comparison"
+msgstr "Сравнение кода"
+
+#: src/designer_source.cpp:48
+msgid "Back to code"
+msgstr "Вернуться к коду"
+
+#: src/designer_source.cpp:49
+msgid "Replace file"
+msgstr "Заменить файл"
+
+#: src/designer_source.cpp:71
+msgid "Generated code copied."
+msgstr "Сгенерированный код скопирован."
+
+#: src/designer_source.cpp:71
+msgid "Could not copy generated code."
+msgstr "Не удалось скопировать сгенерированный код."
+
+#: src/designer_source.cpp:77
+msgid "Choose the file again for the current code."
+msgstr "Выберите файл для текущего кода ещё раз."
+
+#: src/designer_source.cpp:91
+msgid "Choose a readable UTF-8 source file or a new export path."
+msgstr "Выберите доступный исходный файл UTF-8 или новый путь для экспорта."
+
+#: src/designer_source.cpp:99
+msgid "The file already matches the generated code."
+msgstr "Файл уже совпадает со сгенерированным кодом."
+
+#: src/designer_source.cpp:101
+msgid "No newline at end of file"
+msgstr "В конце файла нет перевода строки"
+
+#: src/designer_source.cpp:104
+msgid "Source differences"
+msgstr "Различия в исходном коде"
+
+#: src/designer_source.cpp:113
+msgid "Could not show the code comparison."
+msgstr "Не удалось показать сравнение кода."
+
+#: src/designer_source.cpp:117
+msgid "− File on disk · + Generated code"
+msgstr "− Файл на диске · + Сгенерированный код"
+
+#: src/designer_source.cpp:118
+msgid "Only part of the comparison fits. Export to a new file to keep both versions."
+msgstr "Сравнение показано частично. Экспортируйте в новый файл, чтобы сохранить обе версии."
+
+#: src/designer_source.cpp:126
+msgid "Review the existing file before replacing it."
+msgstr "Просмотрите существующий файл перед заменой."
+
+#: src/designer_source.cpp:126
+msgid "Code comparison ready."
+msgstr "Сравнение кода готово."
+
+#: src/designer_source.cpp:161
+#, c-format
+msgid "Designer kept the previous file at %s."
+msgstr "Designer сохранил предыдущий файл по пути %s."

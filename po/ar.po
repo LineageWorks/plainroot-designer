@@ -2814,3 +2814,92 @@ msgstr "التصدير السابق موجود في %s."
 #: src/designer_files.cpp:121
 msgid "Review the export folder or choose a different destination."
 msgstr "راجع مجلد التصدير أو اختر وجهة أخرى."
+
+#: src/designer_files.cpp:151
+msgid "Choose a file to compare"
+msgstr "اختر ملفًا للمقارنة"
+
+#: src/designer_source.cpp:20
+msgid "The file changed during review. Compare it again before replacing it."
+msgstr "تغيّر الملف أثناء المراجعة. قارنه مرة أخرى قبل استبداله."
+
+#: src/designer_source.cpp:22
+msgid "Designer kept a copy of the previous file beside the export."
+msgstr "احتفظ Designer بنسخة من الملف السابق بجوار التصدير."
+
+#: src/designer_source.cpp:30
+msgid "Generated code actions"
+msgstr "إجراءات الشيفرة المولّدة"
+
+#: src/designer_source.cpp:34
+msgid "Copy code"
+msgstr "نسخ الشيفرة"
+
+#: src/designer_source.cpp:39
+msgid "Compare with file…"
+msgstr "مقارنة بملف…"
+
+#: src/designer_source.cpp:46
+msgid "Code comparison"
+msgstr "مقارنة الشيفرة"
+
+#: src/designer_source.cpp:48
+msgid "Back to code"
+msgstr "العودة إلى الشيفرة"
+
+#: src/designer_source.cpp:49
+msgid "Replace file"
+msgstr "استبدال الملف"
+
+#: src/designer_source.cpp:71
+msgid "Generated code copied."
+msgstr "نُسخت الشيفرة المولّدة."
+
+#: src/designer_source.cpp:71
+msgid "Could not copy generated code."
+msgstr "تعذّر نسخ الشيفرة المولّدة."
+
+#: src/designer_source.cpp:77
+msgid "Choose the file again for the current code."
+msgstr "اختر الملف مرة أخرى للشيفرة الحالية."
+
+#: src/designer_source.cpp:91
+msgid "Choose a readable UTF-8 source file or a new export path."
+msgstr "اختر ملف مصدر قابلًا للقراءة بترميز UTF-8 أو مسار تصدير جديدًا."
+
+#: src/designer_source.cpp:99
+msgid "The file already matches the generated code."
+msgstr "الملف مطابق بالفعل للشيفرة المولّدة."
+
+#: src/designer_source.cpp:101
+msgid "No newline at end of file"
+msgstr "لا يوجد سطر جديد في نهاية الملف"
+
+#: src/designer_source.cpp:104
+msgid "Source differences"
+msgstr "الاختلافات في الشيفرة"
+
+#: src/designer_source.cpp:113
+msgid "Could not show the code comparison."
+msgstr "تعذّر عرض مقارنة الشيفرة."
+
+#: src/designer_source.cpp:117
+msgid "− File on disk · + Generated code"
+msgstr "− الملف على القرص · + الشيفرة المولّدة"
+
+#: src/designer_source.cpp:118
+msgid "Only part of the comparison fits. Export to a new file to keep both versions."
+msgstr "لا يمكن عرض المقارنة كاملةً. صدّر إلى ملف جديد للاحتفاظ بالنسختين."
+
+#: src/designer_source.cpp:126
+msgid "Review the existing file before replacing it."
+msgstr "راجع الملف الموجود قبل استبداله."
+
+#: src/designer_source.cpp:126
+msgid "Code comparison ready."
+msgstr "مقارنة الشيفرة جاهزة."
+
+#: src/designer_source.cpp:161
+#, c-format
+msgid "Designer kept the previous file at %s."
+msgstr "احتفظ Designer بالملف السابق في %s."

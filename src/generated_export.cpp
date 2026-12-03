@@ -1,6 +1,7 @@
 #include "application_export.hpp"
 
 #include "design_files.hpp"
+#include "source_export.hpp"
 
 #include <glib.h>
 
@@ -16,6 +17,9 @@
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <utility>
+
+#include <plainroot/core/filesystem.hpp>
 
 namespace plainroot::designer {
 namespace {
@@ -37,21 +41,27 @@ struct Descriptor {
 
 constexpr int directory_flags = O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW;
 
-std::optional<std::string> read_member(int directory, const char* name, std::size_t limit) {
-  const Descriptor file(openat(directory, name, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK));
+constexpr int file_flags = O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK;
+
+std::optional<std::string> read_regular_file(int file, std::size_t limit) {
   struct stat info{};
-  if (file.fd < 0 || fstat(file.fd, &info) != 0 || !S_ISREG(info.st_mode) || info.st_size < 0 ||
+  if (file < 0 || fstat(file, &info) != 0 || !S_ISREG(info.st_mode) || info.st_size < 0 ||
       static_cast<std::uint64_t>(info.st_size) > limit) return std::nullopt;
   std::string bytes;
   bytes.reserve(static_cast<std::size_t>(info.st_size));
   std::array<char, 16384> buffer{};
   for (;;) {
-    const auto count = read(file.fd, buffer.data(), buffer.size());
+    const auto count = pread(file, buffer.data(), buffer.size(), static_cast<off_t>(bytes.size()));
     if (count < 0 && errno == EINTR) continue;
     if (count < 0 || static_cast<std::size_t>(count) > limit - bytes.size()) return std::nullopt;
     if (count == 0) return bytes;
     bytes.append(buffer.data(), count);
   }
+}
+
+std::optional<std::string> read_member(int directory, const char* name, std::size_t limit) {
+  const Descriptor file(openat(directory, name, file_flags));
+  return read_regular_file(file.fd, limit);
 }
 
 std::string digest(std::string_view bytes) {
@@ -147,17 +157,22 @@ std::filesystem::path export_path(std::string_view path) {
   return target;
 }
 
-bool names_same_directory(int parent, const char* name, int directory) {
+bool name_refers_to(int parent, const char* name, int descriptor) {
   struct stat actual{}, expected{};
-  return fstatat(parent, name, &actual, AT_SYMLINK_NOFOLLOW) == 0 && fstat(directory, &expected) == 0 &&
+  return fstatat(parent, name, &actual, AT_SYMLINK_NOFOLLOW) == 0 && fstat(descriptor, &expected) == 0 &&
       actual.st_dev == expected.st_dev && actual.st_ino == expected.st_ino;
 }
 
 struct Staging {
+  explicit Staging(int parent) {
+    // Keep publication and cleanup anchored to the open parent directory.
+    auto scratch = "/proc/self/fd/" + std::to_string(parent) + "/.plainroot-designer-XXXXXX";
+    if (mkdtemp(scratch.data())) path = scratch;
+  }
   std::filesystem::path path;
   bool keep = false;
   ~Staging() {
-    if (keep) return;
+    if (path.empty() || keep) return;
     std::error_code error;
     std::filesystem::remove_all(path, error);
   }
@@ -207,11 +222,8 @@ ApplicationExportResult regenerate_application_export(std::string_view directory
     if (previous_history && previous_files == *expected) return comparison;
   }
 
-  // Stage beside the destination. Anchor the temporary pathname to the open
-  // parent so moving an ancestor cannot redirect publication or cleanup.
-  auto scratch = "/proc/self/fd/" + std::to_string(parent.fd) + "/.plainroot-designer-XXXXXX";
-  if (!mkdtemp(scratch.data())) return {ExportState::failed, {}, {}};
-  Staging staging{scratch};
+  Staging staging(parent.fd);
+  if (staging.path.empty()) return {ExportState::failed, {}, {}};
   const Descriptor scratch_fd(open(staging.path.c_str(), directory_flags));
   if (scratch_fd.fd < 0) return {ExportState::failed, {}, {}};
   auto output = bundle;
@@ -229,7 +241,7 @@ ApplicationExportResult regenerate_application_export(std::string_view directory
     return compare_files(existing.fd, previous_files);
   };
   if (existing.fd >= 0) {
-    if (!names_same_directory(parent.fd, name.c_str(), existing.fd)) return {ExportState::unavailable, {}, {}};
+    if (!name_refers_to(parent.fd, name.c_str(), existing.fd)) return {ExportState::unavailable, {}, {}};
     auto comparison = verify_previous();
     if (comparison.state != ExportState::current) return comparison;
   }
@@ -241,10 +253,10 @@ ApplicationExportResult regenerate_application_export(std::string_view directory
   if (existing.fd >= 0) {
     // Check the displaced directory too. An uncoordinated writer can change
     // the destination between the final read and the exchange.
-    auto comparison = names_same_directory(scratch_fd.fd, "bundle", existing.fd)
+    auto comparison = name_refers_to(scratch_fd.fd, "bundle", existing.fd)
         ? verify_previous() : ApplicationExportResult{ExportState::unavailable, {}, {}};
     if (comparison.state != ExportState::current) {
-      if (names_same_directory(parent.fd, name.c_str(), replacement.fd) &&
+      if (name_refers_to(parent.fd, name.c_str(), replacement.fd) &&
           renameat2(scratch_fd.fd, "bundle", parent.fd, name.c_str(), RENAME_EXCHANGE) == 0) {
         (void)fsync(parent.fd);
         return comparison;
@@ -257,6 +269,71 @@ ApplicationExportResult regenerate_application_export(std::string_view directory
   }
   if (fsync(scratch_fd.fd) != 0 || fsync(parent.fd) != 0) return {ExportState::not_durable, {}, {}};
   return {ExportState::written, {}, {}};
+}
+
+SourceFile read_source_export(std::string_view path) {
+  if (path.empty() || path.find('\0') != std::string_view::npos)
+    return {SourceFileState::unavailable, {}};
+  const std::string name(path);
+  const Descriptor file(open(name.c_str(), file_flags));
+  if (file.fd < 0)
+    return {errno == ENOENT ? SourceFileState::missing : SourceFileState::unavailable, {}};
+  auto contents = read_regular_file(file.fd, maximum_member_bytes);
+  if (!contents || contents->find('\0') != std::string::npos ||
+      !g_utf8_validate(contents->data(), contents->size(), nullptr))
+    return {SourceFileState::unavailable, {}};
+  return {SourceFileState::readable, std::move(*contents)};
+}
+
+SourceWriteResult write_source_export(std::string_view path, std::string_view source,
+                                      std::optional<std::string_view> reviewed) {
+  if (!reviewed) {
+    const auto result = plainroot::core::filesystem::write_utf8(path, source, {
+        PLAINROOT_CORE_FS_WRITE_NO_REPLACE | PLAINROOT_CORE_FS_WRITE_DURABLE});
+    if (result == PLAINROOT_CORE_FS_OK) return {SourceWriteState::written, {}};
+    if (result == PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE) return {SourceWriteState::not_durable, {}};
+    if (result == PLAINROOT_CORE_FS_ALREADY_EXISTS) return {SourceWriteState::changed, {}};
+    return {SourceWriteState::failed, {}};
+  }
+
+  const auto target = export_path(path);
+  if (target.empty()) return {SourceWriteState::failed, {}};
+  const auto parent_path = target.has_parent_path() ? target.parent_path() : std::filesystem::path(".");
+  const auto name = target.filename().string();
+  const Descriptor parent(open(parent_path.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));
+  if (parent.fd < 0 || flock(parent.fd, LOCK_EX | LOCK_NB) != 0) return {SourceWriteState::failed, {}};
+  const Descriptor existing(openat(parent.fd, name.c_str(), file_flags));
+  struct stat mode{};
+  if (existing.fd < 0 || fstat(existing.fd, &mode) != 0 || !S_ISREG(mode.st_mode))
+    return {SourceWriteState::changed, {}};
+  const auto unchanged = [&] {
+    const auto bytes = read_regular_file(existing.fd, maximum_member_bytes);
+    return bytes && *bytes == *reviewed;
+  };
+  if (!unchanged()) return {SourceWriteState::changed, {}};
+
+  Staging staging(parent.fd);
+  if (staging.path.empty() || write_design_file((staging.path / "source").string(), source) != PLAINROOT_CORE_FS_OK)
+    return {SourceWriteState::failed, {}};
+  const Descriptor scratch(open(staging.path.c_str(), directory_flags));
+  const Descriptor replacement(openat(scratch.fd, "source", file_flags));
+  if (scratch.fd < 0 || replacement.fd < 0 ||
+      fchmod(replacement.fd, mode.st_mode & 0777) != 0 || fsync(replacement.fd) != 0)
+    return {SourceWriteState::failed, {}};
+  if (!name_refers_to(parent.fd, name.c_str(), existing.fd) || !unchanged()) return {SourceWriteState::changed, {}};
+  if (renameat2(scratch.fd, "source", parent.fd, name.c_str(), RENAME_EXCHANGE) != 0)
+    return {SourceWriteState::failed, {}};
+  if (!name_refers_to(scratch.fd, "source", existing.fd) || !unchanged()) {
+    if (name_refers_to(parent.fd, name.c_str(), replacement.fd) &&
+        renameat2(scratch.fd, "source", parent.fd, name.c_str(), RENAME_EXCHANGE) == 0) {
+      (void)fsync(parent.fd);
+      return {SourceWriteState::changed, {}};
+    }
+    staging.keep = true;
+    return {SourceWriteState::retained_previous, (parent_path / staging.path.filename() / "source").string()};
+  }
+  if (fsync(scratch.fd) != 0 || fsync(parent.fd) != 0) return {SourceWriteState::not_durable, {}};
+  return {SourceWriteState::written, {}};
 }
 
 }  // namespace plainroot::designer

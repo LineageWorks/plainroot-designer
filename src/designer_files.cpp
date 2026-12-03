@@ -90,19 +90,6 @@ void DesignerUi::save_to(std::string path, bool compare_saved) {
       : _("File written. Disk durability could not be confirmed."));
 }
 
-void DesignerUi::export_to(std::string_view path, Chooser target) {
-  if (same_file(path_, path)) {
-    status(_("Choose a different file for generated code."));
-    return;
-  }
-  const auto& code = target == Chooser::lua ? sources_.lua : sources_.cpp;
-  const auto result = write_design_file(path, code);
-  if (result == PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE)
-    status(_("File written. Disk durability could not be confirmed."));
-  else
-    status(result == PLAINROOT_CORE_FS_OK ? _("Code exported.") : _("Could not export code."));
-}
-
 void DesignerUi::export_application_to(std::string_view parent) {
   const auto bundle = project_ ? generate_application(project_->design) : std::nullopt;
   if (!bundle) {
@@ -155,11 +142,13 @@ void DesignerUi::choose(Chooser action) {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER;
     options.title_utf8 = action == Chooser::application ? _("Choose an application export folder") :
         action == Chooser::import_project ? _("Choose the source project folder") : _("Choose an import export folder");
-  } else if (action == Chooser::open || action == Chooser::import_view || action == Chooser::image_preview) {
+  } else if (action == Chooser::open || action == Chooser::import_view || action == Chooser::image_preview ||
+             action == Chooser::compare_cpp || action == Chooser::compare_lua) {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
     const bool import_cpp = import_language_ == ImportLanguage::cpp;
     options.title_utf8 = action == Chooser::open ? _("Open design") :
         action == Chooser::image_preview ? _("Choose a preview image") :
+        action == Chooser::compare_cpp || action == Chooser::compare_lua ? _("Choose a file to compare") :
         import_cpp ? _("Choose a C++ view to import") : _("Choose a Lua view to import");
     if (action == Chooser::import_view) {
       options.initial_folder_bytes = chosen_import_project_.data();
@@ -217,7 +206,9 @@ void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
     }
     case Chooser::import_copy: self.write_import_copy(path); break;
     case Chooser::cpp:
-    case Chooser::lua: self.export_to(path, action); break;
+    case Chooser::lua:
+    case Chooser::compare_cpp:
+    case Chooser::compare_lua: self.export_to(path, action); break;
     case Chooser::application: self.export_application_to(path); break;
     case Chooser::none: break;
   }

@@ -2833,3 +2833,92 @@ msgstr "Der vorherige Export befindet sich in %s."
 #: src/designer_files.cpp:121
 msgid "Review the export folder or choose a different destination."
 msgstr "Prüfen Sie den Exportordner oder wählen Sie ein anderes Ziel."
+
+#: src/designer_files.cpp:151
+msgid "Choose a file to compare"
+msgstr "Datei zum Vergleichen auswählen"
+
+#: src/designer_source.cpp:20
+msgid "The file changed during review. Compare it again before replacing it."
+msgstr "Die Datei wurde während der Prüfung geändert. Vergleichen Sie sie erneut, bevor Sie sie ersetzen."
+
+#: src/designer_source.cpp:22
+msgid "Designer kept a copy of the previous file beside the export."
+msgstr "Designer hat eine Kopie der vorherigen Datei neben dem Export aufbewahrt."
+
+#: src/designer_source.cpp:30
+msgid "Generated code actions"
+msgstr "Aktionen für generierten Code"
+
+#: src/designer_source.cpp:34
+msgid "Copy code"
+msgstr "Code kopieren"
+
+#: src/designer_source.cpp:39
+msgid "Compare with file…"
+msgstr "Mit Datei vergleichen…"
+
+#: src/designer_source.cpp:46
+msgid "Code comparison"
+msgstr "Codevergleich"
+
+#: src/designer_source.cpp:48
+msgid "Back to code"
+msgstr "Zurück zum Code"
+
+#: src/designer_source.cpp:49
+msgid "Replace file"
+msgstr "Datei ersetzen"
+
+#: src/designer_source.cpp:71
+msgid "Generated code copied."
+msgstr "Generierter Code wurde kopiert."
+
+#: src/designer_source.cpp:71
+msgid "Could not copy generated code."
+msgstr "Der generierte Code konnte nicht kopiert werden."
+
+#: src/designer_source.cpp:77
+msgid "Choose the file again for the current code."
+msgstr "Wählen Sie die Datei für den aktuellen Code erneut aus."
+
+#: src/designer_source.cpp:91
+msgid "Choose a readable UTF-8 source file or a new export path."
+msgstr "Wählen Sie eine lesbare UTF-8-Quelldatei oder einen neuen Exportpfad."
+
+#: src/designer_source.cpp:99
+msgid "The file already matches the generated code."
+msgstr "Die Datei entspricht bereits dem generierten Code."
+
+#: src/designer_source.cpp:101
+msgid "No newline at end of file"
+msgstr "Kein Zeilenumbruch am Dateiende"
+
+#: src/designer_source.cpp:104
+msgid "Source differences"
+msgstr "Unterschiede im Quelltext"
+
+#: src/designer_source.cpp:113
+msgid "Could not show the code comparison."
+msgstr "Der Codevergleich konnte nicht angezeigt werden."
+
+#: src/designer_source.cpp:117
+msgid "− File on disk · + Generated code"
+msgstr "− Datei auf dem Datenträger · + Generierter Code"
+
+#: src/designer_source.cpp:118
+msgid "Only part of the comparison fits. Export to a new file to keep both versions."
+msgstr "Der Vergleich ist zu groß für die vollständige Anzeige. Exportieren Sie in eine neue Datei, um beide Versionen zu behalten."
+
+#: src/designer_source.cpp:126
+msgid "Review the existing file before replacing it."
+msgstr "Prüfen Sie die vorhandene Datei, bevor Sie sie ersetzen."
+
+#: src/designer_source.cpp:126
+msgid "Code comparison ready."
+msgstr "Codevergleich ist bereit."
+
+#: src/designer_source.cpp:161
+#, c-format
+msgid "Designer kept the previous file at %s."
+msgstr "Designer hat die vorherige Datei unter %s aufbewahrt."

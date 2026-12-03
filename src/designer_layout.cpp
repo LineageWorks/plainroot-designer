@@ -141,15 +141,9 @@ bool DesignerUi::build_workspace(plainroot_ui_widget* parent) {
   drop_marker_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
   auto* preview_page = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
   auto* code_page = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 1);
-  auto* code_actions = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_START,
-                                                        PLAINROOT_UI_ALIGN_CENTER, 0);
-  code_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
   return add_child(workspace_column_, workspace_) && add_child(workspace_, workspace_views_) &&
       add_child(workspace_views_, preview_page) && build_viewport(preview_page) &&
-      add_child(workspace_views_, code_page) && add_child(code_page, code_actions) &&
-      add_child(code_actions, button(Command::reveal_code_widget, _("Reveal widget in Blueprint"),
-                                      PLAINROOT_UI_BUTTON_STYLE_FLAT)) &&
-      add_child(code_page, code_host_) && add_child(workspace_, drop_marker_) &&
+      add_child(workspace_views_, code_page) && build_code_page(code_page) && add_child(workspace_, drop_marker_) &&
       plainroot_ui_widget_set_visible_v1(drop_marker_, 0) == PLAINROOT_UI_RESULT_OK &&
       plainroot_ui_widget_set_enabled_v1(drop_marker_, 0) == PLAINROOT_UI_RESULT_OK &&
       plainroot_ui_widget_set_render_callback_v1(drop_marker_, render_drop_marker, this) == PLAINROOT_UI_RESULT_OK &&

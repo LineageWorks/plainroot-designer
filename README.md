@@ -180,6 +180,13 @@ catalogs. To use catalogs directly from the build tree, set
 ## Export
 
 In **Code**, select **C++** or **Lua** and choose **Export…** in the toolbar.
+**Copy code** copies the entire selected output. **Compare with file…**
+shows which lines differ from the file on disk. Exporting to a differing
+file opens that comparison with a **Replace file** action. If the file
+changes during review, Designer shows the new differences and waits for you
+to confirm again. For a comparison that exceeds the display limit, choose
+a new export path to keep both versions.
+
 The CLI also generates both views without a display connection.
 
 ```sh

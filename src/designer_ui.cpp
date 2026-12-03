@@ -13,8 +13,12 @@
 
 namespace plainroot::designer {
 
-plainroot_toolkit_result_v1 DesignerUi::set_window(plainroot_toolkit_window* window) {
+plainroot_toolkit_result_v1 DesignerUi::set_window(plainroot_toolkit_window* window,
+                                                   plainroot_toolkit_application* application) {
   window_ = window;
+  application_ = application;
+  (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::copy_code)],
+                                         application != nullptr);
   const auto result = plainroot_toolkit_window_set_resize_callback_v1(window,
       [](void* data, plainroot_toolkit_window*, const plainroot_toolkit_window_state_v1*,
          const plainroot_ui_rect_v1* bounds) {
@@ -166,7 +170,7 @@ void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
     self.close_viewport_menus();
     self.dismiss_sheet(false);
     (void)self.show_selected_code_range();
-  }
+  } else self.close_code_review(false);
   self.update_component_actions();
 }
 
@@ -197,6 +201,7 @@ void DesignerUi::status(std::string_view message) {
 }
 
 bool DesignerUi::refresh_source() {
+  close_code_review(false);
   const auto& source = show_lua_ ? sources_.lua : sources_.cpp;
   auto code = own_widget(plainroot_ui_code_block_create_v1(context_, source.data(),
       text_length(source), 260.0F, 6, 1.0F));
@@ -1090,6 +1095,10 @@ void DesignerUi::run(Command command) {
       break;
     case Command::close_sheet: dismiss_sheet(); break;
     case Command::export_source: choose(show_lua_ ? Chooser::lua : Chooser::cpp); break;
+    case Command::copy_code: copy_generated_code(); break;
+    case Command::compare_code: choose(show_lua_ ? Chooser::compare_lua : Chooser::compare_cpp); break;
+    case Command::close_code_review: close_code_review(); break;
+    case Command::replace_code: replace_reviewed_code(); break;
     case Command::show_widget_code: show_widget_code(); break;
     case Command::reveal_code_widget: reveal_code_widget(); break;
     case Command::apply_viewport: apply_viewport(); break;

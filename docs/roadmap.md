@@ -443,6 +443,20 @@ and the routed application bundle byte for byte. The IDE's checked-in shell
 also matched a fresh export under its workspace export check.
 [Document test](../tests/document_test.cpp) · [Workflow test](../tests/design_workflow_test.cpp)
 
+Code can copy the complete selected C++ or Lua output and compare it with a
+file without writing to it. An export to a differing file shows the old and
+generated lines before enabling replacement. Designer compares the reviewed
+bytes again before publication and keeps a file that changes during review.
+Comparisons beyond the display limit can still be exported to a new path.
+The source export tests cover context, line endings, stale review, permission
+preservation, symlink rejection, and an edit injected during the atomic
+exchange. Staged Wayland runs with UI 0.37.2 and Toolkit 0.24.0 used chooser and
+clipboard fixtures to verify copied and exported bytes, a read-only
+comparison, and a second review after a late edit. C++ was exercised in
+English at 390×844, Russian at 768×1024, and Hebrew at 1366×768. Lua was
+exercised in German at 390×844 and Arabic at 768×1024.
+[Source export test](../tests/source_export_test.cpp)
+
 | Feature | C++ target | Lua target | Qualification |
 | --- | --- | --- | --- |
 | Form controls, layout, localized text | Native widget constructors | Supported declarative nodes | Compare roles, order, keyboard traversal, values, and actions |
