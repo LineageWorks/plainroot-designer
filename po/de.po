@@ -2321,3 +2321,19 @@ msgstr "Widget dupliziert."
 #: src/designer_project.cpp
 msgid "Widget wrapped in a column."
 msgstr "Widget in eine Spalte eingebettet."
+
+#: src/designer_layout.cpp:268
+msgid "Show widget code"
+msgstr "Elementcode anzeigen"
+
+#: src/designer_layout.cpp:331
+msgid "Reveal widget in Blueprint"
+msgstr "Element in der Blaupause zeigen"
+
+#: src/designer_ui.cpp:195
+msgid "Generated code"
+msgstr "Generierter Code"
+
+#: src/designer_ui.cpp:230
+msgid "Place the cursor in code for a widget in this view."
+msgstr "Setze den Cursor in den Code eines Elements dieser Ansicht."

@@ -13,6 +13,7 @@
 #include <plainroot/ui/tree.h>
 
 #include <array>
+#include <map>
 #include <memory>
 #include <set>
 #include <span>
@@ -50,6 +51,7 @@ class DesignerUi {
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
     add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
     move_up, move_down, remove, duplicate_widget, wrap_widget, apply, export_source,
+    show_widget_code, reveal_code_widget,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, reveal_outline, open_palette,
     delete_component, close_sheet,
     close_document, exit, about, new_application, application_settings, export_application,
@@ -236,6 +238,11 @@ class DesignerUi {
   void update_title();
   bool refresh();
   bool refresh_source();
+  bool show_selected_code_range();
+  void show_widget_code();
+  void reveal_code_widget();
+  const std::vector<NodeSourceRange>& code_ranges() const;
+  const ViewInstance* find_instance(NodeId id) const;
   void refresh_inspector();
   void status(std::string_view message);
   void run(Command command);
@@ -461,6 +468,7 @@ class DesignerUi {
   std::set<NodeId> outline_collapsed_;
   Drag drag_;
   ViewSources sources_;
+  std::map<NodeId, NodeId> code_outline_nodes_;
   std::vector<Node> saved_nodes_;
   std::string saved_bytes_;
   std::string path_;

@@ -153,7 +153,7 @@ void DesignerUi::refresh_project_fields() {
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::set_initial_view)],
       current.role == ViewRole::page && current.id != project.initial_route);
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::add_parameter)],
-      current.role == ViewRole::partial && selection_ != 0);
+      current.role == ViewRole::partial && selected_node());
 }
 
 bool DesignerUi::dirty() const {

@@ -115,7 +115,7 @@ void DesignerUi::inspect_outline() {
 }
 
 void DesignerUi::reveal_outline() {
-  if (!selected_node()) return;
+  if (!selected_node() && !find_instance(selection_)) return;
   if (work_width_ == WorkWidth::compact) set_widgets_visible(false);
   if (plainroot_ui_button_group_set_value_v1(view_modes_, static_cast<int>(WorkspaceView::blueprint)) !=
       PLAINROOT_UI_RESULT_OK) return;
@@ -164,6 +164,7 @@ void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
   if (page != 0) {
     self.close_viewport_menus();
     self.dismiss_sheet(false);
+    (void)self.show_selected_code_range();
   }
   self.update_component_actions();
 }
@@ -179,6 +180,13 @@ const Node* DesignerUi::selected_node() const {
   return find_node(history_.document(), selection_);
 }
 
+const ViewInstance* DesignerUi::find_instance(NodeId id) const {
+  if (!project_) return nullptr;
+  const auto& instances = project_->design.views[project_->current_view].instances;
+  const auto instance = std::ranges::find(instances, id, &ViewInstance::id);
+  return instance == instances.end() ? nullptr : &*instance;
+}
+
 void DesignerUi::status(std::string_view message) {
   status_text_ = message;
   replace_text(status_, message);
@@ -191,10 +199,47 @@ bool DesignerUi::refresh_source() {
   const auto& source = show_lua_ ? sources_.lua : sources_.cpp;
   auto code = own_widget(plainroot_ui_code_block_create_v1(context_, source.data(),
       text_length(source), 260.0F, 6, 1.0F));
-  if (plainroot_ui_widget_set_text_direction_v1(code.get(), PLAINROOT_UI_TEXT_LTR) !=
-      PLAINROOT_UI_RESULT_OK)
-    return false;
-  return replace_child(code_host_, code_, code.release());
+  if (!name_widget(code.get(), _("Generated code")) ||
+      !replace_child(code_host_, code_, code.release())) return false;
+  const auto& ranges = code_ranges();
+  (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::reveal_code_widget)],
+                                           !ranges.empty());
+  (void)show_selected_code_range();
+  return true;
+}
+
+const std::vector<NodeSourceRange>& DesignerUi::code_ranges() const {
+  return show_lua_ ? sources_.lua_ranges : sources_.cpp_ranges;
+}
+
+bool DesignerUi::show_selected_code_range() {
+  const auto& ranges = code_ranges();
+  const auto range = std::ranges::find(ranges, selection_, &NodeSourceRange::node);
+  return range != ranges.end() &&
+      plainroot_ui_code_block_select_range_v1(code_, range->end, range->begin) == PLAINROOT_UI_RESULT_OK;
+}
+
+void DesignerUi::show_widget_code() {
+  if (plainroot_ui_button_group_set_value_v1(view_modes_, static_cast<int>(WorkspaceView::code)) !=
+      PLAINROOT_UI_RESULT_OK) return;
+  view_selected(this, view_modes_);
+  plainroot_ui_widget* text = nullptr;
+  if (plainroot_ui_code_block_get_text_widget_v1(code_, &text) == PLAINROOT_UI_RESULT_OK)
+    (void)plainroot_ui_widget_accessibility_perform_action_v1(text, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+}
+
+void DesignerUi::reveal_code_widget() {
+  std::size_t anchor = 0;
+  std::size_t cursor = 0;
+  if (plainroot_ui_code_block_get_selection_v1(code_, &anchor, &cursor) != PLAINROOT_UI_RESULT_OK) return;
+  const auto* range = find_source_node(code_ranges(), anchor, cursor);
+  const auto row = range ? code_outline_nodes_.find(range->node) : code_outline_nodes_.end();
+  if (row == code_outline_nodes_.end()) {
+    status(_("Place the cursor in code for a widget in this view."));
+    return;
+  }
+  select_node(row->second);
+  reveal_outline();
 }
 
 bool DesignerUi::refresh() {
@@ -225,8 +270,18 @@ bool DesignerUi::refresh() {
   const auto& rendered = expanded ? *expanded : doc;
   auto sources = generate_views(rendered);
   if (!sources) return false;
+  std::vector<const Node*> outline_nodes;
+  std::map<NodeId, NodeId> code_outline_nodes;
+  for (const auto& widget : rendered.nodes) {
+    const auto* owner = &widget;
+    while (owner && !find_node(doc, owner->id) && !find_instance(owner->id))
+      owner = find_node(rendered, owner->parent);
+    if (!owner) continue;
+    code_outline_nodes.emplace(widget.id, owner->id);
+    if (owner == &widget) outline_nodes.push_back(&widget);
+  }
   std::vector<DesignWidget> items;
-  if (doc.nodes.empty()) {
+  if (outline_nodes.empty()) {
     if (!replace_child(outline_host_, outline_, label(context_, _("No widgets yet.")))) return false;
     selection_ = 0;
   } else {
@@ -235,40 +290,44 @@ bool DesignerUi::refresh() {
                                                        0, outline_event, this));
     if (!tree) return false;
     std::vector<plainroot_ui_tree_node_v1> nodes;
-    nodes.reserve(doc.nodes.size());
-    for (const auto& widget : doc.nodes) {
+    nodes.reserve(outline_nodes.size());
+    for (const auto* widget : outline_nodes) {
       plainroot_ui_tree_node_v1 node{};
       node.struct_size = sizeof(node);
-      node.id = widget.id;
-      node.parent_id = widget.parent;
+      node.id = widget->id;
+      node.parent_id = widget->parent;
       node.sibling_order = nodes.size();
-      node.label_utf8 = widget.label.data();
-      node.label_length = text_length(widget.label);
+      node.label_utf8 = widget->label.data();
+      node.label_length = text_length(widget->label);
       node.enabled = node.visible = node.selectable = 1;
-      node.can_have_children = std::ranges::any_of(doc.nodes, [&](const Node& child) {
-        return child.parent == widget.id;
+      node.can_have_children = std::ranges::any_of(outline_nodes, [&](const Node* child) {
+        return child->parent == widget->id;
       });
-      node.expanded = node.can_have_children && !outline_collapsed_.contains(widget.id);
+      node.expanded = node.can_have_children && !outline_collapsed_.contains(widget->id);
       node.children_state = PLAINROOT_UI_TREE_CHILDREN_LOADED;
       nodes.push_back(node);
     }
     if (plainroot_ui_tree_apply_nodes_v1(tree.get(), nodes.data(), nodes.size()) != PLAINROOT_UI_RESULT_OK)
       return false;
-    for (const auto& widget : doc.nodes) {
-      auto* item = plainroot_ui_tree_get_item_v1(tree.get(), widget.id);
-      if (plainroot_ui_widget_set_input_callbacks_v1(item, drag_input, nullptr, nullptr, this) !=
+    for (const auto* widget : outline_nodes) {
+      auto* item = plainroot_ui_tree_get_item_v1(tree.get(), widget->id);
+      if (!find_instance(widget->id) && plainroot_ui_widget_set_input_callbacks_v1(item, drag_input, nullptr, nullptr, this) !=
           PLAINROOT_UI_RESULT_OK) return false;
-      items.push_back({widget.id, item});
+      items.push_back({widget->id, item});
     }
     if (!replace_child(outline_host_, outline_, tree.release())) return false;
-    if (!selected_node()) selection_ = std::ranges::find(doc.nodes, 0, &Node::parent)->id;
+    if (!selected_node() && !find_instance(selection_)) {
+      const auto root = std::ranges::find(doc.nodes, 0, &Node::parent);
+      selection_ = root == doc.nodes.end() ? outline_nodes.front()->id : root->id;
+    }
   }
   outline_items_ = std::move(items);
   update_outline_selection();
 
   if (!preview_.update(rendered, selection_)) return false;
-  (void)plainroot_ui_widget_set_visible_v1(add_first_, doc.nodes.empty());
+  (void)plainroot_ui_widget_set_visible_v1(add_first_, rendered.nodes.empty());
   sources_ = std::move(*sources);
+  code_outline_nodes_ = std::move(code_outline_nodes);
   if (!refresh_source()) return false;
   update_panes();
   if (focused_row &&
@@ -301,6 +360,7 @@ void DesignerUi::refresh_inspector() {
   const auto* parent = node ? find_node(history_.document(), node->parent) : nullptr;
   enable(Command::remove, node && (!parent || parent->kind != Kind::form_field));
   enable(Command::inspect_outline, node != nullptr);
+  enable(Command::show_widget_code, node || find_instance(selection_));
   if (!node) return;
 
   (void)plainroot_ui_form_field_set_error_v1(caption_.group, "", 0);
@@ -982,6 +1042,8 @@ void DesignerUi::run(Command command) {
       break;
     case Command::close_sheet: dismiss_sheet(); break;
     case Command::export_source: choose(show_lua_ ? Chooser::lua : Chooser::cpp); break;
+    case Command::show_widget_code: show_widget_code(); break;
+    case Command::reveal_code_widget: reveal_code_widget(); break;
     case Command::apply_viewport: apply_viewport(); break;
     case Command::rotate_viewport:
       landscape_ = !landscape_;
@@ -998,15 +1060,21 @@ void DesignerUi::activated(void* data, plainroot_ui_widget*) {
 
 void DesignerUi::update_outline_selection() {
   const auto& document = history_.document();
-  std::vector<const Node*> path;
-  for (auto* node = selected_node(); node; node = find_node(document, node->parent))
-    path.push_back(node);
+  std::vector<std::pair<NodeId, std::string_view>> path;
+  auto* selected = selected_node();
+  if (const auto* instance = find_instance(selection_)) {
+    const auto definition = std::ranges::find(project_->design.views, instance->partial, &ApplicationView::id);
+    if (definition != project_->design.views.end()) path.emplace_back(instance->id, definition->title);
+    selected = find_node(document, instance->parent);
+  }
+  for (auto* node = selected; node; node = find_node(document, node->parent))
+    path.emplace_back(node->id, node->label);
   std::string breadcrumb;
-  for (const auto* node : path | std::views::reverse) {
+  for (const auto& [id, label] : path | std::views::reverse) {
     if (!breadcrumb.empty()) breadcrumb += " / ";
-    breadcrumb += node->label;
-    if (node->id != selection_ && outline_collapsed_.contains(node->id))
-      (void)plainroot_ui_tree_set_expanded_v1(outline_, node->id, 1);
+    breadcrumb += label;
+    if (id != selection_ && outline_collapsed_.contains(id))
+      (void)plainroot_ui_tree_set_expanded_v1(outline_, id, 1);
   }
   replace_text(outline_path_, breadcrumb);
   (void)plainroot_ui_widget_set_visible_v1(outline_path_, !breadcrumb.empty());
@@ -1036,8 +1104,11 @@ void DesignerUi::outline_event(void* data, plainroot_ui_widget* tree, const plai
       } else {
         self.outline_collapsed_.insert(id);
         const auto& document = self.history_.document();
-        for (auto* node = self.selected_node(); node; node = find_node(document, node->parent)) {
-          if (node->parent != id) continue;
+        const auto* instance = self.find_instance(self.selection_);
+        const auto* selected = self.selected_node();
+        NodeId parent = instance ? instance->parent : selected ? selected->parent : 0;
+        for (auto* node = find_node(document, parent); node; node = find_node(document, node->parent)) {
+          if (node->id != id) continue;
           self.select_node(id);
           break;
         }

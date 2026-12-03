@@ -2,9 +2,28 @@
 #include "application_design.hpp"
 #include "view_export.hpp"
 
+#include <algorithm>
 #include <iostream>
 
 using namespace plainroot::designer;
+
+namespace {
+
+bool maps_every_widget(const Document& design) {
+  const auto sources = generate_views(design);
+  if (!sources) return false;
+  const auto complete = [&](std::string_view text, const std::vector<NodeSourceRange>& ranges) {
+    return ranges.size() == design.nodes.size() && std::ranges::all_of(design.nodes, [&](const Node& node) {
+      const auto range = std::ranges::find(ranges, node.id, &NodeSourceRange::node);
+      return range != ranges.end() && range->begin < range->end && range->end <= text.size() &&
+          find_source_node(ranges, range->end, range->begin) == &*range &&
+          find_source_node(ranges, range->begin, range->begin) == &*range;
+    }) && !find_source_node(ranges, 0, 0);
+  };
+  return complete(sources->cpp, sources->cpp_ranges) && complete(sources->lua, sources->lua_ranges);
+}
+
+}  // namespace
 
 int main() {
   Document design{{
@@ -72,6 +91,7 @@ int main() {
   const auto a = generate_views(design);
   const auto b = generate_views(*decode_document(*encoded));
   if (!check(a && b && a->cpp == b->cpp && a->lua == b->lua &&
+                 a->cpp_ranges == b->cpp_ranges && a->lua_ranges == b->lua_ranges && maps_every_widget(design) &&
                  a->cpp.contains("markdown_5") && a->lua.contains("markdown_5") &&
                  a->cpp.contains("Apply \\\"theme\\\"") && a->lua.contains("Apply \\\"theme\\\""),
              "Expected deterministic, escaped output and a matching Markdown slot"))
@@ -148,6 +168,7 @@ int main() {
   const auto menu_bytes = encode_document(menu);
   if (!check(menu_bytes && decode_document(*menu_bytes) == menu && menu_has_commands(menu, 4),
              "App bar and nested action menus round-trip")) return 1;
+  if (!check(maps_every_widget(menu), "Source ranges include nested menu entries and app-bar actions")) return 1;
   auto invalid_menu = menu;
   invalid_menu.nodes[0].header_action = 0;
   if (!check(!encode_document(invalid_menu), "App bar allows at most two trailing actions")) return 1;
@@ -338,6 +359,8 @@ int main() {
   const auto repeat_bytes = encode_document(repeat);
   if (!check(repeat_bytes && decode_document(*repeat_bytes) == repeat &&
              !move_node(repeat, 4, 0, 0), "Repeat bindings require a compatible template parent")) return 1;
+  if (!check(maps_every_widget(repeat), "Source ranges include indented repeat template nodes in both targets"))
+    return 1;
   repeat.nodes.back().model_field = "name";
   if (!check(!generate_views(repeat), "Reject contradictory repeat field types")) return 1;
   Document tabs{{

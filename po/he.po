@@ -2304,3 +2304,19 @@ msgstr "הרכיב שוכפל."
 #: src/designer_project.cpp
 msgid "Widget wrapped in a column."
 msgstr "הרכיב נעטף בעמודה."
+
+#: src/designer_layout.cpp:268
+msgid "Show widget code"
+msgstr "הצגת קוד הרכיב"
+
+#: src/designer_layout.cpp:331
+msgid "Reveal widget in Blueprint"
+msgstr "הצגת הרכיב בשרטוט"
+
+#: src/designer_ui.cpp:195
+msgid "Generated code"
+msgstr "קוד שנוצר"
+
+#: src/designer_ui.cpp:230
+msgid "Place the cursor in code for a widget in this view."
+msgstr "יש למקם את הסמן בקוד של רכיב בתצוגה הזאת."

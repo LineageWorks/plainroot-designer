@@ -265,6 +265,7 @@ bool DesignerUi::build_blueprint_outline(plainroot_ui_widget* parent) {
       !add_child(order, icon_button(Command::move_up, PLAINROOT_UI_ICON_ARROW_UP, _("Move up"))) ||
       !add_child(order, icon_button(Command::move_down, PLAINROOT_UI_ICON_ARROW_DOWN, _("Move down"))) ||
       !add_child(order, icon_button(Command::inspect_outline, PLAINROOT_UI_ICON_EDIT, _("Inspect selection"))) ||
+      !add_child(order, icon_button(Command::show_widget_code, PLAINROOT_UI_ICON_CODE, _("Show widget code"))) ||
       !add_child(order, icon_button(Command::remove, PLAINROOT_UI_ICON_DELETE, _("Remove"))))
     return false;
   return plainroot_ui_widget_set_visible_v1(blueprint_outline_, 0) == PLAINROOT_UI_RESULT_OK;
@@ -320,10 +321,16 @@ bool DesignerUi::build_workspace(plainroot_ui_widget* parent) {
   workspace_ = plainroot_ui_overlay_create_v1(context_, 1);
   workspace_views_ = plainroot_ui_view_switcher_create_v1(context_, 1);
   auto* preview_page = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
+  auto* code_page = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 1);
+  auto* code_actions = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_START,
+                                                        PLAINROOT_UI_ALIGN_CENTER, 0);
   code_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
   return add_child(workspace_column_, workspace_) && add_child(workspace_, workspace_views_) &&
       add_child(workspace_views_, preview_page) && build_viewport(preview_page) &&
-      add_child(workspace_views_, code_host_) && build_side_sheet(workspace_) &&
+      add_child(workspace_views_, code_page) && add_child(code_page, code_actions) &&
+      add_child(code_actions, button(Command::reveal_code_widget, _("Reveal widget in Blueprint"),
+                                      PLAINROOT_UI_BUTTON_STYLE_FLAT)) &&
+      add_child(code_page, code_host_) && build_side_sheet(workspace_) &&
       build_component_actions(workspace_) && plainroot_ui_button_group_set_value_v1(
           view_modes_, static_cast<int>(WorkspaceView::preview)) == PLAINROOT_UI_RESULT_OK;
 }

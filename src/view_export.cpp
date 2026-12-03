@@ -18,6 +18,48 @@ namespace {
 
 static_assert(maximum_nodes == 32, "Keep the generated host's binding capacity in sync with the document limit");
 
+class SourceOutput : public std::ostringstream {
+ public:
+  explicit SourceOutput(std::vector<NodeSourceRange>* ranges = nullptr) : ranges(ranges) {}
+
+  std::size_t offset() { return static_cast<std::size_t>(tellp()); }
+
+  std::vector<NodeSourceRange>* const ranges;
+};
+
+class NodeRange {
+ public:
+  NodeRange(SourceOutput& output, NodeId node) : output_(output) {
+    if (!output_.ranges) return;
+    index_ = output_.ranges->size();
+    output_.ranges->push_back({node, output_.offset(), 0});
+  }
+  ~NodeRange() {
+    if (output_.ranges) (*output_.ranges)[index_].end = output_.offset();
+  }
+  NodeRange(const NodeRange&) = delete;
+  NodeRange& operator=(const NodeRange&) = delete;
+
+ private:
+  SourceOutput& output_;
+  std::size_t index_ = 0;
+};
+
+void trim_source_ranges(std::string_view source, std::vector<NodeSourceRange>& ranges) {
+  constexpr std::string_view whitespace = " \t\n\r";
+  for (auto& range : ranges) {
+    const auto emitted = source.substr(range.begin, range.end - range.begin);
+    const auto first = emitted.find_first_not_of(whitespace);
+    if (first == std::string_view::npos) {
+      range.end = range.begin;
+      continue;
+    }
+    range.end = range.begin + emitted.find_last_not_of(whitespace) + 1;
+    range.begin += first;
+  }
+  std::erase_if(ranges, [](const auto& range) { return range.begin == range.end; });
+}
+
 // These escapes have the same meaning in the C++ and Lua string subsets.
 std::string literal(std::string_view value) {
   std::string result = "\"";
@@ -474,7 +516,7 @@ void write_cpp_attachments(std::ostringstream& output, const Node& node, bool in
   }
 }
 
-void write_cpp_node(std::ostringstream& output, const Document& document, const Node& node,
+void write_cpp_node(SourceOutput& output, const Document& document, const Node& node,
                     std::string_view parent, bool header_action = false, const Node* form = nullptr,
                     bool in_repeat = false);
 
@@ -557,7 +599,7 @@ void write_cpp_paging_labels(std::ostringstream& output, const Node& node) {
          << literal(attachment_context(node.id, "next button")) << ");\n";
 }
 
-void write_cpp_layout(std::ostringstream& output, const Document& document, const Node& node,
+void write_cpp_layout(SourceOutput& output, const Document& document, const Node& node,
                       std::string_view parent, bool in_repeat) {
   const std::string name = "layout_" + std::to_string(node.id);
   if (node.kind == Kind::carousel) {
@@ -771,7 +813,7 @@ void write_cpp_table(std::ostringstream& output, const Node& node, std::string_v
          << literal(node.table.collection) << ", " << table_key_constants[key_type] << ", fields, " << count << ");\n";
 }
 
-void write_cpp_repeat(std::ostringstream& output, const Document& document, const Node& node,
+void write_cpp_repeat(SourceOutput& output, const Document& document, const Node& node,
                       std::string_view parent) {
   const auto fields = repeat_fields(document, node.id);
   const auto key_type = std::ranges::find(table_key_types, node.repeat.key_type) - table_key_types.begin();
@@ -786,13 +828,30 @@ void write_cpp_repeat(std::ostringstream& output, const Document& document, cons
          << table_key_constants[key_type] << ", fields.data(), fields.size(), "
          << node.spacing << ".0F, " << node.flex << ".0F,";
   output << cpp_repeat_builder_start;
-  std::ostringstream template_body;
+  std::vector<NodeSourceRange> template_ranges;
+  SourceOutput template_body(output.ranges ? &template_ranges : nullptr);
   for (const auto* child : children_of(document, node.id))
     write_cpp_node(template_body, document, *child, "row", false, nullptr, true);
+  const auto source_size = template_body.offset();
   std::istringstream lines(std::move(template_body).str());
+  std::vector<std::pair<std::size_t, std::size_t>> line_offsets;
+  std::size_t offset = 0;
   for (std::string line; std::getline(lines, line);) {
-    if (!line.empty()) output << "          " << line;
+    if (!line.empty()) output << "          ";
+    if (output.ranges) line_offsets.emplace_back(offset, output.offset());
+    output << line;
     output << '\n';
+    offset += line.size() + 1;
+  }
+  if (output.ranges) {
+    line_offsets.emplace_back(source_size, output.offset());
+    const auto translate_offset = [&](std::size_t original) {
+      const auto line = std::prev(std::ranges::upper_bound(line_offsets, original, {},
+          &std::pair<std::size_t, std::size_t>::first));
+      return line->second + original - line->first;
+    };
+    for (const auto& range : template_ranges)
+      output.ranges->push_back({range.node, translate_offset(range.begin), translate_offset(range.end)});
   }
   output << cpp_repeat_builder_end
          << "    plainroot_toolkit_model_repeat* raw = nullptr;\n"
@@ -823,11 +882,12 @@ constexpr std::string_view cpp_menu_helpers = R"cpp(  const auto toggle_menu = [
   };
 )cpp";
 
-std::string write_cpp_menu(std::ostringstream& output, const Document& document, NodeId id, std::string_view owner) {
+std::string write_cpp_menu(SourceOutput& output, const Document& document, NodeId id, std::string_view owner) {
   const auto name = "menu_" + std::to_string(id);
   output << "    auto* " << name << " = plainroot_ui_menu_create_v1(context, nullptr, 0);\n"
          << "    if (!own_menu(" << name << ", " << owner << ")) return nullptr;\n";
   for (const auto* entry : children_of(document, id)) {
+    const NodeRange range(output, entry->id);
     if (entry->kind == Kind::menu_separator) {
       output << "    if (!append(plainroot_ui_menu_separator_create_v1(context, 0), " << name << ")) return nullptr;\n";
       continue;
@@ -860,7 +920,7 @@ std::string write_cpp_menu(std::ostringstream& output, const Document& document,
   return name;
 }
 
-void write_cpp_menu_button(std::ostringstream& output, const Document& document, const Node& node,
+void write_cpp_menu_button(SourceOutput& output, const Document& document, const Node& node,
                            std::string_view parent) {
   const auto menu = write_cpp_menu(output, document, node.id, "root");
   output << "    const auto label = translate(" << literal(node.label) << ", " << literal(message_context(node.id)) << ");\n"
@@ -876,7 +936,7 @@ void write_cpp_menu_button(std::ostringstream& output, const Document& document,
            << "      (void)append(nullptr);\n      return nullptr;\n    }\n";
 }
 
-void write_cpp_app_bar(std::ostringstream& output, const Document& document, const Node& node,
+void write_cpp_app_bar(SourceOutput& output, const Document& document, const Node& node,
                        std::string_view parent) {
   output << "    const auto title = copy_translate(" << literal(node.label) << ", " << literal(message_context(node.id)) << ");\n"
          << "    const plainroot_toolkit_app_bar_options_v1 options{sizeof(options), title.data(), length(title), nullptr, 0};\n"
@@ -892,6 +952,7 @@ void write_cpp_app_bar(std::ostringstream& output, const Document& document, con
   std::size_t count = 0;
   const auto actions = children_of(document, node.id);
   for (const auto* action : actions) {
+    const NodeRange range(output, action->id);
     const bool menu_button = action->kind == Kind::menu_button;
     if (menu_button) write_cpp_menu(output, document, action->id, "root");
     const auto caption = "caption_" + std::to_string(action->id);
@@ -920,8 +981,9 @@ void write_cpp_app_bar(std::ostringstream& output, const Document& document, con
              << action->id << "), caption_" << action->id << ")) return nullptr;\n";
 }
 
-void write_cpp_node(std::ostringstream& output, const Document& document, const Node& node,
+void write_cpp_node(SourceOutput& output, const Document& document, const Node& node,
                     std::string_view parent, bool header_action, const Node* form, bool in_repeat) {
+  const NodeRange range(output, node.id);
   output << "\n  {  // Widget " << node.id << "\n";
   if (node.kind == Kind::repeat) {
     write_cpp_repeat(output, document, node, parent);
@@ -1357,7 +1419,7 @@ void write_lua_attachments(std::ostringstream& output, const Node& node) {
   }
 }
 
-void write_lua_node(std::ostringstream& output, const Document& document, const Node& node,
+void write_lua_node(SourceOutput& output, const Document& document, const Node& node,
                     bool top_level = false, bool form_input = false);
 
 void write_lua_paging_labels(std::ostringstream& output, const Node& node) {
@@ -1391,7 +1453,7 @@ void write_lua_picker(std::ostringstream& output, const Node& node) {
   output << " }";
 }
 
-void write_lua_layout(std::ostringstream& output, const Document& document, const Node& node) {
+void write_lua_layout(SourceOutput& output, const Document& document, const Node& node) {
   const auto children = children_of(document, node.id);
   output << "{ type = " << literal(kind_name(node.kind));
   if (node.kind == Kind::carousel) write_lua_paging_labels(output, node);
@@ -1461,10 +1523,11 @@ void write_lua_layout(std::ostringstream& output, const Document& document, cons
   output << " } }";
 }
 
-void write_lua_menu(std::ostringstream& output, const Document& document, NodeId menu, std::string_view indent) {
+void write_lua_menu(SourceOutput& output, const Document& document, NodeId menu, std::string_view indent) {
   output << "{\n";
   const auto entry_indent = std::string(indent) + "  ";
   for (const auto* entry : children_of(document, menu)) {
+    const NodeRange range(output, entry->id);
     output << entry_indent;
     if (entry->kind == Kind::menu_separator) {
       output << "{ type = \"separator\" },\n";
@@ -1484,8 +1547,9 @@ void write_lua_menu(std::ostringstream& output, const Document& document, NodeId
   output << indent << "}";
 }
 
-void write_lua_bar_action(std::ostringstream& output, const Document& document, const Node& action,
+void write_lua_bar_action(SourceOutput& output, const Document& document, const Node& action,
                           std::string_view indent) {
+  const NodeRange range(output, action.id);
   output << "{ id = " << action.id << ", label = " << localized_lua(action.label, message_context(action.id))
          << ", icon = " << literal(action.icon);
   if (action.disabled) output << ", enabled = false";
@@ -1498,8 +1562,9 @@ void write_lua_bar_action(std::ostringstream& output, const Document& document, 
   output << " }";
 }
 
-void write_lua_node(std::ostringstream& output, const Document& document, const Node& node,
+void write_lua_node(SourceOutput& output, const Document& document, const Node& node,
                     bool top_level, bool form_input) {
+  const NodeRange range(output, node.id);
   if (node.kind == Kind::app_bar) {
     output << "{ type = \"app_bar\", title = " << localized_lua(node.label, message_context(node.id));
     if (node.flex != 0) output << ", flex = " << node.flex;
@@ -1797,7 +1862,7 @@ void write_lua_node(std::ostringstream& output, const Document& document, const 
   }
 }
 
-void write_cpp_view(std::ostringstream& output, const Document& document, std::string_view function,
+void write_cpp_view(SourceOutput& output, const Document& document, std::string_view function,
                     bool page_bindings, bool progress_indicators, bool paged_widgets,
                     bool date_time_pickers, bool images, bool tables, bool repeats) {
   output << "\n// The caller owns the resulting root and may attach it to its view hierarchy.\n"
@@ -1918,8 +1983,8 @@ void finish_cpp(std::ostringstream& output) {
          << "#undef PLAINROOT_GENERATED_VIEW_NAMESPACE\n#endif\n";
 }
 
-std::string write_lua_view(const Document& document) {
-  std::ostringstream output;
+std::string write_lua_view(const Document& document, std::vector<NodeSourceRange>* ranges = nullptr) {
+  SourceOutput output(ranges);
   const auto children = children_of(document, 0);
   output << "-- Generated by Plainroot Designer. Edit the design document to regenerate.\n"
          << "return {\n  api_version = 1,\n  root = {\n"
@@ -1938,9 +2003,22 @@ std::string write_lua_view(const Document& document) {
 
 }  // namespace
 
+const NodeSourceRange* find_source_node(std::span<const NodeSourceRange> ranges,
+                                       std::size_t anchor, std::size_t cursor) {
+  const auto [begin, end] = std::minmax(anchor, cursor);
+  const NodeSourceRange* best = nullptr;
+  for (const auto& range : ranges) {
+    if (range.begin <= begin && begin < range.end && end <= range.end &&
+        (!best || range.end - range.begin < best->end - best->begin))
+      best = &range;
+  }
+  return best;
+}
+
 std::optional<ViewSources> generate_views(const Document& document) {
   if (!encode_document(document)) return std::nullopt;
-  std::ostringstream cpp;
+  ViewSources sources;
+  SourceOutput cpp(&sources.cpp_ranges);
   const bool page_bindings = has_page_bindings(document);
   const bool progress_indicators = has_progress_indicators(document);
   const bool paged_widgets = has_paged_widgets(document);
@@ -1954,7 +2032,11 @@ std::optional<ViewSources> generate_views(const Document& document) {
   write_cpp_view(cpp, document, "create", page_bindings, progress_indicators, paged_widgets,
                  date_time_pickers, images, tables, repeats);
   finish_cpp(cpp);
-  return ViewSources{std::move(cpp).str(), write_lua_view(document)};
+  sources.cpp = std::move(cpp).str();
+  sources.lua = write_lua_view(document, &sources.lua_ranges);
+  trim_source_ranges(sources.cpp, sources.cpp_ranges);
+  trim_source_ranges(sources.lua, sources.lua_ranges);
+  return sources;
 }
 
 std::optional<ApplicationBundle> generate_application(const ApplicationDesign& application) {
@@ -1967,7 +2049,7 @@ std::optional<ApplicationBundle> generate_application(const ApplicationDesign& a
   add_message("Application name", application.name);
   add_message("Application summary", application.summary);
 
-  std::ostringstream cpp;
+  SourceOutput cpp;
   std::ostringstream views;
   std::ostringstream routes;
   std::ostringstream forms;

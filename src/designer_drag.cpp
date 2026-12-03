@@ -34,6 +34,7 @@ void DesignerUi::select_node(NodeId id) {
   selection_ = id;
   update_outline_selection();
   refresh_inspector();
+  update_menu_state();
   follow_import_selection(id);
 }
 

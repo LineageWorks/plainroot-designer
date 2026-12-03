@@ -106,6 +106,43 @@ bool check_responsive_layout(plainroot_ui_context* context, DesignerUi& ui, cons
   return true;
 }
 
+bool check_code_navigation(plainroot_ui_context* context, const Document& document) {
+  constexpr int width = 1366;
+  constexpr int height = 768;
+  const plainroot_ui_widget* root = nullptr;
+  const auto sources = generate_views(document);
+  if (!sources || plainroot_ui_context_get_accessibility_root_v1(context, &root) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  const auto activate = [&](std::string_view name, std::uint32_t role,
+                            std::uint32_t action = PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) {
+    return fixture::activate(root, name, action, role) && fixture::layout(context, width, height);
+  };
+  for (const bool lua : {false, true}) {
+    if (!activate("Outer switch", PLAINROOT_UI_WIDGET_TREE_ITEM, PLAINROOT_UI_ACCESSIBILITY_ACTION_SELECT) ||
+        !activate("Show widget code", PLAINROOT_UI_WIDGET_BUTTON)) return false;
+    if (lua && !activate("Lua", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION)) return false;
+    const auto& ranges = lua ? sources->lua_ranges : sources->cpp_ranges;
+    const auto parent = std::ranges::find(ranges, 1, &NodeSourceRange::node);
+    const auto child = std::ranges::find(ranges, 4, &NodeSourceRange::node);
+    auto* code = const_cast<plainroot_ui_widget*>(
+        fixture::named(root, "Generated code", PLAINROOT_UI_WIDGET_SCROLL_AREA));
+    std::size_t anchor = 0;
+    std::size_t cursor = 0;
+    if (parent == ranges.end() || child == ranges.end() || !code ||
+        plainroot_ui_code_block_get_selection_v1(code, &anchor, &cursor) != PLAINROOT_UI_RESULT_OK ||
+        anchor != parent->end || cursor != parent->begin ||
+        plainroot_ui_code_block_select_range_v1(code, child->begin + 1, child->begin + 1) != PLAINROOT_UI_RESULT_OK ||
+        !activate("Reveal widget in Blueprint", PLAINROOT_UI_WIDGET_BUTTON)) return false;
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    const auto* row = fixture::named(root, "Inner narrow", PLAINROOT_UI_WIDGET_TREE_ITEM);
+    if (plainroot_ui_widget_accessibility_v1(row, &info) != PLAINROOT_UI_RESULT_OK ||
+        !(info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) ||
+        !fixture::named(root, "Outer switch / Inner switch / Inner narrow", PLAINROOT_UI_WIDGET_LABEL)) return false;
+  }
+  return true;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -175,6 +212,10 @@ int main(int argc, char** argv) {
     }
     if (!check_responsive_layout(layout_context.get(), layout_ui, responsive_path)) {
       std::cerr << "Responsive branch and hidden selection must follow the preview width at each window size\n";
+      return 1;
+    }
+    if (!check_code_navigation(layout_context.get(), responsive)) {
+      std::cerr << "Both generated targets must navigate between nested source ranges and Blueprint rows\n";
       return 1;
     }
   }
@@ -1795,6 +1836,24 @@ int main(int argc, char** argv) {
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(project_path);
   if (!fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "Main heading")) return 1;
+  const auto code_project = decode_application(*source);
+  const auto expanded_view = code_project ? expand_view(*code_project, code_project->views.front()) : std::nullopt;
+  const auto expanded_sources = expanded_view ? generate_views(*expanded_view) : std::nullopt;
+  if (!expanded_sources || !act("Code", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      !act("C++", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION)) return 1;
+  auto* project_code = const_cast<plainroot_ui_widget*>(
+      fixture::named(root, "Generated code", PLAINROOT_UI_WIDGET_SCROLL_AREA));
+  const auto position = expanded_sources->cpp.find("\"Document heading\"");
+  std::uint64_t occurrence = 0;
+  if (position == std::string::npos ||
+      plainroot_ui_code_block_select_range_v1(project_code, position, position) != PLAINROOT_UI_RESULT_OK ||
+      !act("Reveal widget in Blueprint", PLAINROOT_UI_WIDGET_BUTTON) ||
+      plainroot_ui_tree_get_selected_v1(fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_TREE), &occurrence) !=
+          PLAINROOT_UI_RESULT_OK || occurrence != 42 ||
+      !act("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION)) {
+    std::cerr << "Expanded reusable code must reveal the correct instance ID in Blueprint\n";
+    return 1;
+  }
   const auto* views = fixture::named(root, "Application views", PLAINROOT_UI_WIDGET_DROPDOWN);
   if (!views || plainroot_ui_dropdown_set_value_v1(const_cast<plainroot_ui_widget*>(views), 1) !=
           PLAINROOT_UI_RESULT_OK || !fixture::layout(context.get(), 1366, 768) ||

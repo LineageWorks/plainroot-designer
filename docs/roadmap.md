@@ -382,6 +382,19 @@ source. Refresh the code and diagnostics after each valid edit. Start with the
 existing read-only code block. Add shared syntax highlighting when it is
 available. Save the generated output to files through a separate Export action.
 
+**Show widget code** selects the generated range for the Blueprint selection.
+**Reveal widget in Blueprint** resolves the caret or selection to the smallest
+mapped range and focuses its outline row. Expanded reusable view code links to
+the particular instance. The document test covers deterministic maps, nested
+menus, and repeat templates. The workflow test covers both source targets in
+LTR and RTL and checks reuse of the same partial at two distinct instance IDs.
+A staged Wayland check used both navigation directions in English and German
+at phone size, Russian and Arabic at tablet size, and Hebrew at laptop size.
+Staged exports matched the previous nested, repeat, and menu fixture outputs
+and the routed application bundle byte for byte. The IDE's checked-in shell
+also matched a fresh export under its workspace export check.
+[Document test](../tests/document_test.cpp) · [Workflow test](../tests/design_workflow_test.cpp)
+
 | Feature | C++ target | Lua target | Qualification |
 | --- | --- | --- | --- |
 | Form controls, layout, localized text | Native widget constructors | Supported declarative nodes | Compare roles, order, keyboard traversal, values, and actions |

@@ -2316,3 +2316,19 @@ msgstr "Виджет продублирован."
 #: src/designer_project.cpp
 msgid "Widget wrapped in a column."
 msgstr "Виджет помещён в колонку."
+
+#: src/designer_layout.cpp:268
+msgid "Show widget code"
+msgstr "Показать код элемента"
+
+#: src/designer_layout.cpp:331
+msgid "Reveal widget in Blueprint"
+msgstr "Показать элемент на чертеже"
+
+#: src/designer_ui.cpp:195
+msgid "Generated code"
+msgstr "Сгенерированный код"
+
+#: src/designer_ui.cpp:230
+msgid "Place the cursor in code for a widget in this view."
+msgstr "Поставьте курсор в код элемента этого представления."

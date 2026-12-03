@@ -2302,3 +2302,19 @@ msgstr "تم تكرار العنصر."
 #: src/designer_project.cpp
 msgid "Widget wrapped in a column."
 msgstr "تمت إحاطة العنصر بعمود."
+
+#: src/designer_layout.cpp:268
+msgid "Show widget code"
+msgstr "عرض كود العنصر"
+
+#: src/designer_layout.cpp:331
+msgid "Reveal widget in Blueprint"
+msgstr "إظهار العنصر في المخطط"
+
+#: src/designer_ui.cpp:195
+msgid "Generated code"
+msgstr "الكود المُولَّد"
+
+#: src/designer_ui.cpp:230
+msgid "Place the cursor in code for a widget in this view."
+msgstr "ضع المؤشر داخل كود عنصر في طريقة العرض هذه."
