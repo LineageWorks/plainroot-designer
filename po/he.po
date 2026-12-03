@@ -2748,3 +2748,71 @@ msgstr "כדי לשמור את השינויים, יש להחיל אותם במא
 #: src/designer_sheet.cpp:615
 msgid "Discard property edits"
 msgstr "ביטול השינויים במאפיינים"
+
+#: src/main.cpp:24
+msgid ""
+"       plainroot-designer --regenerate-application PROJECT DIRECTORY\n"
+"       plainroot-designer --check-application-export PROJECT DIRECTORY [--without-messages]"
+msgstr ""
+"       plainroot-designer --regenerate-application פרויקט תיקייה\n"
+"       plainroot-designer --check-application-export פרויקט תיקייה [--without-messages]"
+
+#: src/export_messages.cpp:32
+msgid "Generated files are up to date."
+msgstr "הקבצים שנוצרו מעודכנים."
+
+#: src/export_messages.cpp:33
+msgid "Generated files differ."
+msgstr "יש הבדלים בקבצים שנוצרו."
+
+#: src/export_messages.cpp:34
+msgid "This folder has no matching export history."
+msgstr "אין לתיקייה הזו היסטוריית ייצוא תואמת."
+
+#: src/export_messages.cpp:35
+msgid "The export history is unreadable or invalid."
+msgstr "היסטוריית הייצוא אינה קריאה או אינה תקינה."
+
+#: src/export_messages.cpp:36
+msgid "Could not access the export folder."
+msgstr "לא הייתה גישה לתיקיית הייצוא."
+
+#: src/export_messages.cpp:37
+msgid "Could not write the generated files."
+msgstr "לא היה אפשר לכתוב את הקבצים שנוצרו."
+
+#: src/export_messages.cpp:38
+msgid "Export written. Disk durability could not be confirmed."
+msgstr "הייצוא נכתב, אך לא היה אפשר לאשר שהוא נשמר לצמיתות בדיסק."
+
+#: src/export_messages.cpp:39
+msgid "Designer kept the previous export in a separate folder."
+msgstr "Designer שמר את הייצוא הקודם בתיקייה נפרדת."
+
+#: src/export_messages.cpp:50
+msgid "Use the command-line export check to see the remaining differences."
+msgstr "אפשר להציג את שאר ההבדלים באמצעות בדיקת הייצוא בשורת הפקודה."
+
+#: src/export_messages.cpp:54
+#, c-format
+msgid "%s is missing."
+msgstr "הקובץ %s חסר."
+
+#: src/export_messages.cpp:55
+#, c-format
+msgid "%s differs from the expected file."
+msgstr "הקובץ %s שונה מהקובץ הצפוי."
+
+#: src/export_messages.cpp:56
+#, c-format
+msgid "%s is an unexpected entry."
+msgstr "הפריט %s אינו צפוי."
+
+#: src/export_messages.cpp:60
+#, c-format
+msgid "The previous export is in %s."
+msgstr "הייצוא הקודם נמצא ב־%s."
+
+#: src/designer_files.cpp:121
+msgid "Review the export folder or choose a different destination."
+msgstr "אפשר לבדוק את תיקיית הייצוא או לבחור יעד אחר."

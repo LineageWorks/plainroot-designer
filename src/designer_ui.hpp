@@ -308,6 +308,7 @@ class DesignerUi {
   void choose(Chooser action);
   void save_to(std::string path, bool compare_saved);
   void export_to(std::string_view path, Chooser target);
+  void export_application_to(std::string_view parent);
 
   static void activated(void* data, plainroot_ui_widget* widget);
   static void open_menu(void* data, plainroot_ui_widget* widget);

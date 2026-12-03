@@ -2,6 +2,7 @@
 
 #include "design_files.hpp"
 #include "designer_ui_helpers.hpp"
+#include "export_messages.hpp"
 
 #include <filesystem>
 #include <utility>
@@ -102,6 +103,36 @@ void DesignerUi::export_to(std::string_view path, Chooser target) {
     status(result == PLAINROOT_CORE_FS_OK ? _("Code exported.") : _("Could not export code."));
 }
 
+void DesignerUi::export_application_to(std::string_view parent) {
+  const auto bundle = project_ ? generate_application(project_->design) : std::nullopt;
+  if (!bundle) {
+    status(_("Could not open a valid application project."));
+    return;
+  }
+  const auto directory = std::filesystem::path(parent) / "generated";
+  const auto result = regenerate_application_export(directory.string(), *bundle);
+  const std::string_view title = export_status(result.state);
+  status(title);
+  if (!window_ || result.state == ExportState::current || result.state == ExportState::written ||
+      result.state == ExportState::not_durable) return;
+
+  auto message = export_details(result, 20);
+  if (!message.empty()) message += "\n\n";
+  message += _("Review the export folder or choose a different destination.");
+  const std::string_view close = _("Close");
+  plainroot_toolkit_dialog_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.title_utf8 = title.data();
+  options.title_length = text_length(title);
+  options.message_utf8 = message.data();
+  options.message_length = text_length(message);
+  options.primary_action_utf8 = close.data();
+  options.primary_action_length = text_length(close);
+  options.text_direction = text_direction_;
+  options.dismiss_on_escape = 1;
+  (void)plainroot_toolkit_window_show_alert_dialog_v1(window_, &options);
+}
+
 void DesignerUi::choose_import(ImportLanguage language) {
   if (chooser_ != Chooser::none) return;
   import_language_ = language;
@@ -187,14 +218,7 @@ void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
     case Chooser::import_copy: self.write_import_copy(path); break;
     case Chooser::cpp:
     case Chooser::lua: self.export_to(path, action); break;
-    case Chooser::application: {
-      const auto bundle = self.project_ ? generate_application(self.project_->design) : std::nullopt;
-      const auto output = (std::filesystem::path(path) / "generated").string();
-      self.status(bundle && write_application_bundle(output, *bundle)
-          ? _("Application exported to the generated folder.")
-          : _("Could not export the application. Choose a new directory for a bundle."));
-      break;
-    }
+    case Chooser::application: self.export_application_to(path); break;
     case Chooser::none: break;
   }
 }

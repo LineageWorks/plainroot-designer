@@ -460,6 +460,22 @@ files, and show externally edited outputs for review. Add a noninteractive expor
 check so CI can compare generated files with the committed design. Consumers build
 the committed output with their selected Toolkit packages.
 
+Application export records a SHA-256 history in the generated folder. The
+window and `--regenerate-application` review mismatches before replacing an
+export. An identical legacy folder can adopt history. A clean regeneration
+publishes all generated files in one directory exchange. The test verifies
+deterministic output, file additions and removals, preservation of externally
+edited output, and rollback when a file changes during publication.
+`--check-application-export` performs a read-only comparison and also runs
+through the Dev Tools IDE check.
+[Export test](../tests/application_export_test.py)
+
+Staged Designer with UI 0.37.2 and Toolkit 0.24.0 exported a project through a
+folder chooser fixture, recognized an unchanged export, and named an
+externally edited file while preserving its bytes. Escape dismissed the
+review at 390×844 in English and German, 768×1024 in Russian and Arabic, and
+1366×768 in Hebrew.
+
 Render validated changes using normal native widgets in a controlled sample host.
 Coalesce preview updates and retain the last valid result. Preview and project
 import run only Designer-owned parsers and sample components. Scope source

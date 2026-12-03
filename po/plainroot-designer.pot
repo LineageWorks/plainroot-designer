@@ -2732,3 +2732,69 @@ msgstr ""
 #: src/designer_sheet.cpp:615
 msgid "Discard property edits"
 msgstr ""
+
+#: src/main.cpp:24
+msgid ""
+"       plainroot-designer --regenerate-application PROJECT DIRECTORY\n"
+"       plainroot-designer --check-application-export PROJECT DIRECTORY [--without-messages]"
+msgstr ""
+
+#: src/export_messages.cpp:32
+msgid "Generated files are up to date."
+msgstr ""
+
+#: src/export_messages.cpp:33
+msgid "Generated files differ."
+msgstr ""
+
+#: src/export_messages.cpp:34
+msgid "This folder has no matching export history."
+msgstr ""
+
+#: src/export_messages.cpp:35
+msgid "The export history is unreadable or invalid."
+msgstr ""
+
+#: src/export_messages.cpp:36
+msgid "Could not access the export folder."
+msgstr ""
+
+#: src/export_messages.cpp:37
+msgid "Could not write the generated files."
+msgstr ""
+
+#: src/export_messages.cpp:38
+msgid "Export written. Disk durability could not be confirmed."
+msgstr ""
+
+#: src/export_messages.cpp:39
+msgid "Designer kept the previous export in a separate folder."
+msgstr ""
+
+#: src/export_messages.cpp:50
+msgid "Use the command-line export check to see the remaining differences."
+msgstr ""
+
+#: src/export_messages.cpp:54
+#, c-format
+msgid "%s is missing."
+msgstr ""
+
+#: src/export_messages.cpp:55
+#, c-format
+msgid "%s differs from the expected file."
+msgstr ""
+
+#: src/export_messages.cpp:56
+#, c-format
+msgid "%s is an unexpected entry."
+msgstr ""
+
+#: src/export_messages.cpp:60
+#, c-format
+msgid "The previous export is in %s."
+msgstr ""
+
+#: src/designer_files.cpp:121
+msgid "Review the export folder or choose a different destination."
+msgstr ""

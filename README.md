@@ -153,7 +153,7 @@ both exporters support.
 
 Configure with `plainroot-toolkit` 0.22.21, `plainroot-ui` 0.37.2, and
 `plainroot-image` 0.5.0 or later. The build also requires `plainroot-core`,
-`plainroot-i18n`, and `nlohmann_json` through `pkg-config`. The optional
+`plainroot-i18n`, `glib-2.0`, and `nlohmann_json` through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
 also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.28 or
 later is installed. Use `-Dlua_export_tests=enabled` to require the adapter.
@@ -212,13 +212,26 @@ parameter override. Each placement stores its own override. Edit the partial
 definition to update all of its instances. Changes to application settings and
 view contents share the project's Undo and Redo history.
 
-**File → Export application…** creates a `generated` directory under the
-chosen folder. The command line accepts any fresh output directory.
+**File → Export application…** creates or refreshes a `generated` directory
+under the chosen folder. Designer records the SHA-256 hash of each generated
+file in `.plainroot-designer-export`. If a file was edited or removed, or an
+extra entry was added, Designer lists the affected files and leaves the
+directory intact. A folder created by an older export can be adopted when
+its file set and contents match the current design.
 
 ```sh
 plainroot-designer --export-application tests/application.json generated
 plainroot-designer --export-application-file tests/application.json application.hpp application.hpp
+plainroot-designer --regenerate-application tests/application.json generated
+plainroot-designer --check-application-export tests/application.json generated
 ```
+
+`--export-application` writes a fresh bundle. `--regenerate-application`
+uses the same guarded replacement as the Designer window. It requires a
+filesystem that supports atomic directory exchange for updates. The export
+check compares the generated file names and contents without writing to the
+directory. Pass `--without-messages` when the consumer keeps its gettext
+template separately.
 
 The bundle contains `application.hpp` with native factories and host
 descriptors, `application.lua` and the declarative Lua view files, `host.lua`

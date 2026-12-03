@@ -2746,3 +2746,71 @@ msgstr "طبّق تعديلات الخصائص واحفظ التصميم للا�
 #: src/designer_sheet.cpp:615
 msgid "Discard property edits"
 msgstr "تجاهل تعديلات الخصائص"
+
+#: src/main.cpp:24
+msgid ""
+"       plainroot-designer --regenerate-application PROJECT DIRECTORY\n"
+"       plainroot-designer --check-application-export PROJECT DIRECTORY [--without-messages]"
+msgstr ""
+"       plainroot-designer --regenerate-application المشروع المجلد\n"
+"       plainroot-designer --check-application-export المشروع المجلد [--without-messages]"
+
+#: src/export_messages.cpp:32
+msgid "Generated files are up to date."
+msgstr "الملفات المولّدة محدّثة."
+
+#: src/export_messages.cpp:33
+msgid "Generated files differ."
+msgstr "الملفات المولّدة مختلفة."
+
+#: src/export_messages.cpp:34
+msgid "This folder has no matching export history."
+msgstr "لا يوجد سجل تصدير مطابق لهذا المجلد."
+
+#: src/export_messages.cpp:35
+msgid "The export history is unreadable or invalid."
+msgstr "سجل التصدير غير قابل للقراءة أو غير صالح."
+
+#: src/export_messages.cpp:36
+msgid "Could not access the export folder."
+msgstr "تعذّر الوصول إلى مجلد التصدير."
+
+#: src/export_messages.cpp:37
+msgid "Could not write the generated files."
+msgstr "تعذّرت كتابة الملفات المولّدة."
+
+#: src/export_messages.cpp:38
+msgid "Export written. Disk durability could not be confirmed."
+msgstr "كُتب التصدير، لكن تعذّر التحقّق من حفظه الدائم على القرص."
+
+#: src/export_messages.cpp:39
+msgid "Designer kept the previous export in a separate folder."
+msgstr "احتفظ Designer بالتصدير السابق في مجلد منفصل."
+
+#: src/export_messages.cpp:50
+msgid "Use the command-line export check to see the remaining differences."
+msgstr "تحقّق من التصدير عبر سطر الأوامر لعرض بقية الاختلافات."
+
+#: src/export_messages.cpp:54
+#, c-format
+msgid "%s is missing."
+msgstr "الملف %s مفقود."
+
+#: src/export_messages.cpp:55
+#, c-format
+msgid "%s differs from the expected file."
+msgstr "يختلف %s عن الملف المتوقّع."
+
+#: src/export_messages.cpp:56
+#, c-format
+msgid "%s is an unexpected entry."
+msgstr "العنصر %s غير متوقّع."
+
+#: src/export_messages.cpp:60
+#, c-format
+msgid "The previous export is in %s."
+msgstr "التصدير السابق موجود في %s."
+
+#: src/designer_files.cpp:121
+msgid "Review the export folder or choose a different destination."
+msgstr "راجع مجلد التصدير أو اختر وجهة أخرى."

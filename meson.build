@@ -13,6 +13,7 @@ ui_dep = dependency('plainroot-ui', version: '>= 0.37.2', method: 'pkg-config')
 render_dep = dependency('plainroot-render', method: 'pkg-config')
 image_dep = dependency('plainroot-image', version: '>= 0.5.0', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
+glib_dep = dependency('glib-2.0', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
 icu_dep = dependency('icu-uc', method: 'pkg-config')
@@ -59,7 +60,7 @@ proposal_test = executable('designer-proposal-test', 'tests/proposals_test.cpp',
 )
 test('designer MCP proposal transactions', proposal_test)
 
-designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, i18n_dep, icu_dep, image_dep, render_dep]
+designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, i18n_dep, icu_dep, image_dep, render_dep, glib_dep]
 designer_args = []
 if markdown_dep.found()
   designer_deps += markdown_dep
@@ -67,6 +68,7 @@ if markdown_dep.found()
 endif
 
 designer_ui = static_library('designer-ui', [
+  'src/application_export.cpp',
   'src/chrome_preview.cpp',
   'src/design_files.cpp',
   'src/designer_drag.cpp',
@@ -88,6 +90,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_inspector.cpp',
   'src/designer_ui.cpp',
   'src/designer_viewport.cpp',
+  'src/export_messages.cpp',
   'src/live_preview.cpp',
   'src/mcp_local.cpp',
   'src/preview_image.cpp',
@@ -113,6 +116,10 @@ test('designer author preview save and reopen', workflow_test,
 python = import('python').find_installation()
 test('designer rejects unsupported exports', python,
   args: [files('tests/export_diagnostics_test.py'), designer, files('tests/application.json')])
+export_race = shared_module('designer-export-race', 'tests/application_export_race.cpp',
+  dependencies: meson.get_compiler('cpp').find_library('dl'))
+test('designer manages application exports', python,
+  args: [files('tests/application_export_test.py'), designer, files('tests/application.json'), export_race])
 test('designer static Lua source import', python,
   args: [files('tests/import_lua_test.py'), designer,
     files('tests/selection.json', 'tests/field_variants.json', 'tests/code_block.json', 'tests/progress.json',

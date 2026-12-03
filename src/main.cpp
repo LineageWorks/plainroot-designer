@@ -1,6 +1,7 @@
 #include "design_files.hpp"
 #include "designer_ui.hpp"
 #include "designer_ui_helpers.hpp"
+#include "export_messages.hpp"
 #include "lua_import.hpp"
 #include "mcp_local.hpp"
 #include "native_context.hpp"
@@ -20,6 +21,8 @@ void usage(FILE* stream) {
       "       plainroot-designer --export-lua DESIGN OUTPUT"));
   std::fputs("       plainroot-designer --export-application PROJECT NEW_DIRECTORY\n"
              "       plainroot-designer --export-application-file PROJECT FILE OUTPUT\n", stream);
+  std::fprintf(stream, "%s\n", _("       plainroot-designer --regenerate-application PROJECT DIRECTORY\n"
+      "       plainroot-designer --check-application-export PROJECT DIRECTORY [--without-messages]"));
   std::fprintf(stream, "%s\n", _("       plainroot-designer --import-lua PROJECT RELATIVE_VIEW NEW_DIRECTORY"));
   std::fprintf(stream, "%s\n", _("       plainroot-designer --import-cpp PROJECT RELATIVE_VIEW [FUNCTION] NEW_DIRECTORY"));
   std::fprintf(stream, "%s\n", _("       plainroot-designer --agent-socket SOCKET [DESIGN]\n"
@@ -107,6 +110,23 @@ int export_view(std::string_view target, std::string_view source, std::string_vi
   if (result == PLAINROOT_CORE_FS_OK) return 0;
   std::fprintf(stderr, "%s\n", result == PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE
       ? _("File written. Disk durability could not be confirmed.") : _("Could not export code."));
+  return 1;
+}
+
+int managed_application_export(std::string_view source, std::string_view output, bool check, bool ignore_messages) {
+  const auto bytes = read_design_file(source);
+  const auto project = bytes ? decode_application(*bytes) : std::nullopt;
+  const auto bundle = project ? generate_application(*project) : std::nullopt;
+  if (!bundle) {
+    std::fprintf(stderr, "%s\n", _("Could not open a valid application project."));
+    return 1;
+  }
+  const auto result = check ? check_application_export(output, *bundle, ignore_messages)
+                            : regenerate_application_export(output, *bundle);
+  if (result.state == ExportState::written || result.state == ExportState::current) return 0;
+  std::fprintf(stderr, "%s\n", export_status(result.state));
+  const auto details = export_details(result);
+  if (!details.empty()) std::fprintf(stderr, "%s\n", details.c_str());
   return 1;
 }
 
@@ -223,6 +243,11 @@ int main(int argc, char** argv) {
     return export_view(command, argv[2], argv[3]);
   if (argc == 4 && command == "--export-application")
     return export_application(argv[2], argv[3]);
+  if (argc == 4 && command == "--regenerate-application")
+    return managed_application_export(argv[2], argv[3], false, false);
+  if (command == "--check-application-export" &&
+      (argc == 4 || (argc == 5 && std::string_view(argv[4]) == "--without-messages")))
+    return managed_application_export(argv[2], argv[3], true, argc == 5);
   if (argc == 5 && command == "--export-application-file" && argv[3][0])
     return export_application(argv[2], argv[4], argv[3]);
   if (argc == 5 && command == "--import-lua")
