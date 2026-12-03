@@ -13,6 +13,7 @@ ui_dep = dependency('plainroot-ui', version: '>= 0.37.2', method: 'pkg-config')
 render_dep = dependency('plainroot-render', method: 'pkg-config')
 image_dep = dependency('plainroot-image', version: '>= 0.5.0', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
+source_dep = dependency('plainroot-source', version: '>= 0.1.2', method: 'pkg-config')
 glib_dep = dependency('glib-2.0', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 json_dep = dependency('nlohmann_json', method: 'pkg-config')
@@ -60,7 +61,7 @@ proposal_test = executable('designer-proposal-test', 'tests/proposals_test.cpp',
 )
 test('designer MCP proposal transactions', proposal_test)
 
-designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, i18n_dep, icu_dep, image_dep, render_dep, glib_dep]
+designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, source_dep, i18n_dep, icu_dep, image_dep, render_dep, glib_dep]
 designer_args = []
 if markdown_dep.found()
   designer_deps += markdown_dep

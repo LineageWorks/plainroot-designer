@@ -426,9 +426,8 @@ adapter in a small test host. [Toolkit Lua application roadmap](https://github.c
 
 Show full, selectable C++ and Lua output in the source tabs. Map generated
 ranges back to design node IDs so users can select a widget and jump to its
-source. Refresh the code and diagnostics after each valid edit. Start with the
-existing read-only code block. Add shared syntax highlighting when it is
-available. Save the generated output to files through a separate Export action.
+source. Refresh the code and diagnostics after each valid edit. Save the
+generated output to files through a separate Export action.
 
 **Show widget code** selects the generated range for the Blueprint selection.
 **Reveal widget in Blueprint** resolves the caret or selection to the smallest
@@ -442,6 +441,16 @@ Staged exports matched the previous nested, repeat, and menu fixture outputs
 and the routed application bundle byte for byte. The IDE's checked-in shell
 also matched a fresh export under its workspace export check.
 [Document test](../tests/document_test.cpp) · [Workflow test](../tests/design_workflow_test.cpp)
+
+Code uses `plainroot-source` 0.1.2 for C++ and Lua syntax highlighting. The
+read-only code block keeps the original UTF-8 bytes for selection and keeps
+large sources readable as plain text when the highlighting limit is reached.
+The workflow test verifies emitted colors, byte-exact selection, and Blueprint
+navigation in both directions of text. Staged Wayland checks with UI 0.37.2
+and Toolkit 0.24.0 confirmed colors and selection and clipboard parity with
+both generated files in English and German at 390×844, Russian and Arabic
+at 768×1024, and Hebrew at 1366×768.
+[Workflow test](../tests/design_workflow_test.cpp)
 
 Code can copy the complete selected C++ or Lua output and compare it with a
 file without writing to it. An export to a differing file shows the old and

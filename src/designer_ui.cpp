@@ -201,20 +201,6 @@ void DesignerUi::status(std::string_view message) {
   if (window_) (void)plainroot_toolkit_window_request_redraw(window_);
 }
 
-bool DesignerUi::refresh_source() {
-  close_code_review(false);
-  const auto& source = show_lua_ ? sources_.lua : sources_.cpp;
-  auto code = own_widget(plainroot_ui_code_block_create_v1(context_, source.data(),
-      text_length(source), 260.0F, 6, 1.0F));
-  if (!name_widget(code.get(), _("Generated code")) ||
-      !replace_child(code_host_, code_, code.release())) return false;
-  const auto& ranges = code_ranges();
-  (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::reveal_code_widget)],
-                                           !ranges.empty());
-  (void)show_selected_code_range();
-  return true;
-}
-
 const std::vector<NodeSourceRange>& DesignerUi::code_ranges() const {
   return show_lua_ ? sources_.lua_ranges : sources_.cpp_ranges;
 }

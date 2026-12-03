@@ -108,7 +108,8 @@ toolbar. Preview shows the rendered layout. Blueprint outlines the widgets
 and shows the selected widget's width and height in logical units. Its
 hierarchy lets you expand and collapse containers, select and inspect widgets,
 and reorder or remove widgets. The path above the outline shows the selected
-widget's ancestors. Code shows the selectable C++ and Lua output.
+widget's ancestors. Code shows the selectable C++ and Lua output with syntax
+highlighting from Plainroot's shared source library.
 In Blueprint, **Show widget code** selects the generated range for the
 current widget. In Code, place the caret inside a widget's code or select a
 range, then use **Reveal widget in Blueprint**. Code expanded from a reusable
@@ -156,8 +157,9 @@ both exporters support.
 ## Build and run
 
 Configure with `plainroot-toolkit` 0.22.21, `plainroot-ui` 0.37.2, and
-`plainroot-image` 0.5.0 or later. The build also requires `plainroot-core`,
-`plainroot-i18n`, `glib-2.0`, and `nlohmann_json` through `pkg-config`. The optional
+`plainroot-image` 0.5.0 or later. The build also requires `plainroot-source`
+0.1.2 or later, `plainroot-core`, `plainroot-i18n`, `glib-2.0`, and
+`nlohmann_json` through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
 also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.28 or
 later is installed. Use `-Dlua_export_tests=enabled` to require the adapter.

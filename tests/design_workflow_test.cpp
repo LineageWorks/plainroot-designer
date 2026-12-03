@@ -7,11 +7,13 @@
 #include <plainroot/render/render.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <initializer_list>
 #include <iostream>
+#include <set>
 
 namespace {
 
@@ -154,6 +156,36 @@ bool check_responsive_layout(plainroot_ui_context* context, DesignerUi& ui, cons
   return true;
 }
 
+bool check_highlighted_source(plainroot_ui_context* context, plainroot_ui_widget* code,
+                              std::string_view source, int width, int height) {
+  plainroot_ui_widget* text = nullptr;
+  std::string selected(source.size(), '\0');
+  std::size_t length = 0;
+  if (plainroot_ui_code_block_get_text_widget_v1(code, &text) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_code_block_select_range_v1(code, source.size(), 0) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_rich_text_get_selection_v1(text, selected.data(), selected.size(), &length) !=
+          PLAINROOT_UI_RESULT_OK || length != source.size() || selected != source ||
+      plainroot_ui_code_block_select_range_v1(code, 0, 0) != PLAINROOT_UI_RESULT_OK ||
+      !fixture::layout(context, width, height)) return false;
+
+  std::unique_ptr<plainroot_render_command_list_v2, decltype(&plainroot_render_command_list_v2_destroy)>
+      commands(plainroot_render_command_list_v2_create(), plainroot_render_command_list_v2_destroy);
+  if (!commands || plainroot_ui_context_emit_v1(context, commands.get()) != PLAINROOT_UI_RESULT_OK) return false;
+  const auto bounds = widget_bounds(code);
+  std::set<std::array<float, 4>> colors;
+  for (std::size_t index = 0; index < plainroot_render_command_list_v2_count(commands.get()); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    command.base.struct_size = sizeof(command.base);
+    if (!plainroot_render_command_list_v2_get(commands.get(), index, &command)) return false;
+    const auto& item = command.base;
+    if (command.layout && item.x >= bounds.x && item.x < bounds.x + bounds.width &&
+        item.y >= bounds.y && item.y < bounds.y + bounds.height)
+      colors.insert({item.color[0], item.color[1], item.color[2], item.color[3]});
+  }
+  return colors.size() >= 3;
+}
+
 bool check_code_navigation(plainroot_ui_context* context, const Document& document) {
   constexpr int width = 1366;
   constexpr int height = 768;
@@ -172,6 +204,7 @@ bool check_code_navigation(plainroot_ui_context* context, const Document& docume
     const auto& ranges = lua ? sources->lua_ranges : sources->cpp_ranges;
     const auto parent = std::ranges::find(ranges, 1, &NodeSourceRange::node);
     const auto child = std::ranges::find(ranges, 4, &NodeSourceRange::node);
+    const auto& source = lua ? sources->lua : sources->cpp;
     auto* code = const_cast<plainroot_ui_widget*>(
         fixture::named(root, "Generated code", PLAINROOT_UI_WIDGET_SCROLL_AREA));
     std::size_t anchor = 0;
@@ -179,6 +212,7 @@ bool check_code_navigation(plainroot_ui_context* context, const Document& docume
     if (parent == ranges.end() || child == ranges.end() || !code ||
         plainroot_ui_code_block_get_selection_v1(code, &anchor, &cursor) != PLAINROOT_UI_RESULT_OK ||
         anchor != parent->end || cursor != parent->begin ||
+        !check_highlighted_source(context, code, source, width, height) ||
         plainroot_ui_code_block_select_range_v1(code, child->begin + 1, child->begin + 1) != PLAINROOT_UI_RESULT_OK ||
         !activate("Reveal widget in Blueprint", PLAINROOT_UI_WIDGET_BUTTON)) return false;
     plainroot_ui_accessibility_info_v1 info{};
@@ -204,7 +238,7 @@ int main(int argc, char** argv) {
   Document responsive;
   responsive.nodes = {
       {.id = 1, .kind = Kind::responsive, .label = "Outer switch", .value = {}, .action = {}, .breakpoint = 844},
-      {.id = 2, .kind = Kind::label, .label = "Outer narrow", .value = {}, .action = {}, .parent = 1},
+      {.id = 2, .kind = Kind::label, .label = "Outer narrow – مرحبا", .value = {}, .action = {}, .parent = 1},
       {.id = 3, .kind = Kind::responsive, .label = "Inner switch", .value = {}, .action = {}, .parent = 1,
        .breakpoint = 900},
       {.id = 4, .kind = Kind::label, .label = "Inner narrow", .value = {}, .action = {}, .parent = 3},

@@ -4,14 +4,89 @@
 #include "designer_ui_helpers.hpp"
 #include "source_export.hpp"
 
+#include <plainroot/source/source.h>
 #include <plainroot/ui/content.h>
+#include <plainroot/ui/style.h>
 #include <glib.h>
 
+#include <algorithm>
 #include <cstdio>
+#include <new>
+#include <ranges>
 #include <utility>
 
 namespace plainroot::designer {
 namespace {
+
+std::uint32_t syntax_color(std::uint32_t role) {
+  switch (role) {
+    case PLAINROOT_SOURCE_COMMENT: return PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3;
+    case PLAINROOT_SOURCE_KEYWORD:
+    case PLAINROOT_SOURCE_DIRECTIVE: return PLAINROOT_UI_COLOR_PRIMARY_V3;
+    case PLAINROOT_SOURCE_TYPE:
+    case PLAINROOT_SOURCE_PROPERTY: return PLAINROOT_UI_COLOR_TERTIARY_V3;
+    case PLAINROOT_SOURCE_STRING:
+    case PLAINROOT_SOURCE_LITERAL: return PLAINROOT_UI_COLOR_SECONDARY_V3;
+    default: return PLAINROOT_UI_COLOR_ON_SURFACE_V3;
+  }
+}
+
+struct SourceSpans {
+  static constexpr std::size_t max_runs = 8192;
+  std::string_view source;
+  std::vector<plainroot_ui_rich_text_span_v1> runs;
+  std::size_t offset = 0;
+
+  bool append(std::size_t end, std::uint32_t color) {
+    if (end == offset) return true;
+    const auto length = static_cast<std::uint32_t>(end - offset);
+    if (!runs.empty() && runs.back().color_role == color) {
+      runs.back().utf8_length += length;
+    } else {
+      if (runs.size() == max_runs) return false;
+      plainroot_ui_rich_text_span_v1 span{};
+      span.struct_size = sizeof(span);
+      span.utf8 = source.data() + offset;
+      span.utf8_length = length;
+      span.color_role = color;
+      span.decorations = PLAINROOT_UI_RICH_TEXT_CODE;
+      runs.push_back(span);
+    }
+    offset = end;
+    return true;
+  }
+};
+
+WidgetOwner make_source_block(plainroot_ui_context* context, std::string_view source,
+                              plainroot_source_language_v1 language) {
+  SourceSpans styled{source, {}};
+  const auto result = plainroot_source_highlight_v1(language, source.data(), source.size(),
+      [](const plainroot_source_token_v1* token, void* data) -> int {
+        auto& spans = *static_cast<SourceSpans*>(data);
+        try {
+          return spans.append(token->offset, PLAINROOT_UI_COLOR_ON_SURFACE_V3) &&
+              spans.append(token->offset + token->length, syntax_color(token->role));
+        } catch (const std::bad_alloc&) {
+          return 0;
+        }
+      }, &styled);
+  try {
+    if (result == PLAINROOT_SOURCE_OK && !styled.runs.empty() &&
+        styled.append(source.size(), PLAINROOT_UI_COLOR_ON_SURFACE_V3)) {
+      auto block = own_widget(plainroot_ui_code_block_create_v1(context, "", 0, 260.0F, 6, 1.0F));
+      plainroot_ui_widget* content = nullptr;
+      if (plainroot_ui_code_block_get_text_widget_v1(block.get(), &content) == PLAINROOT_UI_RESULT_OK &&
+          plainroot_ui_rich_text_clear_v1(content) == PLAINROOT_UI_RESULT_OK &&
+          plainroot_ui_rich_text_append_spans_v1(content, styled.runs.data(), styled.runs.size()) ==
+              PLAINROOT_UI_RESULT_OK)
+        return block;
+    }
+  } catch (const std::bad_alloc&) {
+    // Preserve the selectable plain-text view if highlighting exhausts its budget.
+  }
+  return own_widget(plainroot_ui_code_block_create_v1(context, source.data(), text_length(source),
+      260.0F, 6, 1.0F));
+}
 
 const char* write_status(SourceWriteState state) {
   switch (state) {
@@ -25,6 +100,19 @@ const char* write_status(SourceWriteState state) {
 }
 
 }  // namespace
+
+bool DesignerUi::refresh_source() {
+  close_code_review(false);
+  const auto& source = show_lua_ ? sources_.lua : sources_.cpp;
+  auto code = make_source_block(context_, source, show_lua_ ? PLAINROOT_SOURCE_LUA : PLAINROOT_SOURCE_CPP);
+  if (!name_widget(code.get(), _("Generated code")) ||
+      !replace_child(code_host_, code_, code.release())) return false;
+  const auto& ranges = code_ranges();
+  (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::reveal_code_widget)],
+                                           !ranges.empty());
+  (void)show_selected_code_range();
+  return true;
+}
 
 bool DesignerUi::build_code_page(plainroot_ui_widget* page) {
   const std::string_view actions_name = _("Generated code actions");
