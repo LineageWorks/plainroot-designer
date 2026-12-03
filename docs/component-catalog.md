@@ -1,7 +1,11 @@
 # Designer component catalog
 
-Designer builds against Plainroot UI 0.34.31, Toolkit 0.22.21, and Image
-0.5.0 or later.
+Designer builds against Plainroot UI 0.37.2, Toolkit 0.22.21, Image 0.5.0,
+and Source 0.1.2 or later. The current installed verification uses UI 0.37.2,
+Toolkit 0.24.0, Toolkit Lua 0.10.0, and Render 0.16.4. The version notes below
+record when each component contract was first qualified.
+[Build requirements](../meson.build) · [Installed verification](roadmap.md#component-catalog-acceptance)
+
 The original content and layout fixtures use UI 0.34.14. Mirrored callout
 accents and the workbench tab callback require UI 0.34.16. Keyboard focus
 and paging in the new scroll areas require UI 0.34.17.
@@ -588,16 +592,28 @@ authored media properties. [Fixture](../tests/media.json) ·
 | Editor pane | The inspector's sample text populates a focusable native text area in Designer. The IDE owns the mounted editor, its documents, and editing state. The hosted text-area fixture is qualified in C++ and Lua. |
 | Canvas | Designer previews a sample diagram through Canvas2D, exercised with Render 0.16.4. The native slot test draws in both targets. The host owns drawing state, keyboard actions, and cleanup. |
 | Workbench tabs | The IDE owns runtime document tabs through a slot. The activation callback it uses to attach and release native document content requires UI 0.34.16. Designer-authored tabs represent a fixed set of pages. |
-| Window lifecycle and FileChooser | Toolkit 0.22.15 owns desktop integration. The consumer selects windows, invokes requests, and handles cancellation and results. |
-| About, dialog and modal sheets | Application composition exports About metadata and dialog fragments. Toolkit 0.22.15 owns presentation and focus. The host opens dialogs and sheets, supplies About extras, and chooses dismissal policy. |
+| Window lifecycle and FileChooser | Toolkit 0.22.15 established the window and basic chooser integration. The consumer owns window creation, chooser requests, cancellation, and results. Layer windows, popups, additional modal toplevels, and portal operations such as multiple-file save stay with the host. |
+| About, dialogs, and modal sheets | C++ and Lua application exports describe About, form dialogs, confirmations, and side and bottom sheets. The host uses Toolkit to present those fragments and manage focus. It supplies package-specific About data and owns adaptive information panels when a page needs one. [Application fixture](../tests/application_host_test.cpp) |
 | Navigation and shortcuts | Toolkit 0.22.15 owns route transitions and shortcut dispatch. Toolkit Lua 0.9.0 loads generated routes and shortcuts. The host registers command targets and owns layout, user overrides, and persistence. |
 | Task feedback | Toolkit 0.22.15 owns window feedback presentation. The host owns asynchronous tasks, status messages, progress, and snackbar deadlines and actions. |
 | Snackbar | Toolkit 0.22.15 presents the window-scoped popup. The host chooses when to show or dismiss it and owns its deadline, localized message, and optional action. |
+| Desktop tray | Host-owned desktop integration. The application creates a tray item, reacts to availability, and decides how activation affects its windows. The design can supply the page opened by the host action. |
 
 Named slots can store an optional preview adapter and Editor sample text in
 the design. The widget label identifies the preview and the slot ID identifies
 the native attachment. Both generated targets leave the slot contents to the
 consuming host.
+
+### Graph and scripted canvas scenes
+
+The optional `plainroot-toolkit-graph-view` 0.1.0 and
+`plainroot-toolkit-lua-canvas` 0.1.0 packages expose host-mounted views for
+graph models and Lua drawing scenes. Generated applications can attach either
+through a named native slot. Direct authoring is pending a consumer workflow
+that can qualify typed data, interaction, and reload in both targets. A slot
+can use the bundled Canvas sample to reserve space in Preview. The consuming
+application owns the graph model or the Lua scene and loads it at runtime.
+This keeps the design preview independent of consumer scripts.
 
 ## Navigation drawer
 
@@ -700,3 +716,14 @@ The completed app bar and menus batch repeated both diagnostics with
 UI 0.34.31, Toolkit 0.22.21 and Toolkit Lua 0.9.28. The isolated build
 located the Lua adapter and C++ parser, reported the absent Markdown viewer,
 and passed the workbench and unsupported-export tests.
+
+Designer `44c6e25` repeated the check against UI 0.37.2, Toolkit 0.24.0,
+and Toolkit Lua 0.10.0 with the Lua adapter and C++ parser required. All 42
+tests available in the build without Markdown passed. The separate native
+document slot lifecycle test requires the viewer and passed in the full SDK
+build. Installed Wayland runs showed the Markdown placeholder and package
+name at 390×844 in English and German, 768×1024 in Russian and Arabic, and
+1366×768 in Hebrew. Workspace tree expansion, Editor pane focus, and Canvas
+drawing still worked, and the C++ and Lua exports matched the full build
+byte for byte.
+[Workflow test](../tests/design_workflow_test.cpp) · [Native slot test](../tests/slot_lifecycle_test.cpp)
