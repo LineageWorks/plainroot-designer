@@ -743,6 +743,20 @@ msgstr ""
 msgid "Add widget"
 msgstr ""
 
+#: src/designer_viewport.cpp:134
+msgid "Reveal hidden widget in outline"
+msgstr ""
+
+#: src/designer_viewport.cpp:185
+#, c-format
+msgid "Wide branch at %u and above"
+msgstr ""
+
+#: src/designer_viewport.cpp:186
+#, c-format
+msgid "Narrow branch below %u"
+msgstr ""
+
 #: src/designer_viewport.cpp:87
 msgid "Preview viewport"
 msgstr ""

@@ -106,6 +106,10 @@ collapse after you apply the size. Use **Rotate viewport** to swap the
 dimensions. The **Zoom** menu offers 25% through 200% and **Fit to window**.
 Scaling the preview preserves the selected logical dimensions and layout.
 The preview scrolls when the page is larger than the available workspace.
+For a responsive view with two branches, the indicator above the canvas shows
+the active branch and its width threshold. If the selected widget is in an
+inactive branch, **Reveal hidden widget in outline** focuses its Blueprint row
+so you can inspect or edit it.
 
 Use the **View settings** gear to control widget outlines in the side sheet.
 The sheet overlays the end of the workspace, so the preview keeps its current

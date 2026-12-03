@@ -114,6 +114,16 @@ void DesignerUi::inspect_outline() {
   show_sheet(Sheet::properties);
 }
 
+void DesignerUi::reveal_outline() {
+  if (!selected_node()) return;
+  if (work_width_ == WorkWidth::compact) set_widgets_visible(false);
+  if (plainroot_ui_button_group_set_value_v1(view_modes_, static_cast<int>(WorkspaceView::blueprint)) !=
+      PLAINROOT_UI_RESULT_OK) return;
+  view_selected(this, view_modes_);
+  update_outline_selection();
+  (void)plainroot_ui_tree_focus_node_v1(outline_, selection_);
+}
+
 void DesignerUi::focus_inspected_row() {
   const NodeId id = std::exchange(inspect_origin_, 0);
   if (blueprint_visible() && plainroot_ui_tree_focus_node_v1(outline_, id) == PLAINROOT_UI_RESULT_OK)
@@ -349,8 +359,9 @@ void DesignerUi::update_component_actions() {
   if (action_selection_ != selection_ || !selected_node()) action_selection_ = 0;
   if (!action_selection_ && sheet_ == Sheet::properties) dismiss_sheet(false);
   preview_.set_selection(selection_);
-  const bool visible = action_selection_ && preview_visible() && sheet_ != Sheet::import_report &&
-      sheet_ != Sheet::proposal;
+  update_responsive_indicator();
+  const bool visible = action_selection_ && !responsive_selection_hidden_ && preview_visible() &&
+      sheet_ != Sheet::import_report && sheet_ != Sheet::proposal;
   const std::string_view clearance = visible ? "sheet-toolbar-clearance" : "";
   (void)plainroot_ui_widget_set_style_classes_v1(sheet_body_padding_, clearance.data(), text_length(clearance));
   (void)plainroot_ui_widget_set_visible_v1(component_actions_, visible);
@@ -964,6 +975,7 @@ void DesignerUi::run(Command command) {
       if (action_selection_) show_sheet(Sheet::properties);
       break;
     case Command::inspect_outline: inspect_outline(); break;
+    case Command::reveal_outline: reveal_outline(); break;
     case Command::open_palette: open_palette(); break;
     case Command::delete_component:
       if (action_selection_) edit_order(Command::remove);

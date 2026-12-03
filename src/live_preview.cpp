@@ -414,6 +414,27 @@ void LivePreview::set_viewport_size(unsigned width, unsigned height) {
     (void)plainroot_ui_view_switcher_set_active_v1(branch.widget, width < branch.breakpoint ? 0 : 1);
 }
 
+std::optional<LivePreview::ResponsiveState> LivePreview::responsive_state() const {
+  if (branches_.empty()) return std::nullopt;
+  const ResponsiveBranch* nearest = nullptr;
+  const ResponsiveBranch* hidden_by = nullptr;
+  NodeId child = 0;
+  for (auto item = std::ranges::find(items_, selected_, &DesignWidget::id); item != items_.end();
+       item = std::ranges::find(items_, item->parent, &DesignWidget::id)) {
+    const auto branch = std::ranges::find(branches_, item->id, &ResponsiveBranch::id);
+    if (branch != branches_.end()) {
+      if (!nearest) nearest = &*branch;
+      const bool wide = viewport_width_ >= branch->breakpoint;
+      const bool in_narrow_branch = child == branch->narrow_child;
+      if (child && in_narrow_branch == wide) hidden_by = &*branch;
+    }
+    child = item->id;
+  }
+  const auto& branch = hidden_by ? *hidden_by : nearest ? *nearest : branches_.front();
+  return ResponsiveState{branch.label, branch.breakpoint, viewport_width_ >= branch.breakpoint,
+                         hidden_by != nullptr};
+}
+
 void LivePreview::set_show_outlines(bool show) {
   show_outlines_ = show;
   for (const auto& item : items_) style_frame(item, false);
@@ -523,6 +544,8 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
     style_frame(items.back(), false);
     if (layout) {
       const auto children = children_of(document, node->id);
+      const bool responsive = node->kind == Kind::responsive && children.size() == 2;
+      if (responsive) branches.push_back({node->id, body, children.front()->id, node->breakpoint, node->label});
       if (node->kind == Kind::list && children.empty()) {
         auto placeholder = own_widget(plainroot_ui_list_item_create_v1(context_, 0));
         if (!add_child(placeholder.get(), label(context_, _("Empty layout"))) ||
@@ -555,8 +578,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
         for (std::size_t index = children.size(); index < 2; ++index)
           if (!add_child(body, label(context_, _("Empty pane")))) return false;
       }
-      if (node->kind == Kind::responsive && children.size() == 2) {
-        branches.push_back({body, node->breakpoint});
+      if (responsive) {
         if (plainroot_ui_view_switcher_set_active_v1(body, viewport_width_ < node->breakpoint ? 0 : 1) !=
             PLAINROOT_UI_RESULT_OK) return false;
       }

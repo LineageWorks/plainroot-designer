@@ -776,6 +776,20 @@ msgstr "Größe ändern"
 msgid "Add widget"
 msgstr "Steuerelement hinzufügen"
 
+#: src/designer_viewport.cpp:134
+msgid "Reveal hidden widget in outline"
+msgstr "Verborgenes Element in der Gliederung zeigen"
+
+#: src/designer_viewport.cpp:185
+#, c-format
+msgid "Wide branch at %u and above"
+msgstr "Breite Variante ab %u"
+
+#: src/designer_viewport.cpp:186
+#, c-format
+msgid "Narrow branch below %u"
+msgstr "Schmale Variante unter %u"
+
 #: src/designer_viewport.cpp:87
 msgid "Preview viewport"
 msgstr "Vorschaufenster"

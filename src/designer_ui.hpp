@@ -50,7 +50,7 @@ class DesignerUi {
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
     add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
     move_up, move_down, remove, duplicate_widget, wrap_widget, apply, export_source,
-    apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, open_palette,
+    apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, reveal_outline, open_palette,
     delete_component, close_sheet,
     close_document, exit, about, new_application, application_settings, export_application,
     apply_application, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
@@ -216,6 +216,7 @@ class DesignerUi {
   bool build_viewport(plainroot_ui_widget* parent);
   void close_viewport_menus();
   void update_viewport();
+  void update_responsive_indicator();
   void apply_viewport();
   void update_panes();
   bool widgets_visible() const;
@@ -226,6 +227,7 @@ class DesignerUi {
   void open_palette();
   void set_widgets_visible(bool visible);
   void inspect_outline();
+  void reveal_outline();
   void focus_inspected_row();
   void update_outline_selection();
   void show_sheet(Sheet page);
@@ -330,6 +332,11 @@ class DesignerUi {
   plainroot_ui_widget* workspace_ = nullptr;
   plainroot_ui_widget* workspace_views_ = nullptr;
   plainroot_ui_widget* blueprint_outline_ = nullptr;
+  plainroot_ui_widget* responsive_indicator_ = nullptr;
+  plainroot_ui_widget* responsive_branch_ = nullptr;
+  plainroot_ui_widget* responsive_name_ = nullptr;
+  plainroot_ui_widget* reveal_outline_slot_ = nullptr;
+  bool responsive_selection_hidden_ = false;
   plainroot_ui_widget* measurement_widget_ = nullptr;
   std::string measurement_description_;
   std::unique_ptr<plainroot_render_text_context, decltype(&plainroot_render_text_context_destroy)>

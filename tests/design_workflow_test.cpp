@@ -61,6 +61,51 @@ bool drag(plainroot_ui_context* context, const plainroot_ui_widget* from,
   return true;
 }
 
+bool check_responsive_layout(plainroot_ui_context* context, DesignerUi& ui, const std::string& path) {
+  ui.open(path);
+  const plainroot_ui_widget* root = nullptr;
+  if (plainroot_ui_context_get_accessibility_root_v1(context, &root) != PLAINROOT_UI_RESULT_OK) return false;
+  for (const auto& [width, height] : {std::pair{390, 844}, std::pair{768, 1024}, std::pair{1366, 768}}) {
+    ui.resize(width);
+    if (!fixture::layout(context, width, height)) return false;
+    const auto activate = [&](std::string_view name, std::uint32_t role) {
+      return fixture::activate(root, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, role) &&
+          fixture::layout(context, width, height);
+    };
+    if (!fixture::named(root, "Preview viewport") &&
+        !activate("Widgets", PLAINROOT_UI_WIDGET_BUTTON)) return false;
+    if (!activate("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION)) return false;
+    const auto* outline = fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_TREE);
+    const auto select = [&](std::string_view name) {
+      return fixture::activate(outline, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_SELECT,
+                               PLAINROOT_UI_WIDGET_TREE_ITEM) && fixture::layout(context, width, height);
+    };
+
+    constexpr std::string_view reveal = "Reveal hidden widget in outline";
+    if (!select("Outer switch") || !fixture::named(root, "Narrow branch below 844") ||
+        fixture::named(root, reveal) || !select("Inner wide") || !fixture::named(root, reveal) ||
+        !fixture::named(root, "Narrow branch below 844") ||
+        !activate("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+        !activate(reveal, PLAINROOT_UI_WIDGET_BUTTON)) return false;
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    const auto* hidden = fixture::named(outline, "Inner wide", PLAINROOT_UI_WIDGET_TREE_ITEM);
+    if (plainroot_ui_widget_accessibility_v1(hidden, &info) != PLAINROOT_UI_RESULT_OK ||
+        !(info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) ||
+        !fixture::named(root, "Outer switch / Inner switch / Inner wide", PLAINROOT_UI_WIDGET_LABEL) ||
+        !activate("Rotate viewport", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !fixture::named(root, "844 × 390", PLAINROOT_UI_WIDGET_LABEL) ||
+        !fixture::named(root, "Narrow branch below 900") || !fixture::named(root, reveal)) return false;
+
+    const auto* page = fixture::named(root, "Rendered design");
+    if (!select("Inner narrow") || fixture::named(root, reveal) ||
+        !fixture::named(page, "Inner narrow", PLAINROOT_UI_WIDGET_LABEL) ||
+        !select("Outer switch") || !fixture::named(root, "Wide branch at 844 and above") ||
+        !activate("Rotate viewport", PLAINROOT_UI_WIDGET_BUTTON)) return false;
+  }
+  return true;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -70,6 +115,20 @@ int main(int argc, char** argv) {
   const auto path = (temporary.path / "design.json").string();
   const auto empty = encode_document({});
   if (!empty || write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+
+  Document responsive;
+  responsive.nodes = {
+      {.id = 1, .kind = Kind::responsive, .label = "Outer switch", .value = {}, .action = {}, .breakpoint = 844},
+      {.id = 2, .kind = Kind::label, .label = "Outer narrow", .value = {}, .action = {}, .parent = 1},
+      {.id = 3, .kind = Kind::responsive, .label = "Inner switch", .value = {}, .action = {}, .parent = 1,
+       .breakpoint = 900},
+      {.id = 4, .kind = Kind::label, .label = "Inner narrow", .value = {}, .action = {}, .parent = 3},
+      {.id = 5, .kind = Kind::label, .label = "Inner wide", .value = {}, .action = {}, .parent = 3},
+  };
+  responsive.next_id = 6;
+  const auto responsive_bytes = encode_document(responsive);
+  const auto responsive_path = (temporary.path / "responsive.json").string();
+  if (!responsive_bytes || write_design_file(responsive_path, *responsive_bytes) != PLAINROOT_CORE_FS_OK) return 1;
 
   for (const auto direction : {PLAINROOT_UI_TEXT_LTR, PLAINROOT_UI_TEXT_RTL}) {
     fixture::Context layout_context{
@@ -113,6 +172,10 @@ int main(int argc, char** argv) {
           (!fixture::activate(layout_root, "Widgets", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
                               PLAINROOT_UI_WIDGET_BUTTON) ||
            !fixture::layout(layout_context.get(), width, height))) return 1;
+    }
+    if (!check_responsive_layout(layout_context.get(), layout_ui, responsive_path)) {
+      std::cerr << "Responsive branch and hidden selection must follow the preview width at each window size\n";
+      return 1;
     }
   }
 

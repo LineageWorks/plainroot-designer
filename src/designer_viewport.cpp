@@ -21,6 +21,7 @@ int DesignerUi::render_measurements(void* data, const plainroot_ui_rect_v1* boun
     }
     return 1;
   };
+  if (self.responsive_selection_hidden_) return clear_measurement();
   const auto item = std::ranges::find(self.preview_.items(), self.selection_, &DesignWidget::id);
   if (item == self.preview_.items().end()) return clear_measurement();
   plainroot_ui_rect_v1 rect{};
@@ -120,6 +121,21 @@ bool DesignerUi::build_viewport(plainroot_ui_widget* panel) {
                                                        PLAINROOT_UI_ALIGN_CENTER, 0);
   if (!add_child(panel, add_first_) || !add_child(add_first_, button(
       Command::open_palette, _("Add widget"), PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL))) return false;
+
+  responsive_indicator_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 8, 0);
+  responsive_branch_ = label(context_, "", PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  responsive_name_ = plainroot_ui_label_create_v1(context_, "", 0, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3, 1);
+  reveal_outline_slot_ = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_START,
+                                                          PLAINROOT_UI_ALIGN_CENTER, 0);
+  if (!add_child(panel, responsive_indicator_) || !add_child(responsive_indicator_, responsive_branch_) ||
+      !add_child(responsive_indicator_, responsive_name_) ||
+      plainroot_ui_label_set_overflow_tooltip_v1(responsive_name_, 1) != PLAINROOT_UI_RESULT_OK ||
+      !add_child(panel, reveal_outline_slot_) || !add_child(reveal_outline_slot_, button(
+          Command::reveal_outline, _("Reveal hidden widget in outline"), PLAINROOT_UI_BUTTON_STYLE_FLAT)) ||
+      plainroot_ui_widget_set_visible_v1(responsive_indicator_, 0) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_visible_v1(reveal_outline_slot_, 0) != PLAINROOT_UI_RESULT_OK)
+    return false;
+
   stage_ = plainroot_ui_scroll_area_create_v1(context_, 260, 280, 1);
   auto* page = plainroot_ui_vertical_scroll_area_create_v1(context_, 0, 0, 1);
   if (!add_child(panel, stage_) ||
@@ -154,6 +170,22 @@ void DesignerUi::update_viewport() {
                                                     static_cast<float>(height));
   replace_text(dimensions_, std::to_string(width) + " × " + std::to_string(height));
   (void)plainroot_ui_widget_set_text_direction_v1(dimensions_, PLAINROOT_UI_TEXT_LTR);
+  if (component_actions_) update_component_actions();
+}
+
+void DesignerUi::update_responsive_indicator() {
+  const auto branch = preview_.responsive_state();
+  responsive_selection_hidden_ = branch && branch->selection_hidden;
+  (void)plainroot_ui_widget_set_visible_v1(responsive_indicator_, branch.has_value());
+  (void)plainroot_ui_widget_set_visible_v1(reveal_outline_slot_,
+                                        responsive_selection_hidden_ && sheet_ != Sheet::proposal);
+  if (!branch) return;
+
+  std::array<char, 128> status{};
+  std::snprintf(status.data(), status.size(), branch->wide ? _("Wide branch at %u and above")
+                                                         : _("Narrow branch below %u"), branch->breakpoint);
+  replace_text(responsive_branch_, status.data());
+  replace_text(responsive_name_, branch->label);
 }
 
 void DesignerUi::apply_viewport() {

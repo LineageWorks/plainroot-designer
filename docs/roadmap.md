@@ -104,7 +104,15 @@ outline. The shared UI layout test checks row selection and captured pointer
 gestures after scrolling in both text directions.
 [Workflow test](../tests/design_workflow_test.cpp) · [UI layout test](https://github.com/LineageWorks/plainroot-ui/blob/main/tests/layout_containers_test.cpp)
 
-Palette descriptions and a visible responsive branch indicator remain open.
+Preview and Blueprint name the active responsive branch and its width
+threshold. The outline reveal action focuses a widget in an inactive branch
+for inspection or editing. The workflow test covers nested
+branches, the exact width threshold, and focus at the three reference sizes
+in both text directions. A staged Wayland check exercised selection, reveal,
+and rotation at phone size in English and German, at tablet size in Russian
+and Arabic, and at laptop size in Hebrew.
+
+Palette descriptions remain open.
 
 ### First-time participant trial
 

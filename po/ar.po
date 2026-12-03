@@ -757,6 +757,20 @@ msgstr "تغيير الحجم"
 msgid "Add widget"
 msgstr "إضافة عنصر واجهة"
 
+#: src/designer_viewport.cpp:134
+msgid "Reveal hidden widget in outline"
+msgstr "إظهار العنصر المخفي في المخطط"
+
+#: src/designer_viewport.cpp:185
+#, c-format
+msgid "Wide branch at %u and above"
+msgstr "الفرع العريض من %u فأكثر"
+
+#: src/designer_viewport.cpp:186
+#, c-format
+msgid "Narrow branch below %u"
+msgstr "الفرع الضيق عند عرض أقل من %u"
+
 #: src/designer_viewport.cpp:87
 msgid "Preview viewport"
 msgstr "مساحة المعاينة"

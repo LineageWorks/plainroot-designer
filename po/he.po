@@ -759,6 +759,20 @@ msgstr "שינוי גודל"
 msgid "Add widget"
 msgstr "הוספת רכיב"
 
+#: src/designer_viewport.cpp:134
+msgid "Reveal hidden widget in outline"
+msgstr "הצגת הרכיב המוסתר בעץ"
+
+#: src/designer_viewport.cpp:185
+#, c-format
+msgid "Wide branch at %u and above"
+msgstr "ענף רחב מרוחב %u ומעלה"
+
+#: src/designer_viewport.cpp:186
+#, c-format
+msgid "Narrow branch below %u"
+msgstr "ענף צר ברוחב קטן מ־%u"
+
 #: src/designer_viewport.cpp:87
 msgid "Preview viewport"
 msgstr "אזור התצוגה המקדימה"

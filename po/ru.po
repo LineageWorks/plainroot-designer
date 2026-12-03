@@ -771,6 +771,20 @@ msgstr "Применить размер"
 msgid "Add widget"
 msgstr "Добавить элемент"
 
+#: src/designer_viewport.cpp:134
+msgid "Reveal hidden widget in outline"
+msgstr "Показать скрытый элемент в структуре"
+
+#: src/designer_viewport.cpp:185
+#, c-format
+msgid "Wide branch at %u and above"
+msgstr "Широкая ветвь от %u"
+
+#: src/designer_viewport.cpp:186
+#, c-format
+msgid "Narrow branch below %u"
+msgstr "Узкая ветвь при ширине меньше %u"
+
 #: src/designer_viewport.cpp:87
 msgid "Preview viewport"
 msgstr "Область предпросмотра"

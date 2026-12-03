@@ -19,6 +19,13 @@ struct DesignWidget {
 
 class LivePreview {
  public:
+  struct ResponsiveState {
+    std::string_view label;
+    unsigned breakpoint;
+    bool wide;
+    bool selection_hidden;
+  };
+
   explicit LivePreview(const char* language) : language_(language ? language : "en") {}
   bool initialize(plainroot_ui_context* context, plainroot_ui_widget* parent,
                   plainroot_ui_widget_input_fn input, void* owner);
@@ -28,6 +35,7 @@ class LivePreview {
   void set_show_outlines(bool show);
   void set_drop_indicator(plainroot_ui_widget* widget, bool active) const;
   const std::vector<DesignWidget>& items() const { return items_; }
+  std::optional<ResponsiveState> responsive_state() const;
   bool set_image_sample(plainroot_toolkit_window* window, std::string key, const std::string& path);
   bool has_image_sample(std::string_view key) const;
   void clear_image_sample(std::string_view key);
@@ -35,8 +43,11 @@ class LivePreview {
 
  private:
   struct ResponsiveBranch {
+    NodeId id;
     plainroot_ui_widget* widget;
+    NodeId narrow_child;
     unsigned breakpoint;
+    std::string label;
   };
   struct ImageSample {
     std::string resource;
