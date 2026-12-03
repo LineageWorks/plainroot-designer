@@ -437,7 +437,7 @@ bool check_split_workspace(const std::string& path, const Document& design, std:
       state(fixture::named(root, "Export…", PLAINROOT_UI_WIDGET_BUTTON), PLAINROOT_UI_WIDGET_STATE_SHOWING);
 }
 
-bool check_project_shortcuts(const std::string& path, std::string_view source) {
+bool check_application_settings(const std::string& path, std::string_view source) {
   if (write_design_file(path, source) != PLAINROOT_CORE_FS_OK) return false;
   fixture::Context context{create_context("he", PLAINROOT_UI_TEXT_RTL), plainroot_ui_context_destroy};
   if (!context) return false;
@@ -483,14 +483,28 @@ bool check_project_shortcuts(const std::string& path, std::string_view source) {
       !choose("Scope", 0) || !apply() || !choose("Saved shortcuts", 2) || !has_text("Command ID", "dialog.details") ||
       !enter("Shortcut", "") || !apply() || !act("Edit") || !key(PLAINROOT_UI_KEY_HOME) || !key(PLAINROOT_UI_KEY_ENTER) ||
       !has_text("Shortcut", "Ctrl+D") || !act("Edit") || !key(PLAINROOT_UI_KEY_HOME) || !key(PLAINROOT_UI_KEY_DOWN) ||
-      !key(PLAINROOT_UI_KEY_ENTER) || !act("Close side sheet") || !act("File") || !key(PLAINROOT_UI_KEY_HOME) ||
+      !key(PLAINROOT_UI_KEY_ENTER)) return false;
+  if (!has_text("About dialog title", "About Layout Lab") || !enter("About dialog title", "About our project") ||
+      !enter("About logo resource ID", "../logo.png") || !act("Apply application settings") ||
+      !fixture::named(root, "Use a resource ID starting with a letter or underscore.") ||
+      !enter("About logo resource ID", "project_logo") || !act("Apply application settings") ||
+      !enter("Credit role", "Support") || !act("Apply credit") || !fixture::named(root, "Enter the name to credit.") ||
+      !enter("Credit name", "The support team") || !act("Apply credit") || !choose("About credits", 3) ||
+      !has_text("Credit role", "Support") || !choose("About credits", 2) || !has_text("Credit role", "Testing") ||
+      !act("Remove credit") || !act("Close side sheet") || !act("File") || !key(PLAINROOT_UI_KEY_HOME) ||
       !key(PLAINROOT_UI_KEY_DOWN) || !key(PLAINROOT_UI_KEY_DOWN) || !key(PLAINROOT_UI_KEY_ENTER)) return false;
 
   const auto saved = read_design_file(path);
   const auto result = saved ? decode_application(*saved) : std::nullopt;
-  return result && result->shortcuts.size() == 3 && result->shortcuts[1].scope == "modal" &&
-      result->shortcuts[1].command == "dialog.close" && result->shortcuts[2].command == "host.search" &&
-      result->shortcuts[2].scope == "application" && result->shortcuts[2].chord == "Ctrl+D";
+  if (!result || result->shortcuts.size() != 3 || result->shortcuts[1].scope != "modal" ||
+      result->shortcuts[1].command != "dialog.close" || result->shortcuts[2].command != "host.search" ||
+      result->shortcuts[2].scope != "application" || result->shortcuts[2].chord != "Ctrl+D" ||
+      result->about.title != "About our project" || result->about.logo_resource != "project_logo" ||
+      result->about.credits.size() != 2 || result->about.credits[0].role != "Design" ||
+      result->about.credits[1].role != "Support" || result->about.credits[1].name != "The support team") return false;
+  ui.open(path);
+  return layout() && act("Application settings") && has_text("About logo resource ID", "project_logo") &&
+      choose("About credits", 2) && has_text("Credit name", "The support team");
 }
 
 bool check_reusable_views(const std::string& path, ApplicationDesign project, int width, int height,
@@ -2398,8 +2412,8 @@ int main(int argc, char** argv) {
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;
-  if (!check_project_shortcuts((temporary.path / "shortcuts.json").string(), *source)) {
-    std::cerr << "Saved shortcuts must support scoped conflict review, removal, and undo\n";
+  if (!check_application_settings((temporary.path / "application-settings.json").string(), *source)) {
+    std::cerr << "Application settings must validate and save shortcut and About changes\n";
     return 1;
   }
   const auto code_project = decode_application(*source);

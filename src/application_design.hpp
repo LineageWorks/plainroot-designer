@@ -46,6 +46,17 @@ struct ApplicationShortcut {
   std::string chord;
 };
 
+struct ApplicationCredit {
+  std::string role;
+  std::string name;
+};
+
+struct ApplicationAbout {
+  std::string title;
+  std::string logo_resource;
+  std::vector<ApplicationCredit> credits;
+};
+
 struct ApplicationDesign {
   std::string id;
   std::string name;
@@ -54,6 +65,7 @@ struct ApplicationDesign {
   std::string initial_route;
   std::vector<ApplicationView> views;
   std::vector<ApplicationShortcut> shortcuts;
+  ApplicationAbout about{};
 };
 
 using ApplicationBundle = std::map<std::string, std::string>;

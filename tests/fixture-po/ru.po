@@ -81,3 +81,27 @@ msgstr "Открыть навигацию"
 msgctxt "Designer navigation"
 msgid "Close navigation"
 msgstr "Закрыть навигацию"
+
+msgctxt "Application about"
+msgid "About Layout Lab"
+msgstr "О Лаборатории макетов"
+
+msgctxt "Application about"
+msgid "Version"
+msgstr "Версия"
+
+msgctxt "Application about"
+msgid "Credits"
+msgstr "Участники"
+
+msgctxt "Application about"
+msgid "Close"
+msgstr "Закрыть"
+
+msgctxt "Application credit role"
+msgid "Design"
+msgstr "Дизайн"
+
+msgctxt "Application credit role"
+msgid "Testing"
+msgstr "Тестирование"

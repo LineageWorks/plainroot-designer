@@ -6,6 +6,7 @@
 #include <plainroot/i18n/i18n.h>
 #include <plainroot/toolkit/toolkit.h>
 #ifdef TEST_LUA_EXPORT
+#include <plainroot/config/config.hpp>
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 #endif
 
@@ -41,6 +42,31 @@ std::string_view translate(std::string_view message, std::string_view context) {
   source = message;
   return plainroot_i18n_pgettext_v1("plainroot-designer-fixture",
       std::string(context).c_str(), source.c_str());
+}
+
+bool check_about(const FixtureAbout& about) {
+  return about.name == translate("Layout Lab", "Application name") && about.version == "1.0.0" &&
+      about.summary == translate("A generated application fixture.", "Application summary") &&
+      about.title == translate("About Layout Lab", "Application about") &&
+      about.version_label == translate("Version", "Application about") &&
+      about.credits_heading == translate("Credits", "Application about") &&
+      about.close_label == translate("Close", "Application about") && about.logo_resource == "layout_lab_logo" &&
+      about.credits.size() == 2 && about.credits[0].first == translate("Design", "Application credit role") &&
+      about.credits[0].second == "Layout Lab team" && about.credits[1].first == translate("Testing", "Application credit role") &&
+      about.credits[1].second == "Layout Lab quality and accessibility team";
+}
+
+bool check_shortcuts(const std::vector<FixtureShortcut>& shortcuts) {
+  if (shortcuts.size() != 3 || shortcuts[0].scope != "application" || shortcuts[0].command != "application.about" ||
+      shortcuts[1].scope != "window" || shortcuts[1].command != "dialog.details" ||
+      shortcuts[2].scope != "modal" || shortcuts[2].command != "dialog.close" ||
+      shortcuts[1].chord != shortcuts[2].chord) return false;
+  for (const auto& shortcut : shortcuts) {
+    std::uint32_t key = 0, modifiers = 0;
+    if (plainroot_toolkit_shortcut_parse_v1(shortcut.chord.c_str(), &key, &modifiers) !=
+        PLAINROOT_TOOLKIT_RESULT_OK) return false;
+  }
+  return true;
 }
 
 struct Fixture {
@@ -189,14 +215,20 @@ bool test_cpp() {
     if (entry.id == "workspace" && entry.destination_icon != PLAINROOT_UI_ICON_HOME) return false;
     if (!fixture.add(tabs.front().title, entry.destination_icon, tabs)) return false;
   }
-  for (const auto& shortcut : generated::shortcuts) {
-    std::uint32_t key = 0, modifiers = 0;
-    if (plainroot_toolkit_shortcut_parse_v1(shortcut.chord.data(), &key, &modifiers) !=
-        PLAINROOT_TOOLKIT_RESULT_OK) return false;
-  }
-  const bool exercised = details && generated::shortcuts.size() == 3 &&
+  const auto label = [](std::string_view message) { return std::string(translate(message, generated::about_context)); };
+  FixtureAbout about{
+      std::string(translate(generated::application_name, "Application name")), std::string(generated::application_version),
+      std::string(translate(generated::application_summary, "Application summary")), label(generated::about_labels.title),
+      label(generated::about_labels.version_label), label(generated::about_labels.credits_heading),
+      label(generated::about_labels.close_label), std::string(generated::about_logo_resource), {}};
+  for (const auto& credit : generated::about_credits)
+    about.credits.emplace_back(translate(credit.role, generated::about_credit_context), credit.name);
+  FixtureApplication application{std::string(generated::application_id), std::move(about), {}};
+  for (const auto& shortcut : generated::shortcuts)
+    application.shortcuts.push_back({std::string(shortcut.scope), std::string(shortcut.command), std::string(shortcut.chord)});
+  const bool exercised = details && check_shortcuts(application.shortcuts) && check_about(application.about) &&
       fixture.exercise(generated::initial_route, data.slot) &&
-      run_application_window_fixture(fixture.context.get(), fixture.navigation.get(), dialog);
+      run_application_window_fixture(fixture.context.get(), fixture.navigation.get(), dialog, application);
   fixture.navigation.reset();
   fixture.context.reset();
   return exercised;
@@ -236,6 +268,35 @@ bool test_lua(const std::filesystem::path& manifest_path) {
       plainroot_toolkit_lua_application_manifest_get_window_v1(loaded, 0, &window) !=
           PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
       plainroot_toolkit_lua_application_manifest_route_count_v1(loaded) != 2) return false;
+  plainroot::config::Document host;
+  std::string host_error;
+  if (!plainroot::config::Document::load_lua((manifest_path.parent_path() / "host.lua").string(), &host, &host_error)) {
+    std::cerr << host_error << '\n';
+    return false;
+  }
+  const auto metadata = host.root().get("about");
+  const auto text = [](plainroot::config::ValueView value) {
+    return std::string(translate(value.get("message").string(), value.get("context").string()));
+  };
+  FixtureAbout about{
+      {identity.name_utf8, identity.name_length}, {identity.version_utf8, identity.version_length},
+      text(host.root().get("summary")), text(metadata.get("title")), text(metadata.get("version_label")),
+      text(metadata.get("credits_heading")), text(metadata.get("close_label")),
+      std::string(metadata.get("logo_resource").string()), {}};
+  const auto credits = metadata.get("credits");
+  for (std::size_t index = 0; index < credits.size(); ++index) {
+    const auto credit = credits.at(index);
+    about.credits.emplace_back(text(credit.get("role")), credit.get("name").string());
+  }
+  FixtureApplication application{{identity.id_utf8, identity.id_length}, std::move(about), {}};
+  const auto shortcuts = host.root().get("shortcuts");
+  const auto string = [](plainroot::config::ValueView value) { return std::string(value.string()); };
+  for (std::size_t index = 0; index < shortcuts.size(); ++index) {
+    const auto shortcut = shortcuts.at(index);
+    application.shortcuts.push_back({string(shortcut.get("scope")), string(shortcut.get("command")),
+        string(shortcut.get("chord"))});
+  }
+  if (!check_about(application.about) || !check_shortcuts(application.shortcuts)) return false;
   Fixture fixture;
   if (!fixture.create({identity.name_utf8, identity.name_length})) return false;
 
@@ -290,9 +351,14 @@ bool test_lua(const std::filesystem::path& manifest_path) {
   plainroot_toolkit_lua_view* start = nullptr;
   std::map<std::string, plainroot_ui_widget*> pages;
   const std::string_view initial{window.initial_route_utf8, window.initial_route_length};
-  for (const auto& entry : generated::views) {
-    const auto resource = resources.find(std::string(entry.id));
-    if (resource == resources.end()) return false;
+  const auto host_views = host.root().get("views");
+  if (host_views.size() != resources.size()) return false;
+  for (std::size_t index = 0; index < host_views.size(); ++index) {
+    const auto entry = host_views.at(index);
+    const auto id = string(entry.get("id"));
+    bool is_dialog = false;
+    const auto resource = resources.find(id);
+    if (resource == resources.end() || !entry.get("dialog").boolean(&is_dialog)) return false;
     auto* page = plainroot_ui_box_create_v1(fixture.context.get(), PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
     plainroot_toolkit_lua_view* view = nullptr;
     if (!page || plainroot_toolkit_lua_view_create_v1(fixture.context.get(), page,
@@ -302,16 +368,16 @@ bool test_lua(const std::filesystem::path& manifest_path) {
       return false;
     }
     views.emplace_back(view);
-    if (entry.id == initial) start = view;
-    if (entry.id == "workspace")
+    if (id == initial) start = view;
+    if (id == "workspace")
       attached = attach_slot(fixture, plainroot_toolkit_lua_view_get_slot_v1(view, "document_region", 15));
-    if (entry.dialog) {
+    if (is_dialog) {
       dialog = page;
       std::uint32_t accepted = 1;
       details = fixture::named(page, translate("Session name", "Designer widget 21")) &&
           plainroot_toolkit_lua_view_validate_v1(view, &accepted, error.data(), error.size()) ==
               PLAINROOT_TOOLKIT_LUA_RESULT_OK && !accepted;
-    } else pages.emplace(entry.id, page);
+    } else pages.emplace(id, page);
   }
 
   plainroot_toolkit_lua_navigation_manifest_v1 navigation{};
@@ -340,7 +406,7 @@ bool test_lua(const std::filesystem::path& manifest_path) {
   }
   return fixture.add({destination.label_utf8, destination.label_length}, destination.icon, tabs) &&
       details && fixture.exercise(initial, attached) &&
-      run_application_window_fixture(fixture.context.get(), fixture.navigation.get(), dialog);
+      run_application_window_fixture(fixture.context.get(), fixture.navigation.get(), dialog, application);
 }
 #endif
 
@@ -395,6 +461,10 @@ bool test_view_rename(const ApplicationDesign& original) {
 
 bool test_navigation(const ApplicationDesign& project) {
   auto legacy = project;
+  legacy.about = {};
+  const auto grouped_v2 = encode_application(legacy);
+  if (!grouped_v2 || !grouped_v2->contains("\"application_version\": 2") || !decode_application(*grouped_v2))
+    return false;
   for (auto& view : legacy.views) {
     view.destination_icon.clear();
     view.tab_group.clear();
@@ -444,6 +514,12 @@ bool test_model(const char* path) {
   const auto bundle = generate_application(*project);
   if (!reopened || !bundle || bundle != generate_application(*reopened) || !test_navigation(*project) ||
       !test_view_rename(*project)) return false;
+  auto invalid_about = *project;
+  invalid_about.about.logo_resource = "../logo.png";
+  if (encode_application(invalid_about)) return false;
+  invalid_about = *project;
+  invalid_about.about.credits.front().role.clear();
+  if (encode_application(invalid_about)) return false;
   const auto main = expand_view(*project, project->views.front());
   if (!main || std::ranges::find(main->nodes, "Main heading", &Node::label) == main->nodes.end() ||
       std::ranges::find(main->nodes, "Document heading", &Node::label) == main->nodes.end()) return false;
@@ -512,6 +588,7 @@ int main(int argc, char** argv) {
       return 77;
     }
     if (language.substr(0, 2) != "en" && (translate("Layout Lab", "Application name") == "Layout Lab" ||
+        translate("About Layout Lab", "Application about") == "About Layout Lab" ||
         translate("Open navigation", "Designer navigation") == "Open navigation" ||
         translate("Close navigation", "Designer navigation") == "Close navigation")) {
       std::cerr << "The generated application catalog was not loaded for " << expected << '\n';

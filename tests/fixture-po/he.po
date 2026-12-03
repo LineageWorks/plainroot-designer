@@ -81,3 +81,27 @@ msgstr "פתיחת הניווט"
 msgctxt "Designer navigation"
 msgid "Close navigation"
 msgstr "סגירת הניווט"
+
+msgctxt "Application about"
+msgid "About Layout Lab"
+msgstr "אודות מעבדת הפריסה"
+
+msgctxt "Application about"
+msgid "Version"
+msgstr "גרסה"
+
+msgctxt "Application about"
+msgid "Credits"
+msgstr "קרדיטים"
+
+msgctxt "Application about"
+msgid "Close"
+msgstr "סגירה"
+
+msgctxt "Application credit role"
+msgid "Design"
+msgstr "עיצוב"
+
+msgctxt "Application credit role"
+msgid "Testing"
+msgstr "בדיקות"

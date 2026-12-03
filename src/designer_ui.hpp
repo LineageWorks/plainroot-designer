@@ -63,7 +63,7 @@ class DesignerUi {
     delete_component, close_sheet, show_problems,
     close_document, exit, about, new_application, application_settings, export_application,
     apply_application, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
-    insert_partial, assign_shortcut, review_remove_view, back_from_view_removal, remove_view,
+    insert_partial, assign_shortcut, apply_credit, remove_credit, review_remove_view, back_from_view_removal, remove_view,
     edit_instance, apply_instance, discard_instance, edit_definition,
     add_option, update_option, remove_option, move_option_up, move_option_down,
     add_span, remove_span, move_span_up, move_span_down,
@@ -255,6 +255,10 @@ class DesignerUi {
   bool refresh_shortcut_picker(const ApplicationDesign& application);
   static void project_shortcut_selected(void* data, plainroot_ui_widget* widget);
   bool assign_project_shortcut(ApplicationDesign& application);
+  bool refresh_about_credits(const ApplicationAbout& about);
+  void select_about_credit(const ApplicationAbout& about, std::size_t index);
+  static void project_credit_selected(void* data, plainroot_ui_widget* widget);
+  bool edit_about_credit(ApplicationAbout& about, bool remove);
   void review_view_removal();
   void remove_project_view();
   void remove_view_instance(const ViewInstance& instance);
@@ -623,6 +627,8 @@ class DesignerUi {
   Property destination_icon_, tab_group_;
   Property partial_id_, parameter_id_, parameter_property_, override_value_;
   Property shortcut_picker_, shortcut_scope_, shortcut_command_, shortcut_chord_;
+  Property about_title_, about_logo_, credit_picker_, credit_role_, credit_name_;
+  std::size_t selected_credit_ = 0;
   plainroot_ui_widget* checked_ = nullptr;
   plainroot_ui_widget* selection_indicator_ = nullptr;
   plainroot_ui_widget* initially_expanded_ = nullptr;

@@ -3213,3 +3213,55 @@ msgstr "Dieses Tastenkürzel ist in diesem Bereich bereits %s zugewiesen."
 #: src/designer_project.cpp:594
 msgid "Remove a saved shortcut before adding another."
 msgstr "Entfernen Sie ein gespeichertes Tastenkürzel, bevor Sie ein neues hinzufügen."
+
+#: src/designer_project.cpp:147 src/designer_project.cpp:612
+msgid "About credits"
+msgstr "Mitwirkende im Infodialog"
+
+#: src/designer_project.cpp:155
+msgid "About dialog title"
+msgstr "Titel des Infodialogs"
+
+#: src/designer_project.cpp:156
+msgid "About logo resource ID"
+msgstr "Ressourcen-ID des Logos im Infodialog"
+
+#: src/designer_project.cpp:178
+msgid "Credit role"
+msgstr "Rolle"
+
+#: src/designer_project.cpp:179
+msgid "Credit name"
+msgstr "Name"
+
+#: src/designer_project.cpp:180
+msgid "Apply credit"
+msgstr "Mitwirkenden übernehmen"
+
+#: src/designer_project.cpp:181
+msgid "Remove credit"
+msgstr "Mitwirkenden entfernen"
+
+#: src/designer_project.cpp:618
+msgid "New credit"
+msgstr "Mitwirkenden hinzufügen"
+
+#: src/designer_project.cpp:657
+msgid "Enter a role for this credit."
+msgstr "Geben Sie die Rolle der mitwirkenden Person ein."
+
+#: src/designer_project.cpp:659
+msgid "Enter the name to credit."
+msgstr "Geben Sie den Namen der mitwirkenden Person ein."
+
+#: src/designer_project.cpp:665
+msgid "Remove a credit before adding another."
+msgstr "Entfernen Sie einen Eintrag, bevor Sie einen weiteren hinzufügen."
+
+#: src/designer_project.cpp:861
+msgid "Enter a single line for the About dialog title."
+msgstr "Geben Sie einen einzeiligen Titel für den Infodialog ein."
+
+#: src/designer_project.cpp:865
+msgid "Use a resource ID starting with a letter or underscore."
+msgstr "Beginnen Sie die Ressourcen-ID mit einem Buchstaben oder Unterstrich."

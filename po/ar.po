@@ -3194,3 +3194,55 @@ msgstr "هذا الاختصار معيّن بالفعل للأمر %s في هذ�
 #: src/designer_project.cpp:594
 msgid "Remove a saved shortcut before adding another."
 msgstr "أزل اختصارًا محفوظًا قبل إضافة اختصار آخر."
+
+#: src/designer_project.cpp:147 src/designer_project.cpp:612
+msgid "About credits"
+msgstr "المساهمون في نافذة «حول»"
+
+#: src/designer_project.cpp:155
+msgid "About dialog title"
+msgstr "عنوان نافذة «حول»"
+
+#: src/designer_project.cpp:156
+msgid "About logo resource ID"
+msgstr "معرّف مورد الشعار في نافذة «حول»"
+
+#: src/designer_project.cpp:178
+msgid "Credit role"
+msgstr "دور المساهم"
+
+#: src/designer_project.cpp:179
+msgid "Credit name"
+msgstr "اسم المساهم"
+
+#: src/designer_project.cpp:180
+msgid "Apply credit"
+msgstr "حفظ المساهم"
+
+#: src/designer_project.cpp:181
+msgid "Remove credit"
+msgstr "إزالة المساهم"
+
+#: src/designer_project.cpp:618
+msgid "New credit"
+msgstr "مساهم جديد"
+
+#: src/designer_project.cpp:657
+msgid "Enter a role for this credit."
+msgstr "أدخل دور المساهم."
+
+#: src/designer_project.cpp:659
+msgid "Enter the name to credit."
+msgstr "أدخل اسم المساهم."
+
+#: src/designer_project.cpp:665
+msgid "Remove a credit before adding another."
+msgstr "أزل مساهمًا قبل إضافة مساهم آخر."
+
+#: src/designer_project.cpp:861
+msgid "Enter a single line for the About dialog title."
+msgstr "أدخل عنوان نافذة «حول» في سطر واحد."
+
+#: src/designer_project.cpp:865
+msgid "Use a resource ID starting with a letter or underscore."
+msgstr "ابدأ معرّف المورد بحرف أو شرطة سفلية."

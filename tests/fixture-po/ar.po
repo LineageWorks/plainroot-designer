@@ -81,3 +81,27 @@ msgstr "فتح التنقل"
 msgctxt "Designer navigation"
 msgid "Close navigation"
 msgstr "إغلاق التنقل"
+
+msgctxt "Application about"
+msgid "About Layout Lab"
+msgstr "حول مختبر التخطيط"
+
+msgctxt "Application about"
+msgid "Version"
+msgstr "الإصدار"
+
+msgctxt "Application about"
+msgid "Credits"
+msgstr "المساهمون"
+
+msgctxt "Application about"
+msgid "Close"
+msgstr "إغلاق"
+
+msgctxt "Application credit role"
+msgid "Design"
+msgstr "التصميم"
+
+msgctxt "Application credit role"
+msgid "Testing"
+msgstr "الاختبار"

@@ -1020,6 +1020,8 @@ void DesignerUi::run(Command command) {
     case Command::add_dialog:
     case Command::add_parameter:
     case Command::insert_partial:
+    case Command::apply_credit:
+    case Command::remove_credit:
     case Command::assign_shortcut: edit_project(command); break;
     case Command::undo:
     case Command::redo:

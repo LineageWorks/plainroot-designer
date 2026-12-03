@@ -158,6 +158,14 @@ bool valid_application(const ApplicationDesign& application) {
       application.shortcuts.size() > maximum_application_shortcuts)
     return false;
 
+  const auto& about = application.about;
+  if ((!about.title.empty() && !valid_label(about.title)) || !valid_numeric_key(about.logo_resource) ||
+      about.credits.size() > PLAINROOT_TOOLKIT_ABOUT_MAX_CREDITS) return false;
+  for (const auto& credit : about.credits) {
+    if (credit.role.size() > PLAINROOT_TOOLKIT_ABOUT_MAX_CREDIT_ROLE_BYTES ||
+        !valid_label(credit.role) || !valid_label(credit.name)) return false;
+  }
+
   std::set<std::string_view> view_ids;
   std::set<NodeId> project_ids;
   const auto valid_target = [&](std::string_view action) {
@@ -300,8 +308,9 @@ std::optional<ApplicationDesign> decode_application(std::string_view bytes, Desi
       if (depth > 9) throw std::invalid_argument("application nesting exceeds the limit");
       return true;
     });
-    if (!json.is_object() || json.size() != 8 || !json.at("application_version").is_number_integer() ||
-        (json.at("application_version") != 1 && json.at("application_version") != 2) ||
+    if (!json.is_object() || !json.at("application_version").is_number_integer()) return std::nullopt;
+    const auto version = json.at("application_version");
+    if ((version != 1 && version != 2 && version != 3) || json.size() != (version == 3 ? 9 : 8) ||
         !json.at("views").is_array() || !json.at("shortcuts").is_array() ||
         json.at("views").size() > maximum_views || json.at("shortcuts").size() > maximum_application_shortcuts)
       return std::nullopt;
@@ -309,10 +318,21 @@ std::optional<ApplicationDesign> decode_application(std::string_view bytes, Desi
     ApplicationDesign application{json.at("id").get<std::string>(), json.at("name").get<std::string>(),
         json.at("version").get<std::string>(), json.at("summary").get<std::string>(),
         json.at("initial_route").get<std::string>(), {}, {}};
+    if (version == 3) {
+      const auto& about = json.at("about");
+      if (!about.is_object() || about.size() != 3 || !about.at("credits").is_array() ||
+          about.at("credits").size() > PLAINROOT_TOOLKIT_ABOUT_MAX_CREDITS) return std::nullopt;
+      application.about.title = about.at("title").get<std::string>();
+      application.about.logo_resource = about.at("logo").get<std::string>();
+      for (const auto& credit : about.at("credits")) {
+        if (!credit.is_object() || credit.size() != 2) return std::nullopt;
+        application.about.credits.push_back({credit.at("role").get<std::string>(), credit.at("name").get<std::string>()});
+      }
+    }
     for (const auto& entry : json.at("views")) {
       const bool navigation = entry.contains("navigation");
       if (!entry.is_object() || entry.size() != (navigation ? 7 : 6) ||
-          (navigation && json.at("application_version") != 2) || !entry.at("instances").is_array() ||
+          (navigation && version == 1) || !entry.at("instances").is_array() ||
           !entry.at("parameters").is_array() || entry.at("instances").size() > maximum_nodes ||
           entry.at("parameters").size() > maximum_nodes) return std::nullopt;
       auto view_id = entry.at("id").get<std::string>();
@@ -387,10 +407,17 @@ std::optional<std::string> encode_application(const ApplicationDesign& applicati
     Json shortcuts = Json::array();
     for (const auto& shortcut : application.shortcuts)
       shortcuts.push_back({{"scope", shortcut.scope}, {"command", shortcut.command}, {"chord", shortcut.chord}});
-    const auto json = Json{{"application_version", version}, {"id", application.id}, {"name", application.name},
+    auto json = Json{{"application_version", version}, {"id", application.id}, {"name", application.name},
         {"version", application.version}, {"summary", application.summary},
         {"initial_route", application.initial_route}, {"views", std::move(views)},
         {"shortcuts", std::move(shortcuts)}};
+    const auto& about = application.about;
+    if (!about.title.empty() || !about.logo_resource.empty() || !about.credits.empty()) {
+      auto credits = Json::array();
+      for (const auto& credit : about.credits) credits.push_back({{"role", credit.role}, {"name", credit.name}});
+      json["application_version"] = 3;
+      json["about"] = {{"title", about.title}, {"logo", about.logo_resource}, {"credits", std::move(credits)}};
+    }
     auto result = json.dump(2) + '\n';
     if (result.size() > maximum_document_bytes) {
       result = json.dump();

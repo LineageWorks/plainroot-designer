@@ -614,10 +614,16 @@ application_cpp = custom_target('application C++ fixture',
 )
 application_args = application_fixture
 application_runtime = []
+application_deps = host_deps + [design_dep, i18n_dep]
 if lua_dep.found()
+  application_deps += dependency('plainroot-config')
   application_manifest = custom_target('application Lua manifest fixture',
     input: application_fixture, output: 'application.lua',
     command: [designer, '--export-application-file', '@INPUT@', 'application.lua', '@OUTPUT@'],
+  )
+  application_runtime += custom_target('application Lua host fixture',
+    input: application_fixture, output: 'host.lua',
+    command: [designer, '--export-application-file', '@INPUT@', 'host.lua', '@OUTPUT@'],
   )
   application_args += application_manifest
   foreach route : ['workspace', 'settings', 'details']
@@ -634,7 +640,7 @@ if lua_dep.found()
 endif
 application_test = executable('designer-application-test',
   ['tests/application_host_test.cpp', 'tests/application_window_fixture.cpp', application_cpp],
-  dependencies: host_deps + [design_dep, i18n_dep],
+  dependencies: application_deps,
   cpp_args: host_flags, include_directories: designer_include,
 )
 test('designer generated application composition', application_test, args: application_args,

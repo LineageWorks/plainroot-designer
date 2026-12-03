@@ -81,3 +81,27 @@ msgstr "Navigation öffnen"
 msgctxt "Designer navigation"
 msgid "Close navigation"
 msgstr "Navigation schließen"
+
+msgctxt "Application about"
+msgid "About Layout Lab"
+msgstr "Über das Layout-Labor"
+
+msgctxt "Application about"
+msgid "Version"
+msgstr "Version"
+
+msgctxt "Application about"
+msgid "Credits"
+msgstr "Mitwirkende"
+
+msgctxt "Application about"
+msgid "Close"
+msgstr "Schließen"
+
+msgctxt "Application credit role"
+msgid "Design"
+msgstr "Gestaltung"
+
+msgctxt "Application credit role"
+msgid "Testing"
+msgstr "Tests"

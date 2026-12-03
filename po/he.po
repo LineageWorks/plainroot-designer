@@ -3196,3 +3196,55 @@ msgstr "קיצור המקלדת כבר משויך לפקודה %s בהיקף ז�
 #: src/designer_project.cpp:594
 msgid "Remove a saved shortcut before adding another."
 msgstr "יש להסיר קיצור מקלדת שמור לפני הוספת קיצור נוסף."
+
+#: src/designer_project.cpp:147 src/designer_project.cpp:612
+msgid "About credits"
+msgstr "קרדיטים בחלון „אודות”"
+
+#: src/designer_project.cpp:155
+msgid "About dialog title"
+msgstr "כותרת חלון „אודות”"
+
+#: src/designer_project.cpp:156
+msgid "About logo resource ID"
+msgstr "מזהה משאב הסמל בחלון „אודות”"
+
+#: src/designer_project.cpp:178
+msgid "Credit role"
+msgstr "תפקיד בקרדיט"
+
+#: src/designer_project.cpp:179
+msgid "Credit name"
+msgstr "שם בקרדיט"
+
+#: src/designer_project.cpp:180
+msgid "Apply credit"
+msgstr "שמירת הקרדיט"
+
+#: src/designer_project.cpp:181
+msgid "Remove credit"
+msgstr "הסרת הקרדיט"
+
+#: src/designer_project.cpp:618
+msgid "New credit"
+msgstr "קרדיט חדש"
+
+#: src/designer_project.cpp:657
+msgid "Enter a role for this credit."
+msgstr "יש להזין תפקיד עבור הקרדיט."
+
+#: src/designer_project.cpp:659
+msgid "Enter the name to credit."
+msgstr "יש להזין את השם שיופיע בקרדיט."
+
+#: src/designer_project.cpp:665
+msgid "Remove a credit before adding another."
+msgstr "יש להסיר קרדיט לפני הוספת קרדיט נוסף."
+
+#: src/designer_project.cpp:861
+msgid "Enter a single line for the About dialog title."
+msgstr "יש להזין כותרת בשורה אחת לחלון „אודות”."
+
+#: src/designer_project.cpp:865
+msgid "Use a resource ID starting with a letter or underscore."
+msgstr "מזהה המשאב צריך להתחיל באות או בקו תחתון."

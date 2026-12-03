@@ -242,6 +242,13 @@ combination. **Apply shortcut** adds or updates the default. Clear the shortcut
 and apply to remove it. Designer names the command when a shortcut conflicts
 with another default in the same scope.
 
+Set the About dialog title, summary, and optional logo resource ID in
+**Application settings**. Use **About credits** to add or edit a role and
+name. The C++ descriptor and `host.lua` carry the title, standard dialog
+labels, credit roles and names, and logo ID. Translate the labels and roles
+through the generated gettext template. The host supplies the packaged
+version and resolves the logo ID to RGBA pixels for Toolkit.
+
 To rename a view, edit **Current view ID** and choose **Apply application
 settings**. Designer updates the startup route, navigation destinations,
 actions, shortcuts, and reusable instances that refer to the view. One Undo
@@ -289,7 +296,14 @@ template separately.
 The bundle contains `application.hpp` with native factories and host
 descriptors, `application.lua` and the declarative Lua view files, `host.lua`
 with About and shortcut metadata, and a contextual gettext `messages.pot`.
-The consumer builds its own runtime host and catalogs.
+The consumer builds its own runtime host and keeps its catalogs outside
+`generated`. Merge an existing catalog against the refreshed template, then
+review fuzzy entries before compiling it.
+
+```sh
+msgmerge --update --previous po/de.po generated/messages.pot
+msgfmt --check --check-format -o /dev/null po/de.po
+```
 
 ## Import a Lua view
 

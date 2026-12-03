@@ -1,5 +1,5 @@
 {
-  "application_version": 2,
+  "application_version": 3,
   "id": "org.plainroot.designerfixture",
   "name": "Layout Lab",
   "version": "1.0.0",
@@ -220,5 +220,13 @@
       "command": "dialog.close",
       "chord": "Ctrl+D"
     }
-  ]
+  ],
+  "about": {
+    "title": "About Layout Lab",
+    "logo": "layout_lab_logo",
+    "credits": [
+      {"role": "Design", "name": "Layout Lab team"},
+      {"role": "Testing", "name": "Layout Lab quality and accessibility team"}
+    ]
+  }
 }

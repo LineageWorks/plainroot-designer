@@ -3208,3 +3208,55 @@ msgstr "В этой области сочетание клавиш уже наз
 #: src/designer_project.cpp:594
 msgid "Remove a saved shortcut before adding another."
 msgstr "Удалите сохранённое сочетание клавиш, прежде чем добавлять новое."
+
+#: src/designer_project.cpp:147 src/designer_project.cpp:612
+msgid "About credits"
+msgstr "Участники на странице «О приложении»"
+
+#: src/designer_project.cpp:155
+msgid "About dialog title"
+msgstr "Заголовок окна «О приложении»"
+
+#: src/designer_project.cpp:156
+msgid "About logo resource ID"
+msgstr "Идентификатор ресурса логотипа"
+
+#: src/designer_project.cpp:178
+msgid "Credit role"
+msgstr "Роль участника"
+
+#: src/designer_project.cpp:179
+msgid "Credit name"
+msgstr "Имя участника"
+
+#: src/designer_project.cpp:180
+msgid "Apply credit"
+msgstr "Сохранить участника"
+
+#: src/designer_project.cpp:181
+msgid "Remove credit"
+msgstr "Удалить участника"
+
+#: src/designer_project.cpp:618
+msgid "New credit"
+msgstr "Новый участник"
+
+#: src/designer_project.cpp:657
+msgid "Enter a role for this credit."
+msgstr "Укажите роль участника."
+
+#: src/designer_project.cpp:659
+msgid "Enter the name to credit."
+msgstr "Укажите имя участника."
+
+#: src/designer_project.cpp:665
+msgid "Remove a credit before adding another."
+msgstr "Удалите одного участника, прежде чем добавлять нового."
+
+#: src/designer_project.cpp:861
+msgid "Enter a single line for the About dialog title."
+msgstr "Введите однострочный заголовок окна «О приложении»."
+
+#: src/designer_project.cpp:865
+msgid "Use a resource ID starting with a letter or underscore."
+msgstr "Идентификатор ресурса должен начинаться с буквы или знака подчёркивания."

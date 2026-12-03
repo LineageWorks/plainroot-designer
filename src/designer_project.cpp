@@ -144,11 +144,16 @@ bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
   const std::string_view placement = _("Show as a tab in");
   tab_group_.group = plainroot_ui_form_field_create_v1(context_, placement.data(), text_length(placement),
       nullptr, 0, 4, 0);
+  const std::string_view credits = _("About credits");
+  credit_picker_.group = plainroot_ui_form_field_create_v1(context_, credits.data(), text_length(credits),
+      nullptr, 0, 4, 0);
 
   return field(app_name_, _("Application name"), maximum_label_bytes) &&
       field(app_id_, _("Application ID"), maximum_application_id_bytes, true) &&
       field(app_version_, _("Application version"), 64, true) &&
       field(app_summary_, _("About summary"), maximum_label_bytes) &&
+      field(about_title_, _("About dialog title"), maximum_label_bytes) &&
+      field(about_logo_, _("About logo resource ID"), maximum_action_bytes, true) &&
       field(view_title_, _("Current view title"), maximum_label_bytes) &&
       field(current_view_id_, _("Current view ID"), maximum_project_id_bytes, true) &&
       add_bundled_icon_field(project_settings_, destination_icon_, _("Destination icon")) &&
@@ -169,6 +174,11 @@ bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
       field(override_value_, _("Parameter override"), maximum_label_bytes) &&
       action(Command::add_parameter, _("Expose property of selected widget")) &&
       action(Command::insert_partial, _("Insert partial view")) &&
+      add_child(project_settings_, credit_picker_.group) &&
+      field(credit_role_, _("Credit role"), PLAINROOT_TOOLKIT_ABOUT_MAX_CREDIT_ROLE_BYTES) &&
+      field(credit_name_, _("Credit name"), maximum_label_bytes) &&
+      action(Command::apply_credit, _("Apply credit")) &&
+      action(Command::remove_credit, _("Remove credit")) &&
       add_child(project_settings_, heading(context_, _("Shortcut defaults"))) &&
       build_shortcut_choices() &&
       field(shortcut_command_, _("Command ID"), maximum_action_bytes, true) &&
@@ -467,6 +477,7 @@ void DesignerUi::switch_project_view(std::size_t view) {
 void DesignerUi::load_project(ApplicationDesign project, bool saved) {
   reset_image_previews();
   instance_for_edit_ = 0;
+  selected_credit_ = 0;
   const auto current = std::ranges::find(project.views, project.initial_route, &ApplicationView::id);
   const auto index = static_cast<std::size_t>(current - project.views.begin());
   auto original = saved ? encode_application(project) : std::nullopt;
@@ -597,6 +608,66 @@ bool DesignerUi::assign_project_shortcut(ApplicationDesign& application) {
   return true;
 }
 
+bool DesignerUi::refresh_about_credits(const ApplicationAbout& about) {
+  const std::string_view title = _("About credits");
+  auto picker = own_widget(plainroot_ui_dropdown_create_v1(context_, title.data(), text_length(title), 0,
+      project_credit_selected, this));
+  const auto append = [&](std::string_view text, std::int32_t index) {
+    return add_child(picker.get(), plainroot_ui_list_box_option_create_v1(context_, text.data(), text_length(text), index, 0));
+  };
+  if (!append(_("New credit"), 0) || plainroot_ui_widget_set_input_callbacks_v1(
+      picker.get(), overlay_input, nullptr, nullptr, this) != PLAINROOT_UI_RESULT_OK) return false;
+  for (std::size_t index = 0; index < about.credits.size(); ++index) {
+    const auto& credit = about.credits[index];
+    if (!append(credit.role + "  ·  " + credit.name, static_cast<std::int32_t>(index + 1))) return false;
+  }
+  select_about_credit(about, selected_credit_);
+  return plainroot_ui_dropdown_set_value_v1(picker.get(), static_cast<std::int32_t>(selected_credit_)) ==
+      PLAINROOT_UI_RESULT_OK && replace_child(credit_picker_.group, credit_picker_.input, picker.release());
+}
+
+void DesignerUi::select_about_credit(const ApplicationAbout& about, std::size_t index) {
+  selected_credit_ = index <= about.credits.size() ? index : 0;
+  const auto credit = selected_credit_ ? about.credits[selected_credit_ - 1] : ApplicationCredit{};
+  replace_text(credit_role_.input, credit.role);
+  replace_text(credit_name_.input, credit.name);
+  (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::remove_credit)], selected_credit_ != 0);
+  set_field_error(credit_role_, {});
+  set_field_error(credit_name_, {});
+}
+
+void DesignerUi::project_credit_selected(void* data, plainroot_ui_widget* widget) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  if (!self.project_ || widget != self.credit_picker_.input) return;
+  std::int32_t selected = 0;
+  std::uint32_t present = 0;
+  if (plainroot_ui_dropdown_get_value_v1(widget, &selected, &present) == PLAINROOT_UI_RESULT_OK && present && selected >= 0)
+    self.select_about_credit(self.project_->design.about, static_cast<std::size_t>(selected));
+}
+
+bool DesignerUi::edit_about_credit(ApplicationAbout& about, bool remove) {
+  if (remove) {
+    if (!selected_credit_ || selected_credit_ > about.credits.size()) return false;
+    about.credits.erase(about.credits.begin() + selected_credit_ - 1);
+    selected_credit_ = 0;
+    return true;
+  }
+  ApplicationCredit credit{std::string(field_text(credit_role_.input)), std::string(field_text(credit_name_.input))};
+  if (credit.role.size() > PLAINROOT_TOOLKIT_ABOUT_MAX_CREDIT_ROLE_BYTES || !valid_label(credit.role))
+    return field_error(credit_role_, _("Enter a role for this credit."));
+  if (!valid_label(credit.name))
+    return field_error(credit_name_, _("Enter the name to credit."));
+  if (selected_credit_ && selected_credit_ <= about.credits.size()) {
+    about.credits[selected_credit_ - 1] = std::move(credit);
+    return true;
+  }
+  if (about.credits.size() >= PLAINROOT_TOOLKIT_ABOUT_MAX_CREDITS)
+    return field_error(credit_role_, _("Remove a credit before adding another."));
+  about.credits.push_back(std::move(credit));
+  selected_credit_ = about.credits.size();
+  return true;
+}
+
 void DesignerUi::refresh_project_fields() {
   if (!project_) return;
   clear_field_errors(Sheet::application);
@@ -606,10 +677,13 @@ void DesignerUi::refresh_project_fields() {
   replace_text(app_id_.input, project.id);
   replace_text(app_version_.input, project.version);
   replace_text(app_summary_.input, project.summary);
+  replace_text(about_title_.input, project.about.title);
+  replace_text(about_logo_.input, project.about.logo_resource);
   replace_text(view_title_.input, current.title);
   replace_text(current_view_id_.input, current.id);
   const bool destination = refresh_destination_fields(project, current);
-  if (!refresh_shortcut_picker(project) || !destination) status(_("Could not update the design view."));
+  const bool credits = refresh_about_credits(project.about);
+  if (!refresh_shortcut_picker(project) || !destination || !credits) status(_("Could not update the design view."));
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::set_initial_view)],
       current.role == ViewRole::page && current.id != project.initial_route);
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::add_parameter)],
@@ -781,6 +855,16 @@ void DesignerUi::edit_project(Command command) {
       next.name = field_text(app_name_.input);
       next.version = field_text(app_version_.input);
       next.summary = field_text(app_summary_.input);
+      next.about.title = field_text(about_title_.input);
+      next.about.logo_resource = field_text(about_logo_.input);
+      if (!next.about.title.empty() && !valid_label(next.about.title)) {
+        (void)field_error(about_title_, _("Enter a single line for the About dialog title."));
+        return;
+      }
+      if (!valid_numeric_key(next.about.logo_resource)) {
+        (void)field_error(about_logo_, _("Use a resource ID starting with a letter or underscore."));
+        return;
+      }
       auto& current = next.views[project_->current_view];
       current.title = field_text(view_title_.input);
       if (current.role == ViewRole::page) {
@@ -853,6 +937,10 @@ void DesignerUi::edit_project(Command command) {
     }
     case Command::assign_shortcut:
       if (!assign_project_shortcut(next)) return;
+      break;
+    case Command::apply_credit:
+    case Command::remove_credit:
+      if (!edit_about_credit(next.about, command == Command::remove_credit)) return;
       break;
     default: return;
   }

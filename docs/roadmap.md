@@ -75,6 +75,19 @@ and Toolkit 0.24.0, installed checks repeated those edits in English and Hebrew
 at 1366×768, German at 390×844, and Russian and Arabic at 768×1024. All five
 saved projects matched byte for byte. [Workflow test](../tests/design_workflow_test.cpp)
 
+Application settings stores the About title, logo resource ID, and ordered
+credits in the version 3 project format. Versions 1 and 2 still open. The
+generated C++ descriptor and Lua host data supply the localized dialog
+labels, summary, and credit roles. The host resolves the logo and supplies
+its packaged version. With UI 0.37.2, Toolkit 0.24.0, and Toolkit Lua 0.10.0,
+both staged hosts displayed the localized title, version, summary, credits,
+and logo. Close and Escape restored focus to the draft field. Designer
+saved identical About edits in English and Hebrew at 1366×768, German at
+390×844, and Russian and Arabic at 768×1024. Regenerating the message template
+twice produced identical bytes. Merging a changed About title flagged it for
+review and retained the unchanged Workspace translation in all four PO
+catalogs. [Application fixture](../tests/application_host_test.cpp)
+
 Application settings renames the current page, dialog, or partial in one
 Undo transaction. Model checks cover the startup page, drawer destinations,
 button and rich text actions, shortcuts, and stable partial instance IDs.
