@@ -4,6 +4,7 @@ src/designer_drag.cpp
 src/designer_dropdown.cpp
 src/designer_files.cpp
 src/designer_import.cpp
+src/designer_inspector.cpp
 src/designer_layout.cpp
 src/designer_menu.cpp
 src/designer_media.cpp

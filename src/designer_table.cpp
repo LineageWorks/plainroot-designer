@@ -82,9 +82,24 @@ void DesignerUi::table_column_selected(void* data, plainroot_ui_widget* widget) 
   int32_t selected = 0;
   uint32_t present = 0;
   if (plainroot_ui_dropdown_get_value_v1(widget, &selected, &present) != PLAINROOT_UI_RESULT_OK ||
-      !present || selected < 0 || static_cast<std::size_t>(selected) >= self.table_columns_.size()) return;
+      !present || selected < 0 || static_cast<std::size_t>(selected) >= self.table_columns_.size() ||
+      static_cast<std::size_t>(selected) == self.table_column_index_) return;
+  auto columns = self.table_columns_;
+  if (!self.read_table_column(columns)) {
+    (void)plainroot_ui_dropdown_set_value_v1(widget, static_cast<std::int32_t>(self.table_column_index_));
+    return;
+  }
   self.table_column_index_ = static_cast<std::size_t>(selected);
-  self.refresh_table_column_fields();
+  if (columns == self.table_columns_) {
+    self.refresh_table_column_fields();
+  } else {
+    self.table_columns_ = std::move(columns);
+    if (self.refresh_table_column_choices())
+      (void)plainroot_ui_widget_accessibility_perform_action_v1(
+          self.table_column_choice_.input, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+    else
+      self.status(_("Could not update the design view."));
+  }
 }
 
 void DesignerUi::refresh_table_column_fields() {
@@ -94,8 +109,10 @@ void DesignerUi::refresh_table_column_fields() {
   replace_text(table_header_.input, column.header);
   replace_text(table_weight_.input, std::to_string(column.width_weight));
   replace_text(table_sample_.input, column.sample);
-  for (const auto* field : {&table_field_, &table_header_, &table_weight_, &table_sample_})
+  for (const auto* field : {&table_field_, &table_header_, &table_weight_, &table_sample_}) {
     (void)plainroot_ui_form_field_set_error_v1(field->group, "", 0);
+    note_clean_property(*field);
+  }
   const auto enable = [&](Command command, bool enabled) {
     (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(command)], enabled);
   };

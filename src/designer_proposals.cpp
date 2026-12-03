@@ -107,6 +107,7 @@ bool DesignerUi::build_proposal_review(plainroot_ui_widget* parent) {
 }
 
 void DesignerUi::review_proposal() {
+  if (finish_property_edit_first()) return;
   sync_agent_document();
   const auto* proposal = proposals_.next_pending();
   if (!proposal || !switch_to_preview()) return;

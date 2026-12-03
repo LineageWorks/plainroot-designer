@@ -28,6 +28,7 @@ void DesignerUi::resize(float width) {
       : width < 1080 ? WorkWidth::medium : WorkWidth::wide;
   if (work_width_ == layout) return;
   work_width_ = layout;
+  if (layout == WorkWidth::compact && sheet_ == Sheet::properties) narrow_widgets_ = false;
   update_panes();
 }
 
@@ -238,8 +239,14 @@ void DesignerUi::reveal_code_widget() {
     status(_("Place the cursor in code for a widget in this view."));
     return;
   }
-  select_node(row->second);
-  reveal_outline();
+  const auto id = row->second;
+  if (id != selection_ && has_property_draft()) {
+    confirm_property_discard([this, id] {
+      if (select_node(id)) reveal_outline();
+    });
+    return;
+  }
+  if (select_node(id)) reveal_outline();
 }
 
 bool DesignerUi::refresh() {
@@ -362,7 +369,18 @@ void DesignerUi::refresh_inspector() {
   enable(Command::remove, node && (!parent || parent->kind != Kind::form_field));
   enable(Command::inspect_outline, node != nullptr);
   enable(Command::show_widget_code, node || find_instance(selection_));
-  if (!node) return;
+  if (!node) {
+    property_widget_ = 0;
+    applied_properties_.clear();
+    return;
+  }
+  if (has_property_draft()) {
+    if (node->kind == Kind::image)
+      (void)plainroot_ui_widget_set_visible_v1(buttons_[static_cast<std::size_t>(Command::clear_image_preview)],
+                                             preview_.has_image_sample(node->image_resource));
+    return;
+  }
+  replace_text(property_widget_name_, node->label);
 
   (void)plainroot_ui_form_field_set_error_v1(caption_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(action_name_.group, "", 0);
@@ -414,6 +432,8 @@ void DesignerUi::refresh_inspector() {
     default: break;
   }
   refresh_component_fields(*node);
+  property_widget_ = node->id;
+  applied_properties_ = read_property_values();
 }
 
 void DesignerUi::update_component_actions() {
@@ -755,6 +775,7 @@ std::optional<Document> DesignerUi::plan_widget(Command command, Insertion posit
 }
 
 void DesignerUi::add_widget(Command command, Insertion position) {
+  if (finish_property_edit_first()) return;
   NodeId selected = 0;
   std::string_view error;
   auto document = plan_widget(command, position, selected, error);
@@ -840,11 +861,18 @@ void DesignerUi::apply() {
                                     : _("Could not update the design view."));
     return;
   }
-  if (commit_design(std::move(document)))
+  if (document.nodes == history_.document().nodes) {
+    discard_property_draft();
+    status(_("Properties applied."));
+    return;
+  }
+  if (commit_design(std::move(document))) {
     status(refresh() ? _("Properties applied.") : _("Could not update the design view."));
+  }
 }
 
 void DesignerUi::edit_order(Command command) {
+  if (finish_property_edit_first()) return;
   auto document = history_.document();
   const auto* node = find_node(document, selection_);
   if (!node) return;
@@ -877,11 +905,11 @@ void DesignerUi::run(Command command) {
     dismiss_sheet(false);
   switch (command) {
     case Command::new_document:
-      if (dirty()) confirm_discard(command);
+      if (has_unsaved_changes()) confirm_discard(command);
       else reset_document(true);
       break;
     case Command::open:
-      if (dirty()) confirm_discard(command);
+      if (has_unsaved_changes()) confirm_discard(command);
       else choose(Chooser::open);
       break;
     case Command::show_recovery: show_recovery(); break;
@@ -889,12 +917,12 @@ void DesignerUi::run(Command command) {
     case Command::discard_recovery:
     case Command::close_recovery: choose_recovery(command); break;
     case Command::import_lua_view:
-      if (dirty()) confirm_discard(command);
+      if (has_unsaved_changes()) confirm_discard(command);
       else choose_import(ImportLanguage::lua);
       break;
     case Command::import_cpp_view:
       if (!cpp_import_available()) status(cpp_import_error(CppImportError::unavailable));
-      else if (dirty()) confirm_discard(command);
+      else if (has_unsaved_changes()) confirm_discard(command);
       else choose_import(ImportLanguage::cpp);
       break;
     case Command::show_import_report: show_import_report(); break;
@@ -907,16 +935,16 @@ void DesignerUi::run(Command command) {
     case Command::accept_proposal: decide_proposal(true); break;
     case Command::reject_proposal: decide_proposal(false); break;
     case Command::save:
-      if (!document_open_) break;
+      if (!document_open_ || finish_property_edit_first()) break;
       if (path_.empty()) choose(Chooser::save);
       else save_to(path_, true);
       break;
     case Command::save_as:
-      if (document_open_) choose(Chooser::save);
+      if (document_open_ && !finish_property_edit_first()) choose(Chooser::save);
       break;
     case Command::close_document:
       if (!document_open_) break;
-      if (dirty()) confirm_discard(command);
+      if (has_unsaved_changes()) confirm_discard(command);
       else reset_document(false);
       break;
     case Command::exit:
@@ -925,7 +953,7 @@ void DesignerUi::run(Command command) {
       break;
     case Command::about: show_about(); break;
     case Command::new_application:
-      if (dirty()) confirm_discard(command);
+      if (has_unsaved_changes()) confirm_discard(command);
       else new_application();
       break;
     case Command::application_settings:
@@ -945,9 +973,12 @@ void DesignerUi::run(Command command) {
     case Command::assign_shortcut: edit_project(command); break;
     case Command::undo:
     case Command::redo:
+      if (finish_property_edit_first()) break;
       if (project_ ? restore_project(command == Command::undo)
-                   : command == Command::undo ? history_.undo() : history_.redo())
+                   : command == Command::undo ? history_.undo() : history_.redo()) {
+        property_widget_ = 0;
         status(refresh() ? _("Design updated.") : _("Could not update the design view."));
+      }
       break;
     case Command::add_label:
     case Command::add_field:
@@ -1046,6 +1077,7 @@ void DesignerUi::run(Command command) {
     case Command::duplicate_widget:
     case Command::wrap_widget: edit_structure(command); break;
     case Command::apply: apply(); break;
+    case Command::discard_property_edits: discard_property_draft(); break;
     case Command::view_settings: show_sheet(Sheet::view_settings); break;
     case Command::inspect:
       if (action_selection_) show_sheet(Sheet::properties);
@@ -1110,8 +1142,7 @@ void DesignerUi::outline_event(void* data, plainroot_ui_widget* tree, const plai
     case PLAINROOT_UI_TREE_EVENT_NODE_ACTIVATED:
       if (event->source == PLAINROOT_UI_TREE_SOURCE_KEYBOARD ||
           event->source == PLAINROOT_UI_TREE_SOURCE_ACCESSIBILITY) {
-        self.select_node(id);
-        self.inspect_outline();
+        if (self.select_node(id)) self.inspect_outline();
       }
       break;
     case PLAINROOT_UI_TREE_EVENT_EXPANSION_CHANGED:

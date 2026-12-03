@@ -72,6 +72,7 @@ void DesignerUi::show_span() {
   (void)plainroot_ui_dropdown_set_value_v1(span_style_.input, static_cast<int32_t>(index));
   (void)plainroot_ui_form_field_set_error_v1(span_text_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(span_action_.group, "", 0);
+  for (const auto* field : {&span_text_, &span_action_, &span_style_}) note_clean_property(*field);
   for (const auto& [command, enabled] : {std::pair{Command::add_span, span_draft_.size() < maximum_rich_spans},
       {Command::remove_span, span_draft_.size() > 1}, {Command::move_span_up, selected_span_ != 0},
       {Command::move_span_down, selected_span_ + 1 < span_draft_.size()}})

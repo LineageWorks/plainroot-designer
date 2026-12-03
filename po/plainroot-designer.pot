@@ -2708,3 +2708,27 @@ msgstr ""
 #: src/designer_sheet.cpp:671
 msgid "Move widget"
 msgstr ""
+
+#: src/designer_inspector.cpp:94
+msgid "Apply or discard the property edits to continue."
+msgstr ""
+
+#: src/designer_inspector.cpp:103
+msgid "Discard property edits?"
+msgstr ""
+
+#: src/designer_inspector.cpp:104
+msgid "These edits are still in Properties. Apply them to update the design."
+msgstr ""
+
+#: src/designer_inspector.cpp:104
+msgid "Keep editing"
+msgstr ""
+
+#: src/designer_files.cpp:204
+msgid "Apply property edits and save the design to keep your changes."
+msgstr ""
+
+#: src/designer_sheet.cpp:615
+msgid "Discard property edits"
+msgstr ""

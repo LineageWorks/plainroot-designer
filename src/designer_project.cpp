@@ -111,13 +111,23 @@ void DesignerUi::project_view_selected(void* data, plainroot_ui_widget* widget) 
     return;
   const auto view = static_cast<std::size_t>(value);
   if (view == self.project_->current_view) return;
-  if (self.sheet_ != Sheet::application) self.dismiss_sheet(false);
-  self.project_->current_view = view;
-  self.history_.reset(self.project_->design.views[view].document);
-  self.selection_ = 0;
-  self.action_selection_ = 0;
-  if (self.sheet_ == Sheet::application) self.refresh_project_fields();
-  if (!self.refresh()) self.status(_("Could not update the design view."));
+  if (self.has_property_draft()) {
+    (void)plainroot_ui_dropdown_set_value_v1(widget, static_cast<std::int32_t>(self.project_->current_view));
+    self.confirm_property_discard([&self, view] { self.switch_project_view(view); });
+    return;
+  }
+  self.switch_project_view(view);
+}
+
+void DesignerUi::switch_project_view(std::size_t view) {
+  if (!project_ || view >= project_->design.views.size()) return;
+  if (sheet_ != Sheet::application) dismiss_sheet(false);
+  (void)plainroot_ui_dropdown_set_value_v1(project_picker_, static_cast<std::int32_t>(view));
+  project_->current_view = view;
+  history_.reset(project_->design.views[view].document);
+  selection_ = action_selection_ = property_widget_ = 0;
+  if (sheet_ == Sheet::application) refresh_project_fields();
+  if (!refresh()) status(_("Could not update the design view."));
 }
 
 void DesignerUi::load_project(ApplicationDesign project, bool saved) {
@@ -165,6 +175,10 @@ bool DesignerUi::dirty() const {
   return !bytes || *bytes != project_->saved;
 }
 
+bool DesignerUi::has_unsaved_changes() const {
+  return has_property_draft() || dirty();
+}
+
 std::optional<std::string> DesignerUi::encode_current() const {
   return project_ ? encode_application(project_->design) : encode_document(history_.document());
 }
@@ -186,11 +200,16 @@ bool DesignerUi::commit_project(ApplicationDesign next) {
   agent_changed_ = true;
   project_->next_id = std::max(project_->next_id, project_next_id(project_->design));
   history_.reset(project_->design.views[project_->current_view].document);
+  property_widget_ = 0;
   return true;
 }
 
 bool DesignerUi::commit_design(Document document) {
-  if (!project_) return history_.commit(std::move(document));
+  if (!project_) {
+    if (!history_.commit(std::move(document))) return false;
+    property_widget_ = 0;
+    return true;
+  }
   auto project = project_->design;
   project.views[project_->current_view].document = std::move(document);
   return commit_project(std::move(project));
@@ -204,7 +223,7 @@ bool DesignerUi::can_commit_design(const Document& document) const {
 }
 
 void DesignerUi::edit_structure(Command command) {
-  if (!document_open_ || !selected_node()) return;
+  if (!document_open_ || !selected_node() || finish_property_edit_first()) return;
   auto document = history_.document();
   document.next_id = next_node_id();
   const bool duplicate = command == Command::duplicate_widget;
@@ -271,7 +290,7 @@ bool DesignerUi::restore_project(bool undo) {
 }
 
 void DesignerUi::edit_project(Command command) {
-  if (!project_) return;
+  if (!project_ || finish_property_edit_first()) return;
   auto next = project_->design;
   auto& view = next.views[project_->current_view];
   switch (command) {

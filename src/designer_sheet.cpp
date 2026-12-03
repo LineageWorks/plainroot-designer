@@ -572,11 +572,14 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   outlines_ = plainroot_ui_chip_create_v2(context_, PLAINROOT_UI_CHIP_FILTER,
       outlines.data(), text_length(outlines), 0, 1, 0, outlines_changed, this);
   properties_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
+  property_widget_name_ = heading(context_, "");
   if (!add_child(sheet_surface_, sheet_scroll_) || !add_child(sheet_scroll_, sheet_body_padding_) ||
       !add_child(sheet_body_padding_, body) || !add_child(body, view_settings_) ||
       !add_child(view_settings_, outlines_) || !add_child(body, properties_) ||
       !build_project_settings(body) || !build_import_report(body) || !build_proposal_review(body) ||
       !build_move_panel(body) ||
+      !add_child(properties_, property_widget_name_) ||
+      plainroot_ui_label_set_overflow_tooltip_v1(property_widget_name_, 1) != PLAINROOT_UI_RESULT_OK ||
       !add_property(properties_, caption_, _("Widget label"), maximum_label_bytes) ||
       !add_property(properties_, sample_, _("Initial text"), maximum_value_bytes) ||
       !add_property(properties_, multiline_, _("Text"), maximum_value_bytes, true) ||
@@ -608,17 +611,20 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
                                                         1, 0, nullptr, nullptr);
   if (!add_child(properties_, checked_) || !add_child(properties_, selection_indicator_) ||
       !add_child(properties_, button(Command::apply, _("Apply properties"),
-                                      PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL)))
+                                      PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL)) ||
+      !add_child(properties_, button(Command::discard_property_edits, _("Discard property edits"))))
     return false;
   auto* apply = buttons_[static_cast<std::size_t>(Command::apply)];
+  auto* discard = buttons_[static_cast<std::size_t>(Command::discard_property_edits)];
   auto* close = buttons_[static_cast<std::size_t>(Command::close_sheet)];
   (void)plainroot_ui_widget_set_flex_v1(apply, 0);
+  (void)plainroot_ui_widget_set_flex_v1(discard, 0);
   for (auto* widget : {sheet_surface_, caption_.input, sample_.input, multiline_.input, placeholder_.input, markdown_.input,
                        action_name_.input, secondary_action_.input, submit_action_.input, progress_key_.input, numeric_key_.input,
                        required_message_.input, form_description_.input, slot_name_.input,
                        previous_label_.input, next_label_.input,
                        tooltip_text_.input, tooltip_support_.input, badge_description_.input, badge_label_.input,
-                       checked_, selection_indicator_, initially_expanded_, action_enabled_, outlines_, apply, close}) {
+                       checked_, selection_indicator_, initially_expanded_, action_enabled_, outlines_, apply, discard, close}) {
     if (plainroot_ui_widget_set_input_callbacks_v1(widget, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK)
       return false;

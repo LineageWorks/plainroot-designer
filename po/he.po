@@ -2724,3 +2724,27 @@ msgstr "העברת רכיב…"
 #: src/designer_sheet.cpp:671
 msgid "Move widget"
 msgstr "העברת רכיב"
+
+#: src/designer_inspector.cpp:94
+msgid "Apply or discard the property edits to continue."
+msgstr "כדי להמשיך, יש להחיל את השינויים במאפיינים או לבטל אותם."
+
+#: src/designer_inspector.cpp:103
+msgid "Discard property edits?"
+msgstr "לבטל את השינויים במאפיינים?"
+
+#: src/designer_inspector.cpp:104
+msgid "These edits are still in Properties. Apply them to update the design."
+msgstr "השינויים עדיין בחלונית המאפיינים. יש להחיל אותם כדי לעדכן את העיצוב."
+
+#: src/designer_inspector.cpp:104
+msgid "Keep editing"
+msgstr "להמשיך לערוך"
+
+#: src/designer_files.cpp:204
+msgid "Apply property edits and save the design to keep your changes."
+msgstr "כדי לשמור את השינויים, יש להחיל אותם במאפיינים ולשמור את העיצוב."
+
+#: src/designer_sheet.cpp:615
+msgid "Discard property edits"
+msgstr "ביטול השינויים במאפיינים"

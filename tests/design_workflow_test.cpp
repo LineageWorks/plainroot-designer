@@ -693,6 +693,30 @@ int main(int argc, char** argv) {
     std::cerr << "Reopening the sheet for the same widget should preserve its unsubmitted fields\n";
     return 1;
   }
+  const auto draft_is = [&](std::string_view expected) {
+    return plainroot_ui_text_field_get_text_v1(draft, &draft_text, &draft_size) == PLAINROOT_UI_RESULT_OK &&
+        draft_text && std::string_view(draft_text, draft_size) == expected;
+  };
+  if (!act("Code", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) || sheet("Properties") ||
+      !outline_act("Label") || !sheet("Properties") || !draft_is("Pending edit") ||
+      !fixture::named(root, "Apply or discard the property edits to continue.") ||
+      !save() || read_design_file(path) != reordered || !draft_is("Pending edit")) {
+    std::cerr << "A property draft must survive Code, a selection attempt, and an attempted save\n";
+    return 1;
+  }
+  for (const auto& [width, height] : {std::pair{768, 1024}, std::pair{390, 844}, std::pair{1366, 768}}) {
+    ui.resize(width);
+    if (!fixture::layout(context.get(), width, height) || !sheet("Properties") || !draft_is("Pending edit")) {
+      std::cerr << "The current property draft must survive crossing a workspace breakpoint\n";
+      return 1;
+    }
+  }
+  if (!act("Discard property edits") || !draft_is("Appearance") || read_design_file(path) != reordered ||
+      !act("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      !act("Close side sheet") || !click_preview("Appearance") || !act("Inspect")) {
+    std::cerr << "Discarding explicitly must restore the applied fields without a document edit\n";
+    return 1;
+  }
   if (!act("Delete widget", PLAINROOT_UI_WIDGET_BUTTON) || actions() || sheet("Properties") ||
       fixture::named(viewport, "Appearance", PLAINROOT_UI_WIDGET_CONTAINER) || !undo() ||
       !fixture::named(viewport, "Appearance", PLAINROOT_UI_WIDGET_CONTAINER)) {
@@ -1283,6 +1307,11 @@ int main(int argc, char** argv) {
     const auto field = [&](std::string_view name, std::string_view text) {
       return set_property(name, PLAINROOT_UI_WIDGET_TEXT_FIELD, text);
     };
+    const auto switch_column = [&](std::uint32_t direction) {
+      return fixture::activate(root, "Column to edit", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+                               PLAINROOT_UI_WIDGET_DROPDOWN) &&
+          key(PLAINROOT_UI_KEY_ENTER) && key(direction) && key(PLAINROOT_UI_KEY_ENTER);
+    };
     if (!fixture::layout(context.get(), 1366, 768) ||
         !palette_act("Table") || !act("Inspect selection")) {
       std::cerr << "The table palette action must open an inspectable native table\n";
@@ -1292,13 +1321,14 @@ int main(int argc, char** argv) {
         fixture::named(root, "Item key type", PLAINROOT_UI_WIDGET_DROPDOWN));
     if (!key_type || !field("Collection ID", "workspace_files") ||
         plainroot_ui_dropdown_set_value_v1(key_type, 2) != PLAINROOT_UI_RESULT_OK ||
-        !act("Add column") || !field("Text field ID", "name") || !act("Apply properties") ||
+        !act("Add column") || !field("Text field ID", "name") || !switch_column(PLAINROOT_UI_KEY_UP) ||
         !fixture::named(root, "Each column needs a unique text field ID.") ||
         !field("Text field ID", "status") || !field("Column header", "State") ||
         !field("Column width weight", "3") || !field("Preview cell text", "Preview status") ||
+        !switch_column(PLAINROOT_UI_KEY_UP) || !switch_column(PLAINROOT_UI_KEY_DOWN) ||
         !act("Move column up") || !act("Apply properties") || !act("Close side sheet") ||
         !undo() || !redo() || !save()) {
-      std::cerr << "Table authoring must validate collection fields and save an undoable column edit\n";
+      std::cerr << "Table authoring must validate column drafts, preserve them during navigation, and support undo\n";
       return 1;
     }
     const auto bytes = read_design_file(path);
@@ -1449,15 +1479,21 @@ int main(int argc, char** argv) {
   }
 
   const auto dropdown_path = (temporary.path / "dropdown.json").string();
+  const auto switch_option = [&](std::uint32_t direction) {
+    return fixture::activate(root, "Option to edit", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+                             PLAINROOT_UI_WIDGET_DROPDOWN) &&
+        key(PLAINROOT_UI_KEY_ENTER) && key(direction) && key(PLAINROOT_UI_KEY_ENTER);
+  };
   if (write_design_file(dropdown_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(dropdown_path);
   if (!fixture::layout(context.get(), 1366, 768) || !palette_act("Dropdown") ||
       !act("Inspect selection") || !act("Add option") ||
       !set_property("Option label", PLAINROOT_UI_WIDGET_TEXT_FIELD, "Development") ||
       !set_property("Option value", PLAINROOT_UI_WIDGET_TEXT_FIELD, "2") ||
-      !act("Update option") || !fixture::named(root, "Each option needs a unique value.") ||
+      !switch_option(PLAINROOT_UI_KEY_UP) || !fixture::named(root, "Each option needs a unique value.") ||
       !set_property("Option value", PLAINROOT_UI_WIDGET_TEXT_FIELD, "-7") ||
-      !act("Update option") || !act("Move option down") ||
+      !switch_option(PLAINROOT_UI_KEY_UP) || !switch_option(PLAINROOT_UI_KEY_DOWN) ||
+      !act("Move option down") ||
       !fixture::activate(root, "Initial option", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_DROPDOWN) ||
       !key(PLAINROOT_UI_KEY_ENTER) || !key(PLAINROOT_UI_KEY_ESCAPE) || !sheet("Properties") ||
       !key(PLAINROOT_UI_KEY_ENTER) || !key(PLAINROOT_UI_KEY_DOWN) || !key(PLAINROOT_UI_KEY_DOWN) ||

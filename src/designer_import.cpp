@@ -109,6 +109,7 @@ bool DesignerUi::import_source(const std::string& project, const std::string& re
   }
   forget_recovery();
   dismiss_sheet(false);
+  property_widget_ = 0;
   project_.reset();
   document_open_ = true;
   saved_document_ = {};
@@ -228,7 +229,7 @@ void DesignerUi::follow_import_selection(NodeId id) {
 }
 
 void DesignerUi::step_import_result(bool next) {
-  if (!imported_) return;
+  if (!imported_ || finish_property_edit_first()) return;
   auto& session = *imported_;
   const auto& report = session.report;
   const auto total = report.nodes.size() + (report.issues.empty() ? 0 : 1);

@@ -12,6 +12,7 @@ void DesignerUi::reset_document(bool open) {
   forget_recovery();
   reset_image_previews();
   dismiss_sheet(false);
+  property_widget_ = 0;
   action_selection_ = 0;
   document_open_ = open;
   project_.reset();
@@ -38,6 +39,7 @@ void DesignerUi::open(std::string path) {
   forget_recovery();
   reset_image_previews();
   dismiss_sheet(false);
+  property_widget_ = 0;
   action_selection_ = 0;
   imported_.reset();
   saved_bytes_ = *bytes;
@@ -198,16 +200,39 @@ void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
 }
 
 void DesignerUi::confirm_discard(Command continuation) {
-  if (!window_ || after_discard_ != Command::count) return;
+  confirm_discard_action(_("Discard unsaved changes?"),
+      has_property_draft() ? _("Apply property edits and save the design to keep your changes.")
+                           : _("Save the design to keep your changes."),
+      _("Cancel"), [this, continuation](bool confirmed) {
+        if (!confirmed) return;
+        switch (continuation) {
+          case Command::new_document: reset_document(true); break;
+          case Command::new_application: new_application(); break;
+          case Command::open: choose(Chooser::open); break;
+          case Command::import_lua_view: choose_import(ImportLanguage::lua); break;
+          case Command::import_cpp_view: choose_import(ImportLanguage::cpp); break;
+          case Command::close_document: reset_document(false); break;
+          case Command::exit:
+            forget_recovery(true);
+            (void)plainroot_toolkit_window_request_close(window_);
+            break;
+          default: break;
+        }
+      });
+}
+
+void DesignerUi::confirm_discard_action(const char* title, const char* message, const char* cancel,
+                                       std::function<void(bool)> continuation) {
+  if (!window_ || after_discard_) return;
   plainroot_toolkit_dialog_options_v1 options{};
   options.struct_size = sizeof(options);
-  options.title_utf8 = _("Discard unsaved changes?");
+  options.title_utf8 = title;
   options.title_length = text_length(options.title_utf8);
-  options.message_utf8 = _("Save the design to keep your changes.");
+  options.message_utf8 = message;
   options.message_length = text_length(options.message_utf8);
   options.primary_action_utf8 = _("Discard");
   options.primary_action_length = text_length(options.primary_action_utf8);
-  options.secondary_action_utf8 = _("Cancel");
+  options.secondary_action_utf8 = cancel;
   options.secondary_action_length = text_length(options.secondary_action_utf8);
   options.text_direction = text_direction_;
   options.dismiss_on_escape = 1;
@@ -215,10 +240,10 @@ void DesignerUi::confirm_discard(Command continuation) {
   options.dismissed = dialog_closed;
   options.user_data = this;
   discard_confirmed_ = false;
-  after_discard_ = continuation;
+  after_discard_ = std::move(continuation);
   if (plainroot_toolkit_window_show_confirmation_dialog_v1(window_, &options) !=
       PLAINROOT_TOOLKIT_RESULT_OK) {
-    after_discard_ = Command::count;
+    after_discard_ = {};
     status(_("Could not show the unsaved changes dialog."));
   }
 }
@@ -227,29 +252,17 @@ void DesignerUi::discard(void* data, plainroot_toolkit_window*) {
   static_cast<DesignerUi*>(data)->discard_confirmed_ = true;
 }
 
-void DesignerUi::dialog_closed(void* data, plainroot_toolkit_window* window,
+void DesignerUi::dialog_closed(void* data, plainroot_toolkit_window*,
                                plainroot_toolkit_dialog_dismiss_reason_v1) {
   auto& self = *static_cast<DesignerUi*>(data);
-  const auto action = std::exchange(self.after_discard_, Command::count);
-  if (!std::exchange(self.discard_confirmed_, false)) return;
-  switch (action) {
-    case Command::new_document: self.reset_document(true); break;
-    case Command::new_application: self.new_application(); break;
-    case Command::open: self.choose(Chooser::open); break;
-    case Command::import_lua_view: self.choose_import(ImportLanguage::lua); break;
-    case Command::import_cpp_view: self.choose_import(ImportLanguage::cpp); break;
-    case Command::close_document: self.reset_document(false); break;
-    case Command::exit:
-      self.forget_recovery(true);
-      (void)plainroot_toolkit_window_request_close(window);
-      break;
-    default: break;
-  }
+  const auto action = std::exchange(self.after_discard_, {});
+  const bool confirmed = std::exchange(self.discard_confirmed_, false);
+  if (action) action(confirmed);
 }
 
 int DesignerUi::close_requested(void* data, plainroot_toolkit_window*) {
   auto& self = *static_cast<DesignerUi*>(data);
-  if (!self.dirty()) return 1;
+  if (!self.has_unsaved_changes()) return 1;
   self.confirm_discard(Command::exit);
   return 0;
 }

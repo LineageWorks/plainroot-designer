@@ -113,6 +113,18 @@ Escape, and undo at 390×844 in English and German, 768×1024 in Russian and
 Arabic, and 1366×768 in Hebrew.
 [Workflow test](../tests/design_workflow_test.cpp)
 
+Properties identifies the selected widget and holds unapplied values through
+sheet dismissal, Code, and workspace reflow. Selection and application-view
+changes with a draft offer **Keep editing** or **Discard**. An explicit Apply
+commits all changed fields in one undo step. The workflow test checks reflow
+at the three reference sizes, preservation of the saved file during a draft,
+and valid and invalid option and table column edits while switching entries. Staged Wayland
+checks with UI 0.37.2 and Toolkit 0.24.0 exercised the localized confirmation,
+discard, undo, and the close confirmation at 390×844 in English and German,
+768×1024 in Russian and Arabic, and 1366×768 in Hebrew. The Hebrew run also
+exercised application-view switching with a draft.
+[Workflow test](../tests/design_workflow_test.cpp)
+
 Preview and Blueprint name the active responsive branch and its width
 threshold. The outline reveal action focuses a widget in an inactive branch
 for inspection or editing. The workflow test covers nested

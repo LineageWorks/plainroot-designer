@@ -124,6 +124,8 @@ void DesignerUi::refresh_option_fields() {
   (void)plainroot_ui_form_field_set_error_v1(option_label_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(option_value_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(option_route_.group, "", 0);
+  for (const auto* field : {&option_label_, &option_value_, &option_route_, &option_icon_})
+    note_clean_property(*field);
   const auto enable = [&](Command command, bool enabled) {
     (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(command)], enabled);
   };
@@ -141,9 +143,24 @@ void DesignerUi::dropdown_option_selected(void* data, plainroot_ui_widget* widge
     return;
   if (widget == self.initial_option_.input) {
     self.selection_draft_.initial = selected;
-  } else if (widget == self.edit_option_.input) {
+  } else if (widget == self.edit_option_.input && selected != self.edited_option_) {
+    auto draft = self.selection_draft_;
+    auto edited = self.edited_option_;
+    if (!self.read_option_fields(draft, edited)) {
+      (void)plainroot_ui_dropdown_set_value_v1(widget, self.edited_option_);
+      return;
+    }
     self.edited_option_ = selected;
-    self.refresh_option_fields();
+    if (draft == self.selection_draft_) {
+      self.refresh_option_fields();
+    } else {
+      self.selection_draft_ = std::move(draft);
+      if (self.refresh_option_choices())
+        (void)plainroot_ui_widget_accessibility_perform_action_v1(
+            self.edit_option_.input, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+      else
+        self.status(_("Could not update the design view."));
+    }
   }
 }
 

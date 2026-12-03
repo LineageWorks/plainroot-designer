@@ -14,11 +14,13 @@
 #include <plainroot/ui/tree.h>
 
 #include <array>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
 #include <span>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace plainroot::designer {
@@ -52,7 +54,8 @@ class DesignerUi {
     add_app_bar, add_app_bar_action, add_menu_button, add_menu_item, add_menu_separator, add_submenu,
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
     add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
-    move_up, move_down, move_widget, apply_move, remove, duplicate_widget, wrap_widget, apply, export_source,
+    move_up, move_down, move_widget, apply_move, remove, duplicate_widget, wrap_widget, apply,
+    discard_property_edits, export_source,
     show_widget_code, reveal_code_widget,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, reveal_outline, open_palette,
     delete_component, close_sheet,
@@ -94,6 +97,8 @@ class DesignerUi {
     plainroot_ui_widget* group = nullptr;
     plainroot_ui_widget* input = nullptr;
   };
+  using PropertyValue = std::variant<std::string, std::int32_t, bool>;
+  using PropertyValues = std::map<const plainroot_ui_widget*, PropertyValue>;
   struct Insertion {
     NodeId parent = 0;
     NodeId before = 0;
@@ -258,6 +263,12 @@ class DesignerUi {
   const std::vector<NodeSourceRange>& code_ranges() const;
   const ViewInstance* find_instance(NodeId id) const;
   void refresh_inspector();
+  PropertyValues read_property_values() const;
+  void note_clean_property(const Property& field);
+  bool has_property_draft() const;
+  bool finish_property_edit_first();
+  void discard_property_draft();
+  void confirm_property_discard(std::function<void()> continuation);
   void status(std::string_view message);
   bool persist_recovery();
   void forget_recovery(bool discard = false);
@@ -275,7 +286,7 @@ class DesignerUi {
   static int render_drop_marker(void* data, const plainroot_ui_rect_v1* bounds,
       const plainroot_ui_theme_v1* theme, plainroot_render_command_list_v2* commands);
   void add_widget(Command command, Insertion position);
-  void select_node(NodeId id);
+  bool select_node(NodeId id);
   void select_preview_node(NodeId id, bool focus_actions = false);
   void move_node(NodeId id, Insertion position);
   std::optional<Drop> drop_at(float x, float y) const;
@@ -287,8 +298,12 @@ class DesignerUi {
   const Node* selected_node() const;
 
   bool dirty() const;
+  bool has_unsaved_changes() const;
   void reset_document(bool open);
   void confirm_discard(Command continuation);
+  void confirm_discard_action(const char* title, const char* message, const char* cancel,
+                              std::function<void(bool)> continuation);
+  void switch_project_view(std::size_t view);
   void choose_import(ImportLanguage language);
   void choose(Chooser action);
   void save_to(std::string path, bool compare_saved);
@@ -408,6 +423,9 @@ class DesignerUi {
   std::vector<Insertion> move_destinations_;
   plainroot_ui_widget* outlines_ = nullptr;
   plainroot_ui_widget* properties_ = nullptr;
+  plainroot_ui_widget* property_widget_name_ = nullptr;
+  PropertyValues applied_properties_;
+  NodeId property_widget_ = 0;
   plainroot_ui_widget* component_actions_ = nullptr;
   Property caption_;
   Property sample_;
@@ -533,7 +551,7 @@ class DesignerUi {
   bool updating_outline_ = false;
   bool show_lua_ = false;
   bool discard_confirmed_ = false;
-  Command after_discard_ = Command::count;
+  std::function<void(bool)> after_discard_;
   Chooser chooser_ = Chooser::none;
   ImportLanguage import_language_ = ImportLanguage::lua;
   std::string chosen_import_project_;

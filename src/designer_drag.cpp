@@ -31,18 +31,32 @@ NodeId node_for(const std::vector<DesignWidget>& items, const plainroot_ui_widge
 
 }  // namespace
 
-void DesignerUi::select_node(NodeId id) {
-  if (id == selection_) return;
+bool DesignerUi::select_node(NodeId id) {
+  if (id == selection_) return true;
+  if (has_property_draft()) {
+    update_outline_selection();
+    if (blueprint_visible()) (void)plainroot_ui_tree_focus_node_v1(outline_, selection_);
+    confirm_property_discard([this, id] {
+      if (select_node(id) && blueprint_visible())
+        (void)plainroot_ui_tree_focus_node_v1(outline_, id);
+    });
+    return false;
+  }
   selection_ = id;
   update_outline_selection();
   refresh_inspector();
   update_menu_state();
   follow_import_selection(id);
+  return true;
 }
 
 void DesignerUi::select_preview_node(NodeId id, bool focus_actions) {
   if (!find_node(history_.document(), id)) {
     status(_("Edit the source of this component in its partial view."));
+    return;
+  }
+  if (id != selection_ && has_property_draft()) {
+    confirm_property_discard([this, id, focus_actions] { select_preview_node(id, focus_actions); });
     return;
   }
   inspect_origin_ = 0;
@@ -55,6 +69,7 @@ void DesignerUi::select_preview_node(NodeId id, bool focus_actions) {
 }
 
 void DesignerUi::move_node(NodeId id, Insertion position) {
+  if (finish_property_edit_first()) return;
   auto document = history_.document();
   if (plainroot::designer::move_node(document, id, position.parent, position.before) &&
       commit_design(std::move(document))) {
@@ -93,6 +108,7 @@ bool DesignerUi::build_move_panel(plainroot_ui_widget* parent) {
 }
 
 void DesignerUi::show_move_panel() {
+  if (finish_property_edit_first()) return;
   const auto* source = selected_node();
   if (!source || !switch_to_preview()) return;
   const std::string_view caption = _("Move destination");
@@ -143,7 +159,7 @@ void DesignerUi::show_move_panel() {
 }
 
 void DesignerUi::apply_move() {
-  if (sheet_ != Sheet::move) return;
+  if (sheet_ != Sheet::move || finish_property_edit_first()) return;
   std::int32_t value = 0;
   std::uint32_t present = 0;
   if (moving_node_ != selection_ ||
@@ -294,6 +310,7 @@ plainroot_ui_result_v1 DesignerUi::drag_input(void* data, plainroot_ui_widget* w
     case PLAINROOT_UI_EVENT_POINTER_MOVE:
       if (drag.command == Command::count && drag.node == 0) return PLAINROOT_UI_RESULT_OK;
       if (!drag.moving && std::hypot(event->x - drag.x, event->y - drag.y) >= 6.0F) {
+        if (self.finish_property_edit_first()) break;
         drag.moving = true;
         replace_text(self.status_, _("Drop on the outline or preview."));
       }

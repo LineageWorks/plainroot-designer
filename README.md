@@ -16,8 +16,13 @@ reorder siblings. Each move or drop is one undoable edit.
 Select a widget in Preview to reveal **Inspect** and **Delete widget** in a
 floating toolbar. An opened empty design focuses **Add widget**. Adding a
 widget focuses its new outline row when the panel is visible. Press Enter
-there to open the inspector. The saved JSON holds the hierarchy, order, properties, and
-stable IDs. Older flat designs open under a column and save in version 2.
+there to open Properties. **Apply properties** commits the fields as one
+undoable edit. Closing Properties, opening Code, or resizing keeps the draft.
+Before switching to another widget or application view, choose **Keep editing**
+to return to Properties or **Discard** to continue. Use **Discard property
+edits** in Properties to reset its fields. The saved JSON holds the hierarchy,
+order, applied properties, and stable IDs. Older flat designs open under a
+column and save in version 2.
 Sliders and number steppers can share a numeric binding, and required text
 fields carry their own validation messages. Use **Native slot** to reserve a
 named region for a consumer-owned component such as an editor or Canvas.

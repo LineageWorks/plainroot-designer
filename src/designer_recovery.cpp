@@ -159,6 +159,7 @@ void DesignerUi::confirm_recovery_discard() {
 }
 
 void DesignerUi::restore_recovery(std::string_view id) {
+  if (finish_property_edit_first()) return;
   auto lease = recovery_store_->claim(id);
   auto draft = lease ? lease->read() : std::nullopt;
   auto design = draft ? decode_document(draft->contents) : std::nullopt;
@@ -179,6 +180,7 @@ void DesignerUi::restore_recovery(std::string_view id) {
   last_recovery_ = *draft;
   reset_image_previews();
   dismiss_sheet(false);
+  property_widget_ = 0;
   imported_.reset();
   outline_collapsed_.clear();
   document_open_ = true;

@@ -2722,3 +2722,27 @@ msgstr "نقل الأداة…"
 #: src/designer_sheet.cpp:671
 msgid "Move widget"
 msgstr "نقل الأداة"
+
+#: src/designer_inspector.cpp:94
+msgid "Apply or discard the property edits to continue."
+msgstr "طبّق تعديلات الخصائص أو تجاهلها للمتابعة."
+
+#: src/designer_inspector.cpp:103
+msgid "Discard property edits?"
+msgstr "هل تريد تجاهل تعديلات الخصائص؟"
+
+#: src/designer_inspector.cpp:104
+msgid "These edits are still in Properties. Apply them to update the design."
+msgstr "لا تزال هذه التعديلات في لوحة الخصائص. طبّقها لتحديث التصميم."
+
+#: src/designer_inspector.cpp:104
+msgid "Keep editing"
+msgstr "متابعة التحرير"
+
+#: src/designer_files.cpp:204
+msgid "Apply property edits and save the design to keep your changes."
+msgstr "طبّق تعديلات الخصائص واحفظ التصميم للاحتفاظ بتغييراتك."
+
+#: src/designer_sheet.cpp:615
+msgid "Discard property edits"
+msgstr "تجاهل تعديلات الخصائص"
