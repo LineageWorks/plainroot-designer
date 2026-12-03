@@ -53,12 +53,16 @@ def main():
     parser.add_argument("--display", action="store_true", help="require compositor feedback for every sample")
     args = parser.parse_args()
     command = [str(args.designer.resolve()), str(args.design.resolve())]
-    expected_size = tuple(args.size)
+    width, height = args.size
+    if not all(0 < dimension < 2**31 for dimension in (width, height)):
+        parser.error("--size dimensions must fit positive Wayland logical coordinates")
+    expected_size = (width, height)
     environment = {
         **os.environ,
         "LC_ALL": "en_US.UTF-8",
         "LANGUAGE": "",
         "LD_PRELOAD": str(args.probe.resolve()),
+        "PLAINROOT_DESIGNER_MEASURE_SIZE": f"{width}x{height}",
     }
     environment.pop("PLAINROOT_DESIGNER_MEASURE_DISPLAY", None)
     if args.display:

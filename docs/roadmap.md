@@ -601,13 +601,37 @@ PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT=1 just --set locale en debug-session \
 ```
 
 Repeat with `--phone` and `--size 390 844`, then `--tablet` and
-`--size 768 1024`. Use the runner with `--display` in a session that presents
-the window on the reference laptop's display and advertises Wayland
-presentation feedback. The runner stops if a sample has unavailable,
-discarded, or missing feedback, or if the compositor configures a different
-window size or scale. Keep the resulting log with the SDK versions and the
-compositor version when recording the baseline.
+`--size 768 1024` for the nested checks.
+
+For the display baseline, run directly in the reference laptop's Wayland
+session on its physical output at scale 1. Configure its compositor to allow
+`org.plainroot.designer` to open as a floating window at the requested size.
+The probe passes the requested size to Toolkit when creating the window. The
+runner still verifies the size and scale reported by the compositor.
+
+```sh
+(
+    for size in '390 844' '768 1024' '1366 768'; do
+        read -r width height <<< "$size"
+        python3 "$runner" "$designer" "$probe" "$design" \
+            --size "$width" "$height" --display || exit
+    done
+)
+```
+
+Display mode compares the presentation timestamp with the edit start on the
+same clock. It accepts `CLOCK_MONOTONIC` and `CLOCK_MONOTONIC_RAW` and checks
+that the reported time falls between the edit and receipt of the feedback.
+The runner stops if feedback is unavailable, discarded, or missing. Keep the
+resulting log with the SDK versions and compositor version when recording the
+baseline.
 [Edit runner](../tests/startup-profile/run_edits.py)
+
+The direct launch passed at all three reference sizes on a virtual Weston
+15.0.1 output using the raw monotonic clock. Labwc 0.20.3 verified the
+monotonic clock path and a clipped **Apply properties** button at 390×640.
+The probe focused and scrolled to the button before timing the edit. A
+separate injection of a future presentation timestamp stopped the sample.
 
 ## Component catalog acceptance
 

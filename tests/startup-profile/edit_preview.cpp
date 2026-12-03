@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <charconv>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -22,21 +23,28 @@ namespace {
 
 constexpr std::string_view edited_label = "Appearance options";
 
+struct Presentation {
+  plainroot_toolkit_presentation_feedback_v1 feedback;
+  std::int64_t received_ns;
+};
+
 struct Profile {
   plainroot_toolkit_application* application = nullptr;
   plainroot_ui_context* context = nullptr;
   const plainroot_ui_widget* root = nullptr;
   std::int64_t apply_time_ns = 0;
+  std::int64_t raw_apply_time_ns = 0;
   std::uint64_t previous_frame = 0;
   std::uint64_t edited_frame = 0;
   std::atomic<std::int64_t> emitted_ns{0};
   std::atomic<bool> accepted_edit{false};
   std::int64_t emit_duration_ns = 0;
   std::int64_t submit_duration_ns = 0;
-  std::vector<plainroot_toolkit_presentation_feedback_v1> pending_feedback;
+  std::vector<Presentation> pending_feedback;
   bool measure_display = false;
   bool apply_pending = false;
   bool submitted = false;
+  bool finished = false;
   const char* display_failure = nullptr;
 } profile;
 
@@ -48,11 +56,21 @@ void require(bool condition, const char* message) {
   std::exit(1);
 }
 
-plainroot_ui_widget* find_widget(const plainroot_ui_widget* widget, std::string_view name, std::uint32_t role) {
+std::uint32_t window_dimension(std::string_view text) {
+  std::uint32_t value = 0;
+  const char* end = text.data() + text.size();
+  const auto result = std::from_chars(text.data(), end, value);
+  require(result.ec == std::errc{} && result.ptr == end && value > 0 &&
+      value <= std::numeric_limits<std::int32_t>::max(), "read the requested logical window dimension");
+  return value;
+}
+
+plainroot_ui_widget* find_widget(const plainroot_ui_widget* widget, std::string_view name,
+                                std::uint32_t role, bool only_showing = true) {
   plainroot_ui_accessibility_info_v1 info{};
   info.struct_size = sizeof(info);
   if (plainroot_ui_widget_accessibility_v1(widget, &info) == PLAINROOT_UI_RESULT_OK &&
-      info.role == role && (info.state & PLAINROOT_UI_WIDGET_STATE_SHOWING) && info.name_utf8 &&
+      info.role == role && (!only_showing || (info.state & PLAINROOT_UI_WIDGET_STATE_SHOWING)) && info.name_utf8 &&
       std::string_view(info.name_utf8, info.name_length) == name) return const_cast<plainroot_ui_widget*>(widget);
 
   std::size_t count = 0;
@@ -60,7 +78,7 @@ plainroot_ui_widget* find_widget(const plainroot_ui_widget* widget, std::string_
   for (std::size_t index = 0; index < count; ++index) {
     const plainroot_ui_widget* child = nullptr;
     if (plainroot_ui_widget_accessibility_child_at_v1(widget, index, &child) == PLAINROOT_UI_RESULT_OK)
-      if (auto* found = find_widget(child, name, role)) return found;
+      if (auto* found = find_widget(child, name, role, only_showing)) return found;
   }
   return nullptr;
 }
@@ -90,9 +108,9 @@ void layout(plainroot_toolkit_window* window) {
       plainroot_ui_context_layout_v1(profile.context, &bounds) == PLAINROOT_UI_RESULT_OK, "layout the initial workspace");
 }
 
-std::int64_t monotonic_ns() {
+std::int64_t clock_ns(clockid_t clock) {
   timespec now{};
-  require(clock_gettime(CLOCK_MONOTONIC, &now) == 0, "read the measurement clock");
+  require(clock_gettime(clock, &now) == 0, "read the measurement clock");
   return now.tv_sec * 1000000000LL + now.tv_nsec;
 }
 
@@ -117,6 +135,13 @@ void apply_first_edit(void*, plainroot_toolkit_window* window) {
   require(field && plainroot_ui_widget_set_text_v1(field, edited_label.data(), edited_label.size()) ==
       PLAINROOT_UI_RESULT_OK, "set the draft label");
   auto* apply = find_widget(profile.root, "Apply properties", PLAINROOT_UI_WIDGET_BUTTON);
+  if (!apply) {
+    auto* clipped = find_widget(profile.root, "Apply properties", PLAINROOT_UI_WIDGET_BUTTON, false);
+    require(clipped && plainroot_ui_widget_accessibility_perform_action_v1(clipped,
+        PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) == PLAINROOT_UI_RESULT_OK, "scroll Apply properties into view");
+    layout(window);
+    apply = find_widget(profile.root, "Apply properties", PLAINROOT_UI_WIDGET_BUTTON);
+  }
   if (profile.measure_display) {
     if (window_state.flags & PLAINROOT_TOOLKIT_WINDOW_PRESENTATION_FEEDBACK_AVAILABLE) {
       profile.previous_frame = plainroot_toolkit_window_last_frame_sequence_v1(window);
@@ -125,24 +150,28 @@ void apply_first_edit(void*, plainroot_toolkit_window* window) {
     }
   }
   profile.apply_pending = true;
-  profile.apply_time_ns = monotonic_ns();
+  if (profile.measure_display && !profile.display_failure) profile.raw_apply_time_ns = clock_ns(CLOCK_MONOTONIC_RAW);
+  profile.apply_time_ns = clock_ns(CLOCK_MONOTONIC);
   activate(apply, "apply the draft label");
 }
 
-void report_display(const plainroot_toolkit_presentation_feedback_v1& feedback) {
+void report_display(const Presentation& presentation) {
+  const auto& feedback = presentation.feedback;
   std::printf("edit_presentation %llu\n", static_cast<unsigned long long>(feedback.frame_sequence));
   if (feedback.outcome != PLAINROOT_TOOLKIT_PRESENTATION_PRESENTED) {
     std::puts("edit_display discarded");
-  } else if (feedback.clock_id != CLOCK_MONOTONIC) {
+  } else if (!presentation.received_ns) {
     std::puts("edit_display unsupported-clock");
   } else {
+    const auto apply = feedback.clock_id == CLOCK_MONOTONIC_RAW ? profile.raw_apply_time_ns : profile.apply_time_ns;
+    std::printf("edit_display_clock %s\n", feedback.clock_id == CLOCK_MONOTONIC_RAW ? "monotonic-raw" : "monotonic");
     constexpr auto nanoseconds_per_second = 1000000000LL;
     const auto seconds = (static_cast<std::uint64_t>(feedback.seconds_high) << 32) | feedback.seconds_low;
     const auto max_seconds = (std::numeric_limits<std::int64_t>::max() - feedback.nanoseconds) / nanoseconds_per_second;
     if (feedback.nanoseconds < nanoseconds_per_second && seconds <= static_cast<std::uint64_t>(max_seconds)) {
       const auto timestamp = static_cast<std::int64_t>(seconds) * nanoseconds_per_second + feedback.nanoseconds;
-      if (timestamp > profile.apply_time_ns) {
-        std::printf("edit_display %.3f\n", (timestamp - profile.apply_time_ns) / 1000000.0);
+      if (timestamp > apply && timestamp <= presentation.received_ns) {
+        std::printf("edit_display %.3f\n", (timestamp - apply) / 1000000.0);
         return;
       }
     }
@@ -151,27 +180,30 @@ void report_display(const plainroot_toolkit_presentation_feedback_v1& feedback) 
 }
 
 void finish_measurement() {
-  if (!profile.submitted) return;
+  if (!profile.submitted || profile.finished) return;
   if (profile.measure_display) {
     if (profile.display_failure) {
       std::printf("edit_display %s\n", profile.display_failure);
     } else {
       const auto found = std::ranges::find(profile.pending_feedback, profile.edited_frame,
-          &plainroot_toolkit_presentation_feedback_v1::frame_sequence);
+          [](const Presentation& presentation) { return presentation.feedback.frame_sequence; });
       if (found == profile.pending_feedback.end()) return;
       report_display(*found);
     }
     std::fflush(stdout);
   }
+  profile.finished = true;
   plainroot_toolkit_application_quit(profile.application);
 }
 
 void presented_edit(void*, plainroot_toolkit_window*, const plainroot_toolkit_presentation_feedback_v1* feedback) {
-  if (!profile.apply_time_ns || feedback->frame_sequence <= profile.previous_frame ||
+  if (!profile.apply_time_ns || profile.finished || feedback->frame_sequence <= profile.previous_frame ||
       profile.display_failure || (profile.edited_frame && feedback->frame_sequence != profile.edited_frame)) return;
 
   // Wayland can deliver feedback before Toolkit processes the renderer's completion.
-  profile.pending_feedback.push_back(*feedback);
+  const auto clock = feedback->clock_id;
+  const bool supported_clock = clock == CLOCK_MONOTONIC || clock == CLOCK_MONOTONIC_RAW;
+  profile.pending_feedback.push_back({*feedback, supported_clock ? clock_ns(static_cast<clockid_t>(clock)) : 0});
   finish_measurement();
 }
 
@@ -194,6 +226,16 @@ extern "C" plainroot_toolkit_result_v1 plainroot_toolkit_window_create_v1(
   const auto create = reinterpret_cast<decltype(&plainroot_toolkit_window_create_v1)>(
       dlsym(RTLD_NEXT, "plainroot_toolkit_window_create_v1"));
   require(create, "resolve the Toolkit window constructor");
+  plainroot_toolkit_window_options_v1 profile_options{};
+  if (const char* requested = std::getenv("PLAINROOT_DESIGNER_MEASURE_SIZE")) {
+    const std::string_view dimensions(requested);
+    const auto separator = dimensions.find('x');
+    require(separator != std::string_view::npos, "read the requested WIDTHxHEIGHT");
+    profile_options = *options;
+    profile_options.initial_width = window_dimension(dimensions.substr(0, separator));
+    profile_options.initial_height = window_dimension(dimensions.substr(separator + 1));
+    options = &profile_options;
+  }
   const auto result = create(application, options, close_requested, user_data, window, error, capacity);
   if (result != PLAINROOT_TOOLKIT_RESULT_OK) return result;
   profile.application = application;
@@ -214,7 +256,7 @@ extern "C" plainroot_ui_result_v1 plainroot_ui_context_emit_v2(
   require(emit, "resolve UI frame emission");
   const auto result = emit(context, commands, flags);
   if (context == profile.context && profile.apply_pending && result == PLAINROOT_UI_RESULT_OK) {
-    const auto emitted = monotonic_ns();
+    const auto emitted = clock_ns(CLOCK_MONOTONIC);
     const auto* rendered = find_widget(profile.root, "Rendered design", PLAINROOT_UI_WIDGET_SCROLL_AREA);
     require(find_widget(rendered, edited_label, PLAINROOT_UI_WIDGET_LABEL), "find the edited label in Preview");
     require(contains_edit(commands), "find the edited label in the emitted commands");
@@ -244,7 +286,7 @@ extern "C" int plainroot_gfx_vulkan_renderer_render_frame_with_result_v1(
   const bool edited = std::exchange(rendering_edit, false);
   const int result = render(renderer, frame, error, capacity);
   if (edited && result && (frame->flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_PRESENTED)) {
-    const auto accepted = monotonic_ns();
+    const auto accepted = clock_ns(CLOCK_MONOTONIC);
     const auto emitted = profile.emitted_ns.exchange(0, std::memory_order_acq_rel);
     profile.submit_duration_ns = profile.emit_duration_ns + accepted - emitted;
     if (profile.measure_display) profile.accepted_edit.store(true, std::memory_order_release);
