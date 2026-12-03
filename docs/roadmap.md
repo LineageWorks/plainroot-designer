@@ -75,6 +75,27 @@ and Toolkit 0.24.0, installed checks repeated those edits in English and Hebrew
 at 1366×768, German at 390×844, and Russian and Arabic at 768×1024. All five
 saved projects matched byte for byte. [Workflow test](../tests/design_workflow_test.cpp)
 
+The staged C++ and Lua hosts each replayed F1, Ctrl+D in the window,
+Ctrl+D in the dialog, and copy and paste in a focused text field. The modal
+binding took precedence in the dialog. The window binding still ran after
+Toolkit rejected a conflicting replacement. Copy and paste operated on the
+draft while a matching window shortcut stayed idle. The two hosts passed in
+all five locales with wtype 0.4 and the staged SDK above.
+
+To repeat the keyboard check, build the application fixture with Lua enabled
+and run it in a private compositor that supports the virtual keyboard
+protocol. From the Desktop workspace, set `fixture_dir` to the Designer Meson
+build, `design` to the fixture's `tests/application.json`, and `wtype_bin` to
+the absolute path of wtype.
+
+```sh
+PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT=1 \
+  just --set locale en debug-session --existing-only --daemons none \
+  --agent-project plainroot-designer --laptop -- env \
+  PLAINROOT_DESIGNER_WINDOW_FIXTURE=1 PLAINROOT_DESIGNER_WTYPE="$wtype_bin" \
+  "$fixture_dir/designer-application-test" "$design" "$fixture_dir/application.lua"
+```
+
 Application settings stores the About title, logo resource ID, and ordered
 credits in the version 3 project format. Versions 1 and 2 still open. The
 generated C++ descriptor and Lua host data supply the localized dialog

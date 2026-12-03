@@ -9,16 +9,37 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <thread>
 #include <vector>
 
+extern char** environ;
+
 namespace {
+
+struct KeyboardReplay;
 
 struct Operations {
   plainroot_ui_context* context;
   plainroot_ui_widget* dialog;
   const FixtureAbout* about;
+  KeyboardReplay* replay = nullptr;
   bool passed = false;
   bool chooser_cancelled = false;
+};
+
+struct KeyboardReplay {
+  const char* executable;
+  plainroot_toolkit_application* application;
+  plainroot_ui_widget* dialog;
+  plainroot_toolkit_window* window = nullptr;
+  plainroot_ui_widget* field = nullptr;
+  std::vector<std::string> commands;
+  std::string original;
+  std::jthread sender;
+  bool passed = false;
+  bool input_sent = false;
 };
 
 bool has_modal(plainroot_ui_context* context) {
@@ -119,8 +140,67 @@ bool present(Operations& state, plainroot_toolkit_window* window) {
   return true;
 }
 
+void shortcut_invoked(void* data, plainroot_toolkit_application*, plainroot_toolkit_window* window, const char* command) {
+  auto* replay = static_cast<KeyboardReplay*>(data);
+  if (!replay) return;
+  replay->commands.emplace_back(command);
+  const std::string_view id(command);
+  if (id == "dialog.details") {
+    plainroot_toolkit_sheet_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.dismiss_on_escape = 1;
+    (void)plainroot_toolkit_window_show_side_sheet_v1(window, replay->dialog, &options);
+  } else if (id == "dialog.close") {
+    (void)plainroot_toolkit_window_dismiss_sheet_v1(window);
+  }
+}
+
+void finish_keyboard_replay(void* data) {
+  auto& replay = *static_cast<KeyboardReplay*>(data);
+  const char* text = nullptr;
+  std::uint32_t size = 0;
+  const bool clipboard = plainroot_ui_text_field_get_text_v1(replay.field, &text, &size) == PLAINROOT_UI_RESULT_OK &&
+      text && std::string_view(text, size) == replay.original + replay.original;
+  const bool scopes = replay.commands == std::vector<std::string>{"application.about", "dialog.details", "dialog.close"};
+  replay.passed = replay.input_sent && scopes && clipboard;
+  if (replay.passed) {
+    std::cout << "Application, window, and modal shortcuts and editable clipboard dispatch passed\n";
+  } else {
+    std::cerr << "Keyboard replay failed (input=" << replay.input_sent << ", scopes=" << scopes
+              << ", clipboard=" << clipboard << ")\n";
+  }
+  (void)plainroot_toolkit_window_request_close(replay.window);
+}
+
+bool replay_shortcuts(KeyboardReplay& replay, plainroot_ui_context* context, plainroot_toolkit_window* window) {
+  const plainroot_ui_widget* surface = nullptr;
+  const char* text = nullptr;
+  std::uint32_t size = 0;
+  if (plainroot_ui_context_accessible_surface_v1(context, 0, &surface) != PLAINROOT_UI_RESULT_OK) return false;
+  const auto name = plainroot_i18n_pgettext_v1("plainroot-designer-fixture", "Designer widget 1", "Draft name");
+  replay.field = const_cast<plainroot_ui_widget*>(fixture::named(surface, name, PLAINROOT_UI_WIDGET_TEXT_FIELD));
+  if (!replay.field || !fixture::activate(surface, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_TEXT_FIELD) ||
+      plainroot_ui_text_field_get_text_v1(replay.field, &text, &size) != PLAINROOT_UI_RESULT_OK || !text || !size)
+    return false;
+  replay.original.assign(text, size);
+  if (plainroot_ui_widget_accessible_select_text_v1(replay.field, 0, size) != PLAINROOT_UI_RESULT_OK) return false;
+  replay.window = window;
+  replay.sender = std::jthread([&replay] {
+    const char* keys[] = {replay.executable, "-s", "350", "-k", "F1", "-s", "150",
+        "-M", "ctrl", "-k", "d", "-m", "ctrl", "-s", "300", "-M", "ctrl", "-k", "d", "-m", "ctrl", "-s", "400",
+        "-M", "ctrl", "-k", "c", "-m", "ctrl", "-s", "150", "-k", "End", "-M", "ctrl", "-k", "v", "-m", "ctrl",
+        "-s", "250", nullptr};
+    pid_t child = 0;
+    int status = -1;
+    replay.input_sent = posix_spawn(&child, replay.executable, nullptr, nullptr, const_cast<char* const*>(keys), environ) == 0 &&
+        waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    (void)plainroot_toolkit_application_post_v1(replay.application, finish_keyboard_replay, &replay, nullptr);
+  });
+  return true;
+}
+
 bool register_shortcuts(plainroot_toolkit_application* application, plainroot_toolkit_window* window,
-                        const std::vector<FixtureShortcut>& shortcuts) {
+                        const std::vector<FixtureShortcut>& shortcuts, KeyboardReplay* replay) {
   std::array<std::vector<plainroot_toolkit_shortcut_v1>, 3> scopes;
   for (const auto& shortcut : shortcuts) {
     const auto scope = shortcut.scope == "application" ? 0 : shortcut.scope == "window" ? 1 : 2;
@@ -128,17 +208,34 @@ bool register_shortcuts(plainroot_toolkit_application* application, plainroot_to
     entry.struct_size = sizeof(entry);
     entry.action_id = shortcut.command.data();
     entry.description = shortcut.command.data();
-    entry.callback = [](void*, plainroot_toolkit_application*, plainroot_toolkit_window*, const char*) {};
+    entry.callback = shortcut_invoked;
+    entry.user_data = replay;
     if (plainroot_toolkit_shortcut_parse_v1(shortcut.chord.data(), &entry.key, &entry.modifiers) !=
         PLAINROOT_TOOLKIT_RESULT_OK) return false;
     scopes[scope].push_back(entry);
   }
-  return plainroot_toolkit_application_set_shortcuts_v1(application, scopes[0].data(), scopes[0].size()) ==
-          PLAINROOT_TOOLKIT_RESULT_OK &&
-      plainroot_toolkit_window_set_shortcuts_v1(window, scopes[1].data(), scopes[1].size()) ==
-          PLAINROOT_TOOLKIT_RESULT_OK &&
-      plainroot_toolkit_window_set_modal_shortcuts_v1(window, scopes[2].data(), scopes[2].size()) ==
-          PLAINROOT_TOOLKIT_RESULT_OK;
+  if (replay) {
+    plainroot_toolkit_shortcut_v1 fallback{};
+    fallback.struct_size = sizeof(fallback);
+    fallback.action_id = "window.copy_fallback";
+    fallback.key = 'c';
+    fallback.modifiers = PLAINROOT_TOOLKIT_SHORTCUT_CONTROL;
+    fallback.callback = shortcut_invoked;
+    fallback.user_data = replay;
+    scopes[1].push_back(fallback);
+  }
+  if (plainroot_toolkit_application_set_shortcuts_v1(application, scopes[0].data(), scopes[0].size()) !=
+          PLAINROOT_TOOLKIT_RESULT_OK ||
+      plainroot_toolkit_window_set_shortcuts_v1(window, scopes[1].data(), scopes[1].size()) != PLAINROOT_TOOLKIT_RESULT_OK ||
+      plainroot_toolkit_window_set_modal_shortcuts_v1(window, scopes[2].data(), scopes[2].size()) != PLAINROOT_TOOLKIT_RESULT_OK)
+    return false;
+  if (!replay) return true;
+  auto invalid = scopes[1];
+  auto conflict = invalid.front();
+  conflict.action_id = "window.conflicting_default";
+  invalid.push_back(conflict);
+  return plainroot_toolkit_window_set_shortcuts_v1(window, invalid.data(), invalid.size()) ==
+      PLAINROOT_TOOLKIT_RESULT_SHORTCUT_CONFLICT;
 }
 
 }  // namespace
@@ -159,6 +256,11 @@ bool run_application_window_fixture(plainroot_ui_context* context,
     std::cerr << error.data() << '\n';
     return false;
   }
+  KeyboardReplay replay{};
+  replay.executable = std::getenv("PLAINROOT_DESIGNER_WTYPE");
+  replay.application = application.get();
+  replay.dialog = dialog;
+  if (replay.executable && replay.executable[0]) state.replay = &replay;
 
   plainroot_toolkit_about_info_v1 about{};
   about.struct_size = sizeof(about);
@@ -199,18 +301,20 @@ bool run_application_window_fixture(plainroot_ui_context* context,
   const auto first_frame = [](void* data, plainroot_toolkit_window* window) {
     auto& state = *static_cast<Operations*>(data);
     state.passed = present(state, window);
+    if (state.passed && state.replay && replay_shortcuts(*state.replay, state.context, window)) return;
     (void)plainroot_toolkit_window_request_close(window);
   };
-  const bool ready = register_shortcuts(application.get(), window, fixture.shortcuts) &&
+  const bool ready = register_shortcuts(application.get(), window, fixture.shortcuts, state.replay) &&
       plainroot_toolkit_navigation_host_set_adaptive_v1(navigation, &adaptive) == PLAINROOT_TOOLKIT_RESULT_OK &&
       plainroot_toolkit_navigation_host_attach_window_v1(navigation, window) == PLAINROOT_TOOLKIT_RESULT_OK &&
       plainroot_toolkit_window_set_first_frame_callback_v1(window, first_frame, &state) ==
           PLAINROOT_TOOLKIT_RESULT_OK;
   const bool ran = ready && plainroot_toolkit_application_run_v1(application.get(), error.data(), error.size()) ==
                              PLAINROOT_TOOLKIT_RESULT_OK;
+  if (replay.sender.joinable()) replay.sender.join();
   const auto destroyed = plainroot_toolkit_window_destroy(window);
   if (!ran && error[0]) std::cerr << error.data() << '\n';
-  const bool passed = ran && destroyed == PLAINROOT_TOOLKIT_RESULT_OK && state.passed;
+  const bool passed = ran && destroyed == PLAINROOT_TOOLKIT_RESULT_OK && state.passed && (!state.replay || replay.passed);
   if (passed) std::cout << "About, generated dialog, shortcut registration and chooser cancellation passed\n";
   return passed;
 }
