@@ -29,7 +29,7 @@ int DesignerUi::render_measurements(void* data, const plainroot_ui_rect_v1* boun
   if (plainroot_ui_widget_bounds_v1(item->widget, &rect) != PLAINROOT_UI_RESULT_OK ||
       rect.width <= 0 || rect.height <= 0) return clear_measurement();
   std::array<char, 80> text{};
-  const int length = std::snprintf(text.data(), text.size(), "%.0f × %.0f", rect.width, rect.height);
+  const int length = std::snprintf(text.data(), text.size(), _("%.0f × %.0f px"), rect.width, rect.height);
   if (length <= 0 || static_cast<std::size_t>(length) >= text.size()) return 0;
   if (self.measurement_description_ != text.data()) {
     if (plainroot_ui_widget_set_accessible_description_v1(self.measurement_widget_, text.data(), length) !=

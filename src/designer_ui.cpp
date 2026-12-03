@@ -143,7 +143,7 @@ void DesignerUi::outlines_changed(void* data, plainroot_ui_widget* widget) {
   std::uint32_t selected = 0;
   if (plainroot_ui_chip_get_selected_v1(widget, &selected) != PLAINROOT_UI_RESULT_OK) return;
   self.cancel_drag();
-  self.preview_.set_show_outlines(selected != 0 || self.workspace_view_ == WorkspaceView::blueprint);
+  self.preview_.set_show_outlines(selected != 0);
 }
 
 void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
@@ -158,10 +158,15 @@ void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
   self.workspace_view_ = view;
   self.cancel_drag();
   const bool blueprint = view == WorkspaceView::blueprint;
+  constexpr std::string_view preview_style = "preview-page";
+  constexpr std::string_view blueprint_style = "preview-page blueprint-layout";
+  const auto page_style = blueprint ? blueprint_style : preview_style;
+  (void)plainroot_ui_widget_set_style_classes_v1(self.preview_page_, page_style.data(), text_length(page_style));
+  const std::string_view description = blueprint ? _("Blueprint canvas") : "";
+  (void)plainroot_ui_widget_set_accessible_description_v1(self.stage_, description.data(), text_length(description));
+  (void)plainroot_ui_widget_set_render_callback_v1(self.stage_, blueprint ? render_blueprint : nullptr, &self);
   (void)plainroot_ui_widget_set_visible_v1(self.blueprint_outline_, blueprint);
-  std::uint32_t outlines = 0;
-  (void)plainroot_ui_chip_get_selected_v1(self.outlines_, &outlines);
-  self.preview_.set_show_outlines(blueprint || outlines != 0);
+  self.preview_.set_blueprint(blueprint);
   if (entered_code) {
     self.close_viewport_menus();
     self.dismiss_sheet(false);
@@ -1158,6 +1163,7 @@ void DesignerUi::run(Command command) {
     case Command::close_sheet: dismiss_sheet(); break;
     case Command::show_problems: show_sheet(Sheet::problems); break;
     case Command::export_source: choose(show_lua_ ? Chooser::lua : Chooser::cpp); break;
+    case Command::export_blueprint: export_blueprint(); break;
     case Command::copy_code: copy_generated_code(); break;
     case Command::compare_code: choose(show_lua_ ? Chooser::compare_lua : Chooser::compare_cpp); break;
     case Command::close_code_review: close_code_review(); break;

@@ -198,14 +198,20 @@ std::optional<DesignerUi::Drop> DesignerUi::drop_at(float x, float y) const {
     region = stage_;
   }
   if (!items) return std::nullopt;
+  const bool schematic = !in_outline && blueprint_visible();
+  const auto schematic_hits = schematic ? blueprint_widgets_at(x, y) : std::vector<NodeId>{};
 
   const auto& document = history_.document();
   for (const auto& item : *items | std::views::reverse) {
     if (!contains(item.widget, x, y)) continue;
-    plainroot_ui_accessibility_info_v1 info{};
-    info.struct_size = sizeof(info);
-    if (plainroot_ui_widget_accessibility_v1(item.widget, &info) != PLAINROOT_UI_RESULT_OK ||
-        !(info.state & PLAINROOT_UI_WIDGET_STATE_SHOWING)) continue;
+    if (schematic) {
+      if (!std::ranges::contains(schematic_hits, item.id)) continue;
+    } else {
+      plainroot_ui_accessibility_info_v1 info{};
+      info.struct_size = sizeof(info);
+      if (plainroot_ui_widget_accessibility_v1(item.widget, &info) != PLAINROOT_UI_RESULT_OK ||
+          !(info.state & PLAINROOT_UI_WIDGET_STATE_SHOWING)) continue;
+    }
     const auto* node = find_node(document, item.id);
     if (!node) continue;
     const auto rectangle = bounds(item.widget);

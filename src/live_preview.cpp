@@ -17,14 +17,21 @@
 namespace plainroot::designer {
 namespace {
 
-bool set_preview_tooltip(plainroot_ui_widget* widget, const TooltipProperties& tooltip) {
+bool set_preview_tooltip(plainroot_ui_widget* widget, const TooltipProperties& tooltip, bool blueprint) {
   if (!widget) return false;
   if (tooltip.text.empty()) return true;
+  if (blueprint) {
+    const auto& description = tooltip.supporting_text.empty() ? tooltip.text : tooltip.supporting_text;
+    return plainroot_ui_widget_set_tooltip_v1(widget, nullptr, 0) == PLAINROOT_UI_RESULT_OK &&
+        plainroot_ui_widget_set_accessible_description_v1(widget, description.data(), text_length(description)) ==
+            PLAINROOT_UI_RESULT_OK;
+  }
   const auto result = tooltip.supporting_text.empty()
       ? plainroot_ui_widget_set_tooltip_v1(widget, tooltip.text.data(), text_length(tooltip.text))
       : plainroot_ui_widget_set_rich_tooltip_v1(widget, tooltip.text.data(), text_length(tooltip.text),
             tooltip.supporting_text.data(), text_length(tooltip.supporting_text));
-  return result == PLAINROOT_UI_RESULT_OK;
+  return result == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_accessible_description_v1(widget, "", 0) == PLAINROOT_UI_RESULT_OK;
 }
 
 plainroot_ui_widget* preview_text_input(plainroot_ui_context* context, const Node& node) {
@@ -424,6 +431,12 @@ void LivePreview::set_show_outlines(bool show) {
   for (const auto& item : items_) style_frame(item);
 }
 
+void LivePreview::set_blueprint(bool blueprint) {
+  if (blueprint_ == blueprint) return;
+  blueprint_ = blueprint;
+  for (const auto& item : items_) (void)set_preview_tooltip(item.widget, item.tooltip, blueprint_);
+}
+
 void LivePreview::set_selection(NodeId id) {
   const auto previous = std::exchange(selected_, id);
   reveal_selection();
@@ -515,11 +528,12 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
            plainroot_ui_widget_set_flex_v1(body, 1) != PLAINROOT_UI_RESULT_OK))
         return false;
     }
-    if (!name_widget(frame.get(), node->label) || !set_preview_tooltip(frame.get(), node->tooltip) ||
+    if (!name_widget(frame.get(), node->label) || !set_preview_tooltip(frame.get(), node->tooltip, blueprint_) ||
         plainroot_ui_widget_set_input_callbacks_v1(frame.get(), input_, nullptr, nullptr, owner_) !=
             PLAINROOT_UI_RESULT_OK)
       return false;
     items.push_back({node->id, frame.get(), node->parent, node->kind, node->header_action, node->expanded});
+    items.back().tooltip = node->tooltip;
     style_frame(items.back());
     if (layout) {
       const auto children = children_of(document, node->id);

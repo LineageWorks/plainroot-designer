@@ -107,8 +107,9 @@ action**. **Initially expanded** sets the default for the generated views.
 Selecting a body widget in the outline opens it temporarily in Preview.
 
 Use **Preview**, **Blueprint**, and **Code** at the end of the workspace
-toolbar. Preview shows the rendered layout. Blueprint outlines the widgets
-and shows the selected widget's width and height in logical units. Its
+toolbar. Preview shows the rendered layout. Blueprint shows the same layout
+as a monochrome schematic. It measures the gaps between widgets and the
+selected widget's width and height in pixels, independent of zoom. The
 hierarchy lets you expand and collapse containers, select and inspect widgets,
 and reorder or remove widgets. The path above the outline shows the selected
 widget's ancestors. Code shows the selectable C++ and Lua output with syntax
@@ -143,6 +144,11 @@ while keeping the current viewport height. If the selected widget is in an
 inactive branch, **Reveal hidden widget in outline** focuses its Blueprint row
 so you can inspect or edit it.
 
+In Preview or Blueprint, choose **File → Export Blueprint as PNG…** to save the active view as an image.
+The PNG uses the current viewport dimensions at one image pixel per layout
+pixel. It includes the schematic and spacing measurements. The Designer
+panels, selection highlight, and editor zoom are excluded.
+
 Designer records applied edits to unsaved designs and applications in private
 recovery drafts under `$XDG_STATE_HOME/plainroot/designer/recovery`. If
 `XDG_STATE_HOME` is unset, it uses `~/.local/state`. A launch without a file
@@ -175,7 +181,7 @@ both exporters support.
 Configure with `plainroot-toolkit` 0.22.21, `plainroot-ui` 0.37.2, and
 `plainroot-image` 0.5.0 or later. The build also requires `plainroot-source`
 0.1.2 or later, `plainroot-core`, `plainroot-i18n`, `glib-2.0`, and
-`nlohmann_json` through `pkg-config`. The optional
+`nlohmann_json` and Cairo through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests
 also load exported Lua in a native host when `plainroot-toolkit-lua` 0.9.28 or
 later is installed. Use `-Dlua_export_tests=enabled` to require the adapter.

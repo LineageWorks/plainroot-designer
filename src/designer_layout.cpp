@@ -79,6 +79,7 @@ bool DesignerUi::build() {
   constexpr std::string_view styles = R"css(
 .app-menu { color: var(--plainroot-color-on-surface); }
 .preview-page { border-color: var(--plainroot-color-outline-variant); border-width: 1px; }
+.blueprint-layout { opacity: 0; }
 .widget-outline { border-color: var(--plainroot-color-outline); border-width: 1px; }
 .widget-selected { border-color: var(--plainroot-color-primary); border-width: 1px; }
 .side-sheet { border-color: var(--plainroot-color-outline-variant); border-width: 1px; }
@@ -286,6 +287,7 @@ void DesignerUi::update_workspace_views() {
     }
   }
   const bool show_preview = preview_visible();
+  (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::export_blueprint)], show_preview);
   (void)plainroot_ui_widget_set_visible_v1(single_pane_, !split_active_);
   (void)plainroot_ui_widget_set_visible_v1(split_pane_, split_active_);
   (void)plainroot_ui_widget_set_visible_v1(preview_pane_, show_preview);

@@ -15,6 +15,7 @@ struct DesignWidget {
   NodeId header_action = 0;
   bool expanded = false;
   plainroot_ui_widget* menu_details = nullptr;
+  TooltipProperties tooltip{};
 };
 
 class LivePreview {
@@ -33,6 +34,7 @@ class LivePreview {
   void set_viewport_size(unsigned width, unsigned height);
   void set_selection(NodeId id);
   void set_show_outlines(bool show);
+  void set_blueprint(bool blueprint);
   const std::vector<DesignWidget>& items() const { return items_; }
   std::optional<ResponsiveState> responsive_state() const;
   bool set_image_sample(plainroot_toolkit_window* window, std::string key, const std::string& path);
@@ -73,6 +75,7 @@ class LivePreview {
   plainroot_ui_widget_input_fn input_ = nullptr;
   void* owner_ = nullptr;
   bool show_outlines_ = false;
+  bool blueprint_ = false;
   std::vector<DesignWidget> items_;
   std::vector<ResponsiveBranch> branches_;
   unsigned viewport_width_ = 390;

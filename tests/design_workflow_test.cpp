@@ -955,7 +955,7 @@ int main(int argc, char** argv) {
                                                  PLAINROOT_UI_WIDGET_CONTAINER);
   const auto blueprint_bounds = widget_bounds(blueprint_widget);
   std::array<char, 80> expected_size{};
-  std::snprintf(expected_size.data(), expected_size.size(), "%.0f × %.0f",
+  std::snprintf(expected_size.data(), expected_size.size(), "%.0f × %.0f px",
                 blueprint_bounds.width, blueprint_bounds.height);
   std::unique_ptr<plainroot_render_command_list_v2, decltype(&plainroot_render_command_list_v2_destroy)>
       blueprint_commands(plainroot_render_command_list_v2_create(), plainroot_render_command_list_v2_destroy);
@@ -1339,6 +1339,30 @@ int main(int argc, char** argv) {
     std::cerr << "The example must generate the same code as the original Settings fixture\n";
     return 1;
   }
+  const auto blueprint_text = [&](std::string_view expected) {
+    using Commands = std::unique_ptr<plainroot_render_command_list_v2, decltype(&plainroot_render_command_list_v2_destroy)>;
+    Commands commands(plainroot_render_command_list_v2_create(), plainroot_render_command_list_v2_destroy);
+    if (!commands || !fixture::layout(context.get(), 1366, 768) ||
+        plainroot_ui_context_emit_v1(context.get(), commands.get()) != PLAINROOT_UI_RESULT_OK)
+      return false;
+    const auto viewport = visual_bounds(fixture::named(root, "Preview viewport"));
+    for (std::size_t index = 0; index < plainroot_render_command_list_v2_count(commands.get()); ++index) {
+      plainroot_render_command_v2 command{};
+      command.struct_size = sizeof(command);
+      command.base.struct_size = sizeof(command.base);
+      if (!plainroot_render_command_list_v2_get(commands.get(), index, &command) || !command.layout) continue;
+      const char* text = plainroot_render_text_layout_utf8(command.layout, nullptr);
+      if (text && expected == text && command.base.y >= viewport.y &&
+          command.base.y < viewport.y + viewport.height) return true;
+    }
+    return false;
+  };
+  if (!blueprint_text("Appearance") || !act("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      !blueprint_text("12 px") || blueprint_text("Appearance") ||
+      !act("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) || !blueprint_text("Appearance")) {
+    std::cerr << "Blueprint must draw the measured gap with its native Preview paint hidden\n";
+    return 1;
+  }
   const auto nested_path = (temporary.path / "nested.json").string();
   if (write_design_file(nested_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(nested_path);
@@ -1366,7 +1390,11 @@ int main(int argc, char** argv) {
   }
   const auto updated_bytes = read_design_file(nested_path);
   const auto updated = updated_bytes ? decode_document(*updated_bytes) : std::nullopt;
-  if (!updated || updated->nodes.front().spacing != 24 || !undo() || !save()) return 1;
+  if (!updated || updated->nodes.front().spacing != 24 ||
+      !act("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) || !blueprint_text("24 px") || !undo() || !save()) {
+    std::cerr << "Blueprint must measure the updated gap between widgets in a row\n";
+    return 1;
+  }
   const auto undo_bytes = read_design_file(nested_path);
   if (!undo_bytes || decode_document(*undo_bytes) != nested) return 1;
 

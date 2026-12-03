@@ -57,7 +57,7 @@ class DesignerUi {
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
     add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
     move_up, move_down, move_widget, apply_move, remove, duplicate_widget, wrap_widget, apply,
-    discard_property_edits, export_source,
+    discard_property_edits, export_source, export_blueprint,
     show_widget_code, reveal_code_widget, copy_code, compare_code, close_code_review, replace_code,
     apply_viewport, rotate_viewport, preview_below_breakpoint, preview_at_breakpoint, view_settings,
     inspect, inspect_outline, reveal_outline, open_palette,
@@ -79,7 +79,7 @@ class DesignerUi {
   };
   enum class Chooser {
     none, open, save, cpp, lua, compare_cpp, compare_lua, application, import_project, import_view, import_copy,
-    import_code, image_preview
+    import_code, image_preview, blueprint_png
   };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, blueprint, code };
@@ -328,6 +328,10 @@ class DesignerUi {
   bool build_viewport(plainroot_ui_widget* parent);
   void close_viewport_menus();
   void update_viewport();
+  void export_blueprint();
+  std::vector<NodeId> blueprint_widgets_at(float x, float y) const;
+  static int render_blueprint(void* data, const plainroot_ui_rect_v1* bounds,
+      const plainroot_ui_theme_v1* theme, plainroot_render_command_list_v2* commands);
   void update_responsive_indicator();
   std::pair<unsigned, unsigned> viewport_size() const;
   void apply_viewport();
@@ -716,6 +720,7 @@ class DesignerUi {
   bool discard_confirmed_ = false;
   std::function<void(bool)> after_discard_;
   Chooser chooser_ = Chooser::none;
+  std::vector<std::byte> pending_blueprint_png_;
   ImportLanguage import_language_ = ImportLanguage::lua;
   std::string chosen_import_project_;
 };

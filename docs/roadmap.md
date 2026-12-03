@@ -232,6 +232,17 @@ outline. The shared UI layout test checks row selection and captured pointer
 gestures after scrolling in both text directions.
 [Workflow test](../tests/design_workflow_test.cpp) · [UI layout test](https://github.com/LineageWorks/plainroot-ui/blob/main/tests/layout_containers_test.cpp)
 
+Blueprint draws a monochrome schematic with measurements in `px` from the
+live layout. Its guides measure horizontal and vertical gaps between adjacent
+widgets. Selection and dragging still use the current layout and visible
+branches. File can export the schematic as a PNG at the viewport dimensions.
+The workflow test checks a 12 px vertical gap, an edited 24 px horizontal
+gap, and the return to themed Preview. Installed checks at all three
+reference window sizes canceled and completed the save chooser in all five
+locales. At each size the 390×844 Settings PNG was identical before and
+after applying Fit to window. Rotating the viewport produced an 844×390 PNG.
+[Workflow test](../tests/design_workflow_test.cpp)
+
 Valid drop targets show an edge before or after a widget or a frame around a
 container. **Edit → Move widget…** offers the validated destinations by
 keyboard. The workflow test checks all three markers, rejection of an invalid

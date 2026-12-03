@@ -3327,3 +3327,38 @@ msgstr ""
 #: src/designer_viewport.cpp:89
 msgid "At breakpoint"
 msgstr ""
+
+#: src/designer_menu.cpp:38
+msgid "Export Blueprint as PNG…"
+msgstr ""
+
+#: src/designer_ui.cpp:165
+msgid "Blueprint canvas"
+msgstr ""
+
+#: src/designer_files.cpp:237
+msgid "Choose a filename ending in .png."
+msgstr ""
+
+#: src/designer_files.cpp:243
+msgid "Blueprint image exported."
+msgstr ""
+
+#: src/designer_blueprint.cpp:307
+msgid "Could not export the Blueprint image."
+msgstr ""
+
+#: src/designer_viewport.cpp:32
+#, c-format
+msgid "%.0f × %.0f px"
+msgstr ""
+
+#: src/designer_blueprint.cpp:124
+#, c-format
+msgid "%.0f px"
+msgstr ""
+
+#: src/designer_blueprint.cpp:126
+#, c-format
+msgid "%.1f px"
+msgstr ""

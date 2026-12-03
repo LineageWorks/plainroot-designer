@@ -5,6 +5,9 @@
 #include "export_messages.hpp"
 #include "settings_example.hpp"
 
+#include <plainroot/core/filesystem.hpp>
+#include <glib.h>
+
 #include <filesystem>
 #include <utility>
 
@@ -163,6 +166,8 @@ void DesignerUi::choose(Chooser action) {
   const std::string_view cpp_filter = _("C++ source and headers");
   const plainroot_toolkit_file_chooser_filter_v1 cpp{
       sizeof(cpp), cpp_filter.data(), text_length(cpp_filter), cpp_patterns, std::size(cpp_patterns)};
+  const char* png_patterns[]{"*.png"};
+  const plainroot_toolkit_file_chooser_filter_v1 png{sizeof(png), "PNG", 3, png_patterns, std::size(png_patterns)};
   if (action == Chooser::application || action == Chooser::import_project ||
       action == Chooser::import_copy || action == Chooser::import_code) {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER;
@@ -184,10 +189,15 @@ void DesignerUi::choose(Chooser action) {
     }
   } else {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE;
-    options.title_utf8 = action == Chooser::save ? _("Save design") : _("Export generated code");
+    options.title_utf8 = action == Chooser::save ? _("Save design")
+        : action == Chooser::blueprint_png ? _("Export Blueprint as PNG…") : _("Export generated code");
     options.suggested_name_utf8 = action == Chooser::save ? "design.json"
-                                 : action == Chooser::lua ? "view.ui.lua" : "view.hpp";
+        : action == Chooser::blueprint_png ? "blueprint.png" : action == Chooser::lua ? "view.ui.lua" : "view.hpp";
     options.suggested_name_length = text_length(options.suggested_name_utf8);
+    if (action == Chooser::blueprint_png) {
+      options.filters = &png;
+      options.filter_count = 1;
+    }
   }
   options.title_length = text_length(options.title_utf8);
   chooser_ = action;
@@ -203,6 +213,8 @@ void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
     const plainroot_toolkit_file_selection_v1* choices, std::uint32_t count, const char*) {
   auto& self = *static_cast<DesignerUi*>(data);
   const auto action = std::exchange(self.chooser_, Chooser::none);
+  const auto blueprint = action == Chooser::blueprint_png
+      ? std::exchange(self.pending_blueprint_png_, {}) : std::vector<std::byte>{};
   const auto project = action == Chooser::import_view ?
       std::exchange(self.chosen_import_project_, {}) : std::string{};
   if (result == PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED) {
@@ -219,6 +231,18 @@ void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
   switch (action) {
     case Chooser::open: self.open(std::move(path)); break;
     case Chooser::image_preview: self.load_image_preview(std::move(path)); break;
+    case Chooser::blueprint_png: {
+      const auto extension = std::filesystem::path(path).extension().string();
+      if (g_ascii_strcasecmp(extension.c_str(), ".png") != 0) {
+        self.status(_("Choose a filename ending in .png."));
+        break;
+      }
+      const bool saved = !blueprint.empty() && !same_file(path, self.path_) &&
+          plainroot::core::filesystem::write_bytes(path, blueprint, {
+              PLAINROOT_CORE_FS_WRITE_PRESERVE_PERMISSIONS | PLAINROOT_CORE_FS_WRITE_DURABLE}) == PLAINROOT_CORE_FS_OK;
+      self.status(saved ? _("Blueprint image exported.") : _("Could not export the Blueprint image."));
+      break;
+    }
     case Chooser::save: self.save_to(std::move(path), false); break;
     case Chooser::import_project:
       self.chosen_import_project_ = std::move(path);
