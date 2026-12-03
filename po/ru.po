@@ -3016,3 +3016,59 @@ msgstr "Предпросмотр и код"
 #: src/designer_layout.cpp:238
 msgid "Preview beside code"
 msgstr "Предпросмотр рядом с кодом"
+
+#: src/designer_project.cpp:60
+msgid "This is the startup page. Choose another startup page first."
+msgstr "Это стартовая страница. Сначала выберите другую стартовую страницу."
+
+#: src/designer_project.cpp:67
+#, c-format
+msgid "Shortcut %1$s binds %2$s."
+msgstr "Сочетание клавиш %1$s назначено команде %2$s."
+
+#: src/designer_project.cpp:77
+#, c-format
+msgid "Instance %1$d in %2$s"
+msgstr "Экземпляр %1$d в представлении «%2$s»"
+
+#: src/designer_project.cpp:86
+#, c-format
+msgid "Widget %1$d “%2$s” in %3$s"
+msgstr "Виджет %1$d «%2$s» в представлении «%3$s»"
+
+#: src/designer_project.cpp:101
+#, c-format
+msgid "%s uses this view through a reusable view."
+msgstr "Представление «%s» использует это представление через повторно используемое представление."
+
+#: src/designer_project.cpp:132
+msgid "Review view removal…"
+msgstr "Проверить возможность удаления представления…"
+
+#: src/designer_project.cpp:156
+msgid "Back to application settings"
+msgstr "Вернуться к настройкам приложения"
+
+#: src/designer_project.cpp:157
+msgid "Remove view"
+msgstr "Удалить представление"
+
+#: src/designer_project.cpp:180
+msgid "You can undo the removal."
+msgstr "Удаление можно отменить."
+
+#: src/designer_project.cpp:181
+msgid "Resolve these references before removing the view."
+msgstr "Перед удалением представления устраните эти ссылки."
+
+#: src/designer_project.cpp:200
+msgid "View removed."
+msgstr "Представление удалено."
+
+#: src/designer_project.cpp:210
+msgid "Instance removed."
+msgstr "Экземпляр удалён."
+
+#: src/designer_sheet.cpp:706
+msgid "Review view removal"
+msgstr "Проверка перед удалением представления"

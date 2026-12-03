@@ -236,6 +236,13 @@ parameter override. Each placement stores its own override. Edit the partial
 definition to update all of its instances. Changes to application settings and
 view contents share the project's Undo and Redo history.
 
+To remove a view, select it under **Application views** and use **Application
+settings → Review view removal…**. The review identifies the startup page,
+navigation and action links, shortcuts, and reusable instances that depend on
+the selected view. Resolve those references before confirming removal. To
+remove one placement, select the instance in the Blueprint outline and use
+**Remove**. Both operations are undoable.
+
 **File → Export application…** creates or refreshes a `generated` directory
 under the chosen folder. Designer records the SHA-256 hash of each generated
 file in `.plainroot-designer-export`. If a file was edited or removed, or an

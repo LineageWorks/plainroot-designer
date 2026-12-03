@@ -437,6 +437,99 @@ bool check_split_workspace(const std::string& path, const Document& design, std:
       state(fixture::named(root, "Export…", PLAINROOT_UI_WIDGET_BUTTON), PLAINROOT_UI_WIDGET_STATE_SHOWING);
 }
 
+bool check_view_removal(const std::string& path, ApplicationDesign project, int width, int height,
+                        std::uint32_t direction) {
+  project.views.push_back({"nested", "Nested heading", ViewRole::partial, {}, {{43, "heading", 0, 0, {}}}, {}});
+  project.views[1].instances.push_back({44, "nested", 0, 0, {}});
+  const auto original = encode_application(project);
+  if (!original || write_design_file(path, *original) != PLAINROOT_CORE_FS_OK) return false;
+
+  fixture::Context context{create_context(direction == PLAINROOT_UI_TEXT_RTL ? "he" : "en", direction),
+      plainroot_ui_context_destroy};
+  if (!context) return false;
+  DesignerUi ui(context.get(), direction);
+  if (!ui.build()) return false;
+  ui.resize(width);
+  ui.open(path);
+  const plainroot_ui_widget* root = nullptr;
+  const auto layout = [&] { return fixture::layout(context.get(), width, height); };
+  const auto act = [&](std::string_view name, std::uint32_t role = PLAINROOT_UI_WIDGET_BUTTON) {
+    return fixture::activate(root, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, role) && layout();
+  };
+  const auto select_view = [&](std::int32_t index) {
+    auto* picker = const_cast<plainroot_ui_widget*>(fixture::named(root, "Application views", PLAINROOT_UI_WIDGET_DROPDOWN));
+    return plainroot_ui_dropdown_set_value_v1(picker, index) == PLAINROOT_UI_RESULT_OK && layout();
+  };
+  const auto key = [&](std::uint32_t symbol) {
+    for (const auto type : {PLAINROOT_UI_EVENT_KEY_DOWN, PLAINROOT_UI_EVENT_KEY_UP}) {
+      const plainroot_ui_event_v1 event{sizeof(event), static_cast<std::uint32_t>(type), symbol, 0, 0, 0};
+      if (plainroot_ui_context_handle_event_v1(context.get(), &event) != PLAINROOT_UI_RESULT_OK || !layout()) return false;
+    }
+    return true;
+  };
+  const auto review = [&] { return act("Application settings") && act("Review view removal…"); };
+  const auto report = [&] { return fixture::named(root, "Review view removal", PLAINROOT_UI_WIDGET_CONTAINER); };
+  const auto has = [&](std::string_view name) { return fixture::named(report(), name) != nullptr; };
+  const auto state = [&](std::string_view name, std::uint32_t flags) {
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    return plainroot_ui_widget_accessibility_v1(fixture::named(report(), name, PLAINROOT_UI_WIDGET_BUTTON), &info) ==
+        PLAINROOT_UI_RESULT_OK && (info.state & flags) == flags;
+  };
+  if (!layout() || plainroot_ui_context_get_accessibility_root_v1(context.get(), &root) != PLAINROOT_UI_RESULT_OK ||
+      !review() || !has("This is the startup page. Choose another startup page first.") ||
+      !has("Widget 12 “Return to workspace” in Settings (settings)") ||
+      !state("Remove view", PLAINROOT_UI_WIDGET_STATE_DISABLED) || !act("Close side sheet") ||
+      !select_view(2) || !review() || !has("Shortcut Ctrl+D binds dialog.details.") ||
+      !has("Widget 3 “Open details” in Workspace (workspace)") || !state("Remove view", PLAINROOT_UI_WIDGET_STATE_DISABLED) ||
+      !act("Close side sheet") || !select_view(3) || !review() || !has("Instance 41 in Workspace (workspace)") ||
+      !has("Instance 42 in Workspace (workspace)") || !has("Instance 43 in Nested heading (nested)") ||
+      !has("Settings (settings) uses this view through a reusable view.") ||
+      !state("Remove view", PLAINROOT_UI_WIDGET_STATE_DISABLED) ||
+      !state("Back to application settings", PLAINROOT_UI_WIDGET_STATE_FOCUSED) || !key(PLAINROOT_UI_KEY_ENTER) ||
+      !act("Close side sheet") || read_design_file(path) != original) {
+    std::cerr << "Removal review must name direct and nested uses and protect referenced views\n";
+    return false;
+  }
+
+  const auto remove_instance = [&](NodeId id) {
+    auto* tree = const_cast<plainroot_ui_widget*>(fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_TREE));
+    return plainroot_ui_tree_set_selected_v1(tree, id) == PLAINROOT_UI_RESULT_OK && layout() && act("Remove");
+  };
+  if (!select_view(0) || !act("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      !remove_instance(41) || fixture::named(root, "Main heading", PLAINROOT_UI_WIDGET_LABEL) ||
+      !fixture::named(root, "Document heading", PLAINROOT_UI_WIDGET_LABEL) || !remove_instance(42) ||
+      !select_view(4) || !remove_instance(43) || !select_view(3) || !review() || !has("You can undo the removal.") ||
+      !state("Remove view", PLAINROOT_UI_WIDGET_STATE_ENABLED) || !act("Remove view") ||
+      !fixture::named(root, "Configure", PLAINROOT_UI_WIDGET_BUTTON)) {
+    std::cerr << "Removing a reusable occurrence must preserve other instances and allow subsequent view removal\n";
+    return false;
+  }
+  const auto current_view = [&] {
+    std::int32_t value = -1;
+    std::uint32_t present = 0;
+    const auto* picker = fixture::named(root, "Application views", PLAINROOT_UI_WIDGET_DROPDOWN);
+    if (plainroot_ui_dropdown_get_value_v1(picker, &value, &present) != PLAINROOT_UI_RESULT_OK || !present) return -1;
+    return value;
+  };
+  const auto save = [&] {
+    return act("File") && key(PLAINROOT_UI_KEY_HOME) && key(PLAINROOT_UI_KEY_DOWN) &&
+        key(PLAINROOT_UI_KEY_DOWN) && key(PLAINROOT_UI_KEY_ENTER);
+  };
+  if (current_view() != 0 || !act("Close side sheet") || !act("Edit") || !key(PLAINROOT_UI_KEY_HOME) ||
+      !key(PLAINROOT_UI_KEY_ENTER) || !select_view(3) || !fixture::named(root, "Section heading", PLAINROOT_UI_WIDGET_LABEL) ||
+      !act("Edit") || !key(PLAINROOT_UI_KEY_HOME) || !key(PLAINROOT_UI_KEY_DOWN) || !key(PLAINROOT_UI_KEY_ENTER) ||
+      current_view() != 0 || !save()) {
+    std::cerr << "View removal must undo and redo as one edit and fall back to the startup page\n";
+    return false;
+  }
+  const auto bytes = read_design_file(path);
+  const auto updated = bytes ? decode_application(*bytes) : std::nullopt;
+  return updated && !std::ranges::contains(updated->views, "heading", &ApplicationView::id) &&
+      updated->views.front().instances.empty() && updated->views[1].instances.size() == 1 &&
+      updated->views[1].instances.front().id == 44;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -2198,10 +2291,14 @@ int main(int argc, char** argv) {
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;
+  const auto code_project = decode_application(*source);
+  if (!code_project ||
+      !check_view_removal((temporary.path / "removal-wide.json").string(), *code_project, 1366, 768, PLAINROOT_UI_TEXT_LTR) ||
+      !check_view_removal((temporary.path / "removal-compact.json").string(), *code_project, 390, 844, PLAINROOT_UI_TEXT_RTL))
+    return 1;
   ui.open(project_path);
   if (!fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "Main heading")) return 1;
-  const auto code_project = decode_application(*source);
-  const auto expanded_view = code_project ? expand_view(*code_project, code_project->views.front()) : std::nullopt;
+  const auto expanded_view = expand_view(*code_project, code_project->views.front());
   const auto expanded_sources = expanded_view ? generate_views(*expanded_view) : std::nullopt;
   if (!expanded_sources || !act("Code", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
       !act("C++", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION)) return 1;

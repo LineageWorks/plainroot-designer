@@ -249,7 +249,7 @@ bool DesignerUi::refresh() {
   cancel_drag();
   sync_agent_document();
   (void)persist_recovery();
-  if (sheet_ == Sheet::proposal || sheet_ == Sheet::move) dismiss_sheet(false);
+  if (sheet_ == Sheet::proposal || sheet_ == Sheet::move || sheet_ == Sheet::view_removal) dismiss_sheet(false);
   NodeId focused_row = 0;
   plainroot_ui_accessibility_info_v1 focus{};
   focus.struct_size = sizeof(focus);
@@ -361,12 +361,13 @@ void DesignerUi::refresh_inspector() {
     (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(command)], enabled);
   };
   const auto siblings = node ? children_of(history_.document(), node->parent) : std::vector<const Node*>{};
+  const auto* instance = find_instance(selection_);
   enable(Command::move_up, node && node != siblings.front());
   enable(Command::move_down, node && node != siblings.back());
   const auto* parent = node ? find_node(history_.document(), node->parent) : nullptr;
-  enable(Command::remove, node && (!parent || parent->kind != Kind::form_field));
+  enable(Command::remove, instance || (node && (!parent || parent->kind != Kind::form_field)));
   enable(Command::inspect_outline, node != nullptr);
-  enable(Command::show_widget_code, node || find_instance(selection_));
+  enable(Command::show_widget_code, node || instance);
   if (!node) {
     clear_field_errors(Sheet::properties);
     property_widget_ = 0;
@@ -888,6 +889,10 @@ void DesignerUi::apply() {
 
 void DesignerUi::edit_order(Command command) {
   if (finish_property_edit_first()) return;
+  if (const auto* instance = find_instance(selection_); command == Command::remove && instance) {
+    remove_view_instance(*instance);
+    return;
+  }
   auto document = history_.document();
   const auto* node = find_node(document, selection_);
   if (!node) return;
@@ -979,6 +984,15 @@ void DesignerUi::run(Command command) {
       }
       break;
     case Command::export_application: if (project_) choose(Chooser::application); break;
+    case Command::review_remove_view: review_view_removal(); break;
+    case Command::back_from_view_removal:
+      if (sheet_ == Sheet::view_removal) {
+        show_sheet(Sheet::application);
+        (void)plainroot_ui_widget_accessibility_perform_action_v1(
+            buttons_[static_cast<std::size_t>(Command::review_remove_view)], PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+      }
+      break;
+    case Command::remove_view: remove_project_view(); break;
     case Command::apply_application:
     case Command::set_initial_view:
     case Command::add_page:

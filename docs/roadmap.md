@@ -48,6 +48,19 @@ the original startup budgets.
 
 The routed fixture lives in [tests/application.json](../tests/application.json).
 
+**Review view removal** shows startup, route, dialog, shortcut, and instance
+references before enabling removal. It also reports pages and dialogs that use
+the definition through a nested partial. Remove a placement individually in
+Blueprint to keep the shared view available. The workflow test checks both
+reference paths, separate instance removal, and undo, redo, and saved removal
+at 1366×768 in LTR and 390×844 in RTL.
+[Workflow test](../tests/design_workflow_test.cpp)
+
+The staged app with UI 0.37.2 and Toolkit 0.24.0 protected the startup page
+and named a reusable instance in English and Hebrew at 1366×768, German at
+390×844, and Russian and Arabic at 768×1024. In each locale, Enter confirmed
+an unreferenced page's removal and Undo restored its view and contents.
+
 ## Keyboard editing acceptance
 
 The installed Designer from `e3aa7be` ran in private Wayland sessions at

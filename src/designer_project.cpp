@@ -2,9 +2,14 @@
 
 #include "designer_ui_helpers.hpp"
 
+#include <plainroot/ui/content.h>
+
 #include <algorithm>
+#include <array>
 #include <charconv>
+#include <cstdio>
 #include <limits>
+#include <set>
 
 namespace plainroot::designer {
 namespace {
@@ -39,6 +44,66 @@ std::optional<Parameter> parameter_value(std::string_view type, std::string_view
   return Parameter(number);
 }
 
+std::string view_label(const ApplicationView& view) {
+  return view.title + " (" + view.id + ")";
+}
+
+std::vector<std::string> view_removal_references(const ApplicationDesign& application,
+                                                 const ApplicationView& target) {
+  std::vector<std::string> references;
+  const auto add_reference = [&]<typename... Args>(const char* message, Args... args) {
+    std::array<char, 2 * maximum_label_bytes + 256> text{};
+    std::snprintf(text.data(), text.size(), message, args...);
+    references.emplace_back(text.data());
+  };
+  if (target.id == application.initial_route) {
+    references.emplace_back(_("This is the startup page. Choose another startup page first."));
+  }
+  const std::string command = target.role == ViewRole::partial ? "" :
+      (target.role == ViewRole::page ? "route." : "dialog.") + target.id;
+  if (!command.empty()) {
+    for (const auto& shortcut : application.shortcuts) {
+      if (shortcut.command == command)
+        add_reference(_("Shortcut %1$s binds %2$s."), shortcut.chord.c_str(), command.c_str());
+    }
+  }
+  std::set<std::string_view> affected{target.id};
+  for (const auto& view : application.views) {
+    if (view.id == target.id) continue;
+    const auto owner = view_label(view);
+    const auto count = references.size();
+    for (const auto& instance : view.instances) {
+      if (instance.partial == target.id)
+        add_reference(_("Instance %1$d in %2$s"), instance.id, owner.c_str());
+    }
+    if (!command.empty()) {
+      for (const auto& node : view.document.nodes) {
+        const bool opens_view = node.action == command || node.secondary_action == command ||
+            std::ranges::contains(node.spans, command, &RichSpan::action);
+        const bool navigates = target.role == ViewRole::page && node.kind == Kind::navigation_drawer &&
+            std::ranges::contains(node.selection.options, target.id, &SelectionOption::route);
+        if (opens_view || navigates)
+          add_reference(_("Widget %1$d “%2$s” in %3$s"), node.id, node.label.c_str(), owner.c_str());
+      }
+    }
+    if (count != references.size()) affected.insert(view.id);
+  }
+
+  // Report pages and dialogs reached through nested reusable views as well as direct uses.
+  for (auto count = std::size_t{0}; count != affected.size();) {
+    count = affected.size();
+    for (const auto& view : application.views) {
+      if (affected.contains(view.id) || !std::ranges::any_of(view.instances, [&](const auto& instance) {
+            return affected.contains(instance.partial);
+          })) continue;
+      affected.insert(view.id);
+      if (view.role != ViewRole::partial)
+        add_reference(_("%s uses this view through a reusable view."), view_label(view).c_str());
+    }
+  }
+  return references;
+}
+
 }  // namespace
 
 bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
@@ -64,6 +129,7 @@ bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
       field(view_title_, _("Current view title"), maximum_label_bytes) &&
       action(Command::apply_application, _("Apply application settings")) &&
       action(Command::set_initial_view, _("Use current page at startup")) &&
+      action(Command::review_remove_view, _("Review view removal…")) &&
       add_child(project_settings_, heading(context_, _("Add a view"))) &&
       field(new_view_id_, _("View ID"), 48, true) &&
       field(new_view_title_, _("View title"), maximum_label_bytes) &&
@@ -84,6 +150,67 @@ bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
       action(Command::assign_shortcut, _("Apply shortcut"));
 }
 
+bool DesignerUi::build_view_removal(plainroot_ui_widget* parent) {
+  view_removal_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
+  view_removal_details_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+  auto* back = button(Command::back_from_view_removal, _("Back to application settings"));
+  auto* remove = button(Command::remove_view, _("Remove view"), PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL);
+  return add_child(parent, view_removal_) && add_child(view_removal_, back) &&
+      add_child(view_removal_, view_removal_details_) && add_child(view_removal_, remove) &&
+      plainroot_ui_widget_set_input_callbacks_v1(back, overlay_input, nullptr, nullptr, this) ==
+          PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_input_callbacks_v1(remove, overlay_input, nullptr, nullptr, this) ==
+          PLAINROOT_UI_RESULT_OK;
+}
+
+void DesignerUi::review_view_removal() {
+  if (!project_ || sheet_ != Sheet::application || finish_property_edit_first()) return;
+  const auto& design = project_->design;
+  const auto& view = design.views[project_->current_view];
+  const auto references = view_removal_references(design, view);
+  auto report = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0));
+  const auto add_text = [&](std::string_view text, std::uint32_t decorations = 0) {
+    auto* description = plainroot_ui_rich_text_create_v1(context_, 0, 0);
+    return add_child(report.get(), description) && plainroot_ui_rich_text_append_v1(description,
+        text.data(), text_length(text), PLAINROOT_UI_COLOR_ON_SURFACE_V3, decorations, nullptr, 0,
+        nullptr, nullptr) == PLAINROOT_UI_RESULT_OK && plainroot_ui_widget_set_input_callbacks_v1(
+            description, overlay_input, nullptr, nullptr, this) == PLAINROOT_UI_RESULT_OK;
+  };
+  if (!add_text(view_label(view), PLAINROOT_UI_RICH_TEXT_BOLD) ||
+      !add_text(references.empty() ? _("You can undo the removal.") :
+          _("Resolve these references before removing the view."))) return;
+  for (const auto& reference : references)
+    if (!add_text(reference)) return;
+  if (!replace_child(view_removal_details_, view_removal_report_, report.release())) return;
+  (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::remove_view)], references.empty());
+  show_sheet(Sheet::view_removal);
+}
+
+void DesignerUi::remove_project_view() {
+  if (!project_ || sheet_ != Sheet::view_removal || finish_property_edit_first()) return;
+  auto next = project_->design;
+  const auto view = next.views.begin() + project_->current_view;
+  if (!view_removal_references(next, *view).empty()) return;
+  next.views.erase(view);
+  if (!commit_project(std::move(next))) return;
+  (void)refresh_project_picker();
+  refresh_project_fields();
+  const bool refreshed = refresh();
+  show_sheet(Sheet::application);
+  status(refreshed ? _("View removed.") : _("Could not update the design view."));
+}
+
+void DesignerUi::remove_view_instance(const ViewInstance& occurrence) {
+  const NodeId parent = occurrence.parent;
+  auto next = project_->design;
+  auto& instances = next.views[project_->current_view].instances;
+  std::erase_if(instances, [id = occurrence.id](const ViewInstance& instance) { return instance.id == id; });
+  if (commit_project(std::move(next))) {
+    selection_ = parent;
+    status(refresh() ? _("Instance removed.") : _("Could not update the design view."));
+  }
+}
+
 bool DesignerUi::refresh_project_picker() {
   if (!project_) return true;
   const std::string_view name = _("Application views");
@@ -92,7 +219,7 @@ bool DesignerUi::refresh_project_picker() {
   if (!name_widget(picker.get(), name)) return false;
   for (std::size_t index = 0; index < project_->design.views.size(); ++index) {
     const auto& view = project_->design.views[index];
-    const auto label = view.title + " (" + view.id + ")";
+    const auto label = view_label(view);
     if (!add_child(picker.get(), plainroot_ui_list_box_option_create_v1(
         context_, label.data(), text_length(label), static_cast<NodeId>(index), 0))) return false;
   }
@@ -196,12 +323,13 @@ bool DesignerUi::commit_project(ApplicationDesign next) {
     return false;
   }
   if (candidate == encode_application(project_->design)) return false;
+  auto current = project_->design.views[project_->current_view].id;
   push_project(project_->undo, project_->design);
   project_->redo.clear();
   project_->design = std::move(next);
   agent_changed_ = true;
   project_->next_id = std::max(project_->next_id, project_next_id(project_->design));
-  history_.reset(project_->design.views[project_->current_view].document);
+  restore_project_view(current);
   property_widget_ = 0;
   return true;
 }
@@ -276,6 +404,13 @@ bool DesignerUi::restore_project(bool undo) {
   project_->design = std::move(source.back());
   agent_changed_ = true;
   source.pop_back();
+  restore_project_view(id);
+  (void)refresh_project_picker();
+  if (sheet_ == Sheet::application) refresh_project_fields();
+  return true;
+}
+
+void DesignerUi::restore_project_view(std::string_view id) {
   const auto current = std::ranges::find(project_->design.views, id, &ApplicationView::id);
   const bool removed = current == project_->design.views.end();
   project_->current_view = (removed
@@ -286,9 +421,6 @@ bool DesignerUi::restore_project(bool undo) {
     action_selection_ = 0;
   }
   history_.reset(project_->design.views[project_->current_view].document);
-  (void)refresh_project_picker();
-  if (sheet_ == Sheet::application) refresh_project_fields();
-  return true;
 }
 
 void DesignerUi::edit_project(Command command) {

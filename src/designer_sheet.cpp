@@ -602,7 +602,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   if (!add_child(sheet_surface_, sheet_scroll_) || !add_child(sheet_scroll_, sheet_body_padding_) ||
       !add_child(sheet_body_padding_, body) || !add_child(body, view_settings_) ||
       !add_child(view_settings_, outlines_) || !add_child(body, properties_) ||
-      !build_project_settings(body) || !build_import_report(body) || !build_proposal_review(body) ||
+      !build_project_settings(body) || !build_view_removal(body) || !build_import_report(body) || !build_proposal_review(body) ||
       !build_move_panel(body) || !add_child(body, problems_host_) ||
       !add_child(properties_, property_widget_name_) ||
       plainroot_ui_label_set_overflow_tooltip_v1(property_widget_name_, 1) != PLAINROOT_UI_RESULT_OK ||
@@ -698,11 +698,12 @@ void DesignerUi::show_sheet(Sheet page) {
   cancel_drag();
   const bool properties = page == Sheet::properties;
   const bool application = page == Sheet::application;
+  const bool removing_view = page == Sheet::view_removal;
   const bool imported = page == Sheet::import_report;
   const bool proposal = page == Sheet::proposal;
   const bool moving = page == Sheet::move;
   const std::string_view title = properties ? _("Properties")
-      : application ? _("Application settings") : imported ? _("Import report") :
+      : application ? _("Application settings") : removing_view ? _("Review view removal") : imported ? _("Import report") :
       proposal ? _("Review proposed edits") : moving ? _("Move widget") :
       problems ? _("Problems") : _("View settings");
   replace_text(sheet_title_, title);
@@ -710,6 +711,7 @@ void DesignerUi::show_sheet(Sheet page) {
   (void)plainroot_ui_widget_set_visible_v1(view_settings_, page == Sheet::view_settings);
   (void)plainroot_ui_widget_set_visible_v1(properties_, properties);
   (void)plainroot_ui_widget_set_visible_v1(project_settings_, application);
+  (void)plainroot_ui_widget_set_visible_v1(view_removal_, removing_view);
   (void)plainroot_ui_widget_set_visible_v1(import_panel_, imported);
   (void)plainroot_ui_widget_set_visible_v1(proposal_review_, proposal);
   (void)plainroot_ui_widget_set_visible_v1(move_panel_, moving);
@@ -720,6 +722,7 @@ void DesignerUi::show_sheet(Sheet page) {
   (void)plainroot_ui_widget_set_visible_transition_v1(sheet_surface_, 1, &sheet_motion);
   (void)plainroot_ui_widget_accessibility_perform_action_v1(
       properties ? caption_.input : application ? app_name_.input :
+      removing_view ? buttons_[static_cast<std::size_t>(Command::back_from_view_removal)] :
       imported ? buttons_[static_cast<std::size_t>(Command::view_import_source)] :
       proposal ? buttons_[static_cast<std::size_t>(Command::reject_proposal)] :
       moving ? move_picker_ : problems ? first_problem_ : outlines_,
@@ -732,7 +735,7 @@ void DesignerUi::dismiss_sheet(bool restore_focus) {
   const bool moving = sheet_ == Sheet::move;
   const bool return_to_file = sheet_ == Sheet::import_report || proposal;
   const auto trigger = sheet_ == Sheet::properties ? Command::inspect
-      : sheet_ == Sheet::application ? Command::application_settings
+      : sheet_ == Sheet::application || sheet_ == Sheet::view_removal ? Command::application_settings
       : sheet_ == Sheet::problems ? Command::show_problems : Command::view_settings;
   sheet_ = Sheet::closed;
   if (moving) {

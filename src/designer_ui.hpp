@@ -62,7 +62,7 @@ class DesignerUi {
     delete_component, close_sheet, show_problems,
     close_document, exit, about, new_application, application_settings, export_application,
     apply_application, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
-    insert_partial, assign_shortcut,
+    insert_partial, assign_shortcut, review_remove_view, back_from_view_removal, remove_view,
     add_option, update_option, remove_option, move_option_up, move_option_down,
     add_span, remove_span, move_span_up, move_span_down,
     add_table_column, update_table_column, remove_table_column, move_table_column_up, move_table_column_down,
@@ -79,7 +79,7 @@ class DesignerUi {
   };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, blueprint, code };
-  enum class Sheet { closed, view_settings, properties, application, import_report, proposal, move, problems };
+  enum class Sheet { closed, view_settings, properties, application, import_report, proposal, move, problems, view_removal };
 
   static constexpr float workspace_inset = 12.0F;
   static constexpr float workspace_gap = 12.0F;
@@ -210,10 +210,15 @@ class DesignerUi {
   void edit_selection_option(Command command);
   static void dropdown_option_selected(void* data, plainroot_ui_widget* widget);
   bool build_project_settings(plainroot_ui_widget* parent);
+  bool build_view_removal(plainroot_ui_widget* parent);
   bool refresh_project_picker();
   void load_project(ApplicationDesign project, bool saved);
   void new_application();
   void refresh_project_fields();
+  void review_view_removal();
+  void remove_project_view();
+  void remove_view_instance(const ViewInstance& instance);
+  void restore_project_view(std::string_view id);
   void edit_project(Command command);
   bool commit_project(ApplicationDesign project);
   bool restore_project(bool undo);
@@ -430,6 +435,9 @@ class DesignerUi {
   plainroot_ui_widget* project_picker_host_ = nullptr;
   plainroot_ui_widget* project_picker_ = nullptr;
   plainroot_ui_widget* project_settings_ = nullptr;
+  plainroot_ui_widget* view_removal_ = nullptr;
+  plainroot_ui_widget* view_removal_details_ = nullptr;
+  plainroot_ui_widget* view_removal_report_ = nullptr;
   plainroot_ui_widget* workspace_ = nullptr;
   plainroot_ui_widget* single_pane_ = nullptr;
   plainroot_ui_widget* split_pane_ = nullptr;

@@ -2986,3 +2986,59 @@ msgstr ""
 #: src/designer_layout.cpp:238
 msgid "Preview beside code"
 msgstr ""
+
+#: src/designer_project.cpp:60
+msgid "This is the startup page. Choose another startup page first."
+msgstr ""
+
+#: src/designer_project.cpp:67
+#, c-format
+msgid "Shortcut %1$s binds %2$s."
+msgstr ""
+
+#: src/designer_project.cpp:77
+#, c-format
+msgid "Instance %1$d in %2$s"
+msgstr ""
+
+#: src/designer_project.cpp:86
+#, c-format
+msgid "Widget %1$d “%2$s” in %3$s"
+msgstr ""
+
+#: src/designer_project.cpp:101
+#, c-format
+msgid "%s uses this view through a reusable view."
+msgstr ""
+
+#: src/designer_project.cpp:132
+msgid "Review view removal…"
+msgstr ""
+
+#: src/designer_project.cpp:156
+msgid "Back to application settings"
+msgstr ""
+
+#: src/designer_project.cpp:157
+msgid "Remove view"
+msgstr ""
+
+#: src/designer_project.cpp:180
+msgid "You can undo the removal."
+msgstr ""
+
+#: src/designer_project.cpp:181
+msgid "Resolve these references before removing the view."
+msgstr ""
+
+#: src/designer_project.cpp:200
+msgid "View removed."
+msgstr ""
+
+#: src/designer_project.cpp:210
+msgid "Instance removed."
+msgstr ""
+
+#: src/designer_sheet.cpp:706
+msgid "Review view removal"
+msgstr ""
