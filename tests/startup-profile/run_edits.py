@@ -34,6 +34,9 @@ def launch(command, environment, expected_size, measure_display):
             values["display_ms"] = float(display)
         except ValueError as error:
             raise ValueError(f"Compositor feedback was {display}") from error
+        sequence, = marker(result.stdout, "edit_presentation", 1)
+        if int(sequence) <= 0:
+            raise ValueError("Compositor feedback does not name the committed frame")
         if values["display_ms"] < emit:
             raise ValueError("Compositor timestamp precedes the edited UI commands")
     if any(not math.isfinite(value) or value <= 0 for value in values.values()) or submit < emit:

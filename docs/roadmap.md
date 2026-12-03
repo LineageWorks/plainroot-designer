@@ -568,6 +568,14 @@ reference sizes in private nested sessions. Its display mode validated all
 five measured samples at 1200×720 on the headless Labwc output and reported a
 17.92 ms median edit-to-display latency, with a 17.87–18.27 ms range.
 
+The probe checks for the changed label in both the emitted UI commands and
+the Vulkan submission. Display mode then waits for feedback matching that
+submission's committed Wayland frame sequence. A repeat run on the same
+virtual output measured 18.12 ms median latency, with a 17.71–18.60 ms range.
+An additional replay injected a discarded event with another sequence before
+each real presentation. All six launches still used the edited frame's
+timestamp.
+
 Put the staged `plainroot-designer` on `PATH` and the staged SDK on
 `PKG_CONFIG_PATH` and `LD_LIBRARY_PATH`. Build the probe from this repository,
 then run once per display profile from the Desktop workspace. The runner

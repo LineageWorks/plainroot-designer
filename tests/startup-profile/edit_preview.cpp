@@ -1,8 +1,11 @@
 #include <plainroot/gfx/vulkan.h>
+#include <plainroot/render/text.h>
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/ui/accessibility.h>
 #include <plainroot/ui/tree.h>
+#include <plainroot/wayland/wayland.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -12,6 +15,8 @@
 #include <string_view>
 #include <sys/resource.h>
 #include <time.h>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -23,15 +28,19 @@ struct Profile {
   const plainroot_ui_widget* root = nullptr;
   std::int64_t apply_time_ns = 0;
   std::uint64_t previous_frame = 0;
+  std::uint64_t edited_frame = 0;
   std::atomic<std::int64_t> emitted_ns{0};
+  std::atomic<bool> accepted_edit{false};
   std::int64_t emit_duration_ns = 0;
   std::int64_t submit_duration_ns = 0;
-  std::int64_t display_duration_ns = 0;
+  std::vector<plainroot_toolkit_presentation_feedback_v1> pending_feedback;
   bool measure_display = false;
   bool apply_pending = false;
   bool submitted = false;
   const char* display_failure = nullptr;
 } profile;
+
+thread_local bool rendering_edit = false;
 
 void require(bool condition, const char* message) {
   if (condition) return;
@@ -59,6 +68,19 @@ plainroot_ui_widget* find_widget(const plainroot_ui_widget* widget, std::string_
 void activate(plainroot_ui_widget* widget, const char* operation) {
   require(widget && plainroot_ui_widget_accessibility_perform_action_v1(widget,
       PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT) == PLAINROOT_UI_RESULT_OK, operation);
+}
+
+bool contains_edit(const plainroot_render_command_list_v2* commands) {
+  for (std::size_t index = 0; index < plainroot_render_command_list_v2_count(commands); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    command.base.struct_size = sizeof(command.base);
+    if (!plainroot_render_command_list_v2_get(commands, index, &command) || !command.layout) continue;
+    std::uint32_t length = 0;
+    const char* text = plainroot_render_text_layout_utf8(command.layout, &length);
+    if (text && std::string_view(text, length) == edited_label) return true;
+  }
+  return false;
 }
 
 void layout(plainroot_toolkit_window* window) {
@@ -107,15 +129,37 @@ void apply_first_edit(void*, plainroot_toolkit_window* window) {
   activate(apply, "apply the draft label");
 }
 
+void report_display(const plainroot_toolkit_presentation_feedback_v1& feedback) {
+  std::printf("edit_presentation %llu\n", static_cast<unsigned long long>(feedback.frame_sequence));
+  if (feedback.outcome != PLAINROOT_TOOLKIT_PRESENTATION_PRESENTED) {
+    std::puts("edit_display discarded");
+  } else if (feedback.clock_id != CLOCK_MONOTONIC) {
+    std::puts("edit_display unsupported-clock");
+  } else {
+    constexpr auto nanoseconds_per_second = 1000000000LL;
+    const auto seconds = (static_cast<std::uint64_t>(feedback.seconds_high) << 32) | feedback.seconds_low;
+    const auto max_seconds = (std::numeric_limits<std::int64_t>::max() - feedback.nanoseconds) / nanoseconds_per_second;
+    if (feedback.nanoseconds < nanoseconds_per_second && seconds <= static_cast<std::uint64_t>(max_seconds)) {
+      const auto timestamp = static_cast<std::int64_t>(seconds) * nanoseconds_per_second + feedback.nanoseconds;
+      if (timestamp > profile.apply_time_ns) {
+        std::printf("edit_display %.3f\n", (timestamp - profile.apply_time_ns) / 1000000.0);
+        return;
+      }
+    }
+    std::puts("edit_display invalid-timestamp");
+  }
+}
+
 void finish_measurement() {
   if (!profile.submitted) return;
   if (profile.measure_display) {
     if (profile.display_failure) {
       std::printf("edit_display %s\n", profile.display_failure);
-    } else if (profile.display_duration_ns > 0) {
-      std::printf("edit_display %.3f\n", profile.display_duration_ns / 1000000.0);
     } else {
-      return;
+      const auto found = std::ranges::find(profile.pending_feedback, profile.edited_frame,
+          &plainroot_toolkit_presentation_feedback_v1::frame_sequence);
+      if (found == profile.pending_feedback.end()) return;
+      report_display(*found);
     }
     std::fflush(stdout);
   }
@@ -123,22 +167,11 @@ void finish_measurement() {
 }
 
 void presented_edit(void*, plainroot_toolkit_window*, const plainroot_toolkit_presentation_feedback_v1* feedback) {
-  if (!profile.apply_time_ns || profile.apply_pending || feedback->frame_sequence <= profile.previous_frame ||
-      profile.display_duration_ns || profile.display_failure) return;
-  if (feedback->outcome != PLAINROOT_TOOLKIT_PRESENTATION_PRESENTED) {
-    profile.display_failure = "discarded";
-  } else if (feedback->clock_id != CLOCK_MONOTONIC) {
-    profile.display_failure = "unsupported-clock";
-  } else {
-    constexpr auto nanoseconds_per_second = 1000000000LL;
-    const auto seconds = (static_cast<std::uint64_t>(feedback->seconds_high) << 32) | feedback->seconds_low;
-    const auto max_seconds = (std::numeric_limits<std::int64_t>::max() - feedback->nanoseconds) / nanoseconds_per_second;
-    if (feedback->nanoseconds < nanoseconds_per_second && seconds <= static_cast<std::uint64_t>(max_seconds)) {
-      const auto timestamp = static_cast<std::int64_t>(seconds) * nanoseconds_per_second + feedback->nanoseconds;
-      profile.display_duration_ns = timestamp - profile.apply_time_ns;
-    }
-    if (profile.display_duration_ns <= 0) profile.display_failure = "invalid-timestamp";
-  }
+  if (!profile.apply_time_ns || feedback->frame_sequence <= profile.previous_frame ||
+      profile.display_failure || (profile.edited_frame && feedback->frame_sequence != profile.edited_frame)) return;
+
+  // Wayland can deliver feedback before Toolkit processes the renderer's completion.
+  profile.pending_feedback.push_back(*feedback);
   finish_measurement();
 }
 
@@ -184,11 +217,22 @@ extern "C" plainroot_ui_result_v1 plainroot_ui_context_emit_v2(
     const auto emitted = monotonic_ns();
     const auto* rendered = find_widget(profile.root, "Rendered design", PLAINROOT_UI_WIDGET_SCROLL_AREA);
     require(find_widget(rendered, edited_label, PLAINROOT_UI_WIDGET_LABEL), "find the edited label in Preview");
+    require(contains_edit(commands), "find the edited label in the emitted commands");
     profile.emit_duration_ns = emitted - profile.apply_time_ns;
     profile.apply_pending = false;
     profile.emitted_ns.store(emitted, std::memory_order_release);
   }
   return result;
+}
+
+extern "C" int plainroot_gfx_vulkan_renderer_submit_frame_v2(
+    plainroot_gfx_vulkan_renderer* renderer, const plainroot_gfx_vulkan_frame_v2* frame,
+    char* error, std::size_t capacity) {
+  static const auto submit = reinterpret_cast<decltype(&plainroot_gfx_vulkan_renderer_submit_frame_v2)>(
+      dlsym(RTLD_NEXT, "plainroot_gfx_vulkan_renderer_submit_frame_v2"));
+  require(submit, "resolve asynchronous frame submission");
+  rendering_edit = profile.emitted_ns.load(std::memory_order_acquire) && contains_edit(frame->commands);
+  return submit(renderer, frame, error, capacity);
 }
 
 extern "C" int plainroot_gfx_vulkan_renderer_render_frame_with_result_v1(
@@ -197,15 +241,29 @@ extern "C" int plainroot_gfx_vulkan_renderer_render_frame_with_result_v1(
   static const auto render = reinterpret_cast<decltype(&plainroot_gfx_vulkan_renderer_render_frame_with_result_v1)>(
       dlsym(RTLD_NEXT, "plainroot_gfx_vulkan_renderer_render_frame_with_result_v1"));
   require(render, "resolve Vulkan frame rendering");
-  // Capture the emit marker when this render begins. The initial frame completes
-  // before the edit, so the first render after the marker contains the edit.
-  const auto emitted = profile.emitted_ns.load(std::memory_order_acquire);
+  const bool edited = std::exchange(rendering_edit, false);
   const int result = render(renderer, frame, error, capacity);
-  if (emitted && result && (frame->flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_PRESENTED)) {
-    profile.emitted_ns.store(0, std::memory_order_relaxed);
-    profile.submit_duration_ns = profile.emit_duration_ns + monotonic_ns() - emitted;
+  if (edited && result && (frame->flags & PLAINROOT_GFX_VULKAN_FRAME_RESULT_PRESENTED)) {
+    const auto accepted = monotonic_ns();
+    const auto emitted = profile.emitted_ns.exchange(0, std::memory_order_acq_rel);
+    profile.submit_duration_ns = profile.emit_duration_ns + accepted - emitted;
+    if (profile.measure_display) profile.accepted_edit.store(true, std::memory_order_release);
     require(plainroot_toolkit_application_post_v1(profile.application, report_edit, nullptr, nullptr) ==
         PLAINROOT_TOOLKIT_RESULT_OK, "report the accepted presentation request");
+  }
+  return result;
+}
+
+extern "C" int plainroot_wayland_window_mark_frame_committed_v1(
+    plainroot_wayland_window* window, std::uint64_t sequence) {
+  static const auto commit = reinterpret_cast<decltype(&plainroot_wayland_window_mark_frame_committed_v1)>(
+      dlsym(RTLD_NEXT, "plainroot_wayland_window_mark_frame_committed_v1"));
+  require(commit, "resolve Wayland frame commitment");
+  const int result = commit(window, sequence);
+  // Toolkit records the committed sequence after collecting the renderer result.
+  if (result && profile.accepted_edit.exchange(false, std::memory_order_acquire)) {
+    profile.edited_frame = sequence;
+    finish_measurement();
   }
   return result;
 }
