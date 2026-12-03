@@ -3337,3 +3337,23 @@ msgstr "Не удалось открыть предпросмотр подтве
 #: src/designer_ui.cpp:296 src/designer_ui.cpp:808
 msgid "Edit confirmation dialogs in Application settings."
 msgstr "Редактируйте диалоги подтверждения в настройках приложения."
+
+#: src/designer_menu.cpp:37
+msgid "Open Settings example"
+msgstr "Открыть пример настроек"
+
+#: src/designer_files.cpp:40
+msgid "Could not open the Settings example."
+msgstr "Не удалось открыть пример настроек."
+
+#: src/designer_files.cpp:44
+msgid "Settings example opened."
+msgstr "Пример настроек открыт."
+
+#: src/designer_viewport.cpp:88
+msgid "Just below breakpoint"
+msgstr "На пиксель ниже точки переключения"
+
+#: src/designer_viewport.cpp:89
+msgid "At breakpoint"
+msgstr "В точке переключения"

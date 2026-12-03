@@ -3342,3 +3342,23 @@ msgstr "Die Bestätigungsvorschau konnte nicht geöffnet werden."
 #: src/designer_ui.cpp:296 src/designer_ui.cpp:808
 msgid "Edit confirmation dialogs in Application settings."
 msgstr "Bearbeiten Sie Bestätigungsdialoge in den Anwendungseinstellungen."
+
+#: src/designer_menu.cpp:37
+msgid "Open Settings example"
+msgstr "Einstellungsbeispiel öffnen"
+
+#: src/designer_files.cpp:40
+msgid "Could not open the Settings example."
+msgstr "Das Einstellungsbeispiel konnte nicht geöffnet werden."
+
+#: src/designer_files.cpp:44
+msgid "Settings example opened."
+msgstr "Einstellungsbeispiel geöffnet."
+
+#: src/designer_viewport.cpp:88
+msgid "Just below breakpoint"
+msgstr "Knapp unter dem Umbruchpunkt"
+
+#: src/designer_viewport.cpp:89
+msgid "At breakpoint"
+msgstr "Am Umbruchpunkt"

@@ -68,7 +68,13 @@ if markdown_dep.found()
   designer_args += '-DDESIGNER_WITH_MARKDOWN'
 endif
 
+settings_example = configure_file(
+  input: 'src/settings_example.hpp.in',
+  output: 'settings_example.hpp',
+  configuration: {'SETTINGS_EXAMPLE': import('fs').read('tests/settings.json')},
+)
 designer_ui = static_library('designer-ui', [
+  settings_example,
   'src/builtin_widgets.cpp',
   'src/generated_export.cpp',
   'src/chrome_preview.cpp',
@@ -121,7 +127,7 @@ workflow_test = executable('designer-workflow-test', 'tests/design_workflow_test
   dependencies: designer_ui_dep, cpp_args: designer_args,
 )
 test('designer author preview save and reopen', workflow_test,
-  args: files('tests/application.json'), timeout: 90)
+  args: files('tests/application.json', 'tests/settings.json'), timeout: 90)
 python = import('python').find_installation()
 test('designer rejects unsupported exports', python,
   args: [files('tests/export_diagnostics_test.py'), designer, files('tests/application.json')])

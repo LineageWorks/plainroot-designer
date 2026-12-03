@@ -3325,3 +3325,23 @@ msgstr "לא ניתן היה לפתוח את התצוגה המקדימה של ה
 #: src/designer_ui.cpp:296 src/designer_ui.cpp:808
 msgid "Edit confirmation dialogs in Application settings."
 msgstr "יש לערוך חלונות אישור בהגדרות היישום."
+
+#: src/designer_menu.cpp:37
+msgid "Open Settings example"
+msgstr "פתיחת דוגמת הגדרות"
+
+#: src/designer_files.cpp:40
+msgid "Could not open the Settings example."
+msgstr "לא ניתן היה לפתוח את דוגמת ההגדרות."
+
+#: src/designer_files.cpp:44
+msgid "Settings example opened."
+msgstr "דוגמת ההגדרות נפתחה."
+
+#: src/designer_viewport.cpp:88
+msgid "Just below breakpoint"
+msgstr "פיקסל אחד מתחת לנקודת המעבר"
+
+#: src/designer_viewport.cpp:89
+msgid "At breakpoint"
+msgstr "בנקודת המעבר"

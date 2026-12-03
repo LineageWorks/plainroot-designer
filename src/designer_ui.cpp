@@ -950,6 +950,10 @@ void DesignerUi::run(Command command) {
       if (has_unsaved_changes()) confirm_discard(command);
       else choose(Chooser::open);
       break;
+    case Command::open_settings_example:
+      if (has_unsaved_changes()) confirm_discard(command);
+      else open_settings_example();
+      break;
     case Command::show_recovery: show_recovery(); break;
     case Command::restore_recovery:
     case Command::discard_recovery:
@@ -1161,6 +1165,8 @@ void DesignerUi::run(Command command) {
     case Command::show_widget_code: show_widget_code(); break;
     case Command::reveal_code_widget: reveal_code_widget(); break;
     case Command::apply_viewport: apply_viewport(); break;
+    case Command::preview_below_breakpoint: preview_breakpoint(true); break;
+    case Command::preview_at_breakpoint: preview_breakpoint(false); break;
     case Command::rotate_viewport:
       landscape_ = !landscape_;
       update_viewport();

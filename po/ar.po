@@ -3323,3 +3323,23 @@ msgstr "تعذّر فتح معاينة التأكيد."
 #: src/designer_ui.cpp:296 src/designer_ui.cpp:808
 msgid "Edit confirmation dialogs in Application settings."
 msgstr "حرّر نوافذ التأكيد في إعدادات التطبيق."
+
+#: src/designer_menu.cpp:37
+msgid "Open Settings example"
+msgstr "فتح مثال الإعدادات"
+
+#: src/designer_files.cpp:40
+msgid "Could not open the Settings example."
+msgstr "تعذّر فتح مثال الإعدادات."
+
+#: src/designer_files.cpp:44
+msgid "Settings example opened."
+msgstr "تم فتح مثال الإعدادات."
+
+#: src/designer_viewport.cpp:88
+msgid "Just below breakpoint"
+msgstr "أقل ببكسل واحد من نقطة التحوّل"
+
+#: src/designer_viewport.cpp:89
+msgid "At breakpoint"
+msgstr "عند نقطة التحوّل"

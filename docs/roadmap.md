@@ -206,6 +206,16 @@ and Desktop `c6e0c36`. The SDK used UI 0.34.31, Toolkit 0.22.21, Toolkit Lua
 compiled and ran with the exports from each replay. Shift+Tab from **Code**
 reached **Export** directly with the Arabic tablet palette open.
 
+**File → Open Settings example** opens an untitled, editable copy of the
+Settings fixture. The workflow test checks the preview and compares both Code
+outputs with the original fixture. Staged Wayland checks ran at 390×844 in
+German, 768×1024 in Russian and Arabic, and 1366×768 in English and Hebrew.
+Canceling the discard prompt kept the current edit. Confirming opened the
+example, and Save requested a new path and saved identical bytes in all five
+locales. The saved copy's C++ and Lua exports matched the original fixture's
+exports byte for byte.
+[Settings fixture](../tests/settings.json) · [Workflow test](../tests/design_workflow_test.cpp)
+
 The current workspace has a searchable, categorized widget palette and
 places the widget hierarchy and logical size readout in Blueprint. The Edit
 menu and keyboard shortcuts support duplicating a widget subtree and wrapping a
@@ -244,12 +254,15 @@ exercised application-view switching with a draft.
 [Workflow test](../tests/design_workflow_test.cpp)
 
 Preview and Blueprint name the active responsive branch and its width
-threshold. The outline reveal action focuses a widget in an inactive branch
-for inspection or editing. The workflow test covers nested
-branches, the exact width threshold, and focus at the three reference sizes
-in both text directions. A staged Wayland check exercised selection, reveal,
-and rotation at phone size in English and German, at tablet size in Russian
-and Arabic, and at laptop size in Hebrew.
+threshold. The **Viewport size** menu jumps to that threshold or one logical
+pixel below it while keeping the viewport height. The outline reveal action
+focuses a widget in an inactive branch for inspection or editing. The workflow
+test covers nested branches, both sides of the width threshold, and focus at
+the three reference sizes in both text directions. A staged Wayland check
+exercised selection, reveal, and rotation at phone size in English and German,
+at tablet size in Russian and Arabic, and at laptop size in Hebrew. A second
+staged check switched between 599×844 (narrow) and 600×844 (wide) in all five
+locales. [Nested layout fixture](../tests/nested.json)
 
 Every palette entry offers a short description on keyboard focus or pointer
 hover and exposes the same text to assistive technology. The workflow test

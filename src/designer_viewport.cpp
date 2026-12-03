@@ -55,6 +55,7 @@ constexpr std::array<std::pair<unsigned, unsigned>, 3> sizes{{
     {390, 844}, {768, 1024}, {768, 1366},
 }};
 constexpr std::size_t custom_preset = sizes.size();
+constexpr unsigned minimum_preview_dimension = 240;
 constexpr std::array zoom_percentages{0, 25, 50, 75, 100, 125, 150, 200};
 
 std::optional<unsigned> length_value(plainroot_ui_widget* input) {
@@ -63,7 +64,7 @@ std::optional<unsigned> length_value(plainroot_ui_widget* input) {
   unsigned value = 0;
   const auto end = text.data() + text.size();
   const auto result = std::from_chars(text.data(), end, value);
-  if (result.ec != std::errc{} || result.ptr != end || value < 240 || value > 3840)
+  if (result.ec != std::errc{} || result.ptr != end || value < minimum_preview_dimension || value > 3840)
     return std::nullopt;
   return value;
 }
@@ -81,12 +82,18 @@ bool DesignerUi::build_viewport_controls(plainroot_ui_widget* parent) {
 
   const std::array<std::string_view, 4> names{_("Phone"), _("Tablet"), _("Laptop"), _("Custom…")};
   for (std::size_t index = 0; index < names.size(); ++index) {
+    if (index == custom_preset) {
+      breakpoint_menu_separator_ = plainroot_ui_menu_separator_create_v1(context_, 0);
+      if (!add_child(viewport_menu_.menu, breakpoint_menu_separator_) ||
+          !add_menu_item(viewport_menu_, Command::preview_below_breakpoint, _("Just below breakpoint")) ||
+          !add_menu_item(viewport_menu_, Command::preview_at_breakpoint, _("At breakpoint"))) return false;
+    }
     const auto name = names[index];
     viewport_presets_[index] = {this, index};
-    if (!add_child(viewport_menu_.menu, plainroot_ui_menu_radio_item_create_v1(
-            context_, name.data(), text_length(name), index == preset_, 0,
-            preset_selected, &viewport_presets_[index])))
-      return false;
+    auto* option = plainroot_ui_menu_radio_item_create_v1(context_, name.data(), text_length(name), index == preset_, 0,
+        preset_selected, &viewport_presets_[index]);
+    if (!add_child(viewport_menu_.menu, option)) return false;
+    if (index == custom_preset) custom_viewport_item_ = option;
   }
   if (!add_menu_anchor(controls, zoom_menu_, _("Zoom"), PLAINROOT_UI_ICON_ZOOM_IN) ||
       !add_child(controls, icon_button(
@@ -154,12 +161,16 @@ bool DesignerUi::build_viewport(plainroot_ui_widget* panel) {
   return true;
 }
 
+std::pair<unsigned, unsigned> DesignerUi::viewport_size() const {
+  auto [width, height] = preset_ == custom_preset ? std::pair{custom_short_, custom_long_} : sizes[preset_];
+  if (landscape_) std::swap(width, height);
+  return {width, height};
+}
+
 void DesignerUi::update_viewport() {
   if (!stage_ || !preview_page_) return;
   if (sheet_ == Sheet::proposal) dismiss_sheet(false);
-  const bool custom = preset_ == custom_preset;
-  auto [width, height] = custom ? std::pair{custom_short_, custom_long_} : sizes[preset_];
-  if (landscape_) std::swap(width, height);
+  const auto [width, height] = viewport_size();
   preview_.set_viewport_size(width, height);
 
   (void)plainroot_ui_widget_set_visible_v1(custom_, editing_viewport_);
@@ -177,6 +188,12 @@ void DesignerUi::update_viewport() {
 void DesignerUi::update_responsive_indicator() {
   const auto branch = preview_.responsive_state();
   responsive_selection_hidden_ = branch && branch->selection_hidden;
+  auto* below = buttons_[static_cast<std::size_t>(Command::preview_below_breakpoint)];
+  auto* at = buttons_[static_cast<std::size_t>(Command::preview_at_breakpoint)];
+  (void)plainroot_ui_widget_set_visible_v1(breakpoint_menu_separator_, branch.has_value());
+  (void)plainroot_ui_widget_set_visible_v1(below, branch.has_value());
+  (void)plainroot_ui_widget_set_visible_v1(at, branch.has_value());
+  (void)plainroot_ui_widget_set_enabled_v1(below, branch && branch->breakpoint > minimum_preview_dimension);
   (void)plainroot_ui_widget_set_visible_v1(responsive_indicator_, branch.has_value());
   (void)plainroot_ui_widget_set_visible_v1(reveal_outline_slot_,
                                         responsive_selection_hidden_ && sheet_ != Sheet::proposal);
@@ -196,11 +213,24 @@ void DesignerUi::apply_viewport() {
     status(_("Enter a width and height from 240 to 3840."));
     return;
   }
-  custom_short_ = std::min(*width, *height);
-  custom_long_ = std::max(*width, *height);
-  landscape_ = *width > *height;
+  set_custom_viewport(*width, *height);
+}
+
+void DesignerUi::set_custom_viewport(unsigned width, unsigned height) {
+  preset_ = custom_preset;
+  custom_short_ = std::min(width, height);
+  custom_long_ = std::max(width, height);
+  landscape_ = width > height;
   editing_viewport_ = false;
+  (void)plainroot_ui_menu_radio_item_set_selected_v1(custom_viewport_item_, 1);
   update_viewport();
+}
+
+void DesignerUi::preview_breakpoint(bool below) {
+  const auto branch = preview_.responsive_state();
+  if (!branch || (below && branch->breakpoint <= minimum_preview_dimension)) return;
+  cancel_drag();
+  set_custom_viewport(branch->breakpoint - (below ? 1u : 0u), viewport_size().second);
 }
 
 void DesignerUi::preset_selected(void* data, plainroot_ui_widget*) {

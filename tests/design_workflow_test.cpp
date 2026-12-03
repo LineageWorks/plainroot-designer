@@ -130,6 +130,17 @@ bool check_responsive_layout(plainroot_ui_context* context, DesignerUi& ui, cons
       return fixture::activate(outline, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_SELECT,
                                PLAINROOT_UI_WIDGET_TREE_ITEM) && fixture::layout(context, width, height);
     };
+    const auto viewport_action = [&](std::initializer_list<std::uint32_t> keys) {
+      if (!activate("Viewport size", PLAINROOT_UI_WIDGET_BUTTON)) return false;
+      for (const auto key : keys) {
+        for (const auto type : {PLAINROOT_UI_EVENT_KEY_DOWN, PLAINROOT_UI_EVENT_KEY_UP}) {
+          const plainroot_ui_event_v1 event{sizeof(event), static_cast<std::uint32_t>(type), key, 0, 0, 0};
+          if (plainroot_ui_context_handle_event_v1(context, &event) != PLAINROOT_UI_RESULT_OK ||
+              !fixture::layout(context, width, height)) return false;
+        }
+      }
+      return true;
+    };
 
     constexpr std::string_view reveal = "Reveal hidden widget in outline";
     if (!select("Outer switch") || !fixture::named(root, "Narrow branch below 844") ||
@@ -152,6 +163,14 @@ bool check_responsive_layout(plainroot_ui_context* context, DesignerUi& ui, cons
         !fixture::named(page, "Inner narrow", PLAINROOT_UI_WIDGET_LABEL) ||
         !select("Outer switch") || !fixture::named(root, "Wide branch at 844 and above") ||
         !activate("Rotate viewport", PLAINROOT_UI_WIDGET_BUTTON)) return false;
+    if (!viewport_action({PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER}) ||
+        !fixture::named(root, "844 × 844", PLAINROOT_UI_WIDGET_LABEL) ||
+        !fixture::named(root, "Wide branch at 844 and above") ||
+        !viewport_action({PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER}) ||
+        !fixture::named(root, "843 × 844", PLAINROOT_UI_WIDGET_LABEL) ||
+        !fixture::named(root, "Narrow branch below 844") ||
+        !viewport_action({PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_ENTER}) ||
+        !fixture::named(root, "390 × 844", PLAINROOT_UI_WIDGET_LABEL)) return false;
   }
   return true;
 }
@@ -1297,6 +1316,29 @@ int main(int argc, char** argv) {
     std::cerr << "File > Close should leave Designer open, and File > New should restore authoring\n";
     return 1;
   }
+  const auto settings_bytes = argc == 3 ? read_design_file(argv[2]) : std::nullopt;
+  const auto settings = settings_bytes ? decode_document(*settings_bytes) : std::nullopt;
+  const auto example = settings ? generate_views(*settings) : std::nullopt;
+  if (!example || !menu_command("File", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_DOWN, PLAINROOT_UI_KEY_DOWN,
+          PLAINROOT_UI_KEY_DOWN, PLAINROOT_UI_KEY_DOWN, PLAINROOT_UI_KEY_ENTER}) ||
+      !fixture::named(root, "Untitled design") || !fixture::named(root, "Appearance", PLAINROOT_UI_WIDGET_LABEL) ||
+      !fixture::named(root, "Display name", PLAINROOT_UI_WIDGET_TEXT_FIELD) ||
+      !fixture::named(root, "Dark theme", PLAINROOT_UI_WIDGET_SWITCH) ||
+      !act("Code", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) || !act("C++", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION)) {
+    std::cerr << "File must open the Settings example as an untitled form\n";
+    return 1;
+  }
+  const auto example_code = [&] {
+    return const_cast<plainroot_ui_widget*>(fixture::named(root, "Generated code", PLAINROOT_UI_WIDGET_SCROLL_AREA));
+  };
+  if (!check_highlighted_source(context.get(), example_code(), example->cpp, 1366, 768) ||
+      !act("Lua", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      !check_highlighted_source(context.get(), example_code(), example->lua, 1366, 768) ||
+      !act("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      read_design_file(argv[2]) != settings_bytes) {
+    std::cerr << "The example must generate the same code as the original Settings fixture\n";
+    return 1;
+  }
   const auto nested_path = (temporary.path / "nested.json").string();
   if (write_design_file(nested_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(nested_path);
@@ -2425,7 +2467,7 @@ int main(int argc, char** argv) {
   }
 
   const auto project_path = (temporary.path / "application.json").string();
-  const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
+  const auto source = argc == 3 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;
   if (!check_application_settings((temporary.path / "application-settings.json").string(), *source)) {
     std::cerr << "Application settings must validate and save shortcut and About changes\n";

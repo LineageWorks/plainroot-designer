@@ -3,6 +3,9 @@
 Plainroot Designer is a UI and interaction design application in the optional
 [Plainroot Dev Tools workspace](https://github.com/LineageWorks/plainroot-devtools).
 
+Use **File → Open Settings example** to start with an editable Settings form.
+The form opens as an untitled design. **Save** asks where to write your copy.
+
 Use **Add widget** or the toolbar menu to open the searchable palette. Compose
 labels, wrapping paragraphs, single-line text fields, multiline text areas,
 switches, dropdowns, buttons, and Markdown slots with rows, columns,
@@ -134,7 +137,9 @@ dimensions. The **Zoom** menu offers 25% through 200% and **Fit to window**.
 Scaling the preview preserves the selected logical dimensions and layout.
 The preview scrolls when the page is larger than the available workspace.
 For a responsive view with two branches, the indicator above the canvas shows
-the active branch and its width threshold. If the selected widget is in an
+the active branch and its width threshold. Choose **Just below breakpoint**
+or **At breakpoint** from **Viewport size** to switch between the two widths
+while keeping the current viewport height. If the selected widget is in an
 inactive branch, **Reveal hidden widget in outline** focuses its Blueprint row
 so you can inspect or edit it.
 

@@ -1,0 +1,9 @@
+#pragma once
+
+#include <string_view>
+
+namespace plainroot::designer {
+
+inline constexpr std::string_view settings_example = R"settings_json(@SETTINGS_EXAMPLE@)settings_json";
+
+}  // namespace plainroot::designer

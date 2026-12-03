@@ -3,6 +3,7 @@
 #include "design_files.hpp"
 #include "designer_ui_helpers.hpp"
 #include "export_messages.hpp"
+#include "settings_example.hpp"
 
 #include <filesystem>
 #include <utility>
@@ -10,6 +11,12 @@
 namespace plainroot::designer {
 
 void DesignerUi::reset_document(bool open) {
+  replace_document({}, open);
+  status(refresh() ? (open ? _("New design") : _("Design closed."))
+                   : _("Could not update the design view."));
+}
+
+void DesignerUi::replace_document(Document design, bool open) {
   forget_recovery();
   clear_document_problems();
   reset_image_previews();
@@ -19,15 +26,23 @@ void DesignerUi::reset_document(bool open) {
   document_open_ = open;
   project_.reset();
   imported_.reset();
-  history_.reset({});
-  saved_document_ = {};
+  saved_document_ = design;
+  history_.reset(std::move(design));
   saved_bytes_.clear();
   path_.clear();
   selection_ = 0;
   outline_collapsed_.clear();
   sync_agent_document(true);
-  status(refresh() ? (open ? _("New design") : _("Design closed."))
-                   : _("Could not update the design view."));
+}
+
+void DesignerUi::open_settings_example() {
+  auto design = decode_document(settings_example);
+  if (!design) {
+    status(_("Could not open the Settings example."));
+    return;
+  }
+  replace_document(std::move(*design), true);
+  status(refresh() && switch_to_preview() ? _("Settings example opened.") : _("Could not update the design view."));
 }
 
 void DesignerUi::open(std::string path) {
@@ -236,6 +251,7 @@ void DesignerUi::confirm_discard(Command continuation) {
           case Command::new_document: reset_document(true); break;
           case Command::new_application: new_application(); break;
           case Command::open: choose(Chooser::open); break;
+          case Command::open_settings_example: open_settings_example(); break;
           case Command::import_lua_view: choose_import(ImportLanguage::lua); break;
           case Command::import_cpp_view: choose_import(ImportLanguage::cpp); break;
           case Command::close_document: reset_document(false); break;

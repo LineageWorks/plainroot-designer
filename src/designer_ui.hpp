@@ -41,7 +41,7 @@ class DesignerUi {
 
  private:
   enum class Command {
-    new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
+    new_document, open, open_settings_example, save, save_as, undo, redo, add_label, add_field, add_switch,
     add_button, add_markdown, add_row, add_column, add_padding, add_scroll, add_grid, add_responsive,
     add_slider, add_stepper, add_required_field, add_form_field, add_slot,
     add_workspace_tree, add_editor_pane, add_canvas, add_paragraph, add_text_area, add_dropdown,
@@ -59,7 +59,8 @@ class DesignerUi {
     move_up, move_down, move_widget, apply_move, remove, duplicate_widget, wrap_widget, apply,
     discard_property_edits, export_source,
     show_widget_code, reveal_code_widget, copy_code, compare_code, close_code_review, replace_code,
-    apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, reveal_outline, open_palette,
+    apply_viewport, rotate_viewport, preview_below_breakpoint, preview_at_breakpoint, view_settings,
+    inspect, inspect_outline, reveal_outline, open_palette,
     delete_component, close_sheet, show_problems,
     close_document, exit, about, new_application, application_settings, export_application,
     apply_application, preview_confirmation, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
@@ -328,7 +329,10 @@ class DesignerUi {
   void close_viewport_menus();
   void update_viewport();
   void update_responsive_indicator();
+  std::pair<unsigned, unsigned> viewport_size() const;
   void apply_viewport();
+  void set_custom_viewport(unsigned width, unsigned height);
+  void preview_breakpoint(bool below);
   void update_panes();
   void update_workspace_views();
   bool split_fits() const;
@@ -408,6 +412,8 @@ class DesignerUi {
   bool dirty() const;
   bool has_unsaved_changes() const;
   void reset_document(bool open);
+  void replace_document(Document design, bool open);
+  void open_settings_example();
   void confirm_discard(Command continuation);
   void confirm_discard_action(const char* title, const char* message, const char* cancel,
                               std::function<void(bool)> continuation);
@@ -512,6 +518,8 @@ class DesignerUi {
   plainroot_ui_widget* responsive_indicator_ = nullptr;
   plainroot_ui_widget* responsive_branch_ = nullptr;
   plainroot_ui_widget* responsive_name_ = nullptr;
+  plainroot_ui_widget* breakpoint_menu_separator_ = nullptr;
+  plainroot_ui_widget* custom_viewport_item_ = nullptr;
   plainroot_ui_widget* reveal_outline_slot_ = nullptr;
   bool responsive_selection_hidden_ = false;
   plainroot_ui_widget* measurement_widget_ = nullptr;
