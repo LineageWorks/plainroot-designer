@@ -10,6 +10,7 @@ project(
 
 toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.22.21', method: 'pkg-config')
 ui_dep = dependency('plainroot-ui', version: '>= 0.34.31', method: 'pkg-config')
+render_dep = dependency('plainroot-render', method: 'pkg-config')
 image_dep = dependency('plainroot-image', version: '>= 0.5.0', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
@@ -58,7 +59,7 @@ proposal_test = executable('designer-proposal-test', 'tests/proposals_test.cpp',
 )
 test('designer MCP proposal transactions', proposal_test)
 
-designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, i18n_dep, icu_dep, image_dep]
+designer_deps = [design_dep, toolkit_dep, ui_dep, core_dep, i18n_dep, icu_dep, image_dep, render_dep]
 designer_args = []
 if markdown_dep.found()
   designer_deps += markdown_dep
@@ -175,7 +176,6 @@ if lua_dep.found()
     command: [designer, '--export-lua', '@INPUT@', '@OUTPUT@'],
   )
 endif
-render_dep = dependency('plainroot-render', method: 'pkg-config')
 content_test = executable('designer-content-view-test',
   ['tests/content_view_test.cpp', content_cpp], dependencies: host_deps + [render_dep],
   cpp_args: host_flags, include_directories: designer_include,

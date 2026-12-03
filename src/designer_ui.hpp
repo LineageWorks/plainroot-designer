@@ -9,6 +9,7 @@
 #include "view_export.hpp"
 
 #include <plainroot/toolkit/toolkit.h>
+#include <plainroot/render/text.h>
 
 #include <array>
 #include <memory>
@@ -63,7 +64,7 @@ class DesignerUi {
   };
   enum class Chooser { none, open, save, cpp, lua, application, import_project, import_view, import_copy, image_preview };
   enum class WorkWidth { compact, medium, wide };
-  enum class WorkspaceView : std::uint32_t { preview, code };
+  enum class WorkspaceView : std::uint32_t { preview, blueprint, code };
   enum class Sheet { closed, view_settings, properties, application, import_report, proposal };
 
   struct MenuAnchor {
@@ -181,6 +182,7 @@ class DesignerUi {
                             std::string_view fallback, NodeId value, std::optional<Kind> filter = {});
   bool field_error(const Property& field, std::string_view message);
   bool build_palette_item(plainroot_ui_widget* parent, Command command, std::string_view caption);
+  bool build_blueprint_outline(plainroot_ui_widget* parent);
   bool build_app_bar(plainroot_ui_widget* parent);
   bool add_menu_anchor(plainroot_ui_widget* parent, MenuAnchor& anchor, std::string_view name,
                        std::uint32_t icon = 0);
@@ -261,6 +263,8 @@ class DesignerUi {
   static void panel_toggled(void* data, plainroot_ui_widget* widget);
   static void palette_changed(void* data, plainroot_ui_widget* widget);
   static void palette_activated(void* data, plainroot_ui_widget* widget);
+  static int render_measurements(void* data, const plainroot_ui_rect_v1* bounds,
+      const plainroot_ui_theme_v1* theme, plainroot_render_command_list_v2* commands);
   static void project_view_selected(void* data, plainroot_ui_widget* widget);
   static void outlines_changed(void* data, plainroot_ui_widget* widget);
   static plainroot_ui_result_v1 overlay_input(void* data, plainroot_ui_widget* widget,
@@ -320,6 +324,11 @@ class DesignerUi {
   plainroot_ui_widget* project_settings_ = nullptr;
   plainroot_ui_widget* workspace_ = nullptr;
   plainroot_ui_widget* workspace_views_ = nullptr;
+  plainroot_ui_widget* blueprint_outline_ = nullptr;
+  plainroot_ui_widget* measurement_widget_ = nullptr;
+  std::string measurement_description_;
+  std::unique_ptr<plainroot_render_text_context, decltype(&plainroot_render_text_context_destroy)>
+      measurement_font_{nullptr, plainroot_render_text_context_destroy};
   plainroot_ui_widget* outline_host_ = nullptr;
   plainroot_ui_widget* outline_scroll_ = nullptr;
   plainroot_ui_widget* outline_ = nullptr;

@@ -67,7 +67,10 @@ std::optional<DesignerUi::Drop> DesignerUi::drop_at(float x, float y) const {
   if (action_selection_ && preview_visible() && contains(component_actions_, x, y)) return std::nullopt;
   const std::vector<DesignWidget>* items = nullptr;
   plainroot_ui_widget* region = nullptr;
-  const bool in_outline = widgets_visible() && contains(start_panel_, x, y) &&
+  std::int32_t view = 0;
+  std::uint32_t has_view = 0;
+  (void)plainroot_ui_button_group_get_value_v1(view_modes_, &view, &has_view);
+  const bool in_outline = has_view && view == static_cast<int>(WorkspaceView::blueprint) &&
       contains(outline_scroll_, x, y);
   if (in_outline) {
     items = &outline_items_;

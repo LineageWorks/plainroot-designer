@@ -42,7 +42,7 @@ bool DesignerUi::preview_visible() const {
   std::uint32_t page = 0;
   return workspace_visible() &&
       plainroot_ui_view_switcher_get_active_v1(workspace_views_, &page) == PLAINROOT_UI_RESULT_OK &&
-      page == static_cast<std::uint32_t>(WorkspaceView::preview);
+      page == 0;
 }
 
 void DesignerUi::update_panes() {
@@ -108,7 +108,6 @@ void DesignerUi::inspect_outline() {
 void DesignerUi::focus_inspected_row() {
   const auto row = std::ranges::find(outline_items_, inspect_origin_, &DesignWidget::id);
   inspect_origin_ = 0;
-  set_widgets_visible(true);
   if (row != outline_items_.end() && plainroot_ui_widget_accessibility_perform_action_v1(
           row->widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) == PLAINROOT_UI_RESULT_OK)
     return;
@@ -121,7 +120,11 @@ void DesignerUi::outlines_changed(void* data, plainroot_ui_widget* widget) {
   std::uint32_t selected = 0;
   if (plainroot_ui_chip_get_selected_v1(widget, &selected) != PLAINROOT_UI_RESULT_OK) return;
   self.cancel_drag();
-  self.preview_.set_show_outlines(selected != 0);
+  std::int32_t view = 0;
+  std::uint32_t has_view = 0;
+  (void)plainroot_ui_button_group_get_value_v1(self.view_modes_, &view, &has_view);
+  self.preview_.set_show_outlines(selected != 0 ||
+      (has_view && view == static_cast<int>(WorkspaceView::blueprint)));
 }
 
 void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
@@ -131,13 +134,17 @@ void DesignerUi::view_selected(void* data, plainroot_ui_widget* widget) {
   if (plainroot_ui_button_group_get_value_v1(widget, &selected, &has_value) != PLAINROOT_UI_RESULT_OK ||
       !has_value)
     return;
-  const auto page = static_cast<std::uint32_t>(selected);
+  const bool blueprint = selected == static_cast<int>(WorkspaceView::blueprint);
+  const auto page = selected == static_cast<int>(WorkspaceView::code) ? 1U : 0U;
   if (plainroot_ui_view_switcher_set_active_v1(self.workspace_views_, page) != PLAINROOT_UI_RESULT_OK ||
       plainroot_ui_view_switcher_set_active_v1(self.toolbar_views_, page) != PLAINROOT_UI_RESULT_OK)
     return;
   self.cancel_drag();
-  const bool preview = selected == static_cast<int>(WorkspaceView::preview);
-  if (!preview) {
+  (void)plainroot_ui_widget_set_visible_v1(self.blueprint_outline_, blueprint);
+  std::uint32_t outlines = 0;
+  (void)plainroot_ui_chip_get_selected_v1(self.outlines_, &outlines);
+  self.preview_.set_show_outlines(blueprint || outlines != 0);
+  if (page != 0) {
     self.close_viewport_menus();
     self.dismiss_sheet(false);
   }
@@ -238,7 +245,7 @@ bool DesignerUi::refresh() {
   sources_ = std::move(*sources);
   if (!refresh_source()) return false;
   update_panes();
-  if (focused_row && widgets_visible()) {
+  if (focused_row) {
     const auto replacement = std::ranges::find(outline_items_, focused_row, &DesignWidget::id);
     const auto selected = replacement == outline_items_.end()
         ? std::ranges::find(outline_items_, selection_, &DesignWidget::id) : replacement;
@@ -668,10 +675,18 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     status(_("Could not update the design view."));
     return;
   }
-  if (widgets_visible()) {
+  std::int32_t view = 0;
+  std::uint32_t has_view = 0;
+  (void)plainroot_ui_button_group_get_value_v1(view_modes_, &view, &has_view);
+  if (has_view && view == static_cast<int>(WorkspaceView::blueprint)) {
+    if (work_width_ == WorkWidth::compact) set_widgets_visible(false);
     const auto row = std::ranges::find(outline_items_, selection_, &DesignWidget::id);
     if (row != outline_items_.end())
       (void)plainroot_ui_widget_accessibility_perform_action_v1(row->widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  } else if (switch_to_preview()) {
+    const auto item = std::ranges::find(preview_.items(), selection_, &DesignWidget::id);
+    if (item != preview_.items().end())
+      (void)plainroot_ui_widget_accessibility_perform_action_v1(item->widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
   }
   status(_("Widget added."));
 }

@@ -2279,3 +2279,11 @@ msgstr "Listen und Daten"
 #: src/designer_layout.cpp
 msgid "Feedback and integration"
 msgstr "Status und Integration"
+
+#: src/designer_layout.cpp
+msgid "Blueprint"
+msgstr "Blaupause"
+
+#: src/designer_layout.cpp
+msgid "Widget size"
+msgstr "Widget-Größe"

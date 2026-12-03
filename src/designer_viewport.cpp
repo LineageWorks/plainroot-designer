@@ -2,12 +2,52 @@
 
 #include "designer_ui_helpers.hpp"
 
+#include <plainroot/render/canvas.hpp>
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cstdio>
 #include <string>
 
 namespace plainroot::designer {
+
+int DesignerUi::render_measurements(void* data, const plainroot_ui_rect_v1* bounds,
+    const plainroot_ui_theme_v1* theme, plainroot_render_command_list_v2* commands) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  const auto clear_measurement = [&] {
+    if (!self.measurement_description_.empty()) {
+      (void)plainroot_ui_widget_set_accessible_description_v1(self.measurement_widget_, "", 0);
+      self.measurement_description_.clear();
+    }
+    return 1;
+  };
+  const auto item = std::ranges::find(self.preview_.items(), self.selection_, &DesignWidget::id);
+  if (item == self.preview_.items().end()) return clear_measurement();
+  plainroot_ui_rect_v1 rect{};
+  rect.struct_size = sizeof(rect);
+  if (plainroot_ui_widget_bounds_v1(item->widget, &rect) != PLAINROOT_UI_RESULT_OK ||
+      rect.width <= 0 || rect.height <= 0) return clear_measurement();
+  std::array<char, 80> text{};
+  const int length = std::snprintf(text.data(), text.size(), "%.0f × %.0f", rect.width, rect.height);
+  if (length <= 0 || static_cast<std::size_t>(length) >= text.size()) return 0;
+  if (self.measurement_description_ != text.data()) {
+    if (plainroot_ui_widget_set_accessible_description_v1(self.measurement_widget_, text.data(), length) !=
+        PLAINROOT_UI_RESULT_OK) return 0;
+    self.measurement_description_ = text.data();
+  }
+  const plainroot_render_text_layout_options_v1 options{
+      sizeof(options), text.data(), static_cast<std::uint32_t>(length), theme->font_size,
+      PLAINROOT_RENDER_TEXT_LTR, 0, "en"};
+  std::unique_ptr<plainroot_render_text_layout, decltype(&plainroot_render_text_layout_destroy)> layout(
+      plainroot_render_text_layout_create_v1(self.measurement_font_.get(), &options),
+      plainroot_render_text_layout_destroy);
+  if (!layout) return 0;
+  const auto& rgba = theme->colors[PLAINROOT_UI_COLOR_TEXT_PRIMARY];
+  plainroot::render::Canvas2D canvas(commands, {bounds->x, bounds->y, bounds->width, bounds->height});
+  return canvas.draw_text_layout(layout.get(), {bounds->x, bounds->y + theme->font_size},
+      {rgba[0], rgba[1], rgba[2], rgba[3]}) && canvas.finish();
+}
+
 namespace {
 
 constexpr std::array<std::pair<unsigned, unsigned>, 3> sizes{{
@@ -85,7 +125,7 @@ bool DesignerUi::build_viewport(plainroot_ui_widget* panel) {
   if (!add_child(panel, stage_) ||
       !name_widget(stage_, _("Preview viewport")) || !add_child(stage_, page) ||
       !name_widget(page, _("Rendered design")) ||
-      !preview_.initialize(context_, page, drag_input, this))
+      !preview_.initialize(context_, page, drag_input, this) || !build_blueprint_outline(panel))
     return false;
 
   (void)plainroot_ui_widget_set_surface_color_role_v1(stage_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3);

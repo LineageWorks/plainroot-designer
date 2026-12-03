@@ -2262,3 +2262,11 @@ msgstr "רשימות ונתונים"
 #: src/designer_layout.cpp
 msgid "Feedback and integration"
 msgstr "מצב ושילוב"
+
+#: src/designer_layout.cpp
+msgid "Blueprint"
+msgstr "שרטוט"
+
+#: src/designer_layout.cpp
+msgid "Widget size"
+msgstr "גודל רכיב"

@@ -4,6 +4,7 @@
 #include "ui_fixture.hpp"
 
 #include <plainroot/ui/content.h>
+#include <plainroot/render/render.h>
 
 #include <algorithm>
 #include <cmath>
@@ -93,6 +94,25 @@ int main(int argc, char** argv) {
         std::cerr << "Palette categories must remain available at each window size and direction\n";
         return 1;
       }
+      if (width == 390 &&
+          (!fixture::activate(layout_root, "Widgets", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                              PLAINROOT_UI_WIDGET_BUTTON) ||
+           !fixture::layout(layout_context.get(), width, height))) return 1;
+      if (!fixture::activate(layout_root, "Blueprint", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                             PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+          !fixture::layout(layout_context.get(), width, height) ||
+          !fixture::named(layout_root, "Widget size") ||
+          !fixture::named(layout_root, "Rendered design") ||
+          !fixture::activate(layout_root, "Preview", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                             PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+          !fixture::layout(layout_context.get(), width, height)) {
+        std::cerr << "Blueprint must be reachable at each window size and direction\n";
+        return 1;
+      }
+      if (width == 390 &&
+          (!fixture::activate(layout_root, "Widgets", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                              PLAINROOT_UI_WIDGET_BUTTON) ||
+           !fixture::layout(layout_context.get(), width, height))) return 1;
     }
   }
 
@@ -124,11 +144,21 @@ int main(int argc, char** argv) {
                              PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) &&
         fixture::layout(context.get(), 1366, 768);
   };
-  const auto outline_named = [root](std::string_view name) {
+  const auto outline_named = [root, &context](std::string_view name) {
+    if (!fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX)) {
+      (void)fixture::activate(root, "Blueprint", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                              PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION);
+      (void)fixture::layout(context.get(), 1366, 768);
+    }
     return fixture::named(fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX),
                           name, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
   };
   const auto outline_act = [root, &context](std::string_view name) {
+    if (!fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX)) {
+      if (!fixture::activate(root, "Blueprint", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                             PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+          !fixture::layout(context.get(), 1366, 768)) return false;
+    }
     const auto* outline = fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX);
     return fixture::activate(outline, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
                              PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) &&
@@ -241,12 +271,47 @@ int main(int argc, char** argv) {
     std::cerr << "The empty canvas should lead to keyboard search and insertion\n";
     return 1;
   }
+  if (!act("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION)) return 1;
+  const auto* blueprint_widget = fixture::named(fixture::named(root, "Rendered design"), "Label",
+                                                 PLAINROOT_UI_WIDGET_CONTAINER);
+  const auto blueprint_bounds = widget_bounds(blueprint_widget);
+  std::array<char, 80> expected_size{};
+  std::snprintf(expected_size.data(), expected_size.size(), "%.0f × %.0f",
+                blueprint_bounds.width, blueprint_bounds.height);
+  std::unique_ptr<plainroot_render_command_list_v2, decltype(&plainroot_render_command_list_v2_destroy)>
+      blueprint_commands(plainroot_render_command_list_v2_create(), plainroot_render_command_list_v2_destroy);
+  bool measurement_found = false;
+  if (!blueprint_commands || blueprint_bounds.width <= 0 || blueprint_bounds.height <= 0 ||
+      plainroot_ui_context_emit_v1(context.get(), blueprint_commands.get()) != PLAINROOT_UI_RESULT_OK) return 1;
+  for (std::size_t index = 0; index < plainroot_render_command_list_v2_count(blueprint_commands.get()); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    command.base.struct_size = sizeof(command.base);
+    if (!plainroot_render_command_list_v2_get(blueprint_commands.get(), index, &command)) return 1;
+    if (command.layout) {
+      const char* text = plainroot_render_text_layout_utf8(command.layout, nullptr);
+      measurement_found |= text && std::string_view(text) == expected_size.data();
+    }
+  }
+  plainroot_ui_accessibility_info_v1 size_info{};
+  size_info.struct_size = sizeof(size_info);
+  const auto* size_widget = fixture::named(root, "Widget size", PLAINROOT_UI_WIDGET_CONTAINER);
+  if (!measurement_found ||
+      plainroot_ui_widget_accessibility_v1(size_widget, &size_info) != PLAINROOT_UI_RESULT_OK ||
+      !size_info.description_utf8 || std::string_view(size_info.description_utf8, size_info.description_length) !=
+          expected_size.data() || fixture::named(fixture::named(root, "Widget panel"), "Outline")) {
+    std::cerr << "Blueprint must display live widget measurements outside the widget panel\n";
+    return 1;
+  }
   const auto* added_row = outline_named("Label");
   plainroot_ui_accessibility_info_v1 added_info{};
   added_info.struct_size = sizeof(added_info);
-  if (plainroot_ui_widget_accessibility_v1(added_row, &added_info) != PLAINROOT_UI_RESULT_OK ||
+  if (!fixture::activate(fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX), "Label",
+                         PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) ||
+      plainroot_ui_widget_accessibility_v1(added_row, &added_info) != PLAINROOT_UI_RESULT_OK ||
       !(added_info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) || !key(PLAINROOT_UI_KEY_ENTER) ||
-      !sheet("Properties") || !key(PLAINROOT_UI_KEY_ESCAPE) || sheet("Properties")) {
+      !sheet("Properties") || !key(PLAINROOT_UI_KEY_ESCAPE) || sheet("Properties") ||
+      !act("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION)) {
     std::cerr << "Keyboard insertion must focus the new outline entry and open its inspector on Enter\n";
     return 1;
   }
@@ -486,7 +551,10 @@ int main(int argc, char** argv) {
   plainroot_ui_accessibility_info_v1 lua_info{};
   lua_info.struct_size = sizeof(lua_info);
   if (!fixture::layout(context.get(), 390, 844) ||
+      !fixture::activate(root, "Preview", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                         PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
       !tab_to("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION, 390, 844) ||
+      !key(PLAINROOT_UI_KEY_RIGHT, 390, 844) ||
       !key(PLAINROOT_UI_KEY_RIGHT, 390, 844) ||
       !tab_to("Export…", PLAINROOT_UI_WIDGET_BUTTON, 390, 844) ||
       !fixture::named(toolbar, "Export…", PLAINROOT_UI_WIDGET_BUTTON) ||

@@ -2246,3 +2246,11 @@ msgstr ""
 #: src/designer_layout.cpp
 msgid "Feedback and integration"
 msgstr ""
+
+#: src/designer_layout.cpp
+msgid "Blueprint"
+msgstr ""
+
+#: src/designer_layout.cpp
+msgid "Widget size"
+msgstr ""

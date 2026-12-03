@@ -115,7 +115,7 @@ bool DesignerUi::build() {
 bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
   auto* column = attach_panel(context_, parent, start_panel_, _("Widget panel"));
   if (!column) return false;
-  palette_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 260, 196, 0);
+  palette_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 260, 196, 1);
   auto* palette = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 12, 0);
   const std::string_view search = _("Search widgets");
   palette_search_ = plainroot_ui_search_field_create_v1(context_, "", 0, search.data(),
@@ -127,8 +127,7 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !name_widget(palette_scroll_, _("Widget palette")) ||
       !add_child(palette_scroll_, palette) ||
       !add_child(column, palette_empty_) ||
-      plainroot_ui_widget_set_visible_v1(palette_empty_, 0) != PLAINROOT_UI_RESULT_OK ||
-      !add_child(column, heading(context_, _("Outline"))))
+      plainroot_ui_widget_set_visible_v1(palette_empty_, 0) != PLAINROOT_UI_RESULT_OK)
     return false;
   const auto group = [&](std::string_view title,
                          std::initializer_list<std::pair<Command, std::string_view>> entries) {
@@ -231,18 +230,41 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       {Command::add_progress_indicator, _("Progress indicator")},
       {Command::add_slot, _("Native slot")},
   })) return false;
-  outline_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 270, 170, 1);
+  return true;
+}
+
+bool DesignerUi::build_blueprint_outline(plainroot_ui_widget* parent) {
+  blueprint_outline_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
+  plainroot_toolkit_font_resolver_options_v1 options{};
+  options.struct_size = sizeof(options);
+  std::unique_ptr<plainroot_toolkit_font_set, decltype(&plainroot_toolkit_font_set_destroy)> fonts(
+      plainroot_toolkit_font_set_create_v1(&options), plainroot_toolkit_font_set_destroy);
+  plainroot_toolkit_font_face_info_v1 face{};
+  face.struct_size = sizeof(face);
+  if (!fonts || !plainroot_toolkit_font_set_face_v1(fonts.get(), 0, &face)) return false;
+  const plainroot_render_text_context_options_v1 text_options{
+      sizeof(text_options), face.font_data, face.font_data_size, face.face_index};
+  measurement_font_.reset(plainroot_render_text_context_create_v1(&text_options));
+  measurement_widget_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+  if (!measurement_font_ || !add_child(parent, blueprint_outline_) ||
+      !add_child(blueprint_outline_, heading(context_, _("Widget size"))) ||
+      !add_child(blueprint_outline_, measurement_widget_) || !name_widget(measurement_widget_, _("Widget size")) ||
+      plainroot_ui_widget_set_minimum_size_v1(measurement_widget_, 0, 28) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_set_render_callback_v1(measurement_widget_, render_measurements, this) != PLAINROOT_UI_RESULT_OK)
+    return false;
+  outline_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 270, 120, 0);
   outline_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
   const std::string_view order_name = _("Widget order");
   auto* order = plainroot_ui_toolbar_create_v1(context_, order_name.data(), text_length(order_name), 0);
-  if (!add_child(column, outline_scroll_) || !add_child(outline_scroll_, outline_host_) ||
-      !add_child(column, order) ||
+  if (!add_child(blueprint_outline_, heading(context_, _("Outline"))) ||
+      !add_child(blueprint_outline_, outline_scroll_) || !add_child(outline_scroll_, outline_host_) ||
+      !add_child(blueprint_outline_, order) ||
       !add_child(order, icon_button(Command::move_up, PLAINROOT_UI_ICON_ARROW_UP, _("Move up"))) ||
       !add_child(order, icon_button(Command::move_down, PLAINROOT_UI_ICON_ARROW_DOWN, _("Move down"))) ||
       !add_child(order, icon_button(Command::inspect_outline, PLAINROOT_UI_ICON_EDIT, _("Inspect selection"))) ||
       !add_child(order, icon_button(Command::remove, PLAINROOT_UI_ICON_DELETE, _("Remove"))))
     return false;
-  return true;
+  return plainroot_ui_widget_set_visible_v1(blueprint_outline_, 0) == PLAINROOT_UI_RESULT_OK;
 }
 
 bool DesignerUi::build_palette_item(plainroot_ui_widget* parent, Command command, std::string_view caption) {
@@ -313,6 +335,7 @@ bool DesignerUi::build_workspace_toolbar(plainroot_ui_widget* parent) {
   toolbar_views_ = plainroot_ui_view_switcher_create_v1(context_, 0);
   view_modes_ = plainroot_ui_button_group_create_v1(context_, 0, view_selected, this);
   const std::string_view preview = _("Preview");
+  const std::string_view blueprint = _("Blueprint");
   const std::string_view code = _("Code");
   return add_child(parent, toolbar) && add_child(toolbar, start_toggle_) &&
       plainroot_ui_widget_set_tooltip_v1(start_toggle_, widgets.data(), text_length(widgets)) ==
@@ -323,6 +346,8 @@ bool DesignerUi::build_workspace_toolbar(plainroot_ui_widget* parent) {
       add_child(view_modes_, plainroot_ui_button_group_option_create_v2(
           context_, preview.data(), text_length(preview), static_cast<int>(WorkspaceView::preview),
           PLAINROOT_UI_ICON_VISIBILITY, 0)) &&
+      add_child(view_modes_, plainroot_ui_button_group_option_create_v1(
+          context_, blueprint.data(), text_length(blueprint), static_cast<int>(WorkspaceView::blueprint), 0)) &&
       add_child(view_modes_, plainroot_ui_button_group_option_create_v2(
           context_, code.data(), text_length(code), static_cast<int>(WorkspaceView::code),
           PLAINROOT_UI_ICON_CODE, 0)) &&

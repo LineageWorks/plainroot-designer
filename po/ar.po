@@ -2260,3 +2260,11 @@ msgstr "القوائم والبيانات"
 #: src/designer_layout.cpp
 msgid "Feedback and integration"
 msgstr "الحالة والتكامل"
+
+#: src/designer_layout.cpp
+msgid "Blueprint"
+msgstr "المخطط"
+
+#: src/designer_layout.cpp
+msgid "Widget size"
+msgstr "حجم العنصر"
