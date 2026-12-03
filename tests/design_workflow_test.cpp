@@ -240,7 +240,7 @@ int main(int argc, char** argv) {
       }
       const auto* palette = fixture::named(layout_root, "Widget palette", PLAINROOT_UI_WIDGET_SCROLL_AREA);
       std::size_t described = 0;
-      if (!palette_items_have_descriptions(palette, described) || described < 73) {
+      if (!palette_items_have_descriptions(palette, described) || described < 76) {
         std::cerr << "Each palette row must expose a description at every window size and direction\n";
         return 1;
       }
@@ -538,7 +538,8 @@ int main(int argc, char** argv) {
   if (!fixture::layout(context.get(), 1366, 768)) return 1;
   const auto* viewport = fixture::named(root, "Rendered design");
 #ifndef DESIGNER_WITH_MARKDOWN
-  if (!fixture::named(viewport, "Markdown preview is unavailable.")) {
+  if (!fixture::named(viewport, "Markdown preview is unavailable.") ||
+      !fixture::named(viewport, "plainroot-ui-mdviewer")) {
     std::cerr << "The preview must identify a missing Markdown viewer\n";
     return 1;
   }
@@ -2154,6 +2155,102 @@ int main(int argc, char** argv) {
       page.instances[2].parent == 1 || page.instances[2].before == 2 ||
       find_node(page.document, page.instances[2].before)->parent != page.instances[2].parent) {
     std::cerr << "Structural edits must preserve and remap reusable view placements\n";
+    return 1;
+  }
+
+  if (write_design_file(structure_path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(structure_path);
+  if (!fixture::layout(context.get(), 1366, 768) ||
+      !palette_act("Workspace tree") || !palette_act("Editor pane") || !palette_act("Canvas") ||
+      !act("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION)) return 1;
+  const auto* builtins = fixture::named(root, "Rendered design");
+  const auto* tree = fixture::named(builtins, "Workspace tree", PLAINROOT_UI_WIDGET_TREE);
+  const auto* editor = fixture::named(builtins, "Editor pane", PLAINROOT_UI_WIDGET_TEXT_AREA);
+  const auto* diagram = fixture::named(builtins, "Canvas", PLAINROOT_UI_WIDGET_IMAGE);
+  plainroot_ui_accessibility_info_v1 diagram_info{};
+  diagram_info.struct_size = sizeof(diagram_info);
+  std::unique_ptr<plainroot_render_command_list_v2, decltype(&plainroot_render_command_list_v2_destroy)>
+      builtin_commands(plainroot_render_command_list_v2_create(), plainroot_render_command_list_v2_destroy);
+  if (!tree || fixture::named(tree, "main.cpp") ||
+      !fixture::activate(tree, "src", PLAINROOT_UI_ACCESSIBILITY_ACTION_EXPAND, PLAINROOT_UI_WIDGET_TREE_ITEM) ||
+      !fixture::layout(context.get(), 1366, 768) || !fixture::named(tree, "main.cpp")) {
+    std::cerr << "The built-in Tree preview must load its sample children when expanded (tree="
+              << bool(tree) << ")\n";
+    return 1;
+  }
+  if (!editor || !fixture::activate(builtins, "Editor pane", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+                                     PLAINROOT_UI_WIDGET_TEXT_AREA) ||
+      !fixture::layout(context.get(), 1366, 768)) {
+    std::cerr << "The built-in Editor preview must take focus (editor=" << bool(editor) << ")\n";
+    return 1;
+  }
+  const auto accessible = plainroot_ui_widget_accessibility_v1(diagram, &diagram_info);
+  const auto emitted = plainroot_ui_context_emit_v1(context.get(), builtin_commands.get());
+  if (accessible != PLAINROOT_UI_RESULT_OK || !diagram_info.description_utf8 ||
+      !(diagram_info.state & PLAINROOT_UI_WIDGET_STATE_ENABLED) ||
+      !builtin_commands || emitted != PLAINROOT_UI_RESULT_OK) {
+    std::cerr << "The built-in Canvas must emit its rendering with an accessible description\n";
+    std::cerr << "Accessibility result " << accessible << ", description " << diagram_info.description_length
+              << ", emit result " << emitted << ", diagram " << bool(diagram) << '\n';
+    return 1;
+  }
+  const auto drawing = widget_bounds(diagram);
+  bool drawn = false;
+  for (std::size_t index = 0; index < plainroot_render_command_list_v2_count(builtin_commands.get()); ++index) {
+    plainroot_render_command_v2 command{};
+    command.struct_size = sizeof(command);
+    if (!plainroot_render_command_list_v2_get(builtin_commands.get(), index, &command)) return 1;
+    drawn |= command.base.type == PLAINROOT_RENDER_COMMAND_RECTANGLE &&
+        std::abs(command.base.width - drawing.width * .24F) < .1F &&
+        std::abs(command.base.height - drawing.height * .4F) < .1F;
+  }
+  if (!drawn || !outline_act("Editor pane") || !act("Inspect selection") ||
+      !set_property("Sample editor text", PLAINROOT_UI_WIDGET_TEXT_AREA, "Preview only\nTwo lines") ||
+      !act("Apply properties") || !act("Close side sheet")) {
+    std::cerr << "Canvas must draw and the Editor's sample text must be editable\n";
+    return 1;
+  }
+  if (!outline_act("Canvas") || !act("Inspect selection") ||
+      !fixture::activate(root, "Slot preview", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+                         PLAINROOT_UI_WIDGET_DROPDOWN) ||
+      !key(PLAINROOT_UI_KEY_ENTER) || !key(PLAINROOT_UI_KEY_UP) || !key(PLAINROOT_UI_KEY_ENTER) ||
+      !set_property("Sample editor text", PLAINROOT_UI_WIDGET_TEXT_AREA, "Temporary sample") ||
+      !act("Apply properties") || !act("Close side sheet") ||
+      !fixture::named(fixture::named(root, "Rendered design"), "Canvas", PLAINROOT_UI_WIDGET_TEXT_AREA) ||
+      !undo() || !fixture::named(fixture::named(root, "Rendered design"), "Canvas", PLAINROOT_UI_WIDGET_IMAGE) ||
+      !save()) {
+    std::cerr << "Changing a slot preview through the inspector must keep its label and support undo\n";
+    return 1;
+  }
+  auto adapter_bytes = read_design_file(structure_path);
+  auto adapter_design = adapter_bytes ? decode_document(*adapter_bytes) : std::nullopt;
+  if (!adapter_design || adapter_design->nodes.size() != 3 ||
+      adapter_design->nodes[0].slot_preview != SlotPreview::workspace_tree ||
+      adapter_design->nodes[1].slot_preview != SlotPreview::editor ||
+      adapter_design->nodes[1].slot_sample != "Preview only\nTwo lines" ||
+      adapter_design->nodes[2].slot_preview != SlotPreview::canvas ||
+      adapter_design->nodes[2].value != "canvas_3" ||
+      encode_document(*adapter_design) != adapter_bytes) return 1;
+  const auto with_previews = generate_views(*adapter_design);
+  auto invalid = *adapter_design;
+  invalid.nodes.front().slot_sample = "Only an Editor accepts sample text";
+  auto invalid_wire = *adapter_bytes;
+  const auto token = invalid_wire.find("\"preview\": \"workspace_tree\"");
+  if (token == std::string::npos) return 1;
+  invalid_wire.replace(token, std::string_view("\"preview\": \"workspace_tree\"").size(),
+                       "\"preview\": \"unregistered_adapter\"");
+  if (encode_document(invalid) || decode_document(invalid_wire)) {
+    std::cerr << "The schema must reject unknown adapters and sample text on a Tree\n";
+    return 1;
+  }
+  for (auto& node : adapter_design->nodes) {
+    node.slot_preview = SlotPreview::empty;
+    node.slot_sample.clear();
+  }
+  const auto without_previews = generate_views(*adapter_design);
+  if (!with_previews || !without_previews || with_previews->cpp != without_previews->cpp ||
+      with_previews->lua != without_previews->lua) {
+    std::cerr << "Built-in previews and sample data must preserve the same named slot contract in both targets\n";
     return 1;
   }
 }

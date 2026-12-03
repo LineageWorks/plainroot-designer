@@ -215,7 +215,7 @@ msgstr "Schalter"
 msgid "Button"
 msgstr "Schaltfläche"
 
-#: src/designer_layout.cpp:131 src/designer_ui.cpp:335
+#: src/builtin_widgets.cpp:100
 msgid "Markdown"
 msgstr "Markdown"
 
@@ -255,7 +255,7 @@ msgstr "Zahlenauswahl"
 msgid "Required text field"
 msgstr "Pflichttextfeld"
 
-#: src/designer_layout.cpp:141 src/designer_ui.cpp:353
+#: src/builtin_widgets.cpp:92
 msgid "Native slot"
 msgstr "Nativer Einhängepunkt"
 
@@ -802,11 +802,11 @@ msgstr "Dargestellter Entwurf"
 msgid "Enter a width and height from 240 to 3840."
 msgstr "Geben Sie eine Breite und Höhe von 240 bis 3840 ein."
 
-#: src/live_preview.cpp:90
+#: src/builtin_widgets.cpp:116
 msgid "Enter sample Markdown in the inspector."
 msgstr "Geben Sie im Inspektor ein Markdown-Beispiel ein."
 
-#: src/live_preview.cpp:92
+#: src/builtin_widgets.cpp:119
 msgid "Markdown preview is unavailable."
 msgstr "Die Markdown-Vorschau ist nicht verfügbar."
 
@@ -2426,7 +2426,7 @@ msgstr "Ein Symbol aus dem mitgelieferten Satz anzeigen."
 msgid "Show selectable, read-only source code."
 msgstr "Markierbaren Quellcode schreibgeschützt anzeigen."
 
-#: src/designer_palette.cpp:80
+#: src/builtin_widgets.cpp:100
 msgid "Render a sample of Markdown text."
 msgstr "Ein Beispiel mit Markdown-Text darstellen."
 
@@ -2686,7 +2686,7 @@ msgstr "Einen Eintrag in einer wiederholten Zeilenvorlage markieren."
 msgid "Show how far an operation has progressed."
 msgstr "Den Fortschritt eines Vorgangs anzeigen."
 
-#: src/designer_palette.cpp:222
+#: src/builtin_widgets.cpp:92
 msgid "Reserve space for a widget supplied by the application."
 msgstr "Platz für ein von der Anwendung bereitgestelltes Element reservieren."
 
@@ -2922,3 +2922,47 @@ msgstr "Codevergleich ist bereit."
 #, c-format
 msgid "Designer kept the previous file at %s."
 msgstr "Designer hat die vorherige Datei unter %s aufbewahrt."
+
+#: src/builtin_widgets.cpp:94
+msgid "Workspace tree"
+msgstr "Arbeitsbereichsbaum"
+
+#: src/builtin_widgets.cpp:94
+msgid "Preview a folder that expands to reveal sample files."
+msgstr "Eine erweiterbare Ordneransicht mit Beispieldateien anzeigen."
+
+#: src/builtin_widgets.cpp:96
+msgid "Editor pane"
+msgstr "Editorbereich"
+
+#: src/builtin_widgets.cpp:96
+msgid "Preview a focusable editor area with sample text."
+msgstr "Einen fokussierbaren Editorbereich mit Beispieltext anzeigen."
+
+#: src/builtin_widgets.cpp:98
+msgid "Canvas"
+msgstr "Canvas"
+
+#: src/builtin_widgets.cpp:98
+msgid "Preview a small diagram drawn by Canvas2D."
+msgstr "Ein kleines mit Canvas2D gezeichnetes Diagramm anzeigen."
+
+#: src/builtin_widgets.cpp:70
+msgid "Sample diagram drawn by Canvas2D."
+msgstr "Mit Canvas2D gezeichnetes Beispieldiagramm."
+
+#: src/designer_sheet.cpp:164
+msgid "Slot preview"
+msgstr "Slot-Vorschau"
+
+#: src/designer_sheet.cpp:165
+msgid "Empty"
+msgstr "Leer"
+
+#: src/designer_sheet.cpp:168
+msgid "Sample editor text"
+msgstr "Beispieltext im Editor"
+
+#: src/designer_sheet.cpp:541
+msgid "Use spaces and line breaks in sample editor text."
+msgstr "Verwenden Sie Leerzeichen und Zeilenumbrüche im Beispieltext."

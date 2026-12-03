@@ -4,6 +4,7 @@
 
 #include <plainroot/render/canvas.hpp>
 #include <plainroot/ui/mdviewer.h>
+#include <plainroot/ui/tree.h>
 #ifdef TEST_LUA_EXPORT
 #include <plainroot/toolkit_lua/toolkit_lua.h>
 #endif
@@ -21,6 +22,20 @@ constexpr std::string_view draft_name = "Source draft";
 constexpr std::string_view markdown_heading = "Workspace notes";
 constexpr std::string_view canvas_name = "Diagram preview";
 constexpr std::string_view tabs_name = "Document tabs";
+constexpr std::string_view tree_name = "Workspace files";
+
+plainroot_ui_tree_node_v1 tree_row(std::uint64_t id, std::uint64_t parent, std::string_view title) {
+  plainroot_ui_tree_node_v1 row{};
+  row.struct_size = sizeof(row);
+  row.id = id;
+  row.parent_id = parent;
+  row.label_utf8 = title.data();
+  row.label_length = text_length(title);
+  row.enabled = row.visible = row.selectable = 1;
+  row.can_have_children = parent == 0;
+  row.children_state = parent == 0 ? PLAINROOT_UI_TREE_CHILDREN_UNLOADED : PLAINROOT_UI_TREE_CHILDREN_LOADED;
+  return row;
+}
 
 bool check(bool passed, const char* description) {
   if (!passed) std::cerr << description << '\n';
@@ -46,8 +61,10 @@ struct Workbench {
   WidgetOwner tabs = own_widget(nullptr);
   plainroot_ui_widget* editor = nullptr;
   plainroot_ui_widget* canvas = nullptr;
+  plainroot_ui_widget* tree = nullptr;
   unsigned canvas_frames = 0;
   unsigned canvas_actions = 0;
+  unsigned tree_loads = 0;
   unsigned workspace_actions = 0;
 
   void action(std::string_view command) {
@@ -101,6 +118,20 @@ struct Workbench {
               return 1;
             }, this) != PLAINROOT_UI_RESULT_OK)
       return false;
+
+    auto files = own_widget(plainroot_ui_tree_create_v1(context.get(), tree_name.data(), text_length(tree_name), 0,
+        [](void* data, plainroot_ui_widget* widget, const plainroot_ui_tree_event_v1* event) {
+          if (event->kind != PLAINROOT_UI_TREE_EVENT_CHILDREN_REQUESTED) return;
+          const auto row = tree_row(2, event->node_id, "main.cpp");
+          std::uint8_t accepted = 0;
+          if (plainroot_ui_tree_complete_children_v1(widget, event->node_id, event->request_token, &row, 1,
+                PLAINROOT_UI_TREE_CHILDREN_LOADED, nullptr, 0, &accepted) == PLAINROOT_UI_RESULT_OK && accepted)
+            ++static_cast<Workbench*>(data)->tree_loads;
+        }, this));
+    const auto folder = tree_row(1, 0, "src");
+    tree = files.get();
+    if (!tree || plainroot_ui_tree_apply_nodes_v1(tree, &folder, 1) != PLAINROOT_UI_RESULT_OK ||
+        !add_tab(group.get(), "Files", files.release())) return false;
     if (plainroot_ui_widget_add_child_v1(slot, group.get()) != PLAINROOT_UI_RESULT_OK) return false;
     tabs = std::move(group);
     return true;
@@ -156,6 +187,13 @@ struct Workbench {
             "Render the active Canvas drawing"))
       return false;
 
+    const auto loads = tree_loads;
+    if (!check(focus(tabs.get()) && key(PLAINROOT_UI_KEY_RIGHT) && on_tab(3) &&
+        fixture::layout(context.get(), 768, 1024) && !fixture::named(tree, "main.cpp") &&
+        fixture::activate(tree, "src", PLAINROOT_UI_ACCESSIBILITY_ACTION_EXPAND, PLAINROOT_UI_WIDGET_TREE_ITEM) &&
+        fixture::layout(context.get(), 768, 1024) && fixture::named(tree, "main.cpp") &&
+        tree_loads == loads + 1 && render(false), "Mount and expand the host's native workspace tree")) return false;
+
     const char* selection = nullptr;
     std::uint32_t length = 0;
     return check(focus(tabs.get()) && key(PLAINROOT_UI_KEY_RIGHT) && on_tab(0) &&
@@ -170,7 +208,7 @@ struct Workbench {
   bool detach() {
     const auto detached = plainroot_ui_widget_remove_child_v1(slot, tabs.get());
     tabs.reset();
-    slot = editor = canvas = nullptr;
+    slot = editor = canvas = tree = nullptr;
     const auto actions = canvas_actions;
     const auto workspace = workspace_actions;
     return check(detached == PLAINROOT_UI_RESULT_OK && fixture::layout(context.get(), 1366, 768) &&

@@ -1,5 +1,6 @@
 #include "designer_ui.hpp"
 
+#include "builtin_widgets.hpp"
 #include "designer_ui_helpers.hpp"
 
 #include <unicode/unistr.h>
@@ -48,6 +49,10 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
     std::string_view caption;
     std::string_view description;
   };
+  const auto builtin = [](Command command, SlotPreview preview, Kind kind = Kind::slot) {
+    const auto& descriptor = builtin_widget(preview, kind);
+    return Entry{command, descriptor.name, descriptor.description};
+  };
   const auto group = [&](std::string_view title, std::initializer_list<Entry> entries) {
     auto* section = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
     auto* items = plainroot_ui_navigation_drawer_create_v1(context_, 0, palette_activated, this);
@@ -76,8 +81,7 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
        _("Display a symbol from the bundled icon set.")},
       {Command::add_code_block, _("Code block"),
        _("Show selectable, read-only source code.")},
-      {Command::add_markdown, _("Markdown"),
-       _("Render a sample of Markdown text.")},
+      builtin(Command::add_markdown, SlotPreview::empty, Kind::markdown),
   })) return false;
   if (!group(_("Inputs"), {
       {Command::add_field, _("Text field"),
@@ -218,8 +222,10 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
   if (!group(_("Feedback and integration"), {
       {Command::add_progress_indicator, _("Progress indicator"),
        _("Show how far an operation has progressed.")},
-      {Command::add_slot, _("Native slot"),
-       _("Reserve space for a widget supplied by the application.")},
+      builtin(Command::add_slot, SlotPreview::empty),
+      builtin(Command::add_workspace_tree, SlotPreview::workspace_tree),
+      builtin(Command::add_editor_pane, SlotPreview::editor),
+      builtin(Command::add_canvas, SlotPreview::canvas),
   })) return false;
   return true;
 }

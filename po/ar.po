@@ -206,7 +206,7 @@ msgstr "مفتاح تبديل"
 msgid "Button"
 msgstr "زر"
 
-#: src/designer_layout.cpp:131 src/designer_ui.cpp:335
+#: src/builtin_widgets.cpp:100
 msgid "Markdown"
 msgstr "Markdown"
 
@@ -246,7 +246,7 @@ msgstr "محدد رقمي"
 msgid "Required text field"
 msgstr "حقل نصي مطلوب"
 
-#: src/designer_layout.cpp:141 src/designer_ui.cpp:353
+#: src/builtin_widgets.cpp:92
 msgid "Native slot"
 msgstr "موضع مكوّن أصلي"
 
@@ -783,11 +783,11 @@ msgstr "التصميم المعروض"
 msgid "Enter a width and height from 240 to 3840."
 msgstr "أدخل عرضًا وارتفاعًا بين 240 و3840."
 
-#: src/live_preview.cpp:90
+#: src/builtin_widgets.cpp:116
 msgid "Enter sample Markdown in the inspector."
 msgstr "أدخل مثال Markdown في لوحة الخصائص."
 
-#: src/live_preview.cpp:92
+#: src/builtin_widgets.cpp:119
 msgid "Markdown preview is unavailable."
 msgstr "معاينة Markdown غير متاحة."
 
@@ -2407,7 +2407,7 @@ msgstr "يعرض رمزًا من مجموعة الأيقونات المرفقة.
 msgid "Show selectable, read-only source code."
 msgstr "يعرض كودًا للقراءة فقط يمكن تحديده."
 
-#: src/designer_palette.cpp:80
+#: src/builtin_widgets.cpp:100
 msgid "Render a sample of Markdown text."
 msgstr "يعرض نموذجًا من نص Markdown."
 
@@ -2667,7 +2667,7 @@ msgstr "يتيح تحديد عنصر داخل قالب صف متكرّر."
 msgid "Show how far an operation has progressed."
 msgstr "يعرض تقدّم عملية ما."
 
-#: src/designer_palette.cpp:222
+#: src/builtin_widgets.cpp:92
 msgid "Reserve space for a widget supplied by the application."
 msgstr "يخصّص مساحة لعنصر يوفّره التطبيق."
 
@@ -2903,3 +2903,47 @@ msgstr "مقارنة الشيفرة جاهزة."
 #, c-format
 msgid "Designer kept the previous file at %s."
 msgstr "احتفظ Designer بالملف السابق في %s."
+
+#: src/builtin_widgets.cpp:94
+msgid "Workspace tree"
+msgstr "شجرة مساحة العمل"
+
+#: src/builtin_widgets.cpp:94
+msgid "Preview a folder that expands to reveal sample files."
+msgstr "اعرض مجلدًا يمكن توسيعه لإظهار ملفات نموذجية."
+
+#: src/builtin_widgets.cpp:96
+msgid "Editor pane"
+msgstr "جزء المحرّر"
+
+#: src/builtin_widgets.cpp:96
+msgid "Preview a focusable editor area with sample text."
+msgstr "اعرض مساحة محرّر تقبل التركيز وتحتوي على نص نموذجي."
+
+#: src/builtin_widgets.cpp:98
+msgid "Canvas"
+msgstr "لوحة الرسم"
+
+#: src/builtin_widgets.cpp:98
+msgid "Preview a small diagram drawn by Canvas2D."
+msgstr "اعرض مخططًا صغيرًا مرسومًا باستخدام Canvas2D."
+
+#: src/builtin_widgets.cpp:70
+msgid "Sample diagram drawn by Canvas2D."
+msgstr "مخطط نموذجي مرسوم باستخدام Canvas2D."
+
+#: src/designer_sheet.cpp:164
+msgid "Slot preview"
+msgstr "معاينة الموضع"
+
+#: src/designer_sheet.cpp:165
+msgid "Empty"
+msgstr "فارغ"
+
+#: src/designer_sheet.cpp:168
+msgid "Sample editor text"
+msgstr "نص نموذجي للمحرّر"
+
+#: src/designer_sheet.cpp:541
+msgid "Use spaces and line breaks in sample editor text."
+msgstr "استخدم المسافات وفواصل الأسطر في النص النموذجي للمحرّر."

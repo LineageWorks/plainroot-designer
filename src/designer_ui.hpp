@@ -42,7 +42,8 @@ class DesignerUi {
   enum class Command {
     new_document, open, save, save_as, undo, redo, add_label, add_field, add_switch,
     add_button, add_markdown, add_row, add_column, add_padding, add_scroll, add_grid, add_responsive,
-    add_slider, add_stepper, add_required_field, add_form_field, add_slot, add_paragraph, add_text_area, add_dropdown,
+    add_slider, add_stepper, add_required_field, add_form_field, add_slot,
+    add_workspace_tree, add_editor_pane, add_canvas, add_paragraph, add_text_area, add_dropdown,
     add_radio_group, add_list_box, add_button_group, add_search_field, add_password_field, add_code_block,
     add_progress_indicator,
     add_icon_button, add_toggle_icon_button, add_fab, add_extended_fab, add_split_button,
@@ -502,6 +503,8 @@ class DesignerUi {
   Property numeric_key_;
   Property required_message_;
   Property slot_name_;
+  Property slot_preview_;
+  Property slot_sample_;
   plainroot_ui_widget* selection_fields_ = nullptr;
   Property initial_option_, edit_option_, option_label_, option_value_, option_icon_, option_route_;
   plainroot_ui_widget* compact_drawer_ = nullptr;

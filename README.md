@@ -25,7 +25,11 @@ order, applied properties, and stable IDs. Older flat designs open under a
 column and save in version 2.
 Sliders and number steppers can share a numeric binding, and required text
 fields carry their own validation messages. Use **Native slot** to reserve a
-named region for a consumer-owned component such as an editor or Canvas.
+named region for the application to fill. **Workspace tree**, **Editor pane**,
+and **Canvas** use the same named slot contract and show sample content in
+Designer. Select a **Slot preview** to change the sample, and use **Sample
+editor text** to set the Editor pane contents. The Tree expands its sample
+folder on demand. The generated host supplies the actual widget and its data.
 For a text area, set the initial text, placeholder, visible line count, and
 maximum UTF-8 bytes in **Properties**.
 

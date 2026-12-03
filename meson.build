@@ -68,6 +68,7 @@ if markdown_dep.found()
 endif
 
 designer_ui = static_library('designer-ui', [
+  'src/builtin_widgets.cpp',
   'src/generated_export.cpp',
   'src/chrome_preview.cpp',
   'src/design_files.cpp',

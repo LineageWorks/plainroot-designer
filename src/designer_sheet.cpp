@@ -1,6 +1,7 @@
 #include "designer_ui.hpp"
 
 #include "component_appearance.hpp"
+#include "builtin_widgets.hpp"
 #include "designer_ui_helpers.hpp"
 
 #include <plainroot/ui/motion.h>
@@ -54,6 +55,9 @@ void DesignerUi::appearance_selected(void* data, plainroot_ui_widget* widget) {
   auto& self = *static_cast<DesignerUi*>(data);
   if (widget == self.typography_.input)
     (void)plainroot_ui_widget_set_enabled_v1(self.type_size_.input, choice(widget) > 0);
+  if (widget == self.slot_preview_.input)
+    (void)plainroot_ui_widget_set_visible_v1(self.slot_sample_.group,
+        choice(widget) == static_cast<std::int32_t>(SlotPreview::editor));
 }
 
 bool DesignerUi::add_bundled_icon_field(plainroot_ui_widget* parent, Property& field, std::string_view caption) {
@@ -157,6 +161,11 @@ bool DesignerUi::add_component_fields(plainroot_ui_widget* parent) {
       add_appearance_field(parent, form_input_type_, _("Input type"),
           std::array<std::string_view, 2>{_("Text field"), _("Text area")}) &&
       add_property(parent, slot_name_, _("Slot ID"), maximum_action_bytes) &&
+      add_appearance_field(parent, slot_preview_, _("Slot preview"),
+          std::array<std::string_view, slot_preview_tokens.size()>{_("Empty"),
+            builtin_widget(SlotPreview::workspace_tree).name, builtin_widget(SlotPreview::editor).name,
+            builtin_widget(SlotPreview::canvas).name}) &&
+      add_property(parent, slot_sample_, _("Sample editor text"), maximum_value_bytes, true) &&
       plainroot_ui_widget_set_text_direction_v1(slot_name_.input, PLAINROOT_UI_TEXT_LTR) ==
           PLAINROOT_UI_RESULT_OK &&
       plainroot_ui_widget_set_text_direction_v1(numeric_key_.input, PLAINROOT_UI_TEXT_LTR) ==
@@ -277,8 +286,16 @@ void DesignerUi::refresh_component_fields(const Node& node) {
   (void)plainroot_ui_form_field_set_error_v1(numeric_key_.group, "", 0);
   (void)plainroot_ui_form_field_set_error_v1(required_message_.group, "", 0);
   (void)plainroot_ui_widget_set_visible_v1(slot_name_.group, node.kind == Kind::slot);
-  if (node.kind == Kind::slot) replace_text(slot_name_.input, node.value);
+  (void)plainroot_ui_widget_set_visible_v1(slot_preview_.group, node.kind == Kind::slot);
+  (void)plainroot_ui_widget_set_visible_v1(slot_sample_.group,
+      node.kind == Kind::slot && node.slot_preview == SlotPreview::editor);
+  if (node.kind == Kind::slot) {
+    replace_text(slot_name_.input, node.value);
+    replace_text(slot_sample_.input, node.slot_sample);
+    (void)plainroot_ui_dropdown_set_value_v1(slot_preview_.input, static_cast<std::int32_t>(node.slot_preview));
+  }
   (void)plainroot_ui_form_field_set_error_v1(slot_name_.group, "", 0);
+  (void)plainroot_ui_form_field_set_error_v1(slot_sample_.group, "", 0);
   refresh_selection_fields(node);
   const bool has_binding = has_page_binding(node.kind);
   refresh_text(previous_label_, is_paged_widget(node.kind), node.previous_label);
@@ -516,6 +533,12 @@ bool DesignerUi::read_component_fields(Document& document, Node& node) {
           return peer.id != node.id && ((peer.kind == Kind::slot && peer.value == node.value) ||
               (peer.kind == Kind::markdown && slot_id(peer.id) == node.value));
         })) return field_error(slot_name_, _("Each slot needs a unique ID in this view."));
+    const auto preview = choice(slot_preview_.input);
+    if (preview < 0 || static_cast<std::size_t>(preview) >= slot_preview_tokens.size()) return false;
+    node.slot_preview = static_cast<SlotPreview>(preview);
+    node.slot_sample = node.slot_preview == SlotPreview::editor ? field_text(slot_sample_.input) : std::string_view{};
+    if (!node.slot_sample.empty() && !valid_paragraph_text(node.slot_sample))
+      return field_error(slot_sample_, _("Use spaces and line breaks in sample editor text."));
   }
   if (!is_numeric(node.kind)) return true;
 
@@ -621,7 +644,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   (void)plainroot_ui_widget_set_flex_v1(discard, 0);
   for (auto* widget : {sheet_surface_, caption_.input, sample_.input, multiline_.input, placeholder_.input, markdown_.input,
                        action_name_.input, secondary_action_.input, submit_action_.input, progress_key_.input, numeric_key_.input,
-                       required_message_.input, form_description_.input, slot_name_.input,
+                       required_message_.input, form_description_.input, slot_name_.input, slot_sample_.input,
                        previous_label_.input, next_label_.input,
                        tooltip_text_.input, tooltip_support_.input, badge_description_.input, badge_label_.input,
                        checked_, selection_indicator_, initially_expanded_, action_enabled_, outlines_, apply, discard, close}) {

@@ -211,7 +211,7 @@ msgstr "Переключатель"
 msgid "Button"
 msgstr "Кнопка"
 
-#: src/designer_layout.cpp:131 src/designer_ui.cpp:335
+#: src/builtin_widgets.cpp:100
 msgid "Markdown"
 msgstr "Markdown"
 
@@ -251,7 +251,7 @@ msgstr "Счётчик"
 msgid "Required text field"
 msgstr "Обязательное текстовое поле"
 
-#: src/designer_layout.cpp:141 src/designer_ui.cpp:353
+#: src/builtin_widgets.cpp:92
 msgid "Native slot"
 msgstr "Слот нативного компонента"
 
@@ -797,11 +797,11 @@ msgstr "Отображаемый дизайн"
 msgid "Enter a width and height from 240 to 3840."
 msgstr "Укажите ширину и высоту от 240 до 3840."
 
-#: src/live_preview.cpp:90
+#: src/builtin_widgets.cpp:116
 msgid "Enter sample Markdown in the inspector."
 msgstr "Введите пример Markdown на панели свойств."
 
-#: src/live_preview.cpp:92
+#: src/builtin_widgets.cpp:119
 msgid "Markdown preview is unavailable."
 msgstr "Предпросмотр Markdown недоступен."
 
@@ -2421,7 +2421,7 @@ msgstr "Показывает значок из встроенного набор
 msgid "Show selectable, read-only source code."
 msgstr "Показывает исходный код только для чтения с возможностью выделения."
 
-#: src/designer_palette.cpp:80
+#: src/builtin_widgets.cpp:100
 msgid "Render a sample of Markdown text."
 msgstr "Отображает пример текста в формате Markdown."
 
@@ -2681,7 +2681,7 @@ msgstr "Позволяет отметить элемент в повторяем
 msgid "Show how far an operation has progressed."
 msgstr "Показывает ход выполнения операции."
 
-#: src/designer_palette.cpp:222
+#: src/builtin_widgets.cpp:92
 msgid "Reserve space for a widget supplied by the application."
 msgstr "Резервирует место для элемента, предоставленного приложением."
 
@@ -2917,3 +2917,47 @@ msgstr "Сравнение кода готово."
 #, c-format
 msgid "Designer kept the previous file at %s."
 msgstr "Designer сохранил предыдущий файл по пути %s."
+
+#: src/builtin_widgets.cpp:94
+msgid "Workspace tree"
+msgstr "Дерево рабочего пространства"
+
+#: src/builtin_widgets.cpp:94
+msgid "Preview a folder that expands to reveal sample files."
+msgstr "Показать папку, которую можно раскрыть, чтобы увидеть примеры файлов."
+
+#: src/builtin_widgets.cpp:96
+msgid "Editor pane"
+msgstr "Панель редактора"
+
+#: src/builtin_widgets.cpp:96
+msgid "Preview a focusable editor area with sample text."
+msgstr "Показать область редактора с примером текста, доступную с клавиатуры."
+
+#: src/builtin_widgets.cpp:98
+msgid "Canvas"
+msgstr "Холст"
+
+#: src/builtin_widgets.cpp:98
+msgid "Preview a small diagram drawn by Canvas2D."
+msgstr "Показать небольшую схему, нарисованную с помощью Canvas2D."
+
+#: src/builtin_widgets.cpp:70
+msgid "Sample diagram drawn by Canvas2D."
+msgstr "Пример схемы, нарисованной с помощью Canvas2D."
+
+#: src/designer_sheet.cpp:164
+msgid "Slot preview"
+msgstr "Предпросмотр слота"
+
+#: src/designer_sheet.cpp:165
+msgid "Empty"
+msgstr "Пусто"
+
+#: src/designer_sheet.cpp:168
+msgid "Sample editor text"
+msgstr "Пример текста для редактора"
+
+#: src/designer_sheet.cpp:541
+msgid "Use spaces and line breaks in sample editor text."
+msgstr "Используйте пробелы и переводы строк в примере текста."

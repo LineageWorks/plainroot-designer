@@ -199,7 +199,7 @@ msgstr ""
 msgid "Button"
 msgstr ""
 
-#: src/designer_layout.cpp:131 src/designer_ui.cpp:335
+#: src/builtin_widgets.cpp:100
 msgid "Markdown"
 msgstr ""
 
@@ -239,7 +239,7 @@ msgstr ""
 msgid "Required text field"
 msgstr ""
 
-#: src/designer_layout.cpp:141 src/designer_ui.cpp:353
+#: src/builtin_widgets.cpp:92
 msgid "Native slot"
 msgstr ""
 
@@ -769,11 +769,11 @@ msgstr ""
 msgid "Enter a width and height from 240 to 3840."
 msgstr ""
 
-#: src/live_preview.cpp:90
+#: src/builtin_widgets.cpp:116
 msgid "Enter sample Markdown in the inspector."
 msgstr ""
 
-#: src/live_preview.cpp:92
+#: src/builtin_widgets.cpp:119
 msgid "Markdown preview is unavailable."
 msgstr ""
 
@@ -2393,7 +2393,7 @@ msgstr ""
 msgid "Show selectable, read-only source code."
 msgstr ""
 
-#: src/designer_palette.cpp:80
+#: src/builtin_widgets.cpp:100
 msgid "Render a sample of Markdown text."
 msgstr ""
 
@@ -2653,7 +2653,7 @@ msgstr ""
 msgid "Show how far an operation has progressed."
 msgstr ""
 
-#: src/designer_palette.cpp:222
+#: src/builtin_widgets.cpp:92
 msgid "Reserve space for a widget supplied by the application."
 msgstr ""
 
@@ -2886,4 +2886,48 @@ msgstr ""
 #: src/designer_source.cpp:161
 #, c-format
 msgid "Designer kept the previous file at %s."
+msgstr ""
+
+#: src/builtin_widgets.cpp:94
+msgid "Workspace tree"
+msgstr ""
+
+#: src/builtin_widgets.cpp:94
+msgid "Preview a folder that expands to reveal sample files."
+msgstr ""
+
+#: src/builtin_widgets.cpp:96
+msgid "Editor pane"
+msgstr ""
+
+#: src/builtin_widgets.cpp:96
+msgid "Preview a focusable editor area with sample text."
+msgstr ""
+
+#: src/builtin_widgets.cpp:98
+msgid "Canvas"
+msgstr ""
+
+#: src/builtin_widgets.cpp:98
+msgid "Preview a small diagram drawn by Canvas2D."
+msgstr ""
+
+#: src/builtin_widgets.cpp:70
+msgid "Sample diagram drawn by Canvas2D."
+msgstr ""
+
+#: src/designer_sheet.cpp:164
+msgid "Slot preview"
+msgstr ""
+
+#: src/designer_sheet.cpp:165
+msgid "Empty"
+msgstr ""
+
+#: src/designer_sheet.cpp:168
+msgid "Sample editor text"
+msgstr ""
+
+#: src/designer_sheet.cpp:541
+msgid "Use spaces and line breaks in sample editor text."
 msgstr ""

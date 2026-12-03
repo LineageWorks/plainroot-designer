@@ -3,6 +3,7 @@
 #include "rich_text_properties.hpp"
 
 #include "component_appearance.hpp"
+#include "builtin_widgets.hpp"
 #include "designer_ui_helpers.hpp"
 #include "layout_choices.hpp"
 
@@ -12,10 +13,6 @@
 
 #include <algorithm>
 #include <utility>
-
-#ifdef DESIGNER_WITH_MARKDOWN
-#include <plainroot/ui/mdviewer.h>
-#endif
 
 namespace plainroot::designer {
 namespace {
@@ -380,8 +377,8 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
               text_length(badge.description)) == PLAINROOT_UI_RESULT_OK) && add_child(root, widget.release());
     }
     case Kind::slot:
-      return add_child(root, label(context_, node.label)) &&
-          add_child(root, label(context_, node.value, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3));
+    case Kind::markdown:
+      return append_builtin_preview(context_, root, node);
     case Kind::slider:
     case Kind::number_stepper: {
       const auto create = node.kind == Kind::slider ? plainroot_ui_slider_create_v1
@@ -389,19 +386,6 @@ bool LivePreview::append_node(plainroot_ui_widget* root, const Node& node) {
       return add_child(root, create(context_, node.label.data(), size, node.numeric.minimum,
           node.numeric.maximum, node.numeric.step, node.numeric.initial, 0, nullptr, nullptr));
     }
-    case Kind::markdown:
-      if (!add_child(root, label(context_, node.label))) return false;
-#ifdef DESIGNER_WITH_MARKDOWN
-      if (!node.value.empty()) {
-        plainroot_ui_widget* markdown = nullptr;
-        if (plainroot_ui_mdviewer_create_v1(context_, node.value.data(),
-              text_length(node.value), nullptr, &markdown) == PLAINROOT_UI_RESULT_OK)
-          return add_child(root, markdown);
-      }
-      return add_child(root, label(context_, _("Enter sample Markdown in the inspector.")));
-#else
-      return add_child(root, label(context_, _("Markdown preview is unavailable.")));
-#endif
     default: return false;
   }
 }
@@ -501,6 +485,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
     const bool layout = is_layout(node->kind);
     const bool divider = node->kind == Kind::divider;
     const bool direct_layout = has_layout_name(node->kind);
+    const bool preview_sample = node->kind == Kind::slot && node->slot_preview != SlotPreview::empty;
     const auto* axis = divider ? appearance_option(*node) : nullptr;
     auto frame = own_widget(nullptr);
     if (form_input) {
@@ -576,8 +561,9 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
         if (plainroot_ui_view_switcher_set_active_v1(body, viewport_width_ < node->breakpoint ? 0 : 1) !=
             PLAINROOT_UI_RESULT_OK) return false;
       }
-    } else if (!form_input && !divider && (plainroot_ui_widget_set_enabled_v1(body, 0) != PLAINROOT_UI_RESULT_OK ||
-                           !append_node(body, *node))) {
+    } else if (!form_input && !divider &&
+               ((!preview_sample && plainroot_ui_widget_set_enabled_v1(body, 0) != PLAINROOT_UI_RESULT_OK) ||
+                !append_node(body, *node))) {
       return false;
     }
     if (parent_node && parent_node->kind == Kind::carousel) {

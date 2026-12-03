@@ -77,6 +77,11 @@ Json encode_properties(const Node& node) {
             {"initial", node.numeric.initial}, {"key", node.numeric.key}};
   if (node.kind == Kind::validated_text) return {{"required_message", node.required_message}};
   Json properties = Json::object();
+  if (node.kind == Kind::slot) {
+    if (node.slot_preview != SlotPreview::empty)
+      properties["preview"] = slot_preview_tokens[static_cast<std::size_t>(node.slot_preview)];
+    if (!node.slot_sample.empty()) properties["preview_text"] = node.slot_sample;
+  }
   if (node.kind == Kind::form_field) {
     if (!node.form_description.empty()) properties["description"] = node.form_description;
     if (!node.required_message.empty()) properties["required_message"] = node.required_message;
@@ -290,6 +295,18 @@ void decode_properties(Node& node, const Json& properties) {
     if (key == "icon" && supports_icon(node.kind)) {
       node.icon = value.get<std::string>();
       if (node.icon.empty()) throw std::invalid_argument("invalid icon name");
+      continue;
+    }
+    if (key == "preview" && node.kind == Kind::slot) {
+      const auto& token = value.get_ref<const std::string&>();
+      const auto found = std::ranges::find(slot_preview_tokens, token);
+      if (found == slot_preview_tokens.end())
+        throw std::invalid_argument("unknown slot preview");
+      node.slot_preview = static_cast<SlotPreview>(found - slot_preview_tokens.begin());
+      continue;
+    }
+    if (key == "preview_text" && node.kind == Kind::slot) {
+      node.slot_sample = value.get<std::string>();
       continue;
     }
     if (key == "resource" && node.kind == Kind::image) {
@@ -845,8 +862,12 @@ bool valid_document(const Document& document) {
     if (has_placeholder(node.kind) && node.value.size() > node.max_bytes) return false;
     if (!node.placeholder.empty() && (!has_placeholder(node.kind) || !valid_label(node.placeholder)))
       return false;
-    if (node.kind == Kind::slot && (node.value.empty() || !valid_numeric_key(node.value) ||
-        !slots.insert(node.value).second)) return false;
+    if (node.kind == Kind::slot) {
+      if (node.value.empty() || !valid_numeric_key(node.value) || !slots.insert(node.value).second ||
+          static_cast<std::size_t>(node.slot_preview) >= slot_preview_tokens.size() ||
+          (!node.slot_sample.empty() &&
+           (node.slot_preview != SlotPreview::editor || !valid_paragraph_text(node.slot_sample)))) return false;
+    } else if (node.slot_preview != SlotPreview::empty || !node.slot_sample.empty()) return false;
     if (node.kind == Kind::markdown && !slots.insert(slot_id(node.id)).second) return false;
     if ((node.kind == Kind::validated_text || !node.required_message.empty()) &&
         ((node.kind != Kind::validated_text && node.kind != Kind::form_field) ||

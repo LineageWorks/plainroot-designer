@@ -583,15 +583,21 @@ authored media properties. [Fixture](../tests/media.json) ·
 | Capability | Baseline and ownership |
 | --- | --- |
 | Native slot | C++ and Lua export a stable, unique slot ID. The native baseline supplies the widget tree and Toolkit Lua 0.9.0 supplies slot lookup and view reload. The host owns its content and releases it before rebuilding the view. |
-| Markdown | Export publishes a slot. Markdown viewer 0.1.0 renders sample text when available. The consuming host supplies document text and link policy. The IDE lifecycle additionally exercised Markdown viewer 0.1.1. |
-| Workspace tree and editor | The IDE mounts native widgets and owns file enumeration, documents, and editing state. UI 0.34.14 supplies the Tree and text area. Tree items, groups, custom rows, and row actions belong to the tree's host model. |
-| Canvas | The native slot test uses Render 0.16.2 with the UI render callback to draw in both targets. The host owns its drawing state, keyboard actions, and cleanup. The installed IDE verified this contract with Render 0.16.4. |
+| Markdown | Export publishes a named slot. Designer renders sample Markdown through the optional `plainroot-ui-mdviewer` package, exercised at 0.2.0. The consuming host supplies document text and link policy. |
+| Workspace tree | Designer previews an expandable in-memory folder through the native Tree. The IDE mounts its own Tree and owns workspace enumeration, lazy requests, and file actions. UI 0.34.14 supplies the Tree contract. |
+| Editor pane | The inspector's sample text populates a focusable native text area in Designer. The IDE owns the mounted editor, its documents, and editing state. The hosted text-area fixture is qualified in C++ and Lua. |
+| Canvas | Designer previews a sample diagram through Canvas2D, exercised with Render 0.16.4. The native slot test draws in both targets. The host owns drawing state, keyboard actions, and cleanup. |
 | Workbench tabs | The IDE owns runtime document tabs through a slot. The activation callback it uses to attach and release native document content requires UI 0.34.16. Designer-authored tabs represent a fixed set of pages. |
 | Window lifecycle and FileChooser | Toolkit 0.22.15 owns desktop integration. The consumer selects windows, invokes requests, and handles cancellation and results. |
 | About, dialog and modal sheets | Application composition exports About metadata and dialog fragments. Toolkit 0.22.15 owns presentation and focus. The host opens dialogs and sheets, supplies About extras, and chooses dismissal policy. |
 | Navigation and shortcuts | Toolkit 0.22.15 owns route transitions and shortcut dispatch. Toolkit Lua 0.9.0 loads generated routes and shortcuts. The host registers command targets and owns layout, user overrides, and persistence. |
 | Task feedback | Toolkit 0.22.15 owns window feedback presentation. The host owns asynchronous tasks, status messages, progress, and snackbar deadlines and actions. |
 | Snackbar | Toolkit 0.22.15 presents the window-scoped popup. The host chooses when to show or dismiss it and owns its deadline, localized message, and optional action. |
+
+Named slots can store an optional preview adapter and Editor sample text in
+the design. The widget label identifies the preview and the slot ID identifies
+the native attachment. Both generated targets leave the slot contents to the
+consuming host.
 
 ## Navigation drawer
 

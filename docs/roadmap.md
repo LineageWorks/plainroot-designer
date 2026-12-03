@@ -533,6 +533,22 @@ borrowed slots after reload. Exercise attach, detach, responsive changes, and
 reload in both hosts. [Canvas2D roadmap](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-cpp-canvas-roadmap.md) ·
 [Markdown viewer API](https://github.com/LineageWorks/plainroot-ui-mdviewer#readme)
 
+The palette offers Workspace tree, Editor pane, and Canvas as named slots
+with built-in previews. The inspector can change a slot's preview and set the
+Editor pane's sample text. The workflow test expands the mock Tree, focuses
+the Editor, verifies Canvas draw commands and its accessible description,
+and checks that both exports match the same slots with the preview properties
+cleared. The paired lifecycle fixture mounts the four host widgets, exercises
+them across viewport sizes, then detaches and mounts them again after reload.
+[Authoring workflow](../tests/design_workflow_test.cpp) · [Host lifecycle fixture](../tests/slot_lifecycle_test.cpp)
+
+Staged Wayland runs used UI 0.37.2, Toolkit 0.24.0, Render 0.16.4, and
+Markdown viewer 0.2.0. Tree expansion by keyboard, editor focus, Canvas
+rendering, and Markdown preview passed at 390×844 in English and German,
+768×1024 in Russian and Arabic, and 1366×768 in Hebrew. A separate English
+laptop build omitted the Markdown viewer and displayed the package name
+while exercising the other three previews.
+
 ## 3. Make the IDE shell the first external acceptance test
 
 Once nested layouts and the routed application fixture pass in both targets,

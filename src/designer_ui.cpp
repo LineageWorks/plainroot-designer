@@ -1,5 +1,6 @@
 #include "designer_ui.hpp"
 
+#include "builtin_widgets.hpp"
 #include "designer_ui_helpers.hpp"
 
 #include <plainroot/ui/content.h>
@@ -605,7 +606,7 @@ std::optional<Document> DesignerUi::plan_widget(Command command, Insertion posit
       break;
     case Command::add_markdown:
       node.kind = Kind::markdown;
-      node.label = _("Markdown");
+      node.label = builtin_widget(SlotPreview::empty, Kind::markdown).name;
       node.value = _("**Sample text**");
       break;
     case Command::add_row: node.kind = Kind::row; node.label = _("Row"); break;
@@ -730,10 +731,24 @@ std::optional<Document> DesignerUi::plan_widget(Command command, Insertion posit
       node.required_message = "Enter a value.";
       break;
     case Command::add_slot:
+    case Command::add_workspace_tree:
+    case Command::add_editor_pane:
+    case Command::add_canvas: {
       node.kind = Kind::slot;
-      node.label = _("Native slot");
-      node.value = "slot_" + std::to_string(id);
+      if (command == Command::add_workspace_tree) node.slot_preview = SlotPreview::workspace_tree;
+      if (command == Command::add_editor_pane) node.slot_preview = SlotPreview::editor;
+      if (command == Command::add_canvas) node.slot_preview = SlotPreview::canvas;
+      const auto& descriptor = builtin_widget(node.slot_preview);
+      node.label = descriptor.name;
+      const auto base = std::string(descriptor.slot_prefix) + "_" + std::to_string(id);
+      node.value = base;
+      for (unsigned suffix = 2; std::ranges::any_of(document.nodes, [&](const Node& peer) {
+             return peer.kind == Kind::slot && peer.value == node.value;
+           }); ++suffix)
+        node.value = base + '_' + std::to_string(suffix);
+      if (node.slot_preview == SlotPreview::editor) node.slot_sample = _("Sample text");
       break;
+    }
     default: return std::nullopt;
   }
   if (target && target->kind == Kind::app_bar && is_bar_action(node.kind) &&
@@ -1041,6 +1056,9 @@ void DesignerUi::run(Command command) {
     case Command::add_required_field:
     case Command::add_form_field:
     case Command::add_slot:
+    case Command::add_workspace_tree:
+    case Command::add_editor_pane:
+    case Command::add_canvas:
     case Command::add_paragraph:
     case Command::add_code_block:
     case Command::add_progress_indicator:

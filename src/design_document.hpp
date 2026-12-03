@@ -49,6 +49,12 @@ enum class Kind {
   app_bar, app_bar_action, menu_button, menu_item, menu_separator, submenu,
 };
 
+enum class SlotPreview { empty, workspace_tree, editor, canvas };
+
+// Only named, built-in preview adapters are serialized. The slot ID still
+// defines the attachment in both generated targets.
+inline constexpr std::array<std::string_view, 4> slot_preview_tokens{"", "workspace_tree", "editor", "canvas"};
+
 struct NumericProperties {
   double minimum = 0;
   double maximum = 100;
@@ -206,6 +212,8 @@ struct Node {
   TableProperties table{};
   RepeatProperties repeat{};
   std::string model_field{};
+  SlotPreview slot_preview = SlotPreview::empty;
+  std::string slot_sample{};
 
   bool operator==(const Node&) const = default;
 };
