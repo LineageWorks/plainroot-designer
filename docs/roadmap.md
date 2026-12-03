@@ -42,7 +42,7 @@ the original startup budgets.
 | Gate | Evidence |
 | --- | --- |
 | Baseline | The legacy settings form remains in `tests/settings.json` and runs in both generated hosts. The component inventory and target dispositions are in the family study. |
-| Editing | The Designer workflow test covers keyboard search, insertion, inspection, undo, focus navigation to Code and Export, and drag and drop. The installed keyboard replay passed the complete edit and export workflow at phone, tablet, and laptop sizes. First-time participant results remain open. |
+| Editing | The Designer workflow test covers keyboard search, insertion, inspection, undo, focus navigation to Code and Export, and drag and drop. The installed keyboard replay passed the complete edit and export workflow at phone, tablet, and laptop sizes. |
 | Nested layouts and properties | The document test covers v1 migration, stable IDs, child constraints, cycles, and transactional edits. The nested generated form exercises responsive geometry, synchronized numeric bindings, and required-field validation in C++ and Lua. |
 | Routed application | The application fixture loads the generated manifest, verifies two routes and separate partial overrides, mounts a named native slot, rejects invalid references and shortcut conflicts, and keeps a dirty draft across navigation and resize. The localized fixture runs in English, German, Russian, Arabic, and Hebrew. Its window smoke test exercises About, the generated dialog, shortcut registration, and FileChooser cancellation. |
 
@@ -90,42 +90,13 @@ reached **Export** directly with the Arabic tablet palette open.
 
 ### First-time participant trial
 
-Give each of five people who have never used Designer a fresh writable copy
-of the fixture, an empty export folder, and the same installed build. Start
-Designer before reading the task. Use this prompt for each participant.
+**Deferred.** Designer needs more development before a first-use study, and
+no first-time participants are available yet. Current editing acceptance uses
+the workflow tests and installed keyboard replay.
 
-> Open the supplied settings design. Add a label, change its caption in
-> Properties, and undo the caption change while keeping the label. Save the
-> design, export both C++ and Lua, and reopen the saved design.
-
-Start a ten-minute timer after reading the prompt. Observe silently and
-record elapsed time, completed tasks, requests for help, wrong insertion
-points, focus problems, and recovery steps. Use participant numbers in
-the record. Count a run when the participant completes the task within
-ten minutes without coaching and the saved design and both exported files
-match the requested outcome. The gate requires four qualifying runs out
-of five. Participant results are pending.
-
-After each run, check the participant's files with the installed Designer
-used in the session. For a localized session, pass `--label` with the palette
-label the participant saw.
-
-```sh
-python3 tests/check_editing_trial.py plainroot-designer settings.json view.hpp view.ui.lua
-```
-
-Record the Designer and Desktop SDK commits, display size, and locale.
-Use one row per participant and enter the observations before scoring.
-Confirm the caption change, Undo, and reopen during the session. Use the
-file check after the timer stops.
-
-| Participant | Elapsed | Caption changed and undone | Reopened | Files passed | Received coaching | Qualified | Observations |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | | | | | | | |
-| 2 | | | | | | | |
-| 3 | | | | | | | |
-| 4 | | | | | | | |
-| 5 | | | | | | | |
+Revisit the study when Designer is ready and first-time participants are
+available. Future Twitch or YouTube streams could help us meet people who
+would like to volunteer.
 
 ## IDE shell acceptance
 
