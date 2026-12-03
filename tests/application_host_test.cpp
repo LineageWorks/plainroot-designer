@@ -17,6 +17,7 @@
 #include <iostream>
 #include <iterator>
 #include <map>
+#include <span>
 
 namespace {
 
@@ -24,6 +25,16 @@ using namespace plainroot::designer;
 namespace generated = plainroot_generated_view;
 
 constexpr std::array sizes{std::pair{390, 844}, std::pair{768, 1024}, std::pair{1366, 768}};
+struct Page {
+  std::string id, title;
+  plainroot_ui_widget* widget;
+};
+
+struct RouteTarget {
+  std::uint32_t destination;
+  plainroot_ui_widget* tabs = nullptr;
+  std::uint32_t tab = 0;
+};
 
 std::string_view translate(std::string_view message, std::string_view context) {
   static thread_local std::string source;
@@ -36,7 +47,7 @@ struct Fixture {
   fixture::Context context{nullptr, plainroot_ui_context_destroy};
   std::unique_ptr<plainroot_toolkit_navigation_host, decltype(&plainroot_toolkit_navigation_host_destroy)>
       navigation{nullptr, plainroot_toolkit_navigation_host_destroy};
-  std::map<std::string, std::uint32_t> routes;
+  std::map<std::string, RouteTarget> routes;
   std::string action;
 
   bool create(std::string_view app_title) {
@@ -58,17 +69,33 @@ struct Fixture {
     return plainroot_toolkit_navigation_host_get_widget_v1(navigation.get());
   }
 
-  bool add(std::string_view id, std::string_view title, plainroot_ui_widget* page) {
+  bool add(std::string_view title, std::uint32_t icon, std::span<const Page> pages) {
+    if (pages.empty() || !pages.front().widget) return false;
     const auto number = static_cast<std::uint32_t>(routes.size() + 1);
-    return page && routes.emplace(id, number).second &&
-        plainroot_toolkit_navigation_host_add_destination_v1(navigation.get(), number, title.data(),
-            static_cast<std::uint32_t>(title.size()), page) == PLAINROOT_TOOLKIT_RESULT_OK;
+    auto* content = pages.front().widget;
+    if (pages.size() == 1) {
+      if (!routes.emplace(pages.front().id, RouteTarget{number}).second) return false;
+    } else {
+      content = plainroot_ui_tabs_create_v1(context.get(), 1);
+      if (!content) return false;
+      for (std::size_t index = 0; index < pages.size(); ++index) {
+        const auto& page = pages[index];
+        auto* tab = plainroot_ui_tab_create_v1(context.get(), page.title.data(), page.title.size());
+        if (!tab || !page.widget || plainroot_ui_widget_add_child_v1(tab, page.widget) != PLAINROOT_UI_RESULT_OK ||
+            plainroot_ui_widget_add_child_v1(content, tab) != PLAINROOT_UI_RESULT_OK ||
+            !routes.emplace(page.id, RouteTarget{number, content, static_cast<std::uint32_t>(index)}).second) return false;
+      }
+    }
+    return plainroot_toolkit_navigation_host_add_destination_v2(navigation.get(), number, title.data(),
+        title.size(), icon, content) == PLAINROOT_TOOLKIT_RESULT_OK;
   }
 
   bool navigate(std::string_view id) {
     const auto route = routes.find(std::string(id));
-    return route != routes.end() && plainroot_toolkit_navigation_host_set_active_v1(
-        navigation.get(), route->second) == PLAINROOT_TOOLKIT_RESULT_OK;
+    if (route == routes.end()) return false;
+    const auto& target = route->second;
+    return (!target.tabs || plainroot_ui_tabs_set_active_v1(target.tabs, target.tab) == PLAINROOT_UI_RESULT_OK) &&
+        plainroot_toolkit_navigation_host_set_active_v1(navigation.get(), target.destination) == PLAINROOT_TOOLKIT_RESULT_OK;
   }
 
   bool activate(std::string_view text, std::string_view context, std::uint32_t role = PLAINROOT_UI_WIDGET_BUTTON,
@@ -90,6 +117,12 @@ struct Fixture {
     for (const auto& [width, height] : sizes) {
       if (!fixture::layout(context.get(), width, height)) return false;
     }
+    const auto& workspace = routes.at("workspace");
+    const auto& settings = routes.at("settings");
+    if (!workspace.tabs || settings.tabs != workspace.tabs || workspace.destination != settings.destination ||
+        workspace.tab != 0 || settings.tab != 1 ||
+        !fixture::named(workspace.tabs, translate("Settings", "Designer view settings"), PLAINROOT_UI_WIDGET_TAB))
+      return false;
     plainroot_ui_accessibility_info_v1 access{};
     access.struct_size = sizeof(access);
     if (plainroot_ui_widget_accessibility_v1(original, &access) != PLAINROOT_UI_RESULT_OK ||
@@ -124,6 +157,7 @@ bool test_cpp() {
   if (!fixture.create(translate(generated::application_name, "Application name"))) return false;
   struct Data { Fixture* fixture; bool slot = false; } data{&fixture};
   std::array<generated::Host, generated::views.size()> hosts{};
+  std::map<std::string_view, Page> pages;
   bool details = false;
   plainroot_ui_widget* dialog = nullptr;
   for (std::size_t index = 0; index < generated::views.size(); ++index) {
@@ -145,9 +179,15 @@ bool test_cpp() {
       details = page && fixture::named(page, translate("Session name", "Designer widget 21")) &&
                 !generated::validate(host);
       dialog = page;
-    } else if (!fixture.add(entry.id, translate(entry.title, entry.context), page)) {
-      return false;
-    }
+    } else pages.emplace(entry.id, Page{std::string(entry.id), std::string(translate(entry.title, entry.context)), page});
+  }
+  for (const auto& entry : generated::views) {
+    if (entry.dialog || !entry.tab_group.empty()) continue;
+    std::vector<Page> tabs{pages.at(entry.id)};
+    for (const auto& tab : generated::views)
+      if (tab.tab_group == entry.id) tabs.push_back(pages.at(tab.id));
+    if (entry.id == "workspace" && entry.destination_icon != PLAINROOT_UI_ICON_HOME) return false;
+    if (!fixture.add(tabs.front().title, entry.destination_icon, tabs)) return false;
   }
   for (const auto& shortcut : generated::shortcuts) {
     std::uint32_t key = 0, modifiers = 0;
@@ -199,9 +239,19 @@ bool test_lua(const std::filesystem::path& manifest_path) {
   Fixture fixture;
   if (!fixture.create({identity.name_utf8, identity.name_length})) return false;
 
+  std::vector<plainroot_toolkit_lua_route_definition_v1> routes;
+  for (std::uint32_t index = 0; index < plainroot_toolkit_lua_application_manifest_route_count_v1(loaded); ++index) {
+    plainroot_toolkit_lua_manifest_route_v1 route{};
+    route.struct_size = sizeof(route);
+    if (plainroot_toolkit_lua_application_manifest_get_route_v1(loaded, index, &route) !=
+        PLAINROOT_TOOLKIT_LUA_RESULT_OK) return false;
+    routes.push_back({sizeof(routes.front()), route.id_utf8, route.id_length});
+  }
   plainroot_toolkit_lua_view_options_v1 options{};
   options.struct_size = sizeof(options);
   options.translate = lua_translate;
+  options.route_definitions = routes.data();
+  options.route_definition_count = routes.size();
   options.user_data = &fixture;
   options.action = [](void* data, const char* id, std::uint32_t size) {
     static_cast<Fixture*>(data)->action.assign(id, size);
@@ -237,6 +287,9 @@ bool test_lua(const std::filesystem::path& manifest_path) {
   bool attached = false;
   bool details = false;
   plainroot_ui_widget* dialog = nullptr;
+  plainroot_toolkit_lua_view* start = nullptr;
+  std::map<std::string, plainroot_ui_widget*> pages;
+  const std::string_view initial{window.initial_route_utf8, window.initial_route_length};
   for (const auto& entry : generated::views) {
     const auto resource = resources.find(std::string(entry.id));
     if (resource == resources.end()) return false;
@@ -249,6 +302,7 @@ bool test_lua(const std::filesystem::path& manifest_path) {
       return false;
     }
     views.emplace_back(view);
+    if (entry.id == initial) start = view;
     if (entry.id == "workspace")
       attached = attach_slot(fixture, plainroot_toolkit_lua_view_get_slot_v1(view, "document_region", 15));
     if (entry.dialog) {
@@ -257,11 +311,35 @@ bool test_lua(const std::filesystem::path& manifest_path) {
       details = fixture::named(page, translate("Session name", "Designer widget 21")) &&
           plainroot_toolkit_lua_view_validate_v1(view, &accepted, error.data(), error.size()) ==
               PLAINROOT_TOOLKIT_LUA_RESULT_OK && !accepted;
-    } else if (!fixture.add(entry.id, translate(entry.title, entry.context), page)) {
-      return false;
-    }
+    } else pages.emplace(entry.id, page);
   }
-  return details && fixture.exercise({window.initial_route_utf8, window.initial_route_length}, attached) &&
+
+  plainroot_toolkit_lua_navigation_manifest_v1 navigation{};
+  navigation.struct_size = sizeof(navigation);
+  if (!start || plainroot_toolkit_lua_view_get_navigation_v1(start, &navigation) != PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
+      navigation.destination_count != 1 ||
+      std::string_view(navigation.start_destination_utf8, navigation.start_destination_length) != "workspace" ||
+      std::string_view(navigation.open_navigation_utf8, navigation.open_navigation_length) !=
+          translate("Open navigation", "Designer navigation") ||
+      std::string_view(navigation.close_navigation_utf8, navigation.close_navigation_length) !=
+          translate("Close navigation", "Designer navigation")) return false;
+  plainroot_toolkit_lua_navigation_destination_v1 destination{};
+  destination.struct_size = sizeof(destination);
+  if (plainroot_toolkit_lua_view_get_navigation_destination_v1(start, 0, &destination) != PLAINROOT_TOOLKIT_LUA_RESULT_OK ||
+      destination.icon != PLAINROOT_UI_ICON_HOME || destination.tab_count != 2) return false;
+  std::vector<Page> tabs;
+  for (std::uint32_t index = 0; index < destination.tab_count; ++index) {
+    plainroot_toolkit_lua_navigation_tab_v1 tab{};
+    tab.struct_size = sizeof(tab);
+    if (plainroot_toolkit_lua_view_get_navigation_tab_v1(start, 0, index, &tab) != PLAINROOT_TOOLKIT_LUA_RESULT_OK)
+      return false;
+    const std::string id(tab.page_id_utf8, tab.page_id_length);
+    const auto page = pages.find(id);
+    if (page == pages.end()) return false;
+    tabs.push_back({id, {tab.label_utf8, tab.label_length}, page->second});
+  }
+  return fixture.add({destination.label_utf8, destination.label_length}, destination.icon, tabs) &&
+      details && fixture.exercise(initial, attached) &&
       run_application_window_fixture(fixture.context.get(), fixture.navigation.get(), dialog);
 }
 #endif
@@ -291,6 +369,7 @@ bool test_view_rename(const ApplicationDesign& original) {
   const auto& nodes = project.views[1].document.nodes;
   const auto updated = expand_view(project, project.views.front());
   if (!updated || project.initial_route != "start" || project.views.front().id != "start" ||
+      project.views[1].tab_group != "start" || project.views.front().destination_icon != "home" ||
       nodes[1].action != "route.start" || nodes[2].selection.options[0].route != "start" ||
       nodes[2].selection.options[1].route != "settings" || nodes[3].action != "dialog.about_details" ||
       nodes[3].secondary_action != "route.start" || nodes[4].spans[0].action != "route.start" ||
@@ -314,6 +393,47 @@ bool test_view_rename(const ApplicationDesign& original) {
       bundle->at("view_settings.ui.lua").contains("route.start") && bundle->at("host.lua").contains("dialog.about_details");
 }
 
+bool test_navigation(const ApplicationDesign& project) {
+  auto legacy = project;
+  for (auto& view : legacy.views) {
+    view.destination_icon.clear();
+    view.tab_group.clear();
+  }
+  const auto legacy_bytes = encode_application(legacy);
+  if (!legacy_bytes || !legacy_bytes->contains("\"application_version\": 1") || legacy_bytes->contains("\"navigation\"") ||
+      !decode_application(*legacy_bytes)) return false;
+
+  auto from_tab = project;
+  from_tab.initial_route = "settings";
+  const auto bundle = generate_application(from_tab);
+  if (!bundle || !bundle->at("application.lua").contains("initial_route = \"settings\"") ||
+      !bundle->at("view_settings.ui.lua").contains("start_destination = \"workspace\"") ||
+      bundle->at("view_workspace.ui.lua").contains("start_destination") ||
+      !bundle->at("host.lua").contains("tab_group = \"workspace\"")) return false;
+
+  from_tab.views[1].tab_group.clear();
+  const auto standalone = generate_application(from_tab);
+  if (!standalone || !standalone->at("view_settings.ui.lua").contains("start_destination = \"settings\"") ||
+      !standalone->at("view_settings.ui.lua").contains("page = \"settings\"") ||
+      standalone->at("view_settings.ui.lua").contains("tabs =")) return false;
+
+  auto invalid = project;
+  invalid.views[0].tab_group = "settings";
+  if (encode_application(invalid)) return false;
+  invalid = project;
+  invalid.views[1].tab_group = "missing";
+  if (encode_application(invalid)) return false;
+  invalid = project;
+  invalid.views[1].tab_group = "details";
+  if (encode_application(invalid)) return false;
+  invalid = project;
+  invalid.views[0].destination_icon = "missing_icon";
+  if (encode_application(invalid)) return false;
+  invalid = project;
+  invalid.views[2].destination_icon = "home";
+  return !encode_application(invalid);
+}
+
 bool test_model(const char* path) {
   std::ifstream input(path);
   const std::string bytes((std::istreambuf_iterator<char>(input)), {});
@@ -322,7 +442,8 @@ bool test_model(const char* path) {
   const auto roundtrip = encode_application(*project);
   const auto reopened = roundtrip ? decode_application(*roundtrip) : std::nullopt;
   const auto bundle = generate_application(*project);
-  if (!reopened || !bundle || bundle != generate_application(*reopened) || !test_view_rename(*project)) return false;
+  if (!reopened || !bundle || bundle != generate_application(*reopened) || !test_navigation(*project) ||
+      !test_view_rename(*project)) return false;
   const auto main = expand_view(*project, project->views.front());
   if (!main || std::ranges::find(main->nodes, "Main heading", &Node::label) == main->nodes.end() ||
       std::ranges::find(main->nodes, "Document heading", &Node::label) == main->nodes.end()) return false;
@@ -390,7 +511,9 @@ int main(int argc, char** argv) {
       std::cerr << "System locale unavailable for " << expected << '\n';
       return 77;
     }
-    if (language.substr(0, 2) != "en" && translate("Layout Lab", "Application name") == "Layout Lab") {
+    if (language.substr(0, 2) != "en" && (translate("Layout Lab", "Application name") == "Layout Lab" ||
+        translate("Open navigation", "Designer navigation") == "Open navigation" ||
+        translate("Close navigation", "Designer navigation") == "Close navigation")) {
       std::cerr << "The generated application catalog was not loaded for " << expected << '\n';
       return 1;
     }

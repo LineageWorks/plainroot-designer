@@ -73,3 +73,11 @@ msgstr "Выбрать файл"
 msgctxt "Designer widget 947874241"
 msgid "Document heading"
 msgstr "Заголовок документа"
+
+msgctxt "Designer navigation"
+msgid "Open navigation"
+msgstr "Открыть навигацию"
+
+msgctxt "Designer navigation"
+msgid "Close navigation"
+msgstr "Закрыть навигацию"

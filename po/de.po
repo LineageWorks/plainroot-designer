@@ -3155,3 +3155,24 @@ msgstr "Unbenannte C++-Ansicht"
 #: src/designer_import.cpp:160
 msgid "Import view"
 msgstr "Ansicht importieren"
+
+#: src/designer_project.cpp:78
+#, c-format
+msgid "%s appears as a tab in this destination."
+msgstr "%s wird in diesem Ziel als Tab angezeigt."
+
+#: src/designer_project.cpp:128 src/designer_project.cpp:459
+msgid "Show as a tab in"
+msgstr "Als Tab anzeigen in"
+
+#: src/designer_project.cpp:138
+msgid "Destination icon"
+msgstr "Symbol des Ziels"
+
+#: src/designer_project.cpp:465
+msgid "Separate destination"
+msgstr "Eigenes Navigationsziel"
+
+#: src/designer_project.cpp:674
+msgid "Choose a standalone destination for this tab."
+msgstr "Wählen Sie ein eigenständiges Ziel für diesen Tab."

@@ -3150,3 +3150,24 @@ msgstr "Представление C++ без имени"
 #: src/designer_import.cpp:160
 msgid "Import view"
 msgstr "Импортировать представление"
+
+#: src/designer_project.cpp:78
+#, c-format
+msgid "%s appears as a tab in this destination."
+msgstr "%s отображается как вкладка в этом пункте навигации."
+
+#: src/designer_project.cpp:128 src/designer_project.cpp:459
+msgid "Show as a tab in"
+msgstr "Показать как вкладку в"
+
+#: src/designer_project.cpp:138
+msgid "Destination icon"
+msgstr "Значок пункта навигации"
+
+#: src/designer_project.cpp:465
+msgid "Separate destination"
+msgstr "Отдельный пункт навигации"
+
+#: src/designer_project.cpp:674
+msgid "Choose a standalone destination for this tab."
+msgstr "Выберите самостоятельный пункт навигации для этой вкладки."

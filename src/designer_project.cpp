@@ -1,5 +1,6 @@
 #include "designer_ui.hpp"
 
+#include "component_appearance.hpp"
 #include "designer_ui_helpers.hpp"
 
 #include <plainroot/ui/content.h>
@@ -74,6 +75,7 @@ std::vector<std::string> view_removal_references(const ApplicationDesign& applic
     if (view.id == target.id) continue;
     const auto owner = view_label(view);
     const auto count = references.size();
+    if (view.tab_group == target.id) add_reference(_("%s appears as a tab in this destination."), owner.c_str());
     for (const auto& instance : view.instances) {
       if (instance.partial == target.id)
         add_reference(_("Instance %1$d in %2$s"), instance.id, owner.c_str());
@@ -123,6 +125,9 @@ bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
     return add_child(project_settings_, control) && plainroot_ui_widget_set_input_callbacks_v1(
         control, overlay_input, nullptr, nullptr, this) == PLAINROOT_UI_RESULT_OK;
   };
+  const std::string_view placement = _("Show as a tab in");
+  tab_group_.group = plainroot_ui_form_field_create_v1(context_, placement.data(), text_length(placement),
+      nullptr, 0, 4, 0);
 
   return field(app_name_, _("Application name"), maximum_label_bytes) &&
       field(app_id_, _("Application ID"), maximum_application_id_bytes, true) &&
@@ -130,6 +135,8 @@ bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
       field(app_summary_, _("About summary"), maximum_label_bytes) &&
       field(view_title_, _("Current view title"), maximum_label_bytes) &&
       field(current_view_id_, _("Current view ID"), maximum_project_id_bytes, true) &&
+      add_bundled_icon_field(project_settings_, destination_icon_, _("Destination icon")) &&
+      add_child(project_settings_, tab_group_.group) &&
       action(Command::apply_application, _("Apply application settings")) &&
       action(Command::set_initial_view, _("Use current page at startup")) &&
       action(Command::review_remove_view, _("Review view removal…")) &&
@@ -443,6 +450,32 @@ void DesignerUi::new_application() {
   if (!refresh()) status(_("Could not update the design view."));
 }
 
+bool DesignerUi::refresh_destination_fields(const ApplicationDesign& application, const ApplicationView& page) {
+  const bool visible = page.role == ViewRole::page;
+  (void)plainroot_ui_widget_set_visible_v1(destination_icon_.group, visible);
+  (void)plainroot_ui_widget_set_visible_v1(tab_group_.group, visible);
+  if (!visible) return true;
+  (void)plainroot_ui_dropdown_set_value_v1(destination_icon_.input, bundled_icon_id(page.destination_icon));
+  const std::string_view name = _("Show as a tab in");
+  auto picker = own_widget(plainroot_ui_dropdown_create_v1(context_, name.data(), text_length(name), 0, nullptr, nullptr));
+  const auto append = [&](std::string_view label, std::int32_t value) {
+    return add_child(picker.get(), plainroot_ui_list_box_option_create_v1(context_, label.data(),
+        text_length(label), value, 0));
+  };
+  if (!append(_("Separate destination"), 0) || plainroot_ui_widget_set_input_callbacks_v1(
+      picker.get(), overlay_input, nullptr, nullptr, this) != PLAINROOT_UI_RESULT_OK) return false;
+  std::int32_t selected = 0;
+  for (std::size_t index = 0; index < application.views.size(); ++index) {
+    const auto& destination = application.views[index];
+    if (!can_group_application_page(application, page, destination)) continue;
+    const auto value = static_cast<std::int32_t>(index + 1);
+    if (!append(view_label(destination), value)) return false;
+    if (destination.id == page.tab_group) selected = value;
+  }
+  return plainroot_ui_dropdown_set_value_v1(picker.get(), selected) == PLAINROOT_UI_RESULT_OK &&
+      replace_child(tab_group_.group, tab_group_.input, picker.release());
+}
+
 void DesignerUi::refresh_project_fields() {
   if (!project_) return;
   clear_field_errors(Sheet::application);
@@ -454,6 +487,7 @@ void DesignerUi::refresh_project_fields() {
   replace_text(app_summary_.input, project.summary);
   replace_text(view_title_.input, current.title);
   replace_text(current_view_id_.input, current.id);
+  if (!refresh_destination_fields(project, current)) status(_("Could not update the design view."));
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::set_initial_view)],
       current.role == ViewRole::page && current.id != project.initial_route);
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::add_parameter)],
@@ -625,7 +659,23 @@ void DesignerUi::edit_project(Command command) {
       next.name = field_text(app_name_.input);
       next.version = field_text(app_version_.input);
       next.summary = field_text(app_summary_.input);
-      next.views[project_->current_view].title = field_text(view_title_.input);
+      auto& current = next.views[project_->current_view];
+      current.title = field_text(view_title_.input);
+      if (current.role == ViewRole::page) {
+        std::int32_t icon = 0, group = 0;
+        std::uint32_t present = 0;
+        if (plainroot_ui_dropdown_get_value_v1(destination_icon_.input, &icon, &present) != PLAINROOT_UI_RESULT_OK ||
+            !present) return;
+        const char* name = plainroot_ui_icon_name_v1(static_cast<std::uint32_t>(icon));
+        current.destination_icon = name ? name : "";
+        if (plainroot_ui_dropdown_get_value_v1(tab_group_.input, &group, &present) != PLAINROOT_UI_RESULT_OK ||
+            !present || group < 0 || static_cast<std::size_t>(group) > next.views.size() ||
+            (group && !can_group_application_page(next, current, next.views[group - 1]))) {
+          (void)field_error(tab_group_, _("Choose a standalone destination for this tab."));
+          return;
+        }
+        current.tab_group = group ? next.views[group - 1].id : std::string{};
+      }
       break;
     }
     case Command::set_initial_view:

@@ -252,6 +252,11 @@ bool test_lua(const char* path) {
   if (!fixture.initialize()) return false;
   plainroot_toolkit_lua_view_options_v1 options{};
   options.struct_size = sizeof(options);
+  std::vector<plainroot_toolkit_lua_route_definition_v1> routes;
+  for (const auto& entry : generated::views)
+    if (!entry.dialog) routes.push_back({sizeof(routes.front()), entry.id.data(), text_length(entry.id)});
+  options.route_definitions = routes.data();
+  options.route_definition_count = routes.size();
   options.user_data = &fixture;
   options.action = [](void* data, const char* command, std::uint32_t size) {
     static_cast<Workbench*>(data)->action({command, size});

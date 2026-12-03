@@ -229,6 +229,14 @@ application, window, or modal scope. Use `route.<view-id>` and
 `dialog.<view-id>` as button action IDs for host navigation. A generated
 consumer attaches callbacks for these IDs, About, and any other app commands.
 
+In **Application settings**, set a page’s **Destination icon** for the navigation
+drawer or rail. Use **Show as a tab in** to place a page alongside another
+page in that destination. The destination page is the first tab and each tab
+keeps its own localized title and route ID. Any page can be the startup page,
+including a grouped tab. The C++ descriptor records icon and tab placement.
+For Lua, load the startup route’s view resource to read Toolkit’s navigation
+metadata.
+
 To rename a view, edit **Current view ID** and choose **Apply application
 settings**. Designer updates the startup route, navigation destinations,
 actions, shortcuts, and reusable instances that refer to the view. One Undo
@@ -247,8 +255,8 @@ settings and view contents share the project's Undo and Redo history.
 
 To remove a view, select it under **Application views** and use **Application
 settings → Review view removal…**. The review identifies the startup page,
-navigation and action links, shortcuts, and reusable instances that depend on
-the selected view. Resolve those references before confirming removal. To
+navigation and action links, grouped tabs, shortcuts, and reusable instances
+that depend on the selected view. Resolve those references before confirming removal. To
 remove one placement, select the instance in the Blueprint outline and use
 **Remove**. Both operations are undoable.
 

@@ -250,6 +250,7 @@ class DesignerUi {
   void load_project(ApplicationDesign project, bool saved);
   void new_application();
   void refresh_project_fields();
+  bool refresh_destination_fields(const ApplicationDesign& application, const ApplicationView& page);
   void review_view_removal();
   void remove_project_view();
   void remove_view_instance(const ViewInstance& instance);
@@ -615,6 +616,7 @@ class DesignerUi {
   SelectionProperties selection_draft_;
   std::int32_t edited_option_ = 0;
   Property app_id_, app_name_, app_version_, app_summary_, view_title_, current_view_id_, new_view_id_, new_view_title_;
+  Property destination_icon_, tab_group_;
   Property partial_id_, parameter_id_, parameter_property_, override_value_;
   Property shortcut_scope_, shortcut_command_, shortcut_chord_;
   plainroot_ui_widget* checked_ = nullptr;

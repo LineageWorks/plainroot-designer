@@ -484,6 +484,7 @@ bool check_reusable_views(const std::string& path, ApplicationDesign project, in
   };
   if (!layout() || plainroot_ui_context_get_accessibility_root_v1(context.get(), &root) != PLAINROOT_UI_RESULT_OK ||
       !review() || !has("This is the startup page. Choose another startup page first.") ||
+      !has("Settings (settings) appears as a tab in this destination.") ||
       !has("Widget 12 “Return to workspace” in Settings (settings)") ||
       !state("Remove view", PLAINROOT_UI_WIDGET_STATE_DISABLED) || !act("Close side sheet") ||
       !select_view(2) || !review() || !has("Shortcut Ctrl+D binds dialog.details.") ||
@@ -2374,11 +2375,21 @@ int main(int argc, char** argv) {
   }
   const auto* title = fixture::named(root, "Current view title", PLAINROOT_UI_WIDGET_TEXT_FIELD);
   auto* route_id = const_cast<plainroot_ui_widget*>(fixture::named(root, "Current view ID", PLAINROOT_UI_WIDGET_TEXT_FIELD));
-  const auto check_route = [&](std::string_view expected) {
+  const auto picker = [&](std::string_view name) {
+    return const_cast<plainroot_ui_widget*>(fixture::named(root, name, PLAINROOT_UI_WIDGET_DROPDOWN));
+  };
+  const auto check_choice = [&](std::string_view name, std::int32_t expected) {
+    std::int32_t value = 0;
+    std::uint32_t selected = 0;
+    return plainroot_ui_dropdown_get_value_v1(picker(name), &value, &selected) == PLAINROOT_UI_RESULT_OK &&
+        selected && value == expected;
+  };
+  const auto check_route = [&](std::string_view expected, std::int32_t group, std::int32_t icon) {
     const char* text = nullptr;
     std::uint32_t length = 0;
     return plainroot_ui_text_field_get_text_v1(route_id, &text, &length) == PLAINROOT_UI_RESULT_OK &&
-        std::string_view(text, length) == expected && fixture::named(root, "Workspace settings");
+        std::string_view(text, length) == expected && fixture::named(root, "Workspace settings") &&
+        check_choice("Show as a tab in", group) && check_choice("Destination icon", icon);
   };
   if (plainroot_ui_widget_set_text_v1(route_id, "workspace", 9) != PLAINROOT_UI_RESULT_OK ||
       !act("Apply application settings") ||
@@ -2389,14 +2400,18 @@ int main(int argc, char** argv) {
     return 1;
   }
   if (!title || plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(title), "Preferences", 11) !=
-          PLAINROOT_UI_RESULT_OK || !act("Apply application settings") || !check_route("preferences")) {
-    std::cerr << "A valid route rename must keep the current page open\n";
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_dropdown_set_value_v1(picker("Show as a tab in"), 0) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_dropdown_set_value_v1(picker("Destination icon"), PLAINROOT_UI_ICON_SETTINGS) != PLAINROOT_UI_RESULT_OK ||
+      !act("Apply application settings") || !check_route("preferences", 0, PLAINROOT_UI_ICON_SETTINGS)) {
+    std::cerr << "Renaming a route and editing its placement must keep the current page open\n";
     return 1;
   }
   // After undoing the only edit, Redo is the first available menu item.
-  if (!undo() || !check_route("settings") ||
-      !menu_command("Edit", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_ENTER}) || !check_route("preferences")) {
-    std::cerr << "Undo and Redo must restore the route ID without changing the selected page\n";
+  if (!undo() || !check_route("settings", 1, 0) ||
+      !menu_command("Edit", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_ENTER}) ||
+      !check_route("preferences", 0, PLAINROOT_UI_ICON_SETTINGS)) {
+    std::cerr << "Undo and Redo must restore the route ID and placement without changing the selected page\n";
     return 1;
   }
   if (!act("Use current page at startup") || !act("Close side sheet") || !save()) {
@@ -2406,7 +2421,8 @@ int main(int argc, char** argv) {
   const auto project_contents = read_design_file(project_path);
   const auto project = project_contents ? decode_application(*project_contents) : std::nullopt;
   if (!project || project->initial_route != "preferences" || project->views[1].id != "preferences" ||
-      project->views[1].title != "Preferences" || project->views.front().document.nodes[1].action != "route.preferences") {
+      project->views[1].title != "Preferences" || project->views[1].destination_icon != "settings" ||
+      !project->views[1].tab_group.empty() || project->views.front().document.nodes[1].action != "route.preferences") {
     std::cerr << "The Designer must save the renamed route, title, and navigation action together\n";
     return 1;
   }

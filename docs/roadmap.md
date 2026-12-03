@@ -48,6 +48,25 @@ the original startup budgets.
 
 The routed fixture lives in [tests/application.json](../tests/application.json).
 
+Application settings authors a bundled destination icon and can place a page
+as a tab in another page's destination. Each tab keeps its localized title and
+stable route ID. Rename updates tab-group references, and removal review names
+the dependent tabs. The model tests cover older projects, invalid group and
+icon references, standalone destinations, and routing to a tab at startup.
+The C++ descriptor carries the icon and group ID. Lua uses Toolkit's navigation
+metadata in the startup route's view resource.
+
+With UI 0.37.2, Toolkit 0.24.0, and Toolkit Lua 0.10.0, the staged Designer
+opened the grouped fixture and saved Settings as a standalone destination
+with its own icon. English and Hebrew ran at 1366×768, German at 390×844,
+and Russian and Arabic at 768×1024. Each run checked both controls, undid and
+redid the edit, and produced identical saved bytes. C++ built against the
+staged SDK and Lua loaded through its staged adapter. Both hosts mounted
+the two authored tabs, followed their route actions, kept the dirty draft
+through resize, and exercised About, the generated dialog, shortcut
+registration, and chooser cancellation. All four translated catalogs match
+the generated message template. [Application host test](../tests/application_host_test.cpp)
+
 Application settings renames the current page, dialog, or partial in one
 Undo transaction. Model checks cover the startup page, drawer destinations,
 button and rich text actions, shortcuts, and stable partial instance IDs.

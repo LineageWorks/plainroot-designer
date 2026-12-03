@@ -73,3 +73,11 @@ msgstr "בחירת קובץ"
 msgctxt "Designer widget 947874241"
 msgid "Document heading"
 msgstr "כותרת המסמך"
+
+msgctxt "Designer navigation"
+msgid "Open navigation"
+msgstr "פתיחת הניווט"
+
+msgctxt "Designer navigation"
+msgid "Close navigation"
+msgstr "סגירת הניווט"

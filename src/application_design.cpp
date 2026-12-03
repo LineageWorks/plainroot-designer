@@ -1,4 +1,5 @@
 #include "application_design.hpp"
+#include "component_appearance.hpp"
 
 #include <plainroot/toolkit/toolkit.h>
 #include <nlohmann/json.hpp>
@@ -175,6 +176,13 @@ bool valid_application(const ApplicationDesign& application) {
         view.instances.size() > maximum_nodes || view.parameters.size() > maximum_nodes ||
         (!view.parameters.empty() && view.role != ViewRole::partial))
       return false;
+    if ((!view.destination_icon.empty() || !view.tab_group.empty()) && view.role != ViewRole::page) return false;
+    if (!view.destination_icon.empty() && !bundled_icon_id(view.destination_icon)) return false;
+    if (!view.tab_group.empty()) {
+      const auto destination = std::ranges::find(application.views, view.tab_group, &ApplicationView::id);
+      if (destination == application.views.end() || !can_group_application_page(application, view, *destination))
+        return false;
+    }
     for (const auto& node : view.document.nodes)
       if (!project_ids.insert(node.id).second) return false;
     for (const auto& instance : view.instances)
@@ -231,6 +239,12 @@ std::string view_action_id(const ApplicationView& view) {
   return (view.role == ViewRole::page ? "route." : "dialog.") + view.id;
 }
 
+bool can_group_application_page(const ApplicationDesign& application, const ApplicationView& page,
+                                const ApplicationView& destination) {
+  return page.role == ViewRole::page && destination.role == ViewRole::page && page.id != destination.id &&
+      destination.tab_group.empty() && !std::ranges::contains(application.views, page.id, &ApplicationView::tab_group);
+}
+
 bool rename_application_view(ApplicationDesign& application, std::string_view old_id, std::string_view new_id) {
   if (!valid_project_id(new_id) || std::ranges::contains(application.views, new_id, &ApplicationView::id)) return false;
   auto next = application;
@@ -244,6 +258,7 @@ bool rename_application_view(ApplicationDesign& application, std::string_view ol
     if (action == old_action) action = new_action;
   };
   for (auto& owner : next.views) {
+    if (owner.tab_group == old_id) owner.tab_group = new_id;
     if (view->role == ViewRole::partial) {
       for (auto& occurrence : owner.instances)
         if (occurrence.partial == old_id) occurrence.partial = new_id;
@@ -287,7 +302,7 @@ std::optional<ApplicationDesign> decode_application(std::string_view bytes, Desi
       return true;
     });
     if (!json.is_object() || json.size() != 8 || !json.at("application_version").is_number_integer() ||
-        json.at("application_version") != 1 ||
+        (json.at("application_version") != 1 && json.at("application_version") != 2) ||
         !json.at("views").is_array() || !json.at("shortcuts").is_array() ||
         json.at("views").size() > maximum_views || json.at("shortcuts").size() > maximum_shortcuts)
       return std::nullopt;
@@ -296,7 +311,9 @@ std::optional<ApplicationDesign> decode_application(std::string_view bytes, Desi
         json.at("version").get<std::string>(), json.at("summary").get<std::string>(),
         json.at("initial_route").get<std::string>(), {}, {}};
     for (const auto& entry : json.at("views")) {
-      if (!entry.is_object() || entry.size() != 6 || !entry.at("instances").is_array() ||
+      const bool navigation = entry.contains("navigation");
+      if (!entry.is_object() || entry.size() != (navigation ? 7 : 6) ||
+          (navigation && json.at("application_version") != 2) || !entry.at("instances").is_array() ||
           !entry.at("parameters").is_array() || entry.at("instances").size() > maximum_nodes ||
           entry.at("parameters").size() > maximum_nodes) return std::nullopt;
       auto view_id = entry.at("id").get<std::string>();
@@ -307,6 +324,12 @@ std::optional<ApplicationDesign> decode_application(std::string_view bytes, Desi
       }
       ApplicationView view{std::move(view_id), entry.at("title").get<std::string>(),
           read_role(entry.at("role")), std::move(*document), {}, {}};
+      if (navigation) {
+        const auto& placement = entry.at("navigation");
+        if (!placement.is_object() || placement.size() != 2 || view.role != ViewRole::page) return std::nullopt;
+        view.destination_icon = placement.at("icon").get<std::string>();
+        view.tab_group = placement.at("tab_group").get<std::string>();
+      }
       for (const auto& record : entry.at("instances")) {
         if (!record.is_object() || record.size() != 5 || !record.at("overrides").is_object() ||
             record.at("overrides").size() > maximum_nodes) return std::nullopt;
@@ -339,6 +362,7 @@ std::optional<std::string> encode_application(const ApplicationDesign& applicati
   if (!valid_application(application)) return std::nullopt;
   try {
     Json views = Json::array();
+    unsigned version = 1;
     for (const auto& view : application.views) {
       const auto document = encode_document(view.document);
       if (!document) return std::nullopt;
@@ -356,11 +380,15 @@ std::optional<std::string> encode_application(const ApplicationDesign& applicati
       views.push_back({{"id", view.id}, {"title", view.title}, {"role", role_name(view.role)},
                        {"document", Json::parse(*document)}, {"instances", std::move(instances)},
                        {"parameters", std::move(parameters)}});
+      if (!view.destination_icon.empty() || !view.tab_group.empty()) {
+        version = 2;
+        views.back()["navigation"] = {{"icon", view.destination_icon}, {"tab_group", view.tab_group}};
+      }
     }
     Json shortcuts = Json::array();
     for (const auto& shortcut : application.shortcuts)
       shortcuts.push_back({{"scope", shortcut.scope}, {"command", shortcut.command}, {"chord", shortcut.chord}});
-    const auto json = Json{{"application_version", 1}, {"id", application.id}, {"name", application.name},
+    const auto json = Json{{"application_version", version}, {"id", application.id}, {"name", application.name},
         {"version", application.version}, {"summary", application.summary},
         {"initial_route", application.initial_route}, {"views", std::move(views)},
         {"shortcuts", std::move(shortcuts)}};

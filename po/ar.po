@@ -3136,3 +3136,24 @@ msgstr "عرض C++‎ بلا اسم"
 #: src/designer_import.cpp:160
 msgid "Import view"
 msgstr "استيراد العرض"
+
+#: src/designer_project.cpp:78
+#, c-format
+msgid "%s appears as a tab in this destination."
+msgstr "يظهر %s كعلامة تبويب في هذه الوجهة."
+
+#: src/designer_project.cpp:128 src/designer_project.cpp:459
+msgid "Show as a tab in"
+msgstr "إظهار كعلامة تبويب في"
+
+#: src/designer_project.cpp:138
+msgid "Destination icon"
+msgstr "أيقونة الوجهة"
+
+#: src/designer_project.cpp:465
+msgid "Separate destination"
+msgstr "وجهة مستقلة"
+
+#: src/designer_project.cpp:674
+msgid "Choose a standalone destination for this tab."
+msgstr "اختر وجهة مستقلة لعلامة التبويب هذه."

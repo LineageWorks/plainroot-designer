@@ -1,5 +1,5 @@
 {
-  "application_version": 1,
+  "application_version": 2,
   "id": "org.plainroot.designerfixture",
   "name": "Layout Lab",
   "version": "1.0.0",
@@ -100,7 +100,8 @@
           }
         }
       ],
-      "parameters": []
+      "parameters": [],
+      "navigation": {"icon": "home", "tab_group": ""}
     },
     {
       "id": "settings",
@@ -137,7 +138,8 @@
         ]
       },
       "instances": [],
-      "parameters": []
+      "parameters": [],
+      "navigation": {"icon": "", "tab_group": "workspace"}
     },
     {
       "id": "details",
