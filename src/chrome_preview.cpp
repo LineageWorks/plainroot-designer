@@ -16,7 +16,7 @@ bool LivePreview::register_chrome_widget(const Node& node, plainroot_ui_widget* 
       plainroot_ui_widget_set_input_callbacks_v1(widget, input_, nullptr, nullptr, owner_) !=
           PLAINROOT_UI_RESULT_OK) return false;
   items.push_back({node.id, widget, node.parent, node.kind});
-  style_frame(items.back(), false);
+  style_frame(items.back());
   return true;
 }
 

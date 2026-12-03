@@ -7,9 +7,11 @@ Use **Add widget** or the toolbar menu to open the searchable palette. Compose
 labels, wrapping paragraphs, single-line text fields, multiline text areas,
 switches, dropdowns, buttons, and Markdown slots with rows, columns,
 padding, vertical scroll areas, adaptive grids, and responsive branches. Select
-a layout to add a child, or drag between the outline and preview to move a
-widget before or into another item. **Move up** and **Move down** reorder
-siblings. Each drop is one undoable edit.
+a layout to add a child. Drag a widget in Preview or Blueprint and use the
+placement guide to drop it before, inside, or after another widget.
+To move a selected widget by keyboard, open **Edit → Move widget…**, choose a
+destination, then tab to **Move** and press Enter. **Move up** and **Move down**
+reorder siblings. Each move or drop is one undoable edit.
 
 Select a widget in Preview to reveal **Inspect** and **Delete widget** in a
 floating toolbar. An opened empty design focuses **Add widget**. Adding a

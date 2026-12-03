@@ -2656,3 +2656,55 @@ msgstr ""
 #: src/designer_palette.cpp:222
 msgid "Reserve space for a widget supplied by the application."
 msgstr ""
+
+#: src/designer_drag.cpp:236
+#, c-format
+msgid "Drop after %s."
+msgstr ""
+
+#: src/designer_drag.cpp:153 src/designer_drag.cpp:226
+msgid "This position cannot accept the widget."
+msgstr ""
+
+#: src/designer_drag.cpp:92
+msgid "Move"
+msgstr ""
+
+#: src/designer_drag.cpp:98
+msgid "Move destination"
+msgstr ""
+
+#: src/designer_drag.cpp:101
+msgid "Could not show move destinations."
+msgstr ""
+
+#: src/designer_drag.cpp:126
+#, c-format
+msgid "Before %s"
+msgstr ""
+
+#: src/designer_drag.cpp:127
+#, c-format
+msgid "Inside %s"
+msgstr ""
+
+#: src/designer_drag.cpp:129
+#, c-format
+msgid "After %s"
+msgstr ""
+
+#: src/designer_drag.cpp:135
+msgid "At the end of the root layout"
+msgstr ""
+
+#: src/designer_drag.cpp:136
+msgid "No valid destination for this widget."
+msgstr ""
+
+#: src/designer_menu.cpp:53
+msgid "Move widget…"
+msgstr ""
+
+#: src/designer_sheet.cpp:671
+msgid "Move widget"
+msgstr ""

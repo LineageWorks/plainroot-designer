@@ -51,7 +51,6 @@ bool DesignerUi::build() {
 .preview-page { border-color: var(--plainroot-color-outline-variant); border-width: 1px; }
 .widget-outline { border-color: var(--plainroot-color-outline); border-width: 1px; }
 .widget-selected { border-color: var(--plainroot-color-primary); border-width: 1px; }
-.drop-target { border-color: var(--plainroot-color-primary); border-width: 2px; }
 .side-sheet { border-color: var(--plainroot-color-outline-variant); border-width: 1px; }
 .floating-actions { padding: 0px; }
 .sheet-toolbar-clearance { padding: 4px 16px 80px; }
@@ -120,7 +119,8 @@ bool DesignerUi::build_blueprint_outline(plainroot_ui_widget* parent) {
   if (!add_child(blueprint_outline_, heading(context_, _("Outline"))) ||
       !add_child(blueprint_outline_, outline_path_) ||
       plainroot_ui_label_set_overflow_tooltip_v1(outline_path_, 1) != PLAINROOT_UI_RESULT_OK ||
-      !add_child(blueprint_outline_, outline_scroll_) || !add_child(outline_scroll_, outline_host_) ||
+      !add_child(blueprint_outline_, outline_scroll_) || !name_widget(outline_scroll_, _("Outline")) ||
+      !add_child(outline_scroll_, outline_host_) ||
       !add_child(blueprint_outline_, order) ||
       !add_child(order, icon_button(Command::move_up, PLAINROOT_UI_ICON_ARROW_UP, _("Move up"))) ||
       !add_child(order, icon_button(Command::move_down, PLAINROOT_UI_ICON_ARROW_DOWN, _("Move down"))) ||
@@ -138,6 +138,7 @@ bool DesignerUi::build_workspace(plainroot_ui_widget* parent) {
 
   workspace_ = plainroot_ui_overlay_create_v1(context_, 1);
   workspace_views_ = plainroot_ui_view_switcher_create_v1(context_, 1);
+  drop_marker_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
   auto* preview_page = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
   auto* code_page = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 1);
   auto* code_actions = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_START,
@@ -148,7 +149,11 @@ bool DesignerUi::build_workspace(plainroot_ui_widget* parent) {
       add_child(workspace_views_, code_page) && add_child(code_page, code_actions) &&
       add_child(code_actions, button(Command::reveal_code_widget, _("Reveal widget in Blueprint"),
                                       PLAINROOT_UI_BUTTON_STYLE_FLAT)) &&
-      add_child(code_page, code_host_) && build_side_sheet(workspace_) &&
+      add_child(code_page, code_host_) && add_child(workspace_, drop_marker_) &&
+      plainroot_ui_widget_set_visible_v1(drop_marker_, 0) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_enabled_v1(drop_marker_, 0) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_widget_set_render_callback_v1(drop_marker_, render_drop_marker, this) == PLAINROOT_UI_RESULT_OK &&
+      build_side_sheet(workspace_) &&
       build_component_actions(workspace_) && plainroot_ui_button_group_set_value_v1(
           view_modes_, static_cast<int>(WorkspaceView::preview)) == PLAINROOT_UI_RESULT_OK;
 }

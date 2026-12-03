@@ -62,7 +62,8 @@ bool palette_items_have_descriptions(const plainroot_ui_widget* parent, std::siz
 
 bool drag(plainroot_ui_context* context, const plainroot_ui_widget* from,
           const plainroot_ui_widget* to, float destination_y,
-          float width = 1366, float height = 768) {
+          float width = 1366, float height = 768, std::string_view hint = {}) {
+  if (!from || !to) return false;
   const auto source = visual_bounds(from);
   const auto target = visual_bounds(to);
   const float x = target.x + target.width / 2;
@@ -77,6 +78,33 @@ bool drag(plainroot_ui_context* context, const plainroot_ui_widget* from,
     if (plainroot_ui_context_handle_event_v1(context, &event) != PLAINROOT_UI_RESULT_OK ||
         !fixture::layout(context, width, height))
       return false;
+    if (event.type == PLAINROOT_UI_EVENT_POINTER_MOVE && !hint.empty()) {
+      const plainroot_ui_widget* root = nullptr;
+      if (plainroot_ui_context_get_accessibility_root_v1(context, &root) != PLAINROOT_UI_RESULT_OK ||
+          !fixture::named(root, hint)) {
+        std::cerr << "Expected placement hint " << hint << '\n';
+        return false;
+      }
+      std::unique_ptr<plainroot_render_command_list_v2, decltype(&plainroot_render_command_list_v2_destroy)>
+          commands(plainroot_render_command_list_v2_create(), plainroot_render_command_list_v2_destroy);
+      if (!commands || plainroot_ui_context_emit_v1(context, commands.get()) != PLAINROOT_UI_RESULT_OK) return false;
+      const float edge = hint.starts_with("Drop after") ? target.y + target.height - 2 : target.y;
+      bool marker = false;
+      for (std::size_t index = 0; index < plainroot_render_command_list_v2_count(commands.get()); ++index) {
+        plainroot_render_command_v2 command{};
+        command.struct_size = sizeof(command);
+        command.base.struct_size = sizeof(command.base);
+        if (!plainroot_render_command_list_v2_get(commands.get(), index, &command)) return false;
+        const auto& rect = command.base;
+        marker |= rect.type == PLAINROOT_RENDER_COMMAND_RECTANGLE &&
+            std::abs(rect.x - target.x) < 0.01F && std::abs(rect.y - edge) < 0.01F &&
+            std::abs(rect.width - target.width) < 0.01F && rect.height == 2.0F;
+      }
+      if (marker != hint.starts_with("Drop ")) {
+        std::cerr << "Unexpected placement marker for " << hint << '\n';
+        return false;
+      }
+    }
   }
   return true;
 }
@@ -315,8 +343,17 @@ int main(int argc, char** argv) {
     return menu_command("Edit", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_ENTER});
   };
   const auto redo = [&menu_command] {
+    return menu_command("Edit", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_DOWN, PLAINROOT_UI_KEY_ENTER});
+  };
+  const auto duplicate = [&menu_command] {
     return menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP,
                                  PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER});
+  };
+  const auto wrap = [&menu_command] {
+    return menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER});
+  };
+  const auto move = [&menu_command] {
+    return menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_ENTER});
   };
   const auto sheet = [&](std::string_view name) {
     return fixture::named(root, name, PLAINROOT_UI_WIDGET_CONTAINER);
@@ -601,7 +638,8 @@ int main(int argc, char** argv) {
   }
   const auto* first = outline_named("Appearance");
   const auto* second = outline_named("Text field");
-  if (!drag(context.get(), second, first, 0.25F) || !save()) return 1;
+  if (!drag(context.get(), second, first, 0.25F, 1366, 768, "Drop before Appearance.") ||
+      !save()) return 1;
   auto reordered = read_design_file(path);
   auto moved = reordered ? decode_document(*reordered) : std::nullopt;
   if (!moved || moved->nodes[0].id != design->nodes[1].id ||
@@ -1981,13 +2019,13 @@ int main(int argc, char** argv) {
   if (!structure_bytes || write_design_file(structure_path, *structure_bytes) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(structure_path);
   if (!fixture::layout(context.get(), 1366, 768) ||
-      !menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER}) ||
+      !duplicate() ||
       !fixture::named(root, "Widget duplicated.") || !save()) return 1;
   const auto duplicated_bytes = read_design_file(structure_path);
   const auto duplicated = duplicated_bytes ? decode_document(*duplicated_bytes) : std::nullopt;
   if (!duplicated || duplicated->nodes.size() != 2 || duplicated->nodes[0].id != 1 ||
       duplicated->nodes[1].label != "Original" || !undo() ||
-      !menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_ENTER}) ||
+      !wrap() ||
       !fixture::named(root, "Widget wrapped in a column.") || !save()) {
     std::cerr << "Duplicate and Wrap must work through the keyboard Edit menu\n";
     return 1;
@@ -2013,6 +2051,48 @@ int main(int argc, char** argv) {
   const auto restored = restored_bytes ? decode_document(*restored_bytes) : std::nullopt;
   if (!restored || restored->nodes != structure.nodes) return 1;
 
+  const Document placement{{{1, Kind::column, "Origin", {}, {}, false},
+                            {2, Kind::label, "Source", {}, {}, false, 1},
+                            {3, Kind::column, "Destination", {}, {}, false}}, 4};
+  const auto placement_bytes = encode_document(placement);
+  if (!placement_bytes || write_design_file(structure_path, *placement_bytes) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(structure_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !outline_act("Source") ||
+      !move() || !sheet("Move widget") || !key(PLAINROOT_UI_KEY_ENTER) ||
+      !key(PLAINROOT_UI_KEY_ESCAPE) || !sheet("Move widget") ||
+      !key(PLAINROOT_UI_KEY_ESCAPE) || sheet("Move widget") ||
+      !move() || !key(PLAINROOT_UI_KEY_ENTER) || !key(PLAINROOT_UI_KEY_DOWN) ||
+      !key(PLAINROOT_UI_KEY_DOWN) || !key(PLAINROOT_UI_KEY_DOWN) ||
+      !key(PLAINROOT_UI_KEY_ENTER) || !key(PLAINROOT_UI_KEY_TAB) || !key(PLAINROOT_UI_KEY_ENTER) ||
+      !fixture::named(root, "Widget moved.") ||
+      !fixture::named(root, "Destination / Source", PLAINROOT_UI_WIDGET_LABEL) || !save()) {
+    std::cerr << "The Move sheet must support keyboard cancel, placement, and selection by ID\n";
+    return 1;
+  }
+  const auto move_bytes = read_design_file(structure_path);
+  const auto moved_design = move_bytes ? decode_document(*move_bytes) : std::nullopt;
+  const auto* moved_source = moved_design ? find_node(*moved_design, 2) : nullptr;
+  auto* outline_scroll = const_cast<plainroot_ui_widget*>(
+      fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_SCROLL_AREA));
+  if (!moved_source || moved_source->parent != 3 || !undo() ||
+      !fixture::named(root, "Origin / Source", PLAINROOT_UI_WIDGET_LABEL) ||
+      plainroot_ui_scroll_area_set_offset_v1(outline_scroll, 0, 24) != PLAINROOT_UI_RESULT_OK ||
+      !fixture::layout(context.get(), 1366, 768) ||
+      !drag(context.get(), outline_named("Source"), outline_named("Destination"), 0.5F,
+            1366, 768, "Drop inside Destination.") ||
+      plainroot_ui_scroll_area_set_offset_v1(outline_scroll, 0, 24) != PLAINROOT_UI_RESULT_OK ||
+      !fixture::layout(context.get(), 1366, 768) ||
+      !drag(context.get(), outline_named("Source"), outline_named("Origin"), 0.9F,
+            1366, 768, "Drop after Origin.") ||
+      plainroot_ui_scroll_area_set_offset_v1(outline_scroll, 0, 0) != PLAINROOT_UI_RESULT_OK ||
+      !fixture::layout(context.get(), 1366, 768) ||
+      !drag(context.get(), outline_named("Origin"), outline_named("Origin"), 0.30F,
+            1366, 768, "This position cannot accept the widget.") ||
+      !undo() || !fixture::named(root, "Destination / Source", PLAINROOT_UI_WIDGET_LABEL)) {
+    std::cerr << "Pointer placement and undo must retain the same stable selection and reject invalid moves\n";
+    return 1;
+  }
+
   const ApplicationDesign with_instances{
       "org.plainroot.structure", "Structure", "1", "", "main",
       {{"main", "Main", ViewRole::page,
@@ -2025,9 +2105,9 @@ int main(int argc, char** argv) {
   if (!instance_bytes || write_design_file(structure_path, *instance_bytes) != PLAINROOT_CORE_FS_OK) return 1;
   ui.open(structure_path);
   if (!fixture::layout(context.get(), 1366, 768) ||
-      !menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER}) ||
+      !duplicate() ||
       !fixture::named(root, "Widget duplicated.") ||
-      !menu_command("Edit", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_ENTER}) ||
+      !wrap() ||
       !fixture::named(root, "Widget wrapped in a column.") || !save()) return 1;
   const auto saved_instances_bytes = read_design_file(structure_path);
   const auto saved_instances = saved_instances_bytes ? decode_application(*saved_instances_bytes) : std::nullopt;

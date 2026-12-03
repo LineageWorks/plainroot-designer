@@ -104,6 +104,15 @@ outline. The shared UI layout test checks row selection and captured pointer
 gestures after scrolling in both text directions.
 [Workflow test](../tests/design_workflow_test.cpp) · [UI layout test](https://github.com/LineageWorks/plainroot-ui/blob/main/tests/layout_containers_test.cpp)
 
+Valid drop targets show an edge before or after a widget or a frame around a
+container. **Edit → Move widget…** offers the validated destinations by
+keyboard. The workflow test checks all three markers, rejection of an invalid
+drop, cancellation, and stable selection through move and undo. Staged
+Wayland runs with UI 0.37.2 and Toolkit 0.24.0 exercised keyboard reparenting,
+Escape, and undo at 390×844 in English and German, 768×1024 in Russian and
+Arabic, and 1366×768 in Hebrew.
+[Workflow test](../tests/design_workflow_test.cpp)
+
 Preview and Blueprint name the active responsive branch and its width
 threshold. The outline reveal action focuses a widget in an inactive branch
 for inspection or editing. The workflow test covers nested

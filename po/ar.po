@@ -2670,3 +2670,55 @@ msgstr "يعرض تقدّم عملية ما."
 #: src/designer_palette.cpp:222
 msgid "Reserve space for a widget supplied by the application."
 msgstr "يخصّص مساحة لعنصر يوفّره التطبيق."
+
+#: src/designer_drag.cpp:236
+#, c-format
+msgid "Drop after %s."
+msgstr "أفلِت بعد %s."
+
+#: src/designer_drag.cpp:153 src/designer_drag.cpp:226
+msgid "This position cannot accept the widget."
+msgstr "لا يمكن وضع الأداة في هذا الموضع."
+
+#: src/designer_drag.cpp:92
+msgid "Move"
+msgstr "نقل"
+
+#: src/designer_drag.cpp:98
+msgid "Move destination"
+msgstr "وجهة النقل"
+
+#: src/designer_drag.cpp:101
+msgid "Could not show move destinations."
+msgstr "تعذّر عرض وجهات النقل."
+
+#: src/designer_drag.cpp:126
+#, c-format
+msgid "Before %s"
+msgstr "قبل %s"
+
+#: src/designer_drag.cpp:127
+#, c-format
+msgid "Inside %s"
+msgstr "داخل %s"
+
+#: src/designer_drag.cpp:129
+#, c-format
+msgid "After %s"
+msgstr "بعد %s"
+
+#: src/designer_drag.cpp:135
+msgid "At the end of the root layout"
+msgstr "في نهاية التخطيط الجذري"
+
+#: src/designer_drag.cpp:136
+msgid "No valid destination for this widget."
+msgstr "لا توجد وجهة صالحة لهذه الأداة."
+
+#: src/designer_menu.cpp:53
+msgid "Move widget…"
+msgstr "نقل الأداة…"
+
+#: src/designer_sheet.cpp:671
+msgid "Move widget"
+msgstr "نقل الأداة"

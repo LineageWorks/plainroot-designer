@@ -196,6 +196,13 @@ bool DesignerUi::commit_design(Document document) {
   return commit_project(std::move(project));
 }
 
+bool DesignerUi::can_commit_design(const Document& document) const {
+  if (!project_) return encode_document(document).has_value();
+  auto project = project_->design;
+  project.views[project_->current_view].document = document;
+  return encode_application(project).has_value();
+}
+
 void DesignerUi::edit_structure(Command command) {
   if (!document_open_ || !selected_node()) return;
   auto document = history_.document();

@@ -52,7 +52,7 @@ class DesignerUi {
     add_app_bar, add_app_bar_action, add_menu_button, add_menu_item, add_menu_separator, add_submenu,
     add_pagination, add_carousel, add_view_switcher, add_disclosure,
     add_date_picker, add_time_picker, add_link, add_rich_text, add_image, add_icon,
-    move_up, move_down, remove, duplicate_widget, wrap_widget, apply, export_source,
+    move_up, move_down, move_widget, apply_move, remove, duplicate_widget, wrap_widget, apply, export_source,
     show_widget_code, reveal_code_widget,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, reveal_outline, open_palette,
     delete_component, close_sheet,
@@ -72,7 +72,7 @@ class DesignerUi {
   enum class Chooser { none, open, save, cpp, lua, application, import_project, import_view, import_copy, image_preview };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, blueprint, code };
-  enum class Sheet { closed, view_settings, properties, application, import_report, proposal };
+  enum class Sheet { closed, view_settings, properties, application, import_report, proposal, move };
 
   struct MenuAnchor {
     DesignerUi* owner = nullptr;
@@ -99,9 +99,15 @@ class DesignerUi {
     NodeId before = 0;
     bool operator==(const Insertion&) const = default;
   };
+  enum class Placement { before, inside, after, root_end };
   struct Drop {
     Insertion position;
     plainroot_ui_widget* indicator;
+    plainroot_ui_widget* region;
+    NodeId reference;
+    Placement placement;
+    bool horizontal;
+    bool operator==(const Drop&) const = default;
   };
   struct Drag {
     Command command = Command::count;
@@ -180,6 +186,7 @@ class DesignerUi {
   bool commit_project(ApplicationDesign project);
   bool restore_project(bool undo);
   bool commit_design(Document document);
+  bool can_commit_design(const Document& document) const;
   NodeId next_node_id() const;
   std::optional<std::string> encode_current() const;
   bool read_component_fields(Document& document, Node& node);
@@ -203,6 +210,9 @@ class DesignerUi {
   bool build_side_sheet(plainroot_ui_widget* parent);
   bool build_import_report(plainroot_ui_widget* parent);
   bool build_proposal_review(plainroot_ui_widget* parent);
+  bool build_move_panel(plainroot_ui_widget* parent);
+  void show_move_panel();
+  void apply_move();
   void sync_agent_document(bool opened = false);
   std::optional<Document> render_proposal(const Document& document) const;
   void review_proposal();
@@ -258,6 +268,12 @@ class DesignerUi {
   static void recovery_closed(void* data, plainroot_toolkit_window*, plainroot_toolkit_sheet_dismiss_reason_v1);
   void run(Command command);
   Insertion insertion_for_selection() const;
+  Insertion insertion_at(const Node& target, Placement placement) const;
+  bool valid_placement(NodeId source, Command command, Insertion position) const;
+  std::optional<Document> plan_widget(Command command, Insertion position, NodeId& selected,
+                                      std::string_view& error, bool exact = false) const;
+  static int render_drop_marker(void* data, const plainroot_ui_rect_v1* bounds,
+      const plainroot_ui_theme_v1* theme, plainroot_render_command_list_v2* commands);
   void add_widget(Command command, Insertion position);
   void select_node(NodeId id);
   void select_preview_node(NodeId id, bool focus_actions = false);
@@ -350,6 +366,7 @@ class DesignerUi {
   plainroot_ui_widget* workspace_ = nullptr;
   plainroot_ui_widget* workspace_views_ = nullptr;
   plainroot_ui_widget* blueprint_outline_ = nullptr;
+  plainroot_ui_widget* drop_marker_ = nullptr;
   plainroot_ui_widget* responsive_indicator_ = nullptr;
   plainroot_ui_widget* responsive_branch_ = nullptr;
   plainroot_ui_widget* responsive_name_ = nullptr;
@@ -383,6 +400,12 @@ class DesignerUi {
   plainroot_ui_widget* proposal_preview_title_ = nullptr;
   plainroot_ui_widget* proposal_diff_host_ = nullptr;
   plainroot_ui_widget* proposal_diff_ = nullptr;
+  plainroot_ui_widget* move_panel_ = nullptr;
+  plainroot_ui_widget* move_picker_host_ = nullptr;
+  plainroot_ui_widget* move_picker_ = nullptr;
+  plainroot_ui_widget* move_name_ = nullptr;
+  NodeId moving_node_ = 0;
+  std::vector<Insertion> move_destinations_;
   plainroot_ui_widget* outlines_ = nullptr;
   plainroot_ui_widget* properties_ = nullptr;
   plainroot_ui_widget* component_actions_ = nullptr;

@@ -2689,3 +2689,55 @@ msgstr "Den Fortschritt eines Vorgangs anzeigen."
 #: src/designer_palette.cpp:222
 msgid "Reserve space for a widget supplied by the application."
 msgstr "Platz für ein von der Anwendung bereitgestelltes Element reservieren."
+
+#: src/designer_drag.cpp:236
+#, c-format
+msgid "Drop after %s."
+msgstr "Hinter %s ablegen."
+
+#: src/designer_drag.cpp:153 src/designer_drag.cpp:226
+msgid "This position cannot accept the widget."
+msgstr "Das Widget kann hier nicht platziert werden."
+
+#: src/designer_drag.cpp:92
+msgid "Move"
+msgstr "Verschieben"
+
+#: src/designer_drag.cpp:98
+msgid "Move destination"
+msgstr "Verschiebeziel"
+
+#: src/designer_drag.cpp:101
+msgid "Could not show move destinations."
+msgstr "Die Verschiebeziele konnten nicht angezeigt werden."
+
+#: src/designer_drag.cpp:126
+#, c-format
+msgid "Before %s"
+msgstr "Vor %s"
+
+#: src/designer_drag.cpp:127
+#, c-format
+msgid "Inside %s"
+msgstr "In %s"
+
+#: src/designer_drag.cpp:129
+#, c-format
+msgid "After %s"
+msgstr "Hinter %s"
+
+#: src/designer_drag.cpp:135
+msgid "At the end of the root layout"
+msgstr "Am Ende des Hauptlayouts"
+
+#: src/designer_drag.cpp:136
+msgid "No valid destination for this widget."
+msgstr "Für dieses Widget gibt es kein gültiges Ziel."
+
+#: src/designer_menu.cpp:53
+msgid "Move widget…"
+msgstr "Widget verschieben…"
+
+#: src/designer_sheet.cpp:671
+msgid "Move widget"
+msgstr "Widget verschieben"

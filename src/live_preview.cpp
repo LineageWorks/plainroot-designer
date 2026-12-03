@@ -437,7 +437,7 @@ std::optional<LivePreview::ResponsiveState> LivePreview::responsive_state() cons
 
 void LivePreview::set_show_outlines(bool show) {
   show_outlines_ = show;
-  for (const auto& item : items_) style_frame(item, false);
+  for (const auto& item : items_) style_frame(item);
 }
 
 void LivePreview::set_selection(NodeId id) {
@@ -445,7 +445,7 @@ void LivePreview::set_selection(NodeId id) {
   reveal_selection();
   if (previous == id) return;
   for (const auto& item : items_)
-    if (item.id == previous || item.id == id) style_frame(item, false);
+    if (item.id == previous || item.id == id) style_frame(item);
 }
 
 void LivePreview::reveal_selection() const {
@@ -476,14 +476,8 @@ void LivePreview::reveal_selection() const {
   }
 }
 
-void LivePreview::set_drop_indicator(plainroot_ui_widget* widget, bool active) const {
-  const auto item = std::ranges::find(items_, widget, &DesignWidget::widget);
-  if (item != items_.end()) style_frame(*item, active);
-}
-
-void LivePreview::style_frame(const DesignWidget& item, bool dropping) const {
-  const std::string_view classes = dropping ? "drop-target"
-      : item.id == selected_ ? "widget-selected"
+void LivePreview::style_frame(const DesignWidget& item) const {
+  const std::string_view classes = item.id == selected_ ? "widget-selected"
       : show_outlines_ ? "widget-outline" : "";
   if (item.kind == Kind::app_bar) {
     const std::string decorated = classes.empty() ? "app-bar" : "app-bar " + std::string(classes);
@@ -541,7 +535,7 @@ bool LivePreview::append_nodes(plainroot_ui_widget* parent, const Document& docu
             PLAINROOT_UI_RESULT_OK)
       return false;
     items.push_back({node->id, frame.get(), node->parent, node->kind, node->header_action, node->expanded});
-    style_frame(items.back(), false);
+    style_frame(items.back());
     if (layout) {
       const auto children = children_of(document, node->id);
       const bool responsive = node->kind == Kind::responsive && children.size() == 2;

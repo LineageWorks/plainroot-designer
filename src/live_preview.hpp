@@ -33,7 +33,6 @@ class LivePreview {
   void set_viewport_size(unsigned width, unsigned height);
   void set_selection(NodeId id);
   void set_show_outlines(bool show);
-  void set_drop_indicator(plainroot_ui_widget* widget, bool active) const;
   const std::vector<DesignWidget>& items() const { return items_; }
   std::optional<ResponsiveState> responsive_state() const;
   bool set_image_sample(plainroot_toolkit_window* window, std::string key, const std::string& path);
@@ -65,7 +64,7 @@ class LivePreview {
                            std::vector<DesignWidget>& items);
   bool register_chrome_widget(const Node& node, plainroot_ui_widget* widget, std::vector<DesignWidget>& items);
   void resolve_emphasis(const Document& design);
-  void style_frame(const DesignWidget& item, bool dropping) const;
+  void style_frame(const DesignWidget& item) const;
   void reveal_selection() const;
 
   plainroot_ui_context* context_ = nullptr;

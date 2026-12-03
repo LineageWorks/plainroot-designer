@@ -576,6 +576,7 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
       !add_child(sheet_body_padding_, body) || !add_child(body, view_settings_) ||
       !add_child(view_settings_, outlines_) || !add_child(body, properties_) ||
       !build_project_settings(body) || !build_import_report(body) || !build_proposal_review(body) ||
+      !build_move_panel(body) ||
       !add_property(properties_, caption_, _("Widget label"), maximum_label_bytes) ||
       !add_property(properties_, sample_, _("Initial text"), maximum_value_bytes) ||
       !add_property(properties_, multiline_, _("Text"), maximum_value_bytes, true) ||
@@ -664,9 +665,10 @@ void DesignerUi::show_sheet(Sheet page) {
   const bool application = page == Sheet::application;
   const bool imported = page == Sheet::import_report;
   const bool proposal = page == Sheet::proposal;
+  const bool moving = page == Sheet::move;
   const std::string_view title = properties ? _("Properties")
       : application ? _("Application settings") : imported ? _("Import report") :
-      proposal ? _("Review proposed edits") : _("View settings");
+      proposal ? _("Review proposed edits") : moving ? _("Move widget") : _("View settings");
   replace_text(sheet_title_, title);
   (void)name_widget(sheet_surface_, title);
   (void)plainroot_ui_widget_set_visible_v1(view_settings_, page == Sheet::view_settings);
@@ -674,6 +676,7 @@ void DesignerUi::show_sheet(Sheet page) {
   (void)plainroot_ui_widget_set_visible_v1(project_settings_, application);
   (void)plainroot_ui_widget_set_visible_v1(import_panel_, imported);
   (void)plainroot_ui_widget_set_visible_v1(proposal_review_, proposal);
+  (void)plainroot_ui_widget_set_visible_v1(move_panel_, moving);
   if (sheet_ != page) (void)plainroot_ui_scroll_area_set_offset_v1(sheet_scroll_, 0, 0);
   sheet_ = page;
   update_component_actions();
@@ -681,17 +684,23 @@ void DesignerUi::show_sheet(Sheet page) {
   (void)plainroot_ui_widget_accessibility_perform_action_v1(
       properties ? caption_.input : application ? app_name_.input :
       imported ? buttons_[static_cast<std::size_t>(Command::view_import_source)] :
-      proposal ? buttons_[static_cast<std::size_t>(Command::reject_proposal)] : outlines_,
+      proposal ? buttons_[static_cast<std::size_t>(Command::reject_proposal)] :
+      moving ? move_picker_ : outlines_,
       PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
 }
 
 void DesignerUi::dismiss_sheet(bool restore_focus) {
   if (sheet_ == Sheet::closed) return;
   const bool proposal = sheet_ == Sheet::proposal;
+  const bool moving = sheet_ == Sheet::move;
   const bool return_to_file = sheet_ == Sheet::import_report || proposal;
   const auto trigger = sheet_ == Sheet::properties ? Command::inspect
       : sheet_ == Sheet::application ? Command::application_settings : Command::view_settings;
   sheet_ = Sheet::closed;
+  if (moving) {
+    moving_node_ = 0;
+    move_destinations_.clear();
+  }
   if (proposal) restore_proposal_preview();
   if (return_to_file) update_component_actions();
   if (restore_focus) {
@@ -700,9 +709,12 @@ void DesignerUi::dismiss_sheet(bool restore_focus) {
       focus_inspected_row();
       return;
     }
-    (void)plainroot_ui_widget_accessibility_perform_action_v1(
-        return_to_file ? file_menu_.button : buttons_[static_cast<std::size_t>(trigger)],
-        PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+    if (!moving || !blueprint_visible() ||
+        plainroot_ui_tree_focus_node_v1(outline_, selection_) != PLAINROOT_UI_RESULT_OK) {
+      (void)plainroot_ui_widget_accessibility_perform_action_v1(
+          return_to_file ? file_menu_.button : moving ? edit_menu_.button : buttons_[static_cast<std::size_t>(trigger)],
+          PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+    }
   } else {
     (void)plainroot_ui_widget_set_visible_v1(sheet_surface_, 0);
   }

@@ -246,7 +246,7 @@ bool DesignerUi::refresh() {
   cancel_drag();
   sync_agent_document();
   (void)persist_recovery();
-  if (sheet_ == Sheet::proposal) dismiss_sheet(false);
+  if (sheet_ == Sheet::proposal || sheet_ == Sheet::move) dismiss_sheet(false);
   NodeId focused_row = 0;
   plainroot_ui_accessibility_info_v1 focus{};
   focus.struct_size = sizeof(focus);
@@ -439,13 +439,14 @@ DesignerUi::Insertion DesignerUi::insertion_for_selection() const {
   return {node->parent, next == siblings.end() ? 0 : (*next)->id};
 }
 
-void DesignerUi::add_widget(Command command, Insertion position) {
+std::optional<Document> DesignerUi::plan_widget(Command command, Insertion position,
+                                                 NodeId& selected, std::string_view& error, bool exact) const {
   auto document = history_.document();
   document.next_id = next_node_id();
   if (document.nodes.size() == maximum_nodes ||
       document.next_id == std::numeric_limits<NodeId>::max()) {
-    status(_("The design has reached its widget limit."));
-    return;
+    error = _("The design has reached its widget limit.");
+    return std::nullopt;
   }
   const NodeId id = document.next_id++;
   Node node;
@@ -483,8 +484,8 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       break;
     case Command::add_app_bar_action:
       if (!target || target->kind != Kind::app_bar) {
-        status(_("Select an app bar to add an action."));
-        return;
+        error = _("Select an app bar to add an action.");
+        return std::nullopt;
       }
       node.kind = Kind::app_bar_action;
       node.label = _("App bar action");
@@ -500,12 +501,12 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     case Command::add_menu_separator:
     case Command::add_submenu:
       if (!target || !is_menu_container(target->kind)) {
-        status(_("Select a menu or submenu to add an entry."));
-        return;
+        error = _("Select a menu or submenu to add an entry.");
+        return std::nullopt;
       }
       if (command == Command::add_submenu && menu_level(document, *target) >= maximum_menu_levels) {
-        status(_("Menus can have up to three levels."));
-        return;
+        error = _("Menus can have up to three levels.");
+        return std::nullopt;
       }
       if (command == Command::add_menu_item) {
         node.kind = Kind::menu_item;
@@ -598,8 +599,8 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       break;
     case Command::add_row_selection:
       if (!containing_repeat(document, node)) {
-        status(_("Select a repeat template to add row selection."));
-        return;
+        error = _("Select a repeat template to add row selection.");
+        return std::nullopt;
       }
       node.kind = Kind::row_selection;
       node.label = _("Row selection");
@@ -678,11 +679,12 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       const bool tab_page = command == Command::add_tab_page;
       const auto parent_kind = tab_page ? Kind::tabs : Kind::list;
       const auto* container = find_node(document, position.parent);
+      if (exact && (!container || container->kind != parent_kind)) return std::nullopt;
       while (container && container->kind != parent_kind)
         container = find_node(document, container->parent);
       if (!container) {
-        status(tab_page ? _("Select a tab group to add a page.") : _("Select a list to add an item."));
-        return;
+        error = tab_page ? _("Select a tab group to add a page.") : _("Select a list to add an item.");
+        return std::nullopt;
       }
       if (position.parent != container->id) position = {container->id, 0};
       node.kind = tab_page ? Kind::tab_page : Kind::list_item;
@@ -707,12 +709,12 @@ void DesignerUi::add_widget(Command command, Insertion position) {
       node.label = _("Native slot");
       node.value = "slot_" + std::to_string(id);
       break;
-    default: return;
+    default: return std::nullopt;
   }
   if (target && target->kind == Kind::app_bar && is_bar_action(node.kind) &&
       !target->header_action && children_of(document, target->id).size() == 2) {
-    status(_("Choose a leading action before adding a third app bar action."));
-    return;
+    error = _("Choose a leading action before adding a third app bar action.");
+    return std::nullopt;
   }
   if (has_selection_options(node.kind) && node.selection.options.empty())
     node.selection = {{{1, _("First option")}, {2, _("Second option")}}, 1};
@@ -724,12 +726,12 @@ void DesignerUi::add_widget(Command command, Insertion position) {
   if ((with_page || with_input || with_slide || with_list_item || with_repeat_row) &&
       (document.nodes.size() + 2 > maximum_nodes ||
                                     document.next_id == std::numeric_limits<NodeId>::max())) {
-    status(_("The design has reached its widget limit."));
-    return;
+    error = _("The design has reached its widget limit.");
+    return std::nullopt;
   }
   const auto before = std::ranges::find(document.nodes, position.before, &Node::id);
   const auto inserted = document.nodes.insert(before, std::move(node));
-  NodeId selected = id;
+  selected = id;
   if (with_page) {
     selected = document.next_id++;
     document.nodes.insert(inserted + 1, Node{.id = selected, .kind = Kind::tab_page,
@@ -749,8 +751,15 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     document.nodes.insert(inserted + 1, Node{.id = document.next_id++, .kind = Kind::column,
         .label = _("Slide"), .value = {}, .action = {}, .parent = id});
   }
-  if (!commit_design(std::move(document))) {
-    status(_("This layout cannot contain another widget. Choose a different insertion point."));
+  return document;
+}
+
+void DesignerUi::add_widget(Command command, Insertion position) {
+  NodeId selected = 0;
+  std::string_view error;
+  auto document = plan_widget(command, position, selected, error);
+  if (!document || !commit_design(std::move(*document))) {
+    status(error.empty() ? _("This layout cannot contain another widget. Choose a different insertion point.") : error);
     return;
   }
   selection_ = selected;
@@ -1029,6 +1038,8 @@ void DesignerUi::run(Command command) {
     case Command::move_table_column_down: edit_table_column(command); break;
     case Command::choose_image_preview: choose_image_preview(); break;
     case Command::clear_image_preview: clear_image_preview(); break;
+    case Command::move_widget: show_move_panel(); break;
+    case Command::apply_move: apply_move(); break;
     case Command::move_up:
     case Command::move_down:
     case Command::remove: edit_order(command); break;
