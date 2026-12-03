@@ -124,6 +124,28 @@ Revisit the study when Designer is ready and first-time participants are
 available. Future Twitch or YouTube streams could help us meet people who
 would like to volunteer.
 
+## Recovery for unsaved designs
+
+Designer writes a private recovery draft for applied edits in a design or
+routed application. Recovery restores the design bytes, active application
+view, and selected widget ID. The draft retains the last saved file bytes
+for conflict detection. A durable Save or an explicit discard removes the
+record. Recovery can take over an abandoned draft while other windows keep
+working on their own drafts.
+
+The recovery test exercises interrupted processes, concurrent ownership,
+malformed records, private permissions, and preservation of an earlier
+snapshot when a replacement is rejected.
+[Recovery test](../tests/recovery_store_test.cpp)
+
+A staged Wayland check restored and saved a design at 390×844 in German.
+The Arabic check at 768×1024 restored an edited design after the original
+had changed and verified that Save left the newer bytes intact. The Hebrew
+check at 1366×768 restored the active view of a routed application and
+verified that discarding a draft removed the recovery record.
+The English laptop check recovered a new untitled design and cleared its draft
+after closing it with **Discard**.
+
 ## IDE shell acceptance
 
 IDE Gate A introduced the first consumer of a Designer-generated application.

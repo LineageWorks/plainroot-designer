@@ -2304,3 +2304,63 @@ msgstr ""
 #: src/designer_ui.cpp:230
 msgid "Place the cursor in code for a widget in this view."
 msgstr ""
+
+#: src/designer_menu.cpp:34
+msgid "Recover unsaved designs…"
+msgstr ""
+
+#: src/designer_recovery.cpp:68
+msgid "Recover unsaved designs"
+msgstr ""
+
+#: src/designer_recovery.cpp:76
+msgid "Recovery drafts"
+msgstr ""
+
+#: src/designer_recovery.cpp:87
+msgid "Restore"
+msgstr ""
+
+#: src/designer_recovery.cpp:88
+msgid "Discard draft…"
+msgstr ""
+
+#: src/designer_recovery.cpp:126
+msgid "Discard this recovery draft?"
+msgstr ""
+
+#: src/designer_recovery.cpp:127
+msgid "The unsaved edits in this draft will be deleted."
+msgstr ""
+
+#: src/designer_recovery.cpp:65
+msgid "No unsaved designs are available to recover."
+msgstr ""
+
+#: src/designer_recovery.cpp:94 src/designer_recovery.cpp:153
+msgid "Could not show recovery drafts."
+msgstr ""
+
+#: src/designer_recovery.cpp:146
+msgid "Recovery draft discarded."
+msgstr ""
+
+#: src/designer_recovery.cpp:146
+msgid "Could not discard the recovery draft."
+msgstr ""
+
+#: src/designer_recovery.cpp:165
+msgid "Could not restore the recovery draft."
+msgstr ""
+
+#: src/designer_recovery.cpp:169
+msgid "Save the current design before restoring a draft."
+msgstr ""
+
+#: src/designer_recovery.cpp:204
+msgid "Unsaved design restored."
+msgstr ""
+
+#: src/designer_layout.cpp:109
+msgid "Could not update the recovery draft."
+msgstr ""

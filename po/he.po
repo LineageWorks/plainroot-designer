@@ -2320,3 +2320,63 @@ msgstr "קוד שנוצר"
 #: src/designer_ui.cpp:230
 msgid "Place the cursor in code for a widget in this view."
 msgstr "יש למקם את הסמן בקוד של רכיב בתצוגה הזאת."
+
+#: src/designer_menu.cpp:34
+msgid "Recover unsaved designs…"
+msgstr "שחזור עיצובים שלא נשמרו…"
+
+#: src/designer_recovery.cpp:68
+msgid "Recover unsaved designs"
+msgstr "שחזור עיצובים שלא נשמרו"
+
+#: src/designer_recovery.cpp:76
+msgid "Recovery drafts"
+msgstr "טיוטות לשחזור"
+
+#: src/designer_recovery.cpp:87
+msgid "Restore"
+msgstr "שחזור"
+
+#: src/designer_recovery.cpp:88
+msgid "Discard draft…"
+msgstr "מחיקת הטיוטה…"
+
+#: src/designer_recovery.cpp:126
+msgid "Discard this recovery draft?"
+msgstr "למחוק את טיוטת השחזור הזאת?"
+
+#: src/designer_recovery.cpp:127
+msgid "The unsaved edits in this draft will be deleted."
+msgstr "השינויים שלא נשמרו בטיוטה הזאת יימחקו."
+
+#: src/designer_recovery.cpp:65
+msgid "No unsaved designs are available to recover."
+msgstr "אין עיצובים שלא נשמרו שאפשר לשחזר."
+
+#: src/designer_recovery.cpp:94 src/designer_recovery.cpp:153
+msgid "Could not show recovery drafts."
+msgstr "הצגת טיוטות השחזור נכשלה."
+
+#: src/designer_recovery.cpp:146
+msgid "Recovery draft discarded."
+msgstr "טיוטת השחזור נמחקה."
+
+#: src/designer_recovery.cpp:146
+msgid "Could not discard the recovery draft."
+msgstr "מחיקת טיוטת השחזור נכשלה."
+
+#: src/designer_recovery.cpp:165
+msgid "Could not restore the recovery draft."
+msgstr "שחזור הטיוטה נכשל."
+
+#: src/designer_recovery.cpp:169
+msgid "Save the current design before restoring a draft."
+msgstr "יש לשמור את העיצוב הנוכחי לפני שחזור טיוטה."
+
+#: src/designer_recovery.cpp:204
+msgid "Unsaved design restored."
+msgstr "העיצוב שלא נשמר שוחזר."
+
+#: src/designer_layout.cpp:109
+msgid "Could not update the recovery draft."
+msgstr "עדכון טיוטת השחזור נכשל."

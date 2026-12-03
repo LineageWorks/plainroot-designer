@@ -10,6 +10,7 @@ src/designer_media.cpp
 src/designer_pickers.cpp
 src/designer_project.cpp
 src/designer_proposals.cpp
+src/designer_recovery.cpp
 src/designer_rich_text.cpp
 src/designer_table.cpp
 src/designer_repeat.cpp

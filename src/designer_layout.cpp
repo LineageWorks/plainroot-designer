@@ -103,9 +103,13 @@ bool DesignerUi::build() {
       !add_child(main, empty_state_) || !add_child(empty_state_, label(context_, _("No design open."))))
     return false;
   auto* footer = plainroot_ui_padding_create_v1(context_, 16, 4, 16, 4, 0);
+  auto* messages = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
   status_text_ = _("New design");
   status_ = label(context_, status_text_, PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  if (!add_child(root.get(), footer) || !add_child(footer, status_) || !refresh()) return false;
+  recovery_error_ = label(context_, _("Could not update the recovery draft."), PLAINROOT_UI_COLOR_ERROR_V3);
+  if (!add_child(root.get(), footer) || !add_child(footer, messages) || !add_child(messages, status_) ||
+      !add_child(messages, recovery_error_) ||
+      plainroot_ui_widget_set_visible_v1(recovery_error_, 0) != PLAINROOT_UI_RESULT_OK || !refresh()) return false;
   (void)plainroot_ui_widget_set_surface_color_role_v1(footer, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
   if (plainroot_ui_context_set_root_v1(context_, root.get()) != PLAINROOT_UI_RESULT_OK) return false;
   (void)root.release();

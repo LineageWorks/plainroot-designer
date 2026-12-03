@@ -9,6 +9,7 @@
 namespace plainroot::designer {
 
 void DesignerUi::reset_document(bool open) {
+  forget_recovery();
   reset_image_previews();
   dismiss_sheet(false);
   action_selection_ = 0;
@@ -16,7 +17,7 @@ void DesignerUi::reset_document(bool open) {
   project_.reset();
   imported_.reset();
   history_.reset({});
-  saved_nodes_.clear();
+  saved_document_ = {};
   saved_bytes_.clear();
   path_.clear();
   selection_ = 0;
@@ -34,6 +35,7 @@ void DesignerUi::open(std::string path) {
     status(_("Could not open a valid design document."));
     return;
   }
+  forget_recovery();
   reset_image_previews();
   dismiss_sheet(false);
   action_selection_ = 0;
@@ -46,7 +48,7 @@ void DesignerUi::open(std::string path) {
   if (application) load_project(std::move(*application), true);
   else {
     project_.reset();
-    saved_nodes_ = design->nodes;
+    saved_document_ = *design;
     history_.reset(std::move(*design));
   }
   sync_agent_document(true);
@@ -61,7 +63,7 @@ void DesignerUi::open(std::string path) {
 }
 
 void DesignerUi::save_to(std::string path, bool compare_saved) {
-  if (compare_saved) {
+  if (compare_saved || same_file(path_, path)) {
     const auto current = read_design_file(path);
     if (!current || *current != saved_bytes_) {
       status(_("Design changed on disk. Use Save As to keep your edits."));
@@ -74,10 +76,12 @@ void DesignerUi::save_to(std::string path, bool compare_saved) {
     status(_("Could not save the design."));
     return;
   }
-  saved_nodes_ = history_.document().nodes;
+  saved_document_ = history_.document();
   if (project_) project_->saved = *bytes;
   saved_bytes_ = *bytes;
   path_ = std::move(path);
+  if (result == PLAINROOT_CORE_FS_OK) forget_recovery(true);
+  else retain_recovery_ = true;
   update_title();
   status(result == PLAINROOT_CORE_FS_OK ? _("Design saved.")
       : _("File written. Disk durability could not be confirmed."));
@@ -236,6 +240,7 @@ void DesignerUi::dialog_closed(void* data, plainroot_toolkit_window* window,
     case Command::import_cpp_view: self.choose_import(ImportLanguage::cpp); break;
     case Command::close_document: self.reset_document(false); break;
     case Command::exit:
+      self.forget_recovery(true);
       (void)plainroot_toolkit_window_request_close(window);
       break;
     default: break;

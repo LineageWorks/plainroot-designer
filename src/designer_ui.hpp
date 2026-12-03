@@ -5,6 +5,7 @@
 #include "layout_choices.hpp"
 #include "live_preview.hpp"
 #include "proposals.hpp"
+#include "recovery_store.hpp"
 #include "source_import.hpp"
 #include "view_export.hpp"
 
@@ -30,6 +31,7 @@ class DesignerUi {
   void resize(float width);
   void open(std::string path);
   void enable_agent();
+  void enable_recovery(bool offer_on_startup);
   std::string agent_message(std::string_view message);
   bool import_source(const std::string& project, const std::string& relative_view, ImportLanguage language);
   static int close_requested(void* data, plainroot_toolkit_window* window);
@@ -64,6 +66,7 @@ class DesignerUi {
     import_lua_view, import_cpp_view, show_import_report, previous_import_result, next_import_result,
     view_import_source, back_to_import_report, save_import_copy,
     review_proposal, accept_proposal, reject_proposal,
+    show_recovery, restore_recovery, discard_recovery, close_recovery,
     count,
   };
   enum class Chooser { none, open, save, cpp, lua, application, import_project, import_view, import_copy, image_preview };
@@ -245,6 +248,13 @@ class DesignerUi {
   const ViewInstance* find_instance(NodeId id) const;
   void refresh_inspector();
   void status(std::string_view message);
+  bool persist_recovery();
+  void forget_recovery(bool discard = false);
+  void show_recovery(bool quiet = false);
+  void choose_recovery(Command command);
+  void restore_recovery(std::string_view id);
+  void confirm_recovery_discard();
+  static void recovery_closed(void* data, plainroot_toolkit_window*, plainroot_toolkit_sheet_dismiss_reason_v1);
   void run(Command command);
   Insertion insertion_for_selection() const;
   void add_widget(Command command, Insertion position);
@@ -469,8 +479,18 @@ class DesignerUi {
   Drag drag_;
   ViewSources sources_;
   std::map<NodeId, NodeId> code_outline_nodes_;
-  std::vector<Node> saved_nodes_;
+  Document saved_document_;
   std::string saved_bytes_;
+  std::optional<RecoveryStore> recovery_store_;
+  std::optional<RecoveryLease> recovery_lease_;
+  std::optional<RecoveryDraft> last_recovery_;
+  std::vector<RecoveryEntry> recovery_entries_;
+  std::string recovery_choice_;
+  Command recovery_action_ = Command::close_recovery;
+  plainroot_ui_widget* recovery_panel_ = nullptr;
+  plainroot_ui_widget* recovery_picker_ = nullptr;
+  plainroot_ui_widget* recovery_error_ = nullptr;
+  bool retain_recovery_ = false;
   std::string path_;
   std::string status_text_;
   NodeId selection_ = 0;

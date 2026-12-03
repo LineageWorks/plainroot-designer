@@ -34,6 +34,7 @@ bool DesignerUi::build_app_bar(plainroot_ui_widget* parent) {
       add_child(file_menu_.menu, plainroot_ui_menu_separator_create_v1(context_, 0)) &&
       add_menu_item(file_menu_, Command::save, _("Save")) &&
       add_menu_item(file_menu_, Command::save_as, _("Save As…")) &&
+      add_menu_item(file_menu_, Command::show_recovery, _("Recover unsaved designs…")) &&
       add_menu_item(file_menu_, Command::new_application, _("New application")) &&
       add_menu_item(file_menu_, Command::export_application, _("Export application…")) &&
       add_menu_item(file_menu_, Command::import_cpp_view, _("Import C++ view…")) &&
@@ -144,6 +145,7 @@ void DesignerUi::update_menu_state() {
   };
   enable(Command::save, document_open_);
   enable(Command::save_as, document_open_);
+  enable(Command::show_recovery, recovery_store_.has_value());
   enable(Command::close_document, document_open_);
   enable(Command::export_application, project_.has_value());
   enable(Command::show_import_report, imported_.has_value());

@@ -2318,3 +2318,63 @@ msgstr "الكود المُولَّد"
 #: src/designer_ui.cpp:230
 msgid "Place the cursor in code for a widget in this view."
 msgstr "ضع المؤشر داخل كود عنصر في طريقة العرض هذه."
+
+#: src/designer_menu.cpp:34
+msgid "Recover unsaved designs…"
+msgstr "استعادة التصاميم غير المحفوظة…"
+
+#: src/designer_recovery.cpp:68
+msgid "Recover unsaved designs"
+msgstr "استعادة التصاميم غير المحفوظة"
+
+#: src/designer_recovery.cpp:76
+msgid "Recovery drafts"
+msgstr "مسودات الاستعادة"
+
+#: src/designer_recovery.cpp:87
+msgid "Restore"
+msgstr "استعادة"
+
+#: src/designer_recovery.cpp:88
+msgid "Discard draft…"
+msgstr "حذف المسودة…"
+
+#: src/designer_recovery.cpp:126
+msgid "Discard this recovery draft?"
+msgstr "هل تريد حذف مسودة الاستعادة هذه؟"
+
+#: src/designer_recovery.cpp:127
+msgid "The unsaved edits in this draft will be deleted."
+msgstr "ستُحذف التعديلات غير المحفوظة في هذه المسودة."
+
+#: src/designer_recovery.cpp:65
+msgid "No unsaved designs are available to recover."
+msgstr "لا توجد تصاميم غير محفوظة يمكن استعادتها."
+
+#: src/designer_recovery.cpp:94 src/designer_recovery.cpp:153
+msgid "Could not show recovery drafts."
+msgstr "تعذّر عرض مسودات الاستعادة."
+
+#: src/designer_recovery.cpp:146
+msgid "Recovery draft discarded."
+msgstr "حُذفت مسودة الاستعادة."
+
+#: src/designer_recovery.cpp:146
+msgid "Could not discard the recovery draft."
+msgstr "تعذّر حذف مسودة الاستعادة."
+
+#: src/designer_recovery.cpp:165
+msgid "Could not restore the recovery draft."
+msgstr "تعذّرت استعادة المسودة."
+
+#: src/designer_recovery.cpp:169
+msgid "Save the current design before restoring a draft."
+msgstr "احفظ التصميم الحالي قبل استعادة المسودة."
+
+#: src/designer_recovery.cpp:204
+msgid "Unsaved design restored."
+msgstr "تمت استعادة التصميم غير المحفوظ."
+
+#: src/designer_layout.cpp:109
+msgid "Could not update the recovery draft."
+msgstr "تعذّر تحديث مسودة الاستعادة."

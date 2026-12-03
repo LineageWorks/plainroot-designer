@@ -245,6 +245,7 @@ void DesignerUi::reveal_code_widget() {
 bool DesignerUi::refresh() {
   cancel_drag();
   sync_agent_document();
+  (void)persist_recovery();
   if (sheet_ == Sheet::proposal) dismiss_sheet(false);
   NodeId focused_row = 0;
   plainroot_ui_accessibility_info_v1 focus{};
@@ -874,6 +875,10 @@ void DesignerUi::run(Command command) {
       if (dirty()) confirm_discard(command);
       else choose(Chooser::open);
       break;
+    case Command::show_recovery: show_recovery(); break;
+    case Command::restore_recovery:
+    case Command::discard_recovery:
+    case Command::close_recovery: choose_recovery(command); break;
     case Command::import_lua_view:
       if (dirty()) confirm_discard(command);
       else choose_import(ImportLanguage::lua);

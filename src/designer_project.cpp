@@ -157,7 +157,10 @@ void DesignerUi::refresh_project_fields() {
 }
 
 bool DesignerUi::dirty() const {
-  if (!project_) return saved_nodes_ != history_.document().nodes;
+  if (!project_) {
+    const auto& current = history_.document();
+    return current.nodes != saved_document_.nodes || current.root_spacing != saved_document_.root_spacing;
+  }
   const auto bytes = encode_application(project_->design);
   return !bytes || *bytes != project_->saved;
 }

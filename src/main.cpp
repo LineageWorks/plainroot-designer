@@ -182,6 +182,7 @@ int run_designer(const char* path, const char* socket_path = nullptr) {
     ui.enable_agent();
   }
   if (path) ui.open(path);
+  ui.enable_recovery(!path);
   const auto result = plainroot_toolkit_application_run_v1(application.get(), error.data(), error.size());
   agent.reset();
   if (result != PLAINROOT_TOOLKIT_RESULT_OK) std::fprintf(stderr, "%s\n", error.data());

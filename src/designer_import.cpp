@@ -107,10 +107,11 @@ bool DesignerUi::import_source(const std::string& project, const std::string& re
       return false;
     }
   }
+  forget_recovery();
   dismiss_sheet(false);
   project_.reset();
   document_open_ = true;
-  saved_nodes_.clear();
+  saved_document_ = {};
   saved_bytes_.clear();
   path_.clear();
   action_selection_ = 0;

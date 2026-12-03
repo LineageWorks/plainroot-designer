@@ -79,6 +79,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_pickers.cpp',
   'src/designer_project.cpp',
   'src/designer_proposals.cpp',
+  'src/designer_recovery.cpp',
   'src/designer_rich_text.cpp',
   'src/designer_table.cpp',
   'src/designer_repeat.cpp',
@@ -88,8 +89,13 @@ designer_ui = static_library('designer-ui', [
   'src/live_preview.cpp',
   'src/mcp_local.cpp',
   'src/preview_image.cpp',
+  'src/recovery_store.cpp',
 ], dependencies: designer_deps, cpp_args: designer_args)
 designer_ui_dep = declare_dependency(link_with: designer_ui, dependencies: designer_deps)
+recovery_test = executable('designer-recovery-test', 'tests/recovery_store_test.cpp',
+  dependencies: designer_ui_dep,
+)
+test('designer crash recovery records', recovery_test)
 designer = executable('plainroot-designer', 'src/main.cpp',
   dependencies: designer_ui_dep, install: true,
   cpp_args: ['-DPLAINROOT_DESIGNER_VERSION="@0@"'.format(meson.project_version())],

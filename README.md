@@ -115,6 +115,14 @@ the active branch and its width threshold. If the selected widget is in an
 inactive branch, **Reveal hidden widget in outline** focuses its Blueprint row
 so you can inspect or edit it.
 
+Designer records applied edits to unsaved designs and applications in private
+recovery drafts under `$XDG_STATE_HOME/plainroot/designer/recovery`. If
+`XDG_STATE_HOME` is unset, it uses `~/.local/state`. A launch without a file
+offers drafts from interrupted sessions. You can also open **File → Recover
+unsaved designs…** to restore or discard a draft. A restored design saves
+back to its original file if that file still matches the saved baseline.
+Use **Save As…** if the original moved or changed.
+
 Use the **View settings** gear to control widget outlines in the side sheet.
 The sheet overlays the end of the workspace, so the preview keeps its current
 size and remains interactive where visible. Close it with the close button or
