@@ -62,6 +62,7 @@ DesignerUi::PropertyValues DesignerUi::read_property_values() const {
 void DesignerUi::note_clean_property(const Property& field) {
   // Collection navigation loads the selected row's fields. The collection
   // itself is compared with the applied node independently of those fields.
+  if (field_problems_.contains(field.group)) set_field_error(field, {});
   if (auto previous = applied_properties_.find(field.group); previous != applied_properties_.end()) {
     if (std::holds_alternative<std::string>(previous->second)) {
       previous->second = std::string(field_text(field.input));

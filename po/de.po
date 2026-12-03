@@ -2993,3 +2993,23 @@ msgstr "Widget %d hat ein ungültiges oder nicht unterstütztes Feld „%s“."
 #, c-format
 msgid "View “%s”."
 msgstr "Ansicht „%s“."
+
+#: src/designer_layout.cpp:172 src/designer_sheet.cpp:704
+msgid "Problems"
+msgstr "Probleme"
+
+#: src/designer_problems.cpp:82
+msgid "Application export"
+msgstr "Anwendungsexport"
+
+#: src/designer_problems.cpp:83
+msgid "Code export"
+msgstr "Codeexport"
+
+#: src/designer_problems.cpp:113
+msgid "No problems in this view."
+msgstr "Keine Probleme in dieser Ansicht."
+
+#: src/designer_problems.cpp:126
+msgid "Go to problem"
+msgstr "Zum Problem springen"

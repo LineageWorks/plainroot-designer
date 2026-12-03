@@ -2976,3 +2976,23 @@ msgstr "ברכיב %d השדה ״%s״ אינו תקין או אינו נתמך."
 #, c-format
 msgid "View “%s”."
 msgstr "תצוגה ״%s״."
+
+#: src/designer_layout.cpp:172 src/designer_sheet.cpp:704
+msgid "Problems"
+msgstr "בעיות"
+
+#: src/designer_problems.cpp:82
+msgid "Application export"
+msgstr "ייצוא יישום"
+
+#: src/designer_problems.cpp:83
+msgid "Code export"
+msgstr "ייצוא קוד"
+
+#: src/designer_problems.cpp:113
+msgid "No problems in this view."
+msgstr "אין בעיות בתצוגה הזאת."
+
+#: src/designer_problems.cpp:126
+msgid "Go to problem"
+msgstr "מעבר לבעיה"

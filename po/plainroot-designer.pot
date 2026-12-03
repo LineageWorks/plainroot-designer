@@ -2958,3 +2958,23 @@ msgstr ""
 #, c-format
 msgid "View “%s”."
 msgstr ""
+
+#: src/designer_layout.cpp:172 src/designer_sheet.cpp:704
+msgid "Problems"
+msgstr ""
+
+#: src/designer_problems.cpp:82
+msgid "Application export"
+msgstr ""
+
+#: src/designer_problems.cpp:83
+msgid "Code export"
+msgstr ""
+
+#: src/designer_problems.cpp:113
+msgid "No problems in this view."
+msgstr ""
+
+#: src/designer_problems.cpp:126
+msgid "Go to problem"
+msgstr ""

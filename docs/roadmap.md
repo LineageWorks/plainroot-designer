@@ -484,6 +484,18 @@ Staged Wayland runs exposed the localized widget and view diagnostic in all
 five locales across the three reference sizes.
 [Export diagnostics test](../tests/export_diagnostics_test.py) · [Workflow test](../tests/design_workflow_test.cpp)
 
+**Problems** opens from the workspace toolbar in Preview, Blueprint, and
+Code. Draft validation links to the invalid inspector field, preview dependency
+issues identify the missing package and widget, and export issues link to the
+export action or comparison under review. Returning to a property keeps its
+draft and puts focus back in the affected field. Escape returns focus to the
+Problems button. The workflow test covers both reading directions at the three
+reference sizes with light, dark, and high-contrast themes. Staged UI 0.37.2 and
+Toolkit 0.24.0 runs exercised draft repair and retrying a rejected code export in
+all five locales. A build without the Markdown viewer reported its package and
+focused Sample Markdown in Arabic at 390×844 and Hebrew at 1366×768.
+[Workflow test](../tests/design_workflow_test.cpp)
+
 **Export code with report…** and the CLI's `--with-code`
 option export imported views with supported placeholders and the original
 machine-readable loss report. Write outputs to a dedicated generated directory.

@@ -108,6 +108,7 @@ bool DesignerUi::import_source(const std::string& project, const std::string& re
     }
   }
   forget_recovery();
+  clear_document_problems();
   dismiss_sheet(false);
   property_widget_ = 0;
   project_.reset();
@@ -288,9 +289,10 @@ void DesignerUi::write_import_copy(std::string_view parent, ImportBundleContents
   const auto bundle = import_bundle({history_.document(), imported_->report}, contents);
   const auto output = std::filesystem::path(parent) / (code ? "imported-code" : "imported-view");
   if (!bundle || !write_application_bundle(output.string(), *bundle)) {
-    status(_("Could not write the import. Choose a new directory."));
+    show_export_problem(_("Could not write the import. Choose a new directory."), Problem::Destination::import_export);
     return;
   }
+  export_problem_.reset();
   status(code ? _("Code and report exported to the imported-code folder.")
               : _("Import copy exported to the imported-view folder."));
 }

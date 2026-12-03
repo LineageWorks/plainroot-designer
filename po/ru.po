@@ -2988,3 +2988,23 @@ msgstr "Виджет %d содержит недопустимое или неп�
 #, c-format
 msgid "View “%s”."
 msgstr "Представление «%s»."
+
+#: src/designer_layout.cpp:172 src/designer_sheet.cpp:704
+msgid "Problems"
+msgstr "Проблемы"
+
+#: src/designer_problems.cpp:82
+msgid "Application export"
+msgstr "Экспорт приложения"
+
+#: src/designer_problems.cpp:83
+msgid "Code export"
+msgstr "Экспорт кода"
+
+#: src/designer_problems.cpp:113
+msgid "No problems in this view."
+msgstr "В этом представлении нет проблем."
+
+#: src/designer_problems.cpp:126
+msgid "Go to problem"
+msgstr "Перейти к проблеме"

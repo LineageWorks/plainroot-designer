@@ -168,7 +168,9 @@ bool DesignerUi::build_workspace_toolbar(plainroot_ui_widget* parent) {
       plainroot_ui_widget_set_tooltip_v1(start_toggle_, widgets.data(), text_length(widgets)) ==
           PLAINROOT_UI_RESULT_OK &&
       add_child(toolbar, toolbar_views_) && build_viewport_controls(toolbar_views_) &&
-      build_source_controls(toolbar_views_) && add_child(toolbar, view_modes_) &&
+      build_source_controls(toolbar_views_) &&
+      add_child(toolbar, icon_button(Command::show_problems, PLAINROOT_UI_ICON_INFO, _("Problems"))) &&
+      add_child(toolbar, view_modes_) &&
       name_widget(view_modes_, _("Workspace view")) &&
       add_child(view_modes_, plainroot_ui_button_group_option_create_v2(
           context_, preview.data(), text_length(preview), static_cast<int>(WorkspaceView::preview),

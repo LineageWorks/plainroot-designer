@@ -59,7 +59,7 @@ class DesignerUi {
     discard_property_edits, export_source,
     show_widget_code, reveal_code_widget, copy_code, compare_code, close_code_review, replace_code,
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, reveal_outline, open_palette,
-    delete_component, close_sheet,
+    delete_component, close_sheet, show_problems,
     close_document, exit, about, new_application, application_settings, export_application,
     apply_application, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
     insert_partial, assign_shortcut,
@@ -79,7 +79,7 @@ class DesignerUi {
   };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, blueprint, code };
-  enum class Sheet { closed, view_settings, properties, application, import_report, proposal, move };
+  enum class Sheet { closed, view_settings, properties, application, import_report, proposal, move, problems };
 
   struct MenuAnchor {
     DesignerUi* owner = nullptr;
@@ -100,6 +100,19 @@ class DesignerUi {
   struct Property {
     plainroot_ui_widget* group = nullptr;
     plainroot_ui_widget* input = nullptr;
+  };
+  struct FieldProblem {
+    Sheet sheet;
+    std::string message;
+  };
+  struct Problem {
+    enum class Destination { field, widget, code, application_export, import_export };
+    Destination destination;
+    std::string title;
+    std::string message;
+    plainroot_ui_widget* field = nullptr;
+    Sheet sheet = Sheet::closed;
+    NodeId node = 0;
   };
   using PropertyValue = std::variant<std::string, std::int32_t, bool>;
   using PropertyValues = std::map<const plainroot_ui_widget*, PropertyValue>;
@@ -209,6 +222,8 @@ class DesignerUi {
   bool refresh_child_choice(Property& field, const Node& node, std::string_view title,
                             std::string_view fallback, NodeId value, std::optional<Kind> filter = {});
   bool field_error(const Property& field, std::string_view message);
+  void set_field_error(const Property& field, std::string_view message);
+  void clear_field_errors(Sheet sheet);
   bool build_palette_item(plainroot_ui_widget* parent, Command command, std::string_view caption,
                           std::string_view description);
   bool build_blueprint_outline(plainroot_ui_widget* parent);
@@ -262,6 +277,13 @@ class DesignerUi {
   void update_outline_selection();
   void show_sheet(Sheet page);
   void dismiss_sheet(bool restore_focus = true);
+  bool refresh_problems();
+  void refresh_preview_problems(const Document& rendered);
+  void show_problem(Problem problem);
+  void show_draft_problem(std::string_view message);
+  void show_export_problem(std::string_view message, Problem::Destination destination = Problem::Destination::code);
+  void clear_document_problems();
+  static void activate_problem(void* data, plainroot_ui_widget* row);
   void update_component_actions();
   void update_title();
   bool refresh();
@@ -444,6 +466,14 @@ class DesignerUi {
   plainroot_ui_widget* property_widget_name_ = nullptr;
   PropertyValues applied_properties_;
   NodeId property_widget_ = 0;
+  std::map<plainroot_ui_widget*, FieldProblem> field_problems_;
+  std::optional<Problem> draft_problem_;
+  std::vector<Problem> preview_problems_;
+  std::optional<Problem> export_problem_;
+  plainroot_ui_widget* problems_host_ = nullptr;
+  plainroot_ui_widget* problems_list_ = nullptr;
+  plainroot_ui_widget* first_problem_ = nullptr;
+  std::map<plainroot_ui_widget*, Problem> problem_actions_;
   plainroot_ui_widget* component_actions_ = nullptr;
   Property caption_;
   Property sample_;

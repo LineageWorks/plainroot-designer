@@ -318,7 +318,7 @@ void DesignerUi::refresh_component_fields(const Node& node) {
 }
 
 bool DesignerUi::field_error(const Property& field, std::string_view message) {
-  (void)plainroot_ui_form_field_set_error_v1(field.group, message.data(), text_length(message));
+  set_field_error(field, message);
   (void)plainroot_ui_widget_accessibility_perform_action_v1(field.input,
       PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
   status(message);
@@ -595,12 +595,13 @@ bool DesignerUi::build_side_sheet(plainroot_ui_widget* parent) {
   outlines_ = plainroot_ui_chip_create_v2(context_, PLAINROOT_UI_CHIP_FILTER,
       outlines.data(), text_length(outlines), 0, 1, 0, outlines_changed, this);
   properties_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
+  problems_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
   property_widget_name_ = heading(context_, "");
   if (!add_child(sheet_surface_, sheet_scroll_) || !add_child(sheet_scroll_, sheet_body_padding_) ||
       !add_child(sheet_body_padding_, body) || !add_child(body, view_settings_) ||
       !add_child(view_settings_, outlines_) || !add_child(body, properties_) ||
       !build_project_settings(body) || !build_import_report(body) || !build_proposal_review(body) ||
-      !build_move_panel(body) ||
+      !build_move_panel(body) || !add_child(body, problems_host_) ||
       !add_child(properties_, property_widget_name_) ||
       plainroot_ui_label_set_overflow_tooltip_v1(property_widget_name_, 1) != PLAINROOT_UI_RESULT_OK ||
       !add_property(properties_, caption_, _("Widget label"), maximum_label_bytes) ||
@@ -688,7 +689,9 @@ bool DesignerUi::build_component_actions(plainroot_ui_widget* parent) {
 }
 
 void DesignerUi::show_sheet(Sheet page) {
-  if (!preview_visible() || (page == Sheet::properties && !selected_node())) return;
+  const bool problems = page == Sheet::problems;
+  if ((problems ? !workspace_visible() : !preview_visible()) ||
+      (page == Sheet::properties && !selected_node()) || (problems && !refresh_problems())) return;
   cancel_drag();
   const bool properties = page == Sheet::properties;
   const bool application = page == Sheet::application;
@@ -697,7 +700,8 @@ void DesignerUi::show_sheet(Sheet page) {
   const bool moving = page == Sheet::move;
   const std::string_view title = properties ? _("Properties")
       : application ? _("Application settings") : imported ? _("Import report") :
-      proposal ? _("Review proposed edits") : moving ? _("Move widget") : _("View settings");
+      proposal ? _("Review proposed edits") : moving ? _("Move widget") :
+      problems ? _("Problems") : _("View settings");
   replace_text(sheet_title_, title);
   (void)name_widget(sheet_surface_, title);
   (void)plainroot_ui_widget_set_visible_v1(view_settings_, page == Sheet::view_settings);
@@ -706,6 +710,7 @@ void DesignerUi::show_sheet(Sheet page) {
   (void)plainroot_ui_widget_set_visible_v1(import_panel_, imported);
   (void)plainroot_ui_widget_set_visible_v1(proposal_review_, proposal);
   (void)plainroot_ui_widget_set_visible_v1(move_panel_, moving);
+  (void)plainroot_ui_widget_set_visible_v1(problems_host_, problems);
   if (sheet_ != page) (void)plainroot_ui_scroll_area_set_offset_v1(sheet_scroll_, 0, 0);
   sheet_ = page;
   update_component_actions();
@@ -714,7 +719,7 @@ void DesignerUi::show_sheet(Sheet page) {
       properties ? caption_.input : application ? app_name_.input :
       imported ? buttons_[static_cast<std::size_t>(Command::view_import_source)] :
       proposal ? buttons_[static_cast<std::size_t>(Command::reject_proposal)] :
-      moving ? move_picker_ : outlines_,
+      moving ? move_picker_ : problems ? first_problem_ : outlines_,
       PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
 }
 
@@ -724,7 +729,8 @@ void DesignerUi::dismiss_sheet(bool restore_focus) {
   const bool moving = sheet_ == Sheet::move;
   const bool return_to_file = sheet_ == Sheet::import_report || proposal;
   const auto trigger = sheet_ == Sheet::properties ? Command::inspect
-      : sheet_ == Sheet::application ? Command::application_settings : Command::view_settings;
+      : sheet_ == Sheet::application ? Command::application_settings
+      : sheet_ == Sheet::problems ? Command::show_problems : Command::view_settings;
   sheet_ = Sheet::closed;
   if (moving) {
     moving_node_ = 0;

@@ -77,6 +77,7 @@ void DesignerUi::update_panes() {
   (void)plainroot_ui_widget_set_flex_v1(workspace_column_, show_workspace ? 1.0F : 0.0F);
   (void)plainroot_ui_widget_set_visible_v1(toolbar_views_, show_workspace);
   (void)plainroot_ui_widget_set_visible_v1(view_modes_, show_workspace);
+  (void)plainroot_ui_widget_set_visible_v1(buttons_[static_cast<std::size_t>(Command::show_problems)], show_workspace);
   (void)plainroot_ui_widget_set_visible_v1(workspace_, show_workspace);
   update_component_actions();
   (void)plainroot_ui_icon_button_set_checked_v1(start_toggle_, start);
@@ -328,6 +329,7 @@ bool DesignerUi::refresh() {
   (void)plainroot_ui_widget_set_visible_v1(add_first_, rendered.nodes.empty());
   sources_ = std::move(*sources);
   code_outline_nodes_ = std::move(code_outline_nodes);
+  refresh_preview_problems(rendered);
   if (!refresh_source()) return false;
   update_panes();
   if (focused_row &&
@@ -336,6 +338,7 @@ bool DesignerUi::refresh() {
   update_title();
   refresh_inspector();
   update_menu_state();
+  if (sheet_ == Sheet::problems) show_sheet(Sheet::problems);
   return true;
 }
 
@@ -362,6 +365,7 @@ void DesignerUi::refresh_inspector() {
   enable(Command::inspect_outline, node != nullptr);
   enable(Command::show_widget_code, node || find_instance(selection_));
   if (!node) {
+    clear_field_errors(Sheet::properties);
     property_widget_ = 0;
     applied_properties_.clear();
     return;
@@ -372,6 +376,7 @@ void DesignerUi::refresh_inspector() {
                                              preview_.has_image_sample(node->image_resource));
     return;
   }
+  clear_field_errors(Sheet::properties);
   replace_text(property_widget_name_, node->label);
 
   (void)plainroot_ui_form_field_set_error_v1(caption_.group, "", 0);
@@ -810,6 +815,7 @@ void DesignerUi::apply() {
   auto document = history_.document();
   const auto node = std::ranges::find(document.nodes, selection_, &Node::id);
   if (node == document.nodes.end()) return;
+  clear_field_errors(Sheet::properties);
   const bool valid_caption = rename_node(document, node->id, field_text(caption_.input));
   if (has_placeholder(node->kind)) node->placeholder = field_text(placeholder_.input);
   if (is_field_variant(node->kind)) node->action = field_text(submit_action_.input);
@@ -842,8 +848,8 @@ void DesignerUi::apply() {
   const std::string_view label_error = valid_caption ? "" : _("Enter a widget label.");
   const std::string_view action_error = !has_primary_action(node->kind) || valid_action_id(node->action)
       ? "" : _("Use lowercase letters, digits, dots, underscores, or hyphens.");
-  (void)plainroot_ui_form_field_set_error_v1(caption_.group, label_error.data(), text_length(label_error));
-  (void)plainroot_ui_form_field_set_error_v1(action_name_.group, action_error.data(), text_length(action_error));
+  set_field_error(caption_, label_error);
+  set_field_error(action_name_, action_error);
   if (!label_error.empty() || !action_error.empty()) {
     const auto first = label_error.empty() ? action_name_.input : caption_.input;
     (void)plainroot_ui_widget_accessibility_perform_action_v1(first, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
@@ -863,8 +869,8 @@ void DesignerUi::apply() {
   }
   if (!read_component_fields(document, *node)) return;
   if (!encode_document(document)) {
-    status(valid_document(document) ? _("The design exceeds the saved file size limit.")
-                                    : _("Could not update the design view."));
+    show_draft_problem(valid_document(document) ? _("The design exceeds the saved file size limit.")
+                                                : _("Could not update the design view."));
     return;
   }
   if (document.nodes == history_.document().nodes) {
@@ -1099,6 +1105,7 @@ void DesignerUi::run(Command command) {
       if (action_selection_) edit_order(Command::remove);
       break;
     case Command::close_sheet: dismiss_sheet(); break;
+    case Command::show_problems: show_sheet(Sheet::problems); break;
     case Command::export_source: choose(show_lua_ ? Chooser::lua : Chooser::cpp); break;
     case Command::copy_code: copy_generated_code(); break;
     case Command::compare_code: choose(show_lua_ ? Chooser::compare_lua : Chooser::compare_cpp); break;

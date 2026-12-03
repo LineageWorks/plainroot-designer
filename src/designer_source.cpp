@@ -162,8 +162,8 @@ void DesignerUi::copy_generated_code() {
 void DesignerUi::export_to(std::string_view path, Chooser target) {
   const bool lua = target == Chooser::lua || target == Chooser::compare_lua;
   const bool for_export = target == Chooser::cpp || target == Chooser::lua;
-  if (!document_open_ || lua != show_lua_) return status(_("Choose the file again for the current code."));
-  if (for_export && same_file(path_, path)) return status(_("Choose a different file for generated code."));
+  if (!document_open_ || lua != show_lua_) return show_export_problem(_("Choose the file again for the current code."));
+  if (for_export && same_file(path_, path)) return show_export_problem(_("Choose a different file for generated code."));
   const auto& code = lua ? sources_.lua : sources_.cpp;
   auto disk = read_source_export(path);
   if (for_export && disk.state == SourceFileState::missing) {
@@ -171,12 +171,14 @@ void DesignerUi::export_to(std::string_view path, Chooser target) {
     if (result.state != SourceWriteState::changed) {
       if (result.state == SourceWriteState::written || result.state == SourceWriteState::not_durable)
         close_code_review(false);
+      if (result.state != SourceWriteState::written) return show_export_problem(write_status(result.state));
+      export_problem_.reset();
       return status(write_status(result.state));
     }
     disk = read_source_export(path);
   }
   if (disk.state != SourceFileState::readable)
-    return status(_("Choose a readable UTF-8 source file or a new export path."));
+    return show_export_problem(_("Choose a readable UTF-8 source file or a new export path."));
   show_code_review(path, std::move(disk.bytes), for_export);
 }
 
@@ -184,6 +186,7 @@ void DesignerUi::show_code_review(std::string_view path, std::string disk, bool 
   const auto& source = show_lua_ ? sources_.lua : sources_.cpp;
   if (disk == source) {
     close_code_review();
+    if (for_export) export_problem_.reset();
     return status(_("The file already matches the generated code."));
   }
   const auto difference = compare_source(disk, source, _("No newline at end of file"));
@@ -198,7 +201,7 @@ void DesignerUi::show_code_review(std::string_view path, std::string disk, bool 
       plainroot_ui_widget_set_input_callbacks_v1(text, code_review_input, nullptr, nullptr, this) !=
           PLAINROOT_UI_RESULT_OK ||
       !replace_child(code_review_host_, code_review_block_, block.release()))
-    return status(_("Could not show the code comparison."));
+    return show_export_problem(_("Could not show the code comparison."));
   const bool replacement_available = for_export && difference.complete;
   code_review_ = CodeReview{path_copy, std::move(disk), replacement_available};
   replace_text(code_review_path_, name.get());
@@ -211,7 +214,11 @@ void DesignerUi::show_code_review(std::string_view path, std::string disk, bool 
   if (plainroot_ui_button_group_set_value_v1(view_modes_, static_cast<int>(WorkspaceView::code)) ==
       PLAINROOT_UI_RESULT_OK) view_selected(this, view_modes_);
   (void)plainroot_ui_widget_accessibility_perform_action_v1(text, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
-  status(for_export ? _("Review the existing file before replacing it.") : _("Code comparison ready."));
+  if (for_export)
+    show_export_problem(difference.complete ? _("Review the existing file before replacing it.")
+        : _("Only part of the comparison fits. Export to a new file to keep both versions."));
+  else
+    status(_("Code comparison ready."));
 }
 
 void DesignerUi::close_code_review(bool restore_focus) {
@@ -230,7 +237,7 @@ void DesignerUi::close_code_review(bool restore_focus) {
 
 void DesignerUi::replace_reviewed_code() {
   if (!code_review_ || !code_review_->replacement_available) return;
-  if (same_file(path_, code_review_->path)) return status(_("Choose a different file for generated code."));
+  if (same_file(path_, code_review_->path)) return show_export_problem(_("Choose a different file for generated code."));
   const auto& source = show_lua_ ? sources_.lua : sources_.cpp;
   const auto result = write_source_export(code_review_->path, source, code_review_->disk);
   if (result.state == SourceWriteState::changed) {
@@ -247,8 +254,10 @@ void DesignerUi::replace_reviewed_code() {
         g_filename_display_name(result.previous_file.c_str()), g_free);
     const std::unique_ptr<gchar, decltype(&g_free)> message(
         g_strdup_printf(_("Designer kept the previous file at %s."), path.get()), g_free);
-    return status(message.get());
+    return show_export_problem(message.get());
   }
+  if (result.state != SourceWriteState::written) return show_export_problem(write_status(result.state));
+  export_problem_.reset();
   status(write_status(result.state));
 }
 

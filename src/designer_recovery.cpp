@@ -178,6 +178,7 @@ void DesignerUi::restore_recovery(std::string_view id) {
   recovery_lease_.emplace(std::move(*lease));
   retain_recovery_ = false;
   last_recovery_ = *draft;
+  clear_document_problems();
   reset_image_previews();
   dismiss_sheet(false);
   property_widget_ = 0;

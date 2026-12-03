@@ -124,6 +124,7 @@ void DesignerUi::switch_project_view(std::size_t view) {
   if (sheet_ != Sheet::application) dismiss_sheet(false);
   (void)plainroot_ui_dropdown_set_value_v1(project_picker_, static_cast<std::int32_t>(view));
   project_->current_view = view;
+  if (export_problem_ && export_problem_->destination == Problem::Destination::code) export_problem_.reset();
   history_.reset(project_->design.views[view].document);
   selection_ = action_selection_ = property_widget_ = 0;
   if (sheet_ == Sheet::application) refresh_project_fields();
@@ -153,6 +154,7 @@ void DesignerUi::new_application() {
 
 void DesignerUi::refresh_project_fields() {
   if (!project_) return;
+  clear_field_errors(Sheet::application);
   const auto& project = project_->design;
   const auto& current = project.views[project_->current_view];
   replace_text(app_name_.input, project.name);
@@ -190,7 +192,7 @@ NodeId DesignerUi::next_node_id() const {
 bool DesignerUi::commit_project(ApplicationDesign next) {
   const auto candidate = encode_application(next);
   if (!candidate) {
-    status(_("This change would invalidate an application view, reference, or shortcut."));
+    show_draft_problem(_("This change would invalidate an application view, reference, or shortcut."));
     return false;
   }
   if (candidate == encode_application(project_->design)) return false;
@@ -291,6 +293,7 @@ bool DesignerUi::restore_project(bool undo) {
 
 void DesignerUi::edit_project(Command command) {
   if (!project_ || finish_property_edit_first()) return;
+  clear_field_errors(Sheet::application);
   auto next = project_->design;
   auto& view = next.views[project_->current_view];
   switch (command) {
@@ -310,7 +313,7 @@ void DesignerUi::edit_project(Command command) {
     case Command::add_dialog: {
       const auto id = field_text(new_view_id_.input);
       const auto title = field_text(new_view_title_.input);
-      if (!valid_project_id(id)) {
+      if (!valid_project_id(id) || std::ranges::contains(next.views, id, &ApplicationView::id)) {
         (void)field_error(new_view_id_, _("Use a unique view ID with lowercase letters, digits, or underscores."));
         return;
       }

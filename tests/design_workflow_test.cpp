@@ -225,6 +225,74 @@ bool check_code_navigation(plainroot_ui_context* context, const Document& docume
   return true;
 }
 
+bool check_problems(const std::string& design_path, const std::string& markdown_path, std::uint32_t direction) {
+  fixture::Context context{create_context(direction == PLAINROOT_UI_TEXT_RTL ? "ar" : "en", direction),
+      plainroot_ui_context_destroy};
+  if (!context) return false;
+  DesignerUi ui(context.get(), direction);
+  if (!ui.build()) return false;
+  struct Profile { int width; int height; std::uint32_t theme; };
+  constexpr Profile profiles[]{{390, 844, PLAINROOT_UI_THEME_LIGHT}, {768, 1024, PLAINROOT_UI_THEME_DARK},
+      {1366, 768, PLAINROOT_UI_THEME_HIGH_CONTRAST}};
+  for (const auto& [width, height, preset] : profiles) {
+    plainroot_ui_theme_v1 theme{};
+    theme.struct_size = sizeof(theme);
+    if (plainroot_ui_theme_default_v1(preset, &theme) != PLAINROOT_UI_RESULT_OK ||
+        plainroot_ui_context_set_theme_v1(context.get(), &theme) != PLAINROOT_UI_RESULT_OK) return false;
+    ui.open(design_path);
+    ui.resize(width);
+    const auto layout = [&] { return fixture::layout(context.get(), width, height); };
+    const plainroot_ui_widget* root = nullptr;
+    if (!layout() || plainroot_ui_context_get_accessibility_root_v1(context.get(), &root) != PLAINROOT_UI_RESULT_OK)
+      return false;
+    const auto act = [&](std::string_view name, std::uint32_t role = PLAINROOT_UI_WIDGET_BUTTON) {
+      return fixture::activate(root, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, role) && layout();
+    };
+    const auto focused = [&](std::string_view name, std::uint32_t role) {
+      plainroot_ui_accessibility_info_v1 info{};
+      info.struct_size = sizeof(info);
+      constexpr auto visible_focus = PLAINROOT_UI_WIDGET_STATE_FOCUSED | PLAINROOT_UI_WIDGET_STATE_SHOWING;
+      return plainroot_ui_widget_accessibility_v1(fixture::named(root, name, role), &info) == PLAINROOT_UI_RESULT_OK &&
+          (info.state & visible_focus) == visible_focus;
+    };
+    const auto key = [&](std::uint32_t symbol) {
+      for (const auto type : {PLAINROOT_UI_EVENT_KEY_DOWN, PLAINROOT_UI_EVENT_KEY_UP}) {
+        const plainroot_ui_event_v1 event{sizeof(event), type, symbol, 0, 0, 0};
+        if (plainroot_ui_context_handle_event_v1(context.get(), &event) != PLAINROOT_UI_RESULT_OK || !layout())
+          return false;
+      }
+      return true;
+    };
+    if (!act("Problems") || !fixture::named(root, "No problems in this view.") ||
+        !key(PLAINROOT_UI_KEY_ESCAPE) || !focused("Problems", PLAINROOT_UI_WIDGET_BUTTON) ||
+        !act("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) || !act("Inspect selection")) return false;
+    auto* caption = const_cast<plainroot_ui_widget*>(
+        fixture::named(root, "Widget label", PLAINROOT_UI_WIDGET_TEXT_FIELD));
+    if (plainroot_ui_widget_set_text_v1(caption, "", 0) != PLAINROOT_UI_RESULT_OK ||
+        !act("Apply properties") || !act("Code", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+        !act("Problems") || !fixture::named(root, "Widget label\nEnter a widget label.") ||
+        !focused("Go to problem", PLAINROOT_UI_WIDGET_BUTTON) || !key(PLAINROOT_UI_KEY_ENTER) ||
+        !focused("Widget label", PLAINROOT_UI_WIDGET_TEXT_FIELD) ||
+        !fixture::named(root, "Example button", PLAINROOT_UI_WIDGET_BUTTON)) return false;
+    const char* draft = nullptr;
+    std::uint32_t length = 0;
+    if (plainroot_ui_text_field_get_text_v1(caption, &draft, &length) != PLAINROOT_UI_RESULT_OK || length != 0 ||
+        plainroot_ui_widget_set_text_v1(caption, "Updated button", 14) != PLAINROOT_UI_RESULT_OK ||
+        !act("Apply properties") || !act("Problems") || !fixture::named(root, "No problems in this view."))
+      return false;
+
+    ui.open(markdown_path);
+    if (!layout() || !act("Problems")) return false;
+#ifdef DESIGNER_WITH_MARKDOWN
+    if (!fixture::named(root, "No problems in this view.")) return false;
+#else
+    if (!fixture::named(root, "Example Markdown\nMarkdown preview is unavailable. plainroot-ui-mdviewer") ||
+        !key(PLAINROOT_UI_KEY_ENTER) || !focused("Sample Markdown", PLAINROOT_UI_WIDGET_TEXT_AREA)) return false;
+#endif
+  }
+  return true;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -248,6 +316,15 @@ int main(int argc, char** argv) {
   const auto responsive_bytes = encode_document(responsive);
   const auto responsive_path = (temporary.path / "responsive.json").string();
   if (!responsive_bytes || write_design_file(responsive_path, *responsive_bytes) != PLAINROOT_CORE_FS_OK) return 1;
+
+  const auto problems_path = (temporary.path / "problems.json").string();
+  const auto markdown_problem_path = (temporary.path / "markdown-problem.json").string();
+  const auto problem_design = encode_document({.nodes = {{.id = 1, .kind = Kind::button,
+      .label = "Example button", .value = {}, .action = "example"}}, .next_id = 2});
+  const auto markdown_design = encode_document({.nodes = {{.id = 1, .kind = Kind::markdown,
+      .label = "Example Markdown", .value = "# Markdown heading", .action = {}}}, .next_id = 2});
+  if (!problem_design || !markdown_design || write_design_file(problems_path, *problem_design) != PLAINROOT_CORE_FS_OK ||
+      write_design_file(markdown_problem_path, *markdown_design) != PLAINROOT_CORE_FS_OK) return 1;
 
   for (const auto direction : {PLAINROOT_UI_TEXT_LTR, PLAINROOT_UI_TEXT_RTL}) {
     fixture::Context layout_context{
@@ -304,6 +381,10 @@ int main(int argc, char** argv) {
     }
     if (!check_code_navigation(layout_context.get(), responsive)) {
       std::cerr << "Both generated targets must navigate between nested source ranges and Blueprint rows\n";
+      return 1;
+    }
+    if (!check_problems(problems_path, markdown_problem_path, direction)) {
+      std::cerr << "Problems must preserve drafts and return focus to the affected property at every reference size\n";
       return 1;
     }
   }

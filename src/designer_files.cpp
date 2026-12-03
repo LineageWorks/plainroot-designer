@@ -11,6 +11,7 @@ namespace plainroot::designer {
 
 void DesignerUi::reset_document(bool open) {
   forget_recovery();
+  clear_document_problems();
   reset_image_previews();
   dismiss_sheet(false);
   property_widget_ = 0;
@@ -41,6 +42,7 @@ void DesignerUi::open(std::string path) {
     return;
   }
   forget_recovery();
+  clear_document_problems();
   reset_image_previews();
   dismiss_sheet(false);
   property_widget_ = 0;
@@ -96,13 +98,18 @@ void DesignerUi::save_to(std::string path, bool compare_saved) {
 void DesignerUi::export_application_to(std::string_view parent) {
   const auto bundle = project_ ? generate_application(project_->design) : std::nullopt;
   if (!bundle) {
-    status(_("Could not open a valid application project."));
+    show_export_problem(_("Could not open a valid application project."), Problem::Destination::application_export);
     return;
   }
   const auto directory = std::filesystem::path(parent) / "generated";
   const auto result = regenerate_application_export(directory.string(), *bundle);
   const std::string_view title = export_status(result.state);
-  status(title);
+  if (result.state == ExportState::current || result.state == ExportState::written) {
+    export_problem_.reset();
+    status(title);
+  } else {
+    show_export_problem(title, Problem::Destination::application_export);
+  }
   if (!window_ || result.state == ExportState::current || result.state == ExportState::written ||
       result.state == ExportState::not_durable) return;
 

@@ -115,6 +115,11 @@ current widget. In Code, place the caret inside a widget's code or select a
 range, then use **Reveal widget in Blueprint**. Code expanded from a reusable
 view leads back to that particular instance in the outline.
 
+Open **Problems** from the workspace toolbar to see failed validation,
+missing preview dependencies, and the latest export issue. Use **Go to
+problem** to return to the affected field or export action. The property draft
+stays in Properties while you switch views.
+
 In Preview and Blueprint, the toolbar shows the layout's logical dimensions.
 Use the **Viewport size** icon to choose Phone,
 Tablet, Laptop, or **Custom…**. Custom opens width and height fields that
