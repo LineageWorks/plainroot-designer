@@ -3246,3 +3246,80 @@ msgstr "أدخل عنوان نافذة «حول» في سطر واحد."
 #: src/designer_project.cpp:865
 msgid "Use a resource ID starting with a letter or underscore."
 msgstr "ابدأ معرّف المورد بحرف أو شرطة سفلية."
+
+#: src/designer_project.cpp:103
+#, c-format
+msgid "A confirmation button in %s opens this view."
+msgstr "يفتح زر في نافذة التأكيد %s هذا العرض."
+
+#: src/designer_project.cpp:167
+msgid "Confirmation message"
+msgstr "رسالة التأكيد"
+
+#: src/designer_project.cpp:168
+msgid "Confirm button label"
+msgstr "تسمية زر التأكيد"
+
+#: src/designer_project.cpp:169
+msgid "Confirm command ID"
+msgstr "معرّف أمر التأكيد"
+
+#: src/designer_project.cpp:170
+msgid "Cancel button label"
+msgstr "تسمية زر الإلغاء"
+
+#: src/designer_project.cpp:171
+msgid "Cancel command ID (optional)"
+msgstr "معرّف أمر الإلغاء (اختياري)"
+
+#: src/designer_project.cpp:172
+msgid "Preview confirmation"
+msgstr "معاينة التأكيد"
+
+#: src/designer_project.cpp:203
+msgid "Dialog presentation"
+msgstr "طريقة عرض النافذة"
+
+#: src/designer_project.cpp:210
+msgid "Host default"
+msgstr "الإعداد الافتراضي للتطبيق المضيف"
+
+#: src/designer_project.cpp:210
+msgid "Side sheet"
+msgstr "لوحة جانبية"
+
+#: src/designer_project.cpp:210
+msgid "Bottom sheet"
+msgstr "لوحة سفلية"
+
+#: src/designer_project.cpp:210
+msgid "Confirmation dialog"
+msgstr "نافذة تأكيد"
+
+#: src/designer_project.cpp:599
+msgid "Choose a sheet for a dialog view that contains widgets."
+msgstr "اختر لوحة جانبية أو سفلية للنافذة التي تحتوي على عناصر واجهة."
+
+#: src/designer_project.cpp:606
+msgid "Enter a confirmation message."
+msgstr "أدخل رسالة التأكيد."
+
+#: src/designer_project.cpp:607
+msgid "Enter a label for the Confirm button."
+msgstr "أدخل تسمية زر التأكيد."
+
+#: src/designer_project.cpp:608
+msgid "Enter a label for the Cancel button."
+msgstr "أدخل تسمية زر الإلغاء."
+
+#: src/designer_project.cpp:613 src/designer_project.cpp:615
+msgid "Enter a command ID or an existing route or dialog action."
+msgstr "أدخل معرّف أمر أو إجراءً موجودًا لمسار أو نافذة."
+
+#: src/designer_project.cpp:647
+msgid "Could not open the confirmation preview."
+msgstr "تعذّر فتح معاينة التأكيد."
+
+#: src/designer_ui.cpp:296 src/designer_ui.cpp:808
+msgid "Edit confirmation dialogs in Application settings."
+msgstr "حرّر نوافذ التأكيد في إعدادات التطبيق."

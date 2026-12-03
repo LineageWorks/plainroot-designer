@@ -31,6 +31,37 @@ ViewRole read_role(const Json& value) {
   throw std::invalid_argument("unknown view role");
 }
 
+ApplicationDialog read_dialog(const Json& record) {
+  if (!record.is_object()) throw std::invalid_argument("invalid dialog presentation");
+  const auto& presentation = record.at("presentation");
+  for (const auto sheet : {DialogPresentation::side_sheet, DialogPresentation::bottom_sheet})
+    if (record.size() == 1 && presentation == dialog_presentation_name(sheet)) {
+      ApplicationDialog dialog{};
+      dialog.presentation = sheet;
+      return dialog;
+    }
+  if (record.size() == 6 && presentation == dialog_presentation_name(DialogPresentation::confirmation))
+    return {DialogPresentation::confirmation, record.at("message").get<std::string>(),
+        record.at("confirm_label").get<std::string>(), record.at("confirm_action").get<std::string>(),
+        record.at("cancel_label").get<std::string>(), record.at("cancel_action").get<std::string>()};
+  throw std::invalid_argument("invalid dialog presentation");
+}
+
+bool valid_dialog(const ApplicationDesign& application, const ApplicationView& view) {
+  const auto& dialog = view.dialog;
+  if (dialog.presentation != DialogPresentation::host && view.role != ViewRole::dialog) return false;
+  if (dialog.presentation == DialogPresentation::confirmation) {
+    return view.document.nodes.empty() && view.instances.empty() && valid_paragraph_text(dialog.message) &&
+        valid_label(dialog.confirm_label) && valid_label(dialog.cancel_label) &&
+        valid_action_id(dialog.confirm_action) && valid_application_action_target(application, dialog.confirm_action) &&
+        (dialog.cancel_action.empty() || (valid_action_id(dialog.cancel_action) &&
+            valid_application_action_target(application, dialog.cancel_action)));
+  }
+  return !dialog_presentation_name(dialog.presentation).empty() && dialog.message.empty() &&
+      dialog.confirm_label.empty() && dialog.confirm_action.empty() && dialog.cancel_label.empty() &&
+      dialog.cancel_action.empty();
+}
+
 NodeId id_field(const Json& value, bool zero_allowed = false) {
   if (!value.is_number_integer() || value < (zero_allowed ? 0 : 1) || value > maximum_id)
     throw std::invalid_argument("invalid node ID");
@@ -168,20 +199,11 @@ bool valid_application(const ApplicationDesign& application) {
 
   std::set<std::string_view> view_ids;
   std::set<NodeId> project_ids;
-  const auto valid_target = [&](std::string_view action) {
-    for (const std::string_view prefix : {"route.", "dialog."}) {
-      if (!action.starts_with(prefix)) continue;
-      const auto target = std::ranges::find(application.views, action.substr(prefix.size()), &ApplicationView::id);
-      if (target == application.views.end() || target->role !=
-          (prefix == "route." ? ViewRole::page : ViewRole::dialog)) return false;
-    }
-    return true;
-  };
   for (const auto& view : application.views) {
     if (!valid_project_id(view.id) || !valid_label(view.title) || role_name(view.role).empty() ||
         !view_ids.insert(view.id).second || !valid_document(view.document) ||
         view.instances.size() > maximum_nodes || view.parameters.size() > maximum_nodes ||
-        (!view.parameters.empty() && view.role != ViewRole::partial))
+        (!view.parameters.empty() && view.role != ViewRole::partial) || !valid_dialog(application, view))
       return false;
     if ((!view.destination_icon.empty() || !view.tab_group.empty()) && view.role != ViewRole::page) return false;
     if (!view.destination_icon.empty() && !bundled_icon_id(view.destination_icon)) return false;
@@ -226,9 +248,10 @@ bool valid_application(const ApplicationDesign& application) {
           if (target == application.views.end() || target->role != ViewRole::page) return false;
         }
       }
-      if (!valid_target(node.action) || !valid_target(node.secondary_action)) return false;
+      if (!valid_application_action_target(application, node.action) ||
+          !valid_application_action_target(application, node.secondary_action)) return false;
       for (const auto& span : node.spans)
-        if (!valid_target(span.action)) return false;
+        if (!valid_application_action_target(application, span.action)) return false;
     }
   }
   return true;
@@ -244,6 +267,26 @@ std::optional<Parameter> parameter_default(const ApplicationView& view, const Vi
 std::string view_action_id(const ApplicationView& view) {
   if (view.role == ViewRole::partial) return {};
   return (view.role == ViewRole::page ? "route." : "dialog.") + view.id;
+}
+
+std::string_view dialog_presentation_name(DialogPresentation presentation) {
+  switch (presentation) {
+    case DialogPresentation::host: return "host";
+    case DialogPresentation::side_sheet: return "side_sheet";
+    case DialogPresentation::bottom_sheet: return "bottom_sheet";
+    case DialogPresentation::confirmation: return "confirmation";
+  }
+  return {};
+}
+
+bool valid_application_action_target(const ApplicationDesign& application, std::string_view action) {
+  for (const std::string_view prefix : {"route.", "dialog."}) {
+    if (!action.starts_with(prefix)) continue;
+    const auto target = std::ranges::find(application.views, action.substr(prefix.size()), &ApplicationView::id);
+    return target != application.views.end() && target->role ==
+        (prefix == "route." ? ViewRole::page : ViewRole::dialog);
+  }
+  return true;
 }
 
 bool can_group_application_page(const ApplicationDesign& application, const ApplicationView& page,
@@ -271,6 +314,8 @@ bool rename_application_view(ApplicationDesign& application, std::string_view ol
         if (occurrence.partial == old_id) occurrence.partial = new_id;
       continue;
     }
+    rename_action(owner.dialog.confirm_action);
+    rename_action(owner.dialog.cancel_action);
     for (auto& node : owner.document.nodes) {
       rename_action(node.action);
       rename_action(node.secondary_action);
@@ -310,7 +355,9 @@ std::optional<ApplicationDesign> decode_application(std::string_view bytes, Desi
     });
     if (!json.is_object() || !json.at("application_version").is_number_integer()) return std::nullopt;
     const auto version = json.at("application_version");
-    if ((version != 1 && version != 2 && version != 3) || json.size() != (version == 3 ? 9 : 8) ||
+    const bool has_about = json.contains("about");
+    if ((version != 1 && version != 2 && version != 3 && version != 4) ||
+        (version == 3 && !has_about) || (has_about && version < 3) || json.size() != (has_about ? 9 : 8) ||
         !json.at("views").is_array() || !json.at("shortcuts").is_array() ||
         json.at("views").size() > maximum_views || json.at("shortcuts").size() > maximum_application_shortcuts)
       return std::nullopt;
@@ -318,7 +365,7 @@ std::optional<ApplicationDesign> decode_application(std::string_view bytes, Desi
     ApplicationDesign application{json.at("id").get<std::string>(), json.at("name").get<std::string>(),
         json.at("version").get<std::string>(), json.at("summary").get<std::string>(),
         json.at("initial_route").get<std::string>(), {}, {}};
-    if (version == 3) {
+    if (has_about) {
       const auto& about = json.at("about");
       if (!about.is_object() || about.size() != 3 || !about.at("credits").is_array() ||
           about.at("credits").size() > PLAINROOT_TOOLKIT_ABOUT_MAX_CREDITS) return std::nullopt;
@@ -331,8 +378,9 @@ std::optional<ApplicationDesign> decode_application(std::string_view bytes, Desi
     }
     for (const auto& entry : json.at("views")) {
       const bool navigation = entry.contains("navigation");
-      if (!entry.is_object() || entry.size() != (navigation ? 7 : 6) ||
-          (navigation && version == 1) || !entry.at("instances").is_array() ||
+      const bool dialog = entry.contains("dialog");
+      if (!entry.is_object() || entry.size() != 6u + navigation + dialog ||
+          (navigation && version == 1) || (dialog && version != 4) || !entry.at("instances").is_array() ||
           !entry.at("parameters").is_array() || entry.at("instances").size() > maximum_nodes ||
           entry.at("parameters").size() > maximum_nodes) return std::nullopt;
       auto view_id = entry.at("id").get<std::string>();
@@ -349,6 +397,7 @@ std::optional<ApplicationDesign> decode_application(std::string_view bytes, Desi
         view.destination_icon = placement.at("icon").get<std::string>();
         view.tab_group = placement.at("tab_group").get<std::string>();
       }
+      if (dialog) view.dialog = read_dialog(entry.at("dialog"));
       for (const auto& record : entry.at("instances")) {
         if (!record.is_object() || record.size() != 5 || !record.at("overrides").is_object() ||
             record.at("overrides").size() > maximum_nodes) return std::nullopt;
@@ -400,8 +449,21 @@ std::optional<std::string> encode_application(const ApplicationDesign& applicati
                        {"document", Json::parse(*document)}, {"instances", std::move(instances)},
                        {"parameters", std::move(parameters)}});
       if (!view.destination_icon.empty() || !view.tab_group.empty()) {
-        version = 2;
+        version = std::max(version, 2u);
         views.back()["navigation"] = {{"icon", view.destination_icon}, {"tab_group", view.tab_group}};
+      }
+      const auto& dialog = view.dialog;
+      if (dialog.presentation != DialogPresentation::host) {
+        version = 4;
+        auto& record = views.back()["dialog"];
+        record["presentation"] = dialog_presentation_name(dialog.presentation);
+        if (dialog.presentation == DialogPresentation::confirmation) {
+          record["message"] = dialog.message;
+          record["confirm_label"] = dialog.confirm_label;
+          record["confirm_action"] = dialog.confirm_action;
+          record["cancel_label"] = dialog.cancel_label;
+          record["cancel_action"] = dialog.cancel_action;
+        }
       }
     }
     Json shortcuts = Json::array();
@@ -415,7 +477,7 @@ std::optional<std::string> encode_application(const ApplicationDesign& applicati
     if (!about.title.empty() || !about.logo_resource.empty() || !about.credits.empty()) {
       auto credits = Json::array();
       for (const auto& credit : about.credits) credits.push_back({{"role", credit.role}, {"name", credit.name}});
-      json["application_version"] = 3;
+      json["application_version"] = std::max(version, 3u);
       json["about"] = {{"title", about.title}, {"logo", about.logo_resource}, {"credits", std::move(credits)}};
     }
     auto result = json.dump(2) + '\n';

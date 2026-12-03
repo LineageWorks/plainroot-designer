@@ -105,3 +105,23 @@ msgstr "التصميم"
 msgctxt "Application credit role"
 msgid "Testing"
 msgstr "الاختبار"
+
+msgctxt "Designer widget 7"
+msgid "Review changes"
+msgstr "مراجعة التغييرات"
+
+msgctxt "Designer view keep_changes"
+msgid "Review draft"
+msgstr "مراجعة المسودة"
+
+msgctxt "Designer dialog keep_changes message"
+msgid "Keep the current changes?"
+msgstr "هل تريد الاحتفاظ بالتغييرات الحالية؟"
+
+msgctxt "Designer dialog keep_changes confirm"
+msgid "Keep changes"
+msgstr "الاحتفاظ بالتغييرات"
+
+msgctxt "Designer dialog keep_changes cancel"
+msgid "Continue editing"
+msgstr "متابعة التحرير"

@@ -1,5 +1,5 @@
 {
-  "application_version": 3,
+  "application_version": 4,
   "id": "org.plainroot.designerfixture",
   "name": "Layout Lab",
   "version": "1.0.0",
@@ -12,7 +12,7 @@
       "role": "page",
       "document": {
         "version": 2,
-        "next_id": 7,
+        "next_id": 8,
         "root": {
           "kind": "column",
           "spacing": 12
@@ -74,6 +74,16 @@
             "label": "Choose a file",
             "value": "",
             "action": "application.choose",
+            "checked": false,
+            "parent": 0,
+            "properties": {}
+          },
+          {
+            "id": 7,
+            "kind": "button",
+            "label": "Review changes",
+            "value": "",
+            "action": "dialog.keep_changes",
             "checked": false,
             "parent": 0,
             "properties": {}
@@ -145,6 +155,7 @@
       "id": "details",
       "title": "Details",
       "role": "dialog",
+      "dialog": {"presentation": "bottom_sheet"},
       "document": {
         "version": 2,
         "next_id": 22,
@@ -202,6 +213,27 @@
           "property": "label"
         }
       ]
+    },
+    {
+      "id": "keep_changes",
+      "title": "Review draft",
+      "role": "dialog",
+      "document": {
+        "version": 2,
+        "next_id": 1,
+        "root": {"kind": "column", "spacing": 12},
+        "nodes": []
+      },
+      "instances": [],
+      "parameters": [],
+      "dialog": {
+        "presentation": "confirmation",
+        "message": "Keep the current changes?",
+        "confirm_label": "Keep changes",
+        "confirm_action": "document.keep",
+        "cancel_label": "Continue editing",
+        "cancel_action": "document.continue"
+      }
     }
   ],
   "shortcuts": [

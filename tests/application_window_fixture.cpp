@@ -22,7 +22,8 @@ struct KeyboardReplay;
 
 struct Operations {
   plainroot_ui_context* context;
-  plainroot_ui_widget* dialog;
+  const FixtureDialog* form;
+  const FixtureDialog* confirmation;
   const FixtureAbout* about;
   KeyboardReplay* replay = nullptr;
   bool passed = false;
@@ -32,7 +33,7 @@ struct Operations {
 struct KeyboardReplay {
   const char* executable;
   plainroot_toolkit_application* application;
-  plainroot_ui_widget* dialog;
+  const FixtureDialog* form;
   plainroot_toolkit_window* window = nullptr;
   plainroot_ui_widget* field = nullptr;
   std::vector<std::string> commands;
@@ -50,6 +51,66 @@ bool has_modal(plainroot_ui_context* context) {
 bool settle_modal(plainroot_ui_context* context) {
   return !has_modal(context) ||
       plainroot_ui_context_dismiss_modal_immediately_v1(context) == PLAINROOT_UI_RESULT_OK;
+}
+
+bool show_form_sheet(plainroot_toolkit_window* window, const FixtureDialog& form) {
+  plainroot_toolkit_sheet_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.dismiss_on_escape = 1;
+  const auto show = form.presentation == "bottom_sheet" ? plainroot_toolkit_window_show_bottom_sheet_v1
+      : plainroot_toolkit_window_show_side_sheet_v1;
+  return show(window, form.content, &options) == PLAINROOT_TOOLKIT_RESULT_OK;
+}
+
+bool present_confirmation(Operations& state, plainroot_toolkit_window* window) {
+  const auto& confirmation = *state.confirmation;
+  struct Dispatch {
+    const FixtureDialog& dialog;
+    std::string_view last_action{};
+  } dispatch{confirmation};
+  plainroot_toolkit_dialog_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.title_utf8 = confirmation.title.data();
+  options.title_length = confirmation.title.size();
+  options.message_utf8 = confirmation.message.data();
+  options.message_length = confirmation.message.size();
+  options.primary_action_utf8 = confirmation.confirm_label.data();
+  options.primary_action_length = confirmation.confirm_label.size();
+  options.secondary_action_utf8 = confirmation.cancel_label.data();
+  options.secondary_action_length = confirmation.cancel_label.size();
+  options.text_direction = plainroot_i18n_get_layout_direction_for_tag_v1(plainroot_i18n_language_tag_v1()) ==
+      PLAINROOT_I18N_LAYOUT_DIRECTION_RTL ? PLAINROOT_UI_TEXT_RTL : PLAINROOT_UI_TEXT_LTR;
+  options.dismiss_on_escape = 1;
+  options.user_data = &dispatch;
+  options.primary_action = [](void* data, plainroot_toolkit_window*) {
+    auto& dispatch = *static_cast<Dispatch*>(data);
+    dispatch.last_action = dispatch.dialog.confirm_action;
+  };
+  options.secondary_action = [](void* data, plainroot_toolkit_window*) {
+    auto& dispatch = *static_cast<Dispatch*>(data);
+    dispatch.last_action = dispatch.dialog.cancel_action;
+  };
+  plainroot_toolkit_window_state_v1 dimensions{};
+  dimensions.struct_size = sizeof(dimensions);
+  const plainroot_ui_widget* original = nullptr;
+  if (plainroot_toolkit_window_get_state(window, &dimensions) != PLAINROOT_TOOLKIT_RESULT_OK ||
+      plainroot_ui_context_accessible_surface_v1(state.context, 0, &original) != PLAINROOT_UI_RESULT_OK) return false;
+  const auto layout = [&] { return fixture::layout(state.context, dimensions.width, dimensions.height); };
+  const auto exercise = [&](std::string_view label, std::string_view command) {
+    const plainroot_ui_widget* modal = nullptr;
+    const bool shown = plainroot_toolkit_window_show_confirmation_dialog_v1(window, &options) ==
+        PLAINROOT_TOOLKIT_RESULT_OK;
+    const bool activated = shown && layout() &&
+        plainroot_ui_context_accessible_surface_v1(state.context, 0, &modal) == PLAINROOT_UI_RESULT_OK &&
+        fixture::named(modal, confirmation.title, PLAINROOT_UI_WIDGET_LABEL) &&
+        fixture::named(modal, confirmation.message, PLAINROOT_UI_WIDGET_RICH_TEXT) &&
+        fixture::activate(modal, label, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, PLAINROOT_UI_WIDGET_BUTTON);
+    const bool closed = settle_modal(state.context);
+    return activated && closed && layout() && dispatch.last_action == command &&
+        plainroot_ui_context_accessible_surface_v1(state.context, 0, &modal) == PLAINROOT_UI_RESULT_OK && modal == original;
+  };
+  return exercise(confirmation.confirm_label, confirmation.confirm_action) &&
+      exercise(confirmation.cancel_label, confirmation.cancel_action);
 }
 
 bool present_about(Operations& state, plainroot_toolkit_window* window) {
@@ -109,14 +170,14 @@ bool present_about(Operations& state, plainroot_toolkit_window* window) {
 
 bool present(Operations& state, plainroot_toolkit_window* window) {
   if (!present_about(state, window)) return false;
-  plainroot_toolkit_sheet_options_v1 options{};
-  options.struct_size = sizeof(options);
-  options.dismiss_on_escape = 1;
-  if (plainroot_toolkit_window_show_side_sheet_v1(window, state.dialog, &options) !=
-          PLAINROOT_TOOLKIT_RESULT_OK || !has_modal(state.context) ||
+  if (!show_form_sheet(window, *state.form) || !has_modal(state.context) ||
       plainroot_toolkit_window_dismiss_sheet_v1(window) != PLAINROOT_TOOLKIT_RESULT_OK ||
       !settle_modal(state.context)) {
     std::cerr << "Generated dialog presentation or dismissal failed\n";
+    return false;
+  }
+  if (!present_confirmation(state, window)) {
+    std::cerr << "Generated confirmation or command dispatch failed\n";
     return false;
   }
 
@@ -146,10 +207,7 @@ void shortcut_invoked(void* data, plainroot_toolkit_application*, plainroot_tool
   replay->commands.emplace_back(command);
   const std::string_view id(command);
   if (id == "dialog.details") {
-    plainroot_toolkit_sheet_options_v1 options{};
-    options.struct_size = sizeof(options);
-    options.dismiss_on_escape = 1;
-    (void)plainroot_toolkit_window_show_side_sheet_v1(window, replay->dialog, &options);
+    (void)show_form_sheet(window, *replay->form);
   } else if (id == "dialog.close") {
     (void)plainroot_toolkit_window_dismiss_sheet_v1(window);
   }
@@ -241,10 +299,10 @@ bool register_shortcuts(plainroot_toolkit_application* application, plainroot_to
 }  // namespace
 
 bool run_application_window_fixture(plainroot_ui_context* context,
-    plainroot_toolkit_navigation_host* navigation, plainroot_ui_widget* dialog, const FixtureApplication& fixture) {
+    plainroot_toolkit_navigation_host* navigation, const FixtureApplication& fixture) {
   if (!std::getenv("PLAINROOT_DESIGNER_WINDOW_FIXTURE")) return true;
   const auto& metadata = fixture.about;
-  Operations state{context, dialog, &metadata};
+  Operations state{context, &fixture.dialogs[0], &fixture.dialogs[1], &metadata};
 
   std::array<char, 512> error{};
   plainroot_toolkit_application_options_v1 app_options{};
@@ -259,7 +317,7 @@ bool run_application_window_fixture(plainroot_ui_context* context,
   KeyboardReplay replay{};
   replay.executable = std::getenv("PLAINROOT_DESIGNER_WTYPE");
   replay.application = application.get();
-  replay.dialog = dialog;
+  replay.form = state.form;
   if (replay.executable && replay.executable[0]) state.replay = &replay;
 
   plainroot_toolkit_about_info_v1 about{};

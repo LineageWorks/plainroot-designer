@@ -2217,22 +2217,48 @@ std::optional<ApplicationBundle> generate_application(const ApplicationDesign& a
                << ", dialog = " << (view.role == ViewRole::dialog ? "true" : "false");
     if (!view.destination_icon.empty()) host_views << ", icon = " << literal(view.destination_icon);
     if (!view.tab_group.empty()) host_views << ", tab_group = " << literal(view.tab_group);
+    const auto& dialog = view.dialog;
+    if (dialog.presentation != DialogPresentation::host) {
+      host_views << ", presentation = " << literal(dialog_presentation_name(dialog.presentation));
+      if (dialog.presentation == DialogPresentation::confirmation) {
+        const auto context = "Designer dialog " + view.id;
+        add_message(context + " message", dialog.message);
+        add_message(context + " confirm", dialog.confirm_label);
+        add_message(context + " cancel", dialog.cancel_label);
+        host_views << ", message = " << localized_lua(dialog.message, context + " message")
+                   << ", confirm_label = " << localized_lua(dialog.confirm_label, context + " confirm")
+                   << ", confirm_action = " << literal(dialog.confirm_action)
+                   << ", cancel_label = " << localized_lua(dialog.cancel_label, context + " cancel")
+                   << ", cancel_action = " << literal(dialog.cancel_action);
+      }
+    }
     host_views << " },\n";
   }
 
-  cpp << "\nstruct ApplicationView {\n"
+  cpp << "\nstruct DialogPresentation {\n"
+      << "  std::string_view kind{}, message{}, confirm_label{}, confirm_action{}, cancel_label{}, cancel_action{};\n};\n"
+      << "\nstruct ApplicationView {\n"
       << "  std::string_view id, title, context;\n"
       << "  bool dialog;\n"
       << "  plainroot_ui_widget* (*create)(plainroot_ui_context*, Host&);\n"
-      << "  std::uint32_t destination_icon = 0;\n  std::string_view tab_group{};\n};\n"
+      << "  std::uint32_t destination_icon = 0;\n  std::string_view tab_group{};\n"
+      << "  DialogPresentation presentation{};\n};\n"
       << "inline constexpr std::array<ApplicationView, " << view_count << "> views{{\n";
   for (const auto& view : application.views) {
     if (view.role == ViewRole::partial) continue;
     cpp << "  {" << literal(view.id) << ", " << literal(view.title) << ", "
         << literal("Designer view " + view.id) << ", "
         << (view.role == ViewRole::dialog ? "true" : "false") << ", create_" << view.id;
-    if (!view.destination_icon.empty() || !view.tab_group.empty())
+    const auto& dialog = view.dialog;
+    if (!view.destination_icon.empty() || !view.tab_group.empty() || dialog.presentation != DialogPresentation::host)
       cpp << ", " << bundled_icon_id(view.destination_icon) << ", " << literal(view.tab_group);
+    if (dialog.presentation != DialogPresentation::host) {
+      cpp << ", {" << literal(dialog_presentation_name(dialog.presentation));
+      if (dialog.presentation == DialogPresentation::confirmation)
+        cpp << ", " << literal(dialog.message) << ", " << literal(dialog.confirm_label) << ", "
+            << literal(dialog.confirm_action) << ", " << literal(dialog.cancel_label) << ", " << literal(dialog.cancel_action);
+      cpp << "}";
+    }
     cpp << "},\n";
   }
   cpp << "}};\n\nstruct Shortcut { std::string_view scope, command, chord; };\n"

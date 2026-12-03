@@ -249,6 +249,17 @@ labels, credit roles and names, and logo ID. Translate the labels and roles
 through the generated gettext template. The host supplies the packaged
 version and resolves the logo ID to RGBA pixels for Toolkit.
 
+For a dialog view, set **Dialog presentation** in **Application settings**.
+Choose **Side sheet** or **Bottom sheet** to present the generated form.
+Choose **Confirmation dialog** on an empty dialog view and enter its message,
+button labels, and command IDs. The view title supplies the dialog title.
+**Preview confirmation** opens the authored dialog with inert commands. Apply
+the settings to save them. The C++ view descriptor and `host.lua` carry the
+presentation and confirmation fields. The host opens the named dialog and
+dispatches the authored commands. Leave the Cancel command ID empty for a
+button that only dismisses the dialog. **Host default** leaves presentation
+to the application and is the default for older projects.
+
 To rename a view, edit **Current view ID** and choose **Apply application
 settings**. Designer updates the startup route, navigation destinations,
 actions, shortcuts, and reusable instances that refer to the view. One Undo

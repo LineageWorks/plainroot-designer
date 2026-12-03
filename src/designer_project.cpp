@@ -16,6 +16,8 @@ namespace plainroot::designer {
 namespace {
 
 constexpr std::array<std::string_view, 3> shortcut_scopes{"application", "window", "modal"};
+constexpr std::array dialog_presentations{DialogPresentation::host, DialogPresentation::side_sheet,
+    DialogPresentation::bottom_sheet, DialogPresentation::confirmation};
 
 std::array<const char*, 3> shortcut_scope_labels() {
   return {_("Application"), _("Window"), _("Modal")};
@@ -97,6 +99,8 @@ std::vector<std::string> view_removal_references(const ApplicationDesign& applic
         add_reference(_("Instance %1$d in %2$s"), instance.id, owner.c_str());
     }
     if (!command.empty()) {
+      if (view.dialog.confirm_action == command || view.dialog.cancel_action == command)
+        add_reference(_("A confirmation button in %s opens this view."), owner.c_str());
       for (const auto& node : view.document.nodes) {
         const bool opens_view = node.action == command || node.secondary_action == command ||
             std::ranges::contains(node.spans, command, &RichSpan::action);
@@ -129,8 +133,9 @@ std::vector<std::string> view_removal_references(const ApplicationDesign& applic
 bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
   project_settings_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
   if (!add_child(parent, project_settings_)) return false;
-  const auto field = [&](Property& property, std::string_view name, unsigned limit, bool identifier = false) {
-    return add_property(project_settings_, property, name, limit) &&
+  const auto field = [&](Property& property, std::string_view name, unsigned limit, bool identifier = false,
+                         bool multiline = false) {
+    return add_property(project_settings_, property, name, limit, multiline) &&
         (!identifier || plainroot_ui_widget_set_text_direction_v1(property.input, PLAINROOT_UI_TEXT_LTR) ==
             PLAINROOT_UI_RESULT_OK) &&
         plainroot_ui_widget_set_input_callbacks_v1(property.input, overlay_input, nullptr, nullptr, this) ==
@@ -158,6 +163,13 @@ bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
       field(current_view_id_, _("Current view ID"), maximum_project_id_bytes, true) &&
       add_bundled_icon_field(project_settings_, destination_icon_, _("Destination icon")) &&
       add_child(project_settings_, tab_group_.group) &&
+      build_dialog_presentation() &&
+      field(confirmation_message_, _("Confirmation message"), maximum_value_bytes, false, true) &&
+      field(confirm_label_, _("Confirm button label"), maximum_label_bytes) &&
+      field(confirm_action_, _("Confirm command ID"), maximum_action_bytes, true) &&
+      field(cancel_label_, _("Cancel button label"), maximum_label_bytes) &&
+      field(cancel_action_, _("Cancel command ID (optional)"), maximum_action_bytes, true) &&
+      action(Command::preview_confirmation, _("Preview confirmation")) &&
       action(Command::apply_application, _("Apply application settings")) &&
       action(Command::set_initial_view, _("Use current page at startup")) &&
       action(Command::review_remove_view, _("Review view removal…")) &&
@@ -185,6 +197,24 @@ bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
       field(shortcut_chord_, _("Shortcut"), maximum_shortcut_bytes, true) &&
       add_child(project_settings_, label(context_, _("Clear the shortcut to remove this default."))) &&
       action(Command::assign_shortcut, _("Apply shortcut"));
+}
+
+bool DesignerUi::build_dialog_presentation() {
+  const std::string_view title = _("Dialog presentation");
+  dialog_presentation_.group = plainroot_ui_form_field_create_v1(context_, title.data(), text_length(title),
+      nullptr, 0, 4, 0);
+  if (!add_child(project_settings_, dialog_presentation_.group)) return false;
+  auto picker = own_widget(plainroot_ui_dropdown_create_v1(context_, title.data(), text_length(title), 0,
+      dialog_presentation_changed, this));
+  const std::array<std::string_view, dialog_presentations.size()> choices{
+      _("Host default"), _("Side sheet"), _("Bottom sheet"), _("Confirmation dialog")};
+  for (std::size_t index = 0; index < choices.size(); ++index) {
+    const auto name = choices[index];
+    if (!add_child(picker.get(), plainroot_ui_list_box_option_create_v1(context_, name.data(), text_length(name),
+        static_cast<std::int32_t>(index), 0))) return false;
+  }
+  return plainroot_ui_widget_set_input_callbacks_v1(picker.get(), overlay_input, nullptr, nullptr, this) ==
+      PLAINROOT_UI_RESULT_OK && replace_child(dialog_presentation_.group, dialog_presentation_.input, picker.release());
 }
 
 bool DesignerUi::build_shortcut_choices() {
@@ -523,6 +553,101 @@ bool DesignerUi::refresh_destination_fields(const ApplicationDesign& application
       replace_child(tab_group_.group, tab_group_.input, picker.release());
 }
 
+void DesignerUi::show_confirmation_fields(bool visible) {
+  for (const auto* field : {&confirmation_message_, &confirm_label_, &confirm_action_, &cancel_label_, &cancel_action_})
+    (void)plainroot_ui_widget_set_visible_v1(field->group, visible);
+  (void)plainroot_ui_widget_set_visible_v1(buttons_[static_cast<std::size_t>(Command::preview_confirmation)], visible);
+}
+
+void DesignerUi::dialog_presentation_changed(void* data, plainroot_ui_widget* widget) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  if (widget != self.dialog_presentation_.input) return;
+  std::int32_t selected = 0;
+  std::uint32_t present = 0;
+  if (plainroot_ui_dropdown_get_value_v1(widget, &selected, &present) != PLAINROOT_UI_RESULT_OK || !present ||
+      selected < 0 || static_cast<std::size_t>(selected) >= dialog_presentations.size()) return;
+  self.show_confirmation_fields(dialog_presentations[static_cast<std::size_t>(selected)] == DialogPresentation::confirmation);
+}
+
+void DesignerUi::refresh_dialog_fields(const ApplicationView& view) {
+  const bool dialog = view.role == ViewRole::dialog;
+  (void)plainroot_ui_widget_set_visible_v1(dialog_presentation_.group, dialog);
+  if (!dialog) {
+    show_confirmation_fields(false);
+    return;
+  }
+  const auto& settings = view.dialog;
+  const auto index = std::ranges::find(dialog_presentations, settings.presentation) - dialog_presentations.begin();
+  (void)plainroot_ui_dropdown_set_value_v1(dialog_presentation_.input, static_cast<std::int32_t>(index));
+  show_confirmation_fields(settings.presentation == DialogPresentation::confirmation);
+  replace_text(confirmation_message_.input, settings.message);
+  replace_text(confirm_label_.input, settings.confirm_label);
+  replace_text(confirm_action_.input, settings.confirm_action);
+  replace_text(cancel_label_.input, settings.cancel_label);
+  replace_text(cancel_action_.input, settings.cancel_action);
+}
+
+bool DesignerUi::read_dialog_settings(const ApplicationDesign& application, ApplicationView& view, bool preview) {
+  std::int32_t selected = 0;
+  std::uint32_t present = 0;
+  if (plainroot_ui_dropdown_get_value_v1(dialog_presentation_.input, &selected, &present) != PLAINROOT_UI_RESULT_OK ||
+      !present || selected < 0 || static_cast<std::size_t>(selected) >= dialog_presentations.size()) return false;
+  ApplicationDialog dialog{};
+  dialog.presentation = dialog_presentations[static_cast<std::size_t>(selected)];
+  if (dialog.presentation == DialogPresentation::confirmation) {
+    if (!view.document.nodes.empty() || !view.instances.empty())
+      return field_error(dialog_presentation_, _("Choose a sheet for a dialog view that contains widgets."));
+    dialog.message = field_text(confirmation_message_.input);
+    dialog.confirm_label = field_text(confirm_label_.input);
+    dialog.confirm_action = field_text(confirm_action_.input);
+    dialog.cancel_label = field_text(cancel_label_.input);
+    dialog.cancel_action = field_text(cancel_action_.input);
+    if (!valid_paragraph_text(dialog.message))
+      return field_error(confirmation_message_, _("Enter a confirmation message."));
+    if (!valid_label(dialog.confirm_label)) return field_error(confirm_label_, _("Enter a label for the Confirm button."));
+    if (!valid_label(dialog.cancel_label)) return field_error(cancel_label_, _("Enter a label for the Cancel button."));
+    const auto valid_command = [&](std::string_view command) {
+      return valid_action_id(command) && valid_application_action_target(application, command);
+    };
+    if (!preview && !valid_command(dialog.confirm_action))
+      return field_error(confirm_action_, _("Enter a command ID or an existing route or dialog action."));
+    if (!preview && !dialog.cancel_action.empty() && !valid_command(dialog.cancel_action))
+      return field_error(cancel_action_, _("Enter a command ID or an existing route or dialog action."));
+  }
+  view.dialog = std::move(dialog);
+  return true;
+}
+
+void DesignerUi::preview_confirmation() {
+  if (!window_ || !project_ || sheet_ != Sheet::application) return;
+  const auto& application = project_->design;
+  auto current = application.views[project_->current_view];
+  if (current.role != ViewRole::dialog) return;
+  clear_field_errors(Sheet::application);
+  current.title = field_text(view_title_.input);
+  if (!valid_label(current.title)) {
+    (void)field_error(view_title_, _("Enter a view title."));
+    return;
+  }
+  if (!read_dialog_settings(application, current, true) || current.dialog.presentation != DialogPresentation::confirmation)
+    return;
+  const auto& dialog = current.dialog;
+  plainroot_toolkit_dialog_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.title_utf8 = current.title.data();
+  options.title_length = text_length(current.title);
+  options.message_utf8 = dialog.message.data();
+  options.message_length = text_length(dialog.message);
+  options.primary_action_utf8 = dialog.confirm_label.data();
+  options.primary_action_length = text_length(dialog.confirm_label);
+  options.secondary_action_utf8 = dialog.cancel_label.data();
+  options.secondary_action_length = text_length(dialog.cancel_label);
+  options.text_direction = text_direction_;
+  options.dismiss_on_escape = 1;
+  if (plainroot_toolkit_window_show_confirmation_dialog_v1(window_, &options) != PLAINROOT_TOOLKIT_RESULT_OK)
+    status(_("Could not open the confirmation preview."));
+}
+
 bool DesignerUi::refresh_shortcut_picker(const ApplicationDesign& application) {
   const std::string_view title = _("Saved shortcuts");
   auto picker = own_widget(plainroot_ui_dropdown_create_v1(context_, title.data(), text_length(title), 0,
@@ -682,6 +807,7 @@ void DesignerUi::refresh_project_fields() {
   replace_text(view_title_.input, current.title);
   replace_text(current_view_id_.input, current.id);
   const bool destination = refresh_destination_fields(project, current);
+  refresh_dialog_fields(current);
   const bool credits = refresh_about_credits(project.about);
   if (!refresh_shortcut_picker(project) || !destination || !credits) status(_("Could not update the design view."));
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::set_initial_view)],
@@ -839,6 +965,7 @@ void DesignerUi::edit_project(Command command) {
   std::optional<ViewRename> rename;
   switch (command) {
     case Command::apply_application: {
+      if (view.role == ViewRole::dialog && !read_dialog_settings(next, view)) return;
       const auto id = field_text(current_view_id_.input);
       if (id != view.id) {
         if (!valid_project_id(id) || std::ranges::contains(next.views, id, &ApplicationView::id)) {

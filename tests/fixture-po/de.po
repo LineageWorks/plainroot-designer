@@ -105,3 +105,23 @@ msgstr "Gestaltung"
 msgctxt "Application credit role"
 msgid "Testing"
 msgstr "Tests"
+
+msgctxt "Designer widget 7"
+msgid "Review changes"
+msgstr "Änderungen prüfen"
+
+msgctxt "Designer view keep_changes"
+msgid "Review draft"
+msgstr "Entwurf prüfen"
+
+msgctxt "Designer dialog keep_changes message"
+msgid "Keep the current changes?"
+msgstr "Aktuelle Änderungen behalten?"
+
+msgctxt "Designer dialog keep_changes confirm"
+msgid "Keep changes"
+msgstr "Änderungen behalten"
+
+msgctxt "Designer dialog keep_changes cancel"
+msgid "Continue editing"
+msgstr "Weiter bearbeiten"

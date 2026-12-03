@@ -38,6 +38,7 @@ struct RouteTarget {
 };
 
 std::string_view translate(std::string_view message, std::string_view context) {
+  if (message.empty()) return {};
   static thread_local std::string source;
   source = message;
   return plainroot_i18n_pgettext_v1("plainroot-designer-fixture",
@@ -67,6 +68,19 @@ bool check_shortcuts(const std::vector<FixtureShortcut>& shortcuts) {
         PLAINROOT_TOOLKIT_RESULT_OK) return false;
   }
   return true;
+}
+
+bool check_dialogs(const std::vector<FixtureDialog>& dialogs) {
+  if (dialogs.size() != 2) return false;
+  const auto& details = dialogs[0];
+  const auto& confirmation = dialogs[1];
+  return details.id == "details" && details.presentation == "bottom_sheet" && details.content &&
+      confirmation.id == "keep_changes" && confirmation.presentation == "confirmation" &&
+      confirmation.title == translate("Review draft", "Designer view keep_changes") &&
+      confirmation.message == translate("Keep the current changes?", "Designer dialog keep_changes message") &&
+      confirmation.confirm_label == translate("Keep changes", "Designer dialog keep_changes confirm") &&
+      confirmation.cancel_label == translate("Continue editing", "Designer dialog keep_changes cancel") &&
+      confirmation.confirm_action == "document.keep" && confirmation.cancel_action == "document.continue";
 }
 
 struct Fixture {
@@ -158,6 +172,7 @@ struct Fixture {
         !activate("Return to workspace", "Designer widget 12") || action != "route.workspace" ||
         !navigate("workspace") || !fixture::layout(context.get(), 1366, 768) ||
         !activate("Open details", "Designer widget 3") || action != "dialog.details" ||
+        !activate("Review changes", "Designer widget 7") || action != "dialog.keep_changes" ||
         !activate("About this application", "Designer widget 5") || action != "application.about" ||
         !activate("Choose a file", "Designer widget 6") || action != "application.choose")
       return false;
@@ -185,7 +200,7 @@ bool test_cpp() {
   std::array<generated::Host, generated::views.size()> hosts{};
   std::map<std::string_view, Page> pages;
   bool details = false;
-  plainroot_ui_widget* dialog = nullptr;
+  std::vector<FixtureDialog> dialogs;
   for (std::size_t index = 0; index < generated::views.size(); ++index) {
     const auto& entry = generated::views[index];
     auto& host = hosts[index];
@@ -202,9 +217,14 @@ bool test_cpp() {
     };
     auto* page = entry.create(fixture.context.get(), host);
     if (entry.dialog) {
-      details = page && fixture::named(page, translate("Session name", "Designer widget 21")) &&
-                !generated::validate(host);
-      dialog = page;
+      const auto& presentation = entry.presentation;
+      const auto context = "Designer dialog " + std::string(entry.id);
+      dialogs.push_back({std::string(entry.id), std::string(translate(entry.title, entry.context)),
+          std::string(presentation.kind), std::string(translate(presentation.message, context + " message")),
+          std::string(translate(presentation.confirm_label, context + " confirm")), std::string(presentation.confirm_action),
+          std::string(translate(presentation.cancel_label, context + " cancel")), std::string(presentation.cancel_action), page});
+      if (entry.id == "details")
+        details = page && fixture::named(page, translate("Session name", "Designer widget 21")) && !generated::validate(host);
     } else pages.emplace(entry.id, Page{std::string(entry.id), std::string(translate(entry.title, entry.context)), page});
   }
   for (const auto& entry : generated::views) {
@@ -223,12 +243,13 @@ bool test_cpp() {
       label(generated::about_labels.close_label), std::string(generated::about_logo_resource), {}};
   for (const auto& credit : generated::about_credits)
     about.credits.emplace_back(translate(credit.role, generated::about_credit_context), credit.name);
-  FixtureApplication application{std::string(generated::application_id), std::move(about), {}};
+  FixtureApplication application{std::string(generated::application_id), std::move(about), {}, std::move(dialogs)};
   for (const auto& shortcut : generated::shortcuts)
     application.shortcuts.push_back({std::string(shortcut.scope), std::string(shortcut.command), std::string(shortcut.chord)});
   const bool exercised = details && check_shortcuts(application.shortcuts) && check_about(application.about) &&
+      check_dialogs(application.dialogs) &&
       fixture.exercise(generated::initial_route, data.slot) &&
-      run_application_window_fixture(fixture.context.get(), fixture.navigation.get(), dialog, application);
+      run_application_window_fixture(fixture.context.get(), fixture.navigation.get(), application);
   fixture.navigation.reset();
   fixture.context.reset();
   return exercised;
@@ -288,7 +309,7 @@ bool test_lua(const std::filesystem::path& manifest_path) {
     const auto credit = credits.at(index);
     about.credits.emplace_back(text(credit.get("role")), credit.get("name").string());
   }
-  FixtureApplication application{{identity.id_utf8, identity.id_length}, std::move(about), {}};
+  FixtureApplication application{{identity.id_utf8, identity.id_length}, std::move(about), {}, {}};
   const auto shortcuts = host.root().get("shortcuts");
   const auto string = [](plainroot::config::ValueView value) { return std::string(value.string()); };
   for (std::size_t index = 0; index < shortcuts.size(); ++index) {
@@ -347,7 +368,6 @@ bool test_lua(const std::filesystem::path& manifest_path) {
   }
   bool attached = false;
   bool details = false;
-  plainroot_ui_widget* dialog = nullptr;
   plainroot_toolkit_lua_view* start = nullptr;
   std::map<std::string, plainroot_ui_widget*> pages;
   const std::string_view initial{window.initial_route_utf8, window.initial_route_length};
@@ -372,11 +392,15 @@ bool test_lua(const std::filesystem::path& manifest_path) {
     if (id == "workspace")
       attached = attach_slot(fixture, plainroot_toolkit_lua_view_get_slot_v1(view, "document_region", 15));
     if (is_dialog) {
-      dialog = page;
-      std::uint32_t accepted = 1;
-      details = fixture::named(page, translate("Session name", "Designer widget 21")) &&
-          plainroot_toolkit_lua_view_validate_v1(view, &accepted, error.data(), error.size()) ==
-              PLAINROOT_TOOLKIT_LUA_RESULT_OK && !accepted;
+      application.dialogs.push_back({id, text(entry.get("title")), string(entry.get("presentation")),
+          text(entry.get("message")), text(entry.get("confirm_label")), string(entry.get("confirm_action")),
+          text(entry.get("cancel_label")), string(entry.get("cancel_action")), page});
+      if (id == "details") {
+        std::uint32_t accepted = 1;
+        details = fixture::named(page, translate("Session name", "Designer widget 21")) &&
+            plainroot_toolkit_lua_view_validate_v1(view, &accepted, error.data(), error.size()) ==
+                PLAINROOT_TOOLKIT_LUA_RESULT_OK && !accepted;
+      }
     } else pages.emplace(id, page);
   }
 
@@ -405,13 +429,16 @@ bool test_lua(const std::filesystem::path& manifest_path) {
     tabs.push_back({id, {tab.label_utf8, tab.label_length}, page->second});
   }
   return fixture.add({destination.label_utf8, destination.label_length}, destination.icon, tabs) &&
-      details && fixture.exercise(initial, attached) &&
-      run_application_window_fixture(fixture.context.get(), fixture.navigation.get(), dialog, application);
+      details && check_dialogs(application.dialogs) && fixture.exercise(initial, attached) &&
+      run_application_window_fixture(fixture.context.get(), fixture.navigation.get(), application);
 }
 #endif
 
 bool test_view_rename(const ApplicationDesign& original) {
   auto project = original;
+  auto& confirmation = project.views.back().dialog;
+  confirmation.confirm_action = "route.workspace";
+  confirmation.cancel_action = "dialog.details";
   auto& settings = project.views[1].document;
   settings.nodes.push_back({13, Kind::navigation_drawer, "Destinations", {}, {}, false});
   settings.nodes.back().selection = {{{1, "Workspace", "home", "workspace"}, {2, "Settings", "settings", "settings"}}, 1};
@@ -435,6 +462,8 @@ bool test_view_rename(const ApplicationDesign& original) {
   const auto& nodes = project.views[1].document.nodes;
   const auto updated = expand_view(project, project.views.front());
   if (!updated || project.initial_route != "start" || project.views.front().id != "start" ||
+      project.views.back().dialog.confirm_action != "route.start" ||
+      project.views.back().dialog.cancel_action != "dialog.about_details" ||
       project.views[1].tab_group != "start" || project.views.front().destination_icon != "home" ||
       nodes[1].action != "route.start" || nodes[2].selection.options[0].route != "start" ||
       nodes[2].selection.options[1].route != "settings" || nodes[3].action != "dialog.about_details" ||
@@ -461,6 +490,12 @@ bool test_view_rename(const ApplicationDesign& original) {
 
 bool test_navigation(const ApplicationDesign& project) {
   auto legacy = project;
+  for (auto& view : legacy.views) view.dialog = {};
+  const auto about_v3 = encode_application(legacy);
+  const auto restored = about_v3 ? decode_application(*about_v3) : std::nullopt;
+  if (!about_v3 || !about_v3->contains("\"application_version\": 3") || !restored ||
+      restored->views[2].dialog.presentation != DialogPresentation::host || restored->about.title != legacy.about.title)
+    return false;
   legacy.about = {};
   const auto grouped_v2 = encode_application(legacy);
   if (!grouped_v2 || !grouped_v2->contains("\"application_version\": 2") || !decode_application(*grouped_v2))
@@ -520,6 +555,15 @@ bool test_model(const char* path) {
   invalid_about = *project;
   invalid_about.about.credits.front().role.clear();
   if (encode_application(invalid_about)) return false;
+  auto invalid_dialog = *project;
+  invalid_dialog.views.back().dialog.confirm_action = "route.missing";
+  if (encode_application(invalid_dialog)) return false;
+  invalid_dialog = *project;
+  invalid_dialog.views[2].dialog = invalid_dialog.views.back().dialog;
+  if (encode_application(invalid_dialog)) return false;
+  invalid_dialog = *project;
+  invalid_dialog.views.front().dialog.presentation = DialogPresentation::side_sheet;
+  if (encode_application(invalid_dialog)) return false;
   const auto main = expand_view(*project, project->views.front());
   if (!main || std::ranges::find(main->nodes, "Main heading", &Node::label) == main->nodes.end() ||
       std::ranges::find(main->nodes, "Document heading", &Node::label) == main->nodes.end()) return false;
@@ -552,7 +596,8 @@ bool test_model(const char* path) {
   invalid.initial_route = "missing";
   if (encode_application(invalid)) return false;
   invalid = *project;
-  invalid.views.back().instances.push_back({76, "heading", 0, 0, {}});
+  auto heading = std::ranges::find(invalid.views, "heading", &ApplicationView::id);
+  heading->instances.push_back({76, "heading", 0, 0, {}});
   if (encode_application(invalid)) return false;
   invalid = *project;
   invalid.shortcuts.push_back({"window", "route.settings", "Ctrl+D"});
@@ -588,6 +633,7 @@ int main(int argc, char** argv) {
       return 77;
     }
     if (language.substr(0, 2) != "en" && (translate("Layout Lab", "Application name") == "Layout Lab" ||
+        translate("Keep the current changes?", "Designer dialog keep_changes message") == "Keep the current changes?" ||
         translate("About Layout Lab", "Application about") == "About Layout Lab" ||
         translate("Open navigation", "Designer navigation") == "Open navigation" ||
         translate("Close navigation", "Designer navigation") == "Close navigation")) {

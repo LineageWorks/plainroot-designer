@@ -3265,3 +3265,80 @@ msgstr "Geben Sie einen einzeiligen Titel für den Infodialog ein."
 #: src/designer_project.cpp:865
 msgid "Use a resource ID starting with a letter or underscore."
 msgstr "Beginnen Sie die Ressourcen-ID mit einem Buchstaben oder Unterstrich."
+
+#: src/designer_project.cpp:103
+#, c-format
+msgid "A confirmation button in %s opens this view."
+msgstr "Eine Schaltfläche im Bestätigungsdialog %s öffnet diese Ansicht."
+
+#: src/designer_project.cpp:167
+msgid "Confirmation message"
+msgstr "Bestätigungstext"
+
+#: src/designer_project.cpp:168
+msgid "Confirm button label"
+msgstr "Text der Bestätigungsschaltfläche"
+
+#: src/designer_project.cpp:169
+msgid "Confirm command ID"
+msgstr "Befehls-ID für die Bestätigung"
+
+#: src/designer_project.cpp:170
+msgid "Cancel button label"
+msgstr "Text der Abbruchschaltfläche"
+
+#: src/designer_project.cpp:171
+msgid "Cancel command ID (optional)"
+msgstr "Befehls-ID für den Abbruch (optional)"
+
+#: src/designer_project.cpp:172
+msgid "Preview confirmation"
+msgstr "Bestätigungsvorschau"
+
+#: src/designer_project.cpp:203
+msgid "Dialog presentation"
+msgstr "Dialogdarstellung"
+
+#: src/designer_project.cpp:210
+msgid "Host default"
+msgstr "Vorgabe der Hostanwendung"
+
+#: src/designer_project.cpp:210
+msgid "Side sheet"
+msgstr "Seitliche Fläche"
+
+#: src/designer_project.cpp:210
+msgid "Bottom sheet"
+msgstr "Untere Fläche"
+
+#: src/designer_project.cpp:210
+msgid "Confirmation dialog"
+msgstr "Bestätigungsdialog"
+
+#: src/designer_project.cpp:599
+msgid "Choose a sheet for a dialog view that contains widgets."
+msgstr "Wählen Sie für einen Dialog mit Widgets eine seitliche oder untere Fläche."
+
+#: src/designer_project.cpp:606
+msgid "Enter a confirmation message."
+msgstr "Geben Sie einen Bestätigungstext ein."
+
+#: src/designer_project.cpp:607
+msgid "Enter a label for the Confirm button."
+msgstr "Geben Sie einen Text für die Bestätigungsschaltfläche ein."
+
+#: src/designer_project.cpp:608
+msgid "Enter a label for the Cancel button."
+msgstr "Geben Sie einen Text für die Abbruchschaltfläche ein."
+
+#: src/designer_project.cpp:613 src/designer_project.cpp:615
+msgid "Enter a command ID or an existing route or dialog action."
+msgstr "Geben Sie eine Befehls-ID oder eine vorhandene Navigations- oder Dialogaktion ein."
+
+#: src/designer_project.cpp:647
+msgid "Could not open the confirmation preview."
+msgstr "Die Bestätigungsvorschau konnte nicht geöffnet werden."
+
+#: src/designer_ui.cpp:296 src/designer_ui.cpp:808
+msgid "Edit confirmation dialogs in Application settings."
+msgstr "Bearbeiten Sie Bestätigungsdialoge in den Anwendungseinstellungen."

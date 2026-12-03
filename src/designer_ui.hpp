@@ -62,7 +62,7 @@ class DesignerUi {
     apply_viewport, rotate_viewport, view_settings, inspect, inspect_outline, reveal_outline, open_palette,
     delete_component, close_sheet, show_problems,
     close_document, exit, about, new_application, application_settings, export_application,
-    apply_application, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
+    apply_application, preview_confirmation, set_initial_view, add_page, add_partial, add_dialog, add_parameter,
     insert_partial, assign_shortcut, apply_credit, remove_credit, review_remove_view, back_from_view_removal, remove_view,
     edit_instance, apply_instance, discard_instance, edit_definition,
     add_option, update_option, remove_option, move_option_up, move_option_down,
@@ -251,6 +251,12 @@ class DesignerUi {
   void new_application();
   void refresh_project_fields();
   bool refresh_destination_fields(const ApplicationDesign& application, const ApplicationView& page);
+  bool build_dialog_presentation();
+  void refresh_dialog_fields(const ApplicationView& view);
+  void show_confirmation_fields(bool visible);
+  static void dialog_presentation_changed(void* data, plainroot_ui_widget* widget);
+  bool read_dialog_settings(const ApplicationDesign& application, ApplicationView& view, bool preview = false);
+  void preview_confirmation();
   bool build_shortcut_choices();
   bool refresh_shortcut_picker(const ApplicationDesign& application);
   static void project_shortcut_selected(void* data, plainroot_ui_widget* widget);
@@ -625,6 +631,7 @@ class DesignerUi {
   std::int32_t edited_option_ = 0;
   Property app_id_, app_name_, app_version_, app_summary_, view_title_, current_view_id_, new_view_id_, new_view_title_;
   Property destination_icon_, tab_group_;
+  Property dialog_presentation_, confirmation_message_, confirm_label_, confirm_action_, cancel_label_, cancel_action_;
   Property partial_id_, parameter_id_, parameter_property_, override_value_;
   Property shortcut_picker_, shortcut_scope_, shortcut_command_, shortcut_chord_;
   Property about_title_, about_logo_, credit_picker_, credit_role_, credit_name_;

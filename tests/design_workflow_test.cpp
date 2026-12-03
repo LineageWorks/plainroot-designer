@@ -457,8 +457,8 @@ bool check_application_settings(const std::string& path, std::string_view source
     return plainroot_ui_dropdown_set_value_v1(widget(name, PLAINROOT_UI_WIDGET_DROPDOWN), value) ==
         PLAINROOT_UI_RESULT_OK && layout();
   };
-  const auto enter = [&](std::string_view name, std::string_view text) {
-    return plainroot_ui_widget_set_text_v1(widget(name, PLAINROOT_UI_WIDGET_TEXT_FIELD), text.data(), text.size()) ==
+  const auto enter = [&](std::string_view name, std::string_view text, std::uint32_t role = PLAINROOT_UI_WIDGET_TEXT_FIELD) {
+    return plainroot_ui_widget_set_text_v1(widget(name, role), text.data(), text.size()) ==
         PLAINROOT_UI_RESULT_OK && layout();
   };
   const auto has_text = [&](std::string_view name, std::string_view value) {
@@ -491,7 +491,16 @@ bool check_application_settings(const std::string& path, std::string_view source
       !enter("Credit role", "Support") || !act("Apply credit") || !fixture::named(root, "Enter the name to credit.") ||
       !enter("Credit name", "The support team") || !act("Apply credit") || !choose("About credits", 3) ||
       !has_text("Credit role", "Support") || !choose("About credits", 2) || !has_text("Credit role", "Testing") ||
-      !act("Remove credit") || !act("Close side sheet") || !act("File") || !key(PLAINROOT_UI_KEY_HOME) ||
+      !act("Remove credit") || !choose("Application views", 2) || !choose("Dialog presentation", 3) ||
+      !act("Apply application settings") || !fixture::named(root, "Choose a sheet for a dialog view that contains widgets.") ||
+      !choose("Dialog presentation", 1) || !act("Apply application settings") || !choose("Application views", 4) ||
+      !has_text("Confirm command ID", "document.keep") || !enter("Confirm command ID", "route.missing") ||
+      !act("Apply application settings") || !fixture::named(root, "Enter a command ID or an existing route or dialog action.") ||
+      !enter("Confirm command ID", "route.workspace") || !enter("Cancel command ID (optional)", "") ||
+      !enter("Confirmation message", "Keep this draft?", PLAINROOT_UI_WIDGET_TEXT_AREA) ||
+      !act("Apply application settings") || !choose("Application views", 0) || !act("Review view removal…") ||
+      !fixture::named(root, "A confirmation button in Review draft (keep_changes) opens this view.") ||
+      !act("Close side sheet") || !act("File") || !key(PLAINROOT_UI_KEY_HOME) ||
       !key(PLAINROOT_UI_KEY_DOWN) || !key(PLAINROOT_UI_KEY_DOWN) || !key(PLAINROOT_UI_KEY_ENTER)) return false;
 
   const auto saved = read_design_file(path);
@@ -501,10 +510,15 @@ bool check_application_settings(const std::string& path, std::string_view source
       result->shortcuts[2].scope != "application" || result->shortcuts[2].chord != "Ctrl+D" ||
       result->about.title != "About our project" || result->about.logo_resource != "project_logo" ||
       result->about.credits.size() != 2 || result->about.credits[0].role != "Design" ||
-      result->about.credits[1].role != "Support" || result->about.credits[1].name != "The support team") return false;
+      result->about.credits[1].role != "Support" || result->about.credits[1].name != "The support team" ||
+      result->views[2].dialog.presentation != DialogPresentation::side_sheet ||
+      result->views[4].dialog.presentation != DialogPresentation::confirmation ||
+      result->views[4].dialog.message != "Keep this draft?" || result->views[4].dialog.confirm_action != "route.workspace" ||
+      !result->views[4].dialog.cancel_action.empty()) return false;
   ui.open(path);
   return layout() && act("Application settings") && has_text("About logo resource ID", "project_logo") &&
-      choose("About credits", 2) && has_text("Credit name", "The support team");
+      choose("About credits", 2) && has_text("Credit name", "The support team") &&
+      choose("Application views", 4) && has_text("Confirm command ID", "route.workspace");
 }
 
 bool check_reusable_views(const std::string& path, ApplicationDesign project, int width, int height,
@@ -515,6 +529,7 @@ bool check_reusable_views(const std::string& path, ApplicationDesign project, in
   definition.document.next_id = 34;
   definition.parameters.push_back({"enabled", 32, "checked"});
   definition.parameters.push_back({"gap", 33, "spacing"});
+  const auto nested_index = static_cast<std::int32_t>(project.views.size());
   project.views.push_back({"nested", "Nested heading", ViewRole::partial, {}, {{43, "heading", 0, 0, {}}}, {}});
   project.views[1].instances.push_back({44, "nested", 0, 0, {}});
   const auto original = encode_application(project);
@@ -624,7 +639,7 @@ bool check_reusable_views(const std::string& path, ApplicationDesign project, in
   };
   if (!remove_instance(41) || rendered_label("First instance") ||
       !fixture::named(root, "Document heading", PLAINROOT_UI_WIDGET_LABEL) || !remove_instance(42) ||
-      !select_view(4) || !remove_instance(43) || !select_view(3) || !review() || !has("You can undo the removal.") ||
+      !select_view(nested_index) || !remove_instance(43) || !select_view(3) || !review() || !has("You can undo the removal.") ||
       !state("Remove view", PLAINROOT_UI_WIDGET_STATE_ENABLED) || !act("Remove view") ||
       !fixture::named(root, "Configure", PLAINROOT_UI_WIDGET_BUTTON)) {
     std::cerr << "Removing a reusable occurrence must preserve other instances and allow subsequent view removal\n";

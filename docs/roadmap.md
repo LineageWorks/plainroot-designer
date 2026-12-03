@@ -109,6 +109,22 @@ twice produced identical bytes. Merging a changed About title flagged it for
 review and retained the unchanged Workspace translation in all four PO
 catalogs. [Application fixture](../tests/application_host_test.cpp)
 
+Dialog views can now record a side sheet, bottom sheet, or confirmation in
+the version 4 project format. Older designs keep their host-selected
+presentation. Designer previews a confirmation with its authored title,
+message, and button labels. The host receives the named confirm and optional
+cancel commands in both exports. The workflow test rejects converting a
+view that still contains widgets, identifies missing command targets, and
+reports confirmation references when reviewing view removal.
+
+With UI 0.37.2, Toolkit 0.24.0, and Toolkit Lua 0.10.0, the staged C++ and
+Lua hosts opened the generated bottom-sheet form and confirmation dialog.
+Each verified the localized labels, dispatched the confirm and cancel
+commands, and returned to the same page. Designer previewed a draft label
+and saved identical files in English and Hebrew at 1366×768, German at
+390×844, and Russian and Arabic at 768×1024.
+[Application fixture](../tests/application_host_test.cpp) · [Authoring workflow](../tests/design_workflow_test.cpp)
+
 Application settings renames the current page, dialog, or partial in one
 Undo transaction. Model checks cover the startup page, drawer destinations,
 button and rich text actions, shortcuts, and stable partial instance IDs.

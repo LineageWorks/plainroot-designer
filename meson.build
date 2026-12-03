@@ -626,7 +626,7 @@ if lua_dep.found()
     command: [designer, '--export-application-file', '@INPUT@', 'host.lua', '@OUTPUT@'],
   )
   application_args += application_manifest
-  foreach route : ['workspace', 'settings', 'details']
+  foreach route : ['workspace', 'settings', 'details', 'keep_changes']
     name = 'view_' + route + '.ui.lua'
     runtime_view = custom_target('application ' + route + ' Lua fixture',
       input: application_fixture, output: name,

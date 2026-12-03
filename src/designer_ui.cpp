@@ -290,7 +290,10 @@ bool DesignerUi::refresh() {
   }
   std::vector<DesignWidget> items;
   if (outline_nodes.empty()) {
-    if (!replace_child(outline_host_, outline_, label(context_, _("No widgets yet.")))) return false;
+    const bool confirmation = project_ && project_->design.views[project_->current_view].dialog.presentation ==
+        DialogPresentation::confirmation;
+    if (!replace_child(outline_host_, outline_, label(context_, confirmation
+        ? _("Edit confirmation dialogs in Application settings.") : _("No widgets yet.")))) return false;
     selection_ = 0;
   } else {
     const std::string_view name = _("Outline");
@@ -801,6 +804,10 @@ std::optional<Document> DesignerUi::plan_widget(Command command, Insertion posit
 
 void DesignerUi::add_widget(Command command, Insertion position) {
   if (finish_property_edit_first()) return;
+  if (project_ && project_->design.views[project_->current_view].dialog.presentation == DialogPresentation::confirmation) {
+    status(_("Edit confirmation dialogs in Application settings."));
+    return;
+  }
   NodeId selected = 0;
   std::string_view error;
   auto document = plan_widget(command, position, selected, error);
@@ -997,6 +1004,7 @@ void DesignerUi::run(Command command) {
       }
       break;
     case Command::export_application: if (project_) choose(Chooser::application); break;
+    case Command::preview_confirmation: preview_confirmation(); break;
     case Command::review_remove_view: review_view_removal(); break;
     case Command::back_from_view_removal:
       if (sheet_ == Sheet::view_removal) {

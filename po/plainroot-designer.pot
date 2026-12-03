@@ -3230,3 +3230,80 @@ msgstr ""
 #: src/designer_project.cpp:865
 msgid "Use a resource ID starting with a letter or underscore."
 msgstr ""
+
+#: src/designer_project.cpp:103
+#, c-format
+msgid "A confirmation button in %s opens this view."
+msgstr ""
+
+#: src/designer_project.cpp:167
+msgid "Confirmation message"
+msgstr ""
+
+#: src/designer_project.cpp:168
+msgid "Confirm button label"
+msgstr ""
+
+#: src/designer_project.cpp:169
+msgid "Confirm command ID"
+msgstr ""
+
+#: src/designer_project.cpp:170
+msgid "Cancel button label"
+msgstr ""
+
+#: src/designer_project.cpp:171
+msgid "Cancel command ID (optional)"
+msgstr ""
+
+#: src/designer_project.cpp:172
+msgid "Preview confirmation"
+msgstr ""
+
+#: src/designer_project.cpp:203
+msgid "Dialog presentation"
+msgstr ""
+
+#: src/designer_project.cpp:210
+msgid "Host default"
+msgstr ""
+
+#: src/designer_project.cpp:210
+msgid "Side sheet"
+msgstr ""
+
+#: src/designer_project.cpp:210
+msgid "Bottom sheet"
+msgstr ""
+
+#: src/designer_project.cpp:210
+msgid "Confirmation dialog"
+msgstr ""
+
+#: src/designer_project.cpp:599
+msgid "Choose a sheet for a dialog view that contains widgets."
+msgstr ""
+
+#: src/designer_project.cpp:606
+msgid "Enter a confirmation message."
+msgstr ""
+
+#: src/designer_project.cpp:607
+msgid "Enter a label for the Confirm button."
+msgstr ""
+
+#: src/designer_project.cpp:608
+msgid "Enter a label for the Cancel button."
+msgstr ""
+
+#: src/designer_project.cpp:613 src/designer_project.cpp:615
+msgid "Enter a command ID or an existing route or dialog action."
+msgstr ""
+
+#: src/designer_project.cpp:647
+msgid "Could not open the confirmation preview."
+msgstr ""
+
+#: src/designer_ui.cpp:296 src/designer_ui.cpp:808
+msgid "Edit confirmation dialogs in Application settings."
+msgstr ""

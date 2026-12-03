@@ -29,6 +29,17 @@ struct ViewParameter {
 
 enum class ViewRole { page, partial, dialog };
 
+enum class DialogPresentation { host, side_sheet, bottom_sheet, confirmation };
+
+struct ApplicationDialog {
+  DialogPresentation presentation = DialogPresentation::host;
+  std::string message;
+  std::string confirm_label;
+  std::string confirm_action;
+  std::string cancel_label;
+  std::string cancel_action;
+};
+
 struct ApplicationView {
   std::string id;
   std::string title;
@@ -38,6 +49,7 @@ struct ApplicationView {
   std::vector<ViewParameter> parameters;
   std::string destination_icon{};
   std::string tab_group{};
+  ApplicationDialog dialog{};
 };
 
 struct ApplicationShortcut {
@@ -72,6 +84,8 @@ using ApplicationBundle = std::map<std::string, std::string>;
 
 std::optional<Parameter> parameter_default(const ApplicationView& view, const ViewParameter& parameter);
 std::string view_action_id(const ApplicationView& view);
+std::string_view dialog_presentation_name(DialogPresentation presentation);
+bool valid_application_action_target(const ApplicationDesign& application, std::string_view action);
 bool can_group_application_page(const ApplicationDesign& application, const ApplicationView& page,
                                 const ApplicationView& destination);
 bool rename_application_view(ApplicationDesign& application, std::string_view old_id, std::string_view new_id);
