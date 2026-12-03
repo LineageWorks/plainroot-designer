@@ -179,24 +179,40 @@ Json encode_properties(const Node& node) {
   return properties;
 }
 
-void decode_properties(Node& node, const Json& properties) {
+void decode_properties(Node& node, const Json& properties, std::string_view& field) {
   if (!properties.is_object()) throw std::invalid_argument("invalid component properties");
   if (is_numeric(node.kind)) {
     if (properties.empty()) return;
-    if (properties.size() != 5) throw std::invalid_argument("invalid numeric properties");
-    node.numeric = {properties.at("min").get<double>(), properties.at("max").get<double>(),
-                    properties.at("step").get<double>(), properties.at("initial").get<double>(),
-                    properties.at("key").get<std::string>()};
+    constexpr std::array<std::string_view, 5> keys{"min", "max", "step", "initial", "key"};
+    for (const auto& [key, value] : properties.items()) {
+      if (std::ranges::find(keys, key) != keys.end()) continue;
+      field = key;
+      throw std::invalid_argument("unknown numeric property");
+    }
+    const auto number = [&](std::string_view key) {
+      field = key;
+      return properties.at(key).get<double>();
+    };
+    node.numeric = {number("min"), number("max"), number("step"), number("initial"), {}};
+    field = "key";
+    node.numeric.key = properties.at("key").get<std::string>();
     return;
   }
   if (node.kind == Kind::validated_text) {
-    if (properties.size() != 1) throw std::invalid_argument("invalid validation properties");
+    for (const auto& [key, value] : properties.items()) {
+      if (key == "required_message") continue;
+      field = key;
+      throw std::invalid_argument("unknown validation property");
+    }
+    field = "required_message";
     node.required_message = properties.at("required_message").get<std::string>();
     return;
   }
   const bool selection = has_selection_options(node.kind);
   if (selection) {
+    field = "initial";
     node.selection.initial = option_value(properties.at("initial"));
+    field = "options";
     const auto& options = properties.at("options");
     if (!options.is_array() || options.empty() || options.size() > maximum_selection_options)
       throw std::invalid_argument("invalid selection options");
@@ -213,6 +229,7 @@ void decode_properties(Node& node, const Json& properties) {
     }
   }
   for (const auto& [key, value] : properties.items()) {
+    field = key;
     if (node.kind == Kind::repeat && key == "collection") {
       node.repeat.collection = value.get<std::string>();
       continue;
@@ -949,7 +966,8 @@ bool valid_document(const Document& document) {
   return true;
 }
 
-std::optional<Document> decode_document(std::string_view bytes) {
+std::optional<Document> decode_document(std::string_view bytes, DesignReadIssue* issue) {
+  if (issue) *issue = {};
   if (bytes.empty() || bytes.size() > maximum_document_bytes) return std::nullopt;
   try {
     const auto root = Json::parse(bytes, [](int depth, Json::parse_event_t, Json&) {
@@ -975,16 +993,35 @@ std::optional<Document> decode_document(std::string_view bytes) {
     for (const auto& item : nodes) {
       if (!item.is_object() || item.size() != (legacy ? 6 : 8)) return std::nullopt;
       const auto id = static_cast<NodeId>(unsigned_value(item.at("id"), 1, maximum_id));
-      const auto& name = item.at("kind").get_ref<const std::string&>();
-      const auto kind = std::ranges::find(kinds, name, kind_name);
-      if (kind == kinds.end() || (legacy && kind > kinds.begin() + 4)) return std::nullopt;
-      Node node{id, *kind, item.at("label").get<std::string>(), item.at("value").get<std::string>(),
-                item.at("action").get<std::string>(), item.at("checked").get<bool>()};
-      if (!legacy) {
-        node.parent = static_cast<NodeId>(unsigned_value(item.at("parent"), 0, maximum_id));
-        decode_properties(node, item.at("properties"));
+      std::string_view field = "kind";
+      try {
+        const auto& name = item.at("kind").get_ref<const std::string&>();
+        const auto kind = std::ranges::find(kinds, name, kind_name);
+        if (kind == kinds.end() || (legacy && kind > kinds.begin() + 4)) {
+          if (issue) *issue = {id, {}, name, {}};
+          return std::nullopt;
+        }
+        field = "label";
+        auto label = item.at("label").get<std::string>();
+        field = "value";
+        auto value = item.at("value").get<std::string>();
+        field = "action";
+        auto action = item.at("action").get<std::string>();
+        field = "checked";
+        Node node{id, *kind, std::move(label), std::move(value), std::move(action), item.at("checked").get<bool>()};
+        if (!legacy) {
+          field = "parent";
+          node.parent = static_cast<NodeId>(unsigned_value(item.at("parent"), 0, maximum_id));
+          field = "properties";
+          decode_properties(node, item.at("properties"), field);
+        }
+        document.nodes.push_back(std::move(node));
+        continue;
+      } catch (const Json::exception&) {
+      } catch (const std::invalid_argument&) {
       }
-      document.nodes.push_back(std::move(node));
+      if (issue) *issue = {id, std::string(field), std::nullopt, {}};
+      return std::nullopt;
     }
     if (valid_document(document)) return document;
   } catch (const Json::exception&) {

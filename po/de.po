@@ -2978,3 +2978,18 @@ msgstr "Code und Bericht wurden in den Ordner imported-code exportiert."
 #: src/main.cpp:28
 msgid "       Append --with-code to either import command to include C++ and Lua with the report."
 msgstr "       Hängen Sie --with-code an einen der Importbefehle an, um C++ und Lua zusammen mit dem Bericht zu exportieren."
+
+#: src/export_messages.cpp:74
+#, c-format
+msgid "Widget %d uses the unsupported type “%s”."
+msgstr "Widget %d verwendet den nicht unterstützten Typ „%s“."
+
+#: src/export_messages.cpp:75
+#, c-format
+msgid "Widget %d has an invalid or unsupported “%s” field."
+msgstr "Widget %d hat ein ungültiges oder nicht unterstütztes Feld „%s“."
+
+#: src/export_messages.cpp:81
+#, c-format
+msgid "View “%s”."
+msgstr "Ansicht „%s“."

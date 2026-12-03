@@ -2959,3 +2959,18 @@ msgstr "صُدّرت الشفرة والتقرير إلى مجلد imported-code
 #: src/main.cpp:28
 msgid "       Append --with-code to either import command to include C++ and Lua with the report."
 msgstr "       أضف --with-code إلى نهاية أيٍّ من أمري الاستيراد لتضمين شفرة C++ وLua مع التقرير."
+
+#: src/export_messages.cpp:74
+#, c-format
+msgid "Widget %d uses the unsupported type “%s”."
+msgstr "تستخدم الأداة %d النوع غير المدعوم «%s»."
+
+#: src/export_messages.cpp:75
+#, c-format
+msgid "Widget %d has an invalid or unsupported “%s” field."
+msgstr "تحتوي الأداة %d على الحقل «%s» غير الصالح أو غير المدعوم."
+
+#: src/export_messages.cpp:81
+#, c-format
+msgid "View “%s”."
+msgstr "طريقة العرض «%s»."

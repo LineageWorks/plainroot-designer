@@ -31,10 +31,13 @@ void DesignerUi::reset_document(bool open) {
 
 void DesignerUi::open(std::string path) {
   const auto bytes = read_design_file(path);
-  auto design = bytes ? decode_document(*bytes) : std::nullopt;
-  auto application = !design && bytes ? decode_application(*bytes) : std::nullopt;
+  DesignReadIssue document_issue;
+  DesignReadIssue application_issue;
+  auto design = bytes ? decode_document(*bytes, &document_issue) : std::nullopt;
+  auto application = !design && bytes ? decode_application(*bytes, &application_issue) : std::nullopt;
   if (!design && !application) {
-    status(_("Could not open a valid design document."));
+    const auto details = design_read_issue(document_issue.node ? document_issue : application_issue);
+    status(details.empty() ? _("Could not open a valid design document.") : details);
     return;
   }
   forget_recovery();

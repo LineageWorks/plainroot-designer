@@ -24,6 +24,13 @@ void append(std::string& details, const char* format, const std::string& name) {
   details += line.get();
 }
 
+std::string short_identifier(const std::string& name) {
+  if (name.size() <= maximum_label_bytes) return printable_name(name);
+  std::size_t end = maximum_label_bytes;
+  while ((static_cast<unsigned char>(name[end]) & 0xc0) == 0x80) --end;
+  return printable_name(name.substr(0, end)) + "…";
+}
+
 }  // namespace
 
 const char* export_status(ExportState state) {
@@ -58,6 +65,23 @@ std::string export_details(const ApplicationExportResult& result, std::size_t li
   }
   if (!result.previous_directory.empty())
     append(details, _("The previous export is in %s."), result.previous_directory);
+  return details;
+}
+
+std::string design_read_issue(const DesignReadIssue& issue) {
+  if (!issue.node) return {};
+  const auto identifier = short_identifier(issue.unsupported_kind ? *issue.unsupported_kind : issue.field);
+  const char* format = issue.unsupported_kind ? _("Widget %d uses the unsupported type “%s”.")
+                                             : _("Widget %d has an invalid or unsupported “%s” field.");
+  const std::unique_ptr<gchar, decltype(&g_free)> message(g_strdup_printf(format, issue.node,
+      identifier.c_str()), g_free);
+  std::string details = message.get();
+  if (!issue.view.empty()) {
+    const auto name = short_identifier(issue.view);
+    const std::unique_ptr<gchar, decltype(&g_free)> view(g_strdup_printf(_("View “%s”."), name.c_str()), g_free);
+    details += ' ';
+    details += view.get();
+  }
   return details;
 }
 

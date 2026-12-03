@@ -232,7 +232,8 @@ std::optional<Document> expand_view(const ApplicationDesign& application, const 
   return valid_document(result) ? std::optional(std::move(result)) : std::nullopt;
 }
 
-std::optional<ApplicationDesign> decode_application(std::string_view bytes) {
+std::optional<ApplicationDesign> decode_application(std::string_view bytes, DesignReadIssue* issue) {
+  if (issue) *issue = {};
   if (bytes.empty() || bytes.size() > maximum_document_bytes) return std::nullopt;
   try {
     const auto json = Json::parse(bytes, [](int depth, Json::parse_event_t, Json&) {
@@ -252,9 +253,13 @@ std::optional<ApplicationDesign> decode_application(std::string_view bytes) {
       if (!entry.is_object() || entry.size() != 6 || !entry.at("instances").is_array() ||
           !entry.at("parameters").is_array() || entry.at("instances").size() > maximum_nodes ||
           entry.at("parameters").size() > maximum_nodes) return std::nullopt;
-      auto document = decode_document(entry.at("document").dump());
-      if (!document) return std::nullopt;
-      ApplicationView view{entry.at("id").get<std::string>(), entry.at("title").get<std::string>(),
+      auto view_id = entry.at("id").get<std::string>();
+      auto document = decode_document(entry.at("document").dump(), issue);
+      if (!document) {
+        if (issue && issue->node) issue->view = std::move(view_id);
+        return std::nullopt;
+      }
+      ApplicationView view{std::move(view_id), entry.at("title").get<std::string>(),
           read_role(entry.at("role")), std::move(*document), {}, {}};
       for (const auto& record : entry.at("instances")) {
         if (!record.is_object() || record.size() != 5 || !record.at("overrides").is_object() ||

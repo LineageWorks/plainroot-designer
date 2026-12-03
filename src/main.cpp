@@ -15,6 +15,13 @@ namespace {
 
 using namespace plainroot::designer;
 
+int report_invalid_design(const char* message, const DesignReadIssue& issue) {
+  std::fprintf(stderr, "%s\n", message);
+  const auto details = design_read_issue(issue);
+  if (!details.empty()) std::fprintf(stderr, "%s\n", details.c_str());
+  return 1;
+}
+
 void usage(FILE* stream) {
   std::fprintf(stream, "%s\n", _("Usage: plainroot-designer [DESIGN]\n"
       "       plainroot-designer --export-cpp DESIGN OUTPUT\n"
@@ -74,12 +81,10 @@ int import_view(const char* project, const char* relative_view, const char* outp
 int export_application(std::string_view source, std::string_view output,
                        std::string_view member = {}) {
   const auto bytes = read_design_file(source);
-  const auto project = bytes ? decode_application(*bytes) : std::nullopt;
+  DesignReadIssue issue;
+  const auto project = bytes ? decode_application(*bytes, &issue) : std::nullopt;
   const auto bundle = project ? generate_application(*project) : std::nullopt;
-  if (!bundle) {
-    std::fprintf(stderr, "%s\n", _("Could not open a valid application project."));
-    return 1;
-  }
+  if (!bundle) return report_invalid_design(_("Could not open a valid application project."), issue);
   if (member.empty()) {
     if (write_application_bundle(output, *bundle)) return 0;
   } else {
@@ -101,11 +106,9 @@ int export_view(std::string_view target, std::string_view source, std::string_vi
     return 1;
   }
   const auto bytes = read_design_file(source);
-  const auto document = bytes ? decode_document(*bytes) : std::nullopt;
-  if (!document) {
-    std::fprintf(stderr, "%s\n", _("Could not open a valid design document."));
-    return 1;
-  }
+  DesignReadIssue issue;
+  const auto document = bytes ? decode_document(*bytes, &issue) : std::nullopt;
+  if (!document) return report_invalid_design(_("Could not open a valid design document."), issue);
   const auto sources = generate_views(*document);
   const auto result = sources ? write_design_file(output,
       target == "--export-lua" ? sources->lua : sources->cpp) : PLAINROOT_CORE_FS_INVALID_ARGUMENT;
@@ -117,12 +120,10 @@ int export_view(std::string_view target, std::string_view source, std::string_vi
 
 int managed_application_export(std::string_view source, std::string_view output, bool check, bool ignore_messages) {
   const auto bytes = read_design_file(source);
-  const auto project = bytes ? decode_application(*bytes) : std::nullopt;
+  DesignReadIssue issue;
+  const auto project = bytes ? decode_application(*bytes, &issue) : std::nullopt;
   const auto bundle = project ? generate_application(*project) : std::nullopt;
-  if (!bundle) {
-    std::fprintf(stderr, "%s\n", _("Could not open a valid application project."));
-    return 1;
-  }
+  if (!bundle) return report_invalid_design(_("Could not open a valid application project."), issue);
   const auto result = check ? check_application_export(output, *bundle, ignore_messages)
                             : regenerate_application_export(output, *bundle);
   if (result.state == ExportState::written || result.state == ExportState::current) return 0;

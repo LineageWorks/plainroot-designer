@@ -475,8 +475,16 @@ exercised in German at 390×844 and Arabic at 768×1024.
 | Components, repeat, tables, advanced controls | Qualify individually | Qualify individually against the installed adapter | Enable each authoring feature only after a passing target fixture |
 
 Record support per property and target, including the required adapter version
-and host integration. Fail normal export with node-level diagnostics for
-unsupported behavior. **Export code with report…** and the CLI's `--with-code`
+and host integration. Normal export rejects unsupported widget types and
+properties and identifies the widget ID, offending field or type, and containing
+view when available. Opening the same file in Designer reports the problem
+and keeps the open design visible. The workflow and export tests verify both
+paths and check the original files and existing exports byte for byte.
+Staged Wayland runs exposed the localized widget and view diagnostic in all
+five locales across the three reference sizes.
+[Export diagnostics test](../tests/export_diagnostics_test.py) · [Workflow test](../tests/design_workflow_test.cpp)
+
+**Export code with report…** and the CLI's `--with-code`
 option export imported views with supported placeholders and the original
 machine-readable loss report. Write outputs to a dedicated generated directory.
 Compare output hashes with the last export before replacing files, and show

@@ -364,7 +364,15 @@ bool valid_form_description(std::string_view text);
 bool valid_paragraph_text(std::string_view text);
 bool valid_action_id(std::string_view action);
 bool valid_document(const Document& document);
-std::optional<Document> decode_document(std::string_view bytes);
+
+struct DesignReadIssue {
+  NodeId node = 0;
+  std::string field;
+  std::optional<std::string> unsupported_kind;
+  std::string view;
+};
+
+std::optional<Document> decode_document(std::string_view bytes, DesignReadIssue* issue = nullptr);
 std::optional<std::string> encode_document(const Document& document);
 
 class History {

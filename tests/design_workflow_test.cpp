@@ -2009,6 +2009,20 @@ int main(int argc, char** argv) {
   ui.open(project_path);
   if (!fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "Workspace settings")) return 1;
 
+  auto unsupported_widget = *project_contents;
+  const std::string_view known_kind = "\"text_field\"";
+  const auto widget_kind = unsupported_widget.find(known_kind);
+  if (widget_kind == std::string::npos) return 1;
+  unsupported_widget.replace(widget_kind, known_kind.size(), "\"future_widget\"");
+  const auto unsupported_path = (temporary.path / "unsupported.json").string();
+  if (write_design_file(unsupported_path, unsupported_widget) != PLAINROOT_CORE_FS_OK) return 1;
+  ui.open(unsupported_path);
+  if (!fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "Workspace settings") ||
+      !fixture::named(root, "Widget 1 uses the unsupported type “future_widget”. View “workspace”.")) {
+    std::cerr << "An unsupported widget should identify its view and preserve the open design\n";
+    return 1;
+  }
+
   constexpr std::string_view source_view = R"lua(return {
   api_version = 1,
   root = {

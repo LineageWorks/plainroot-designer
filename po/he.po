@@ -2961,3 +2961,18 @@ msgstr "הקוד והדוח יוצאו לתיקייה imported-code."
 #: src/main.cpp:28
 msgid "       Append --with-code to either import command to include C++ and Lua with the report."
 msgstr "       יש להוסיף --with-code בסוף אחת מפקודות הייבוא כדי לכלול קוד C++ ו-Lua לצד הדוח."
+
+#: src/export_messages.cpp:74
+#, c-format
+msgid "Widget %d uses the unsupported type “%s”."
+msgstr "רכיב %d משתמש בסוג שאינו נתמך, ״%s״."
+
+#: src/export_messages.cpp:75
+#, c-format
+msgid "Widget %d has an invalid or unsupported “%s” field."
+msgstr "ברכיב %d השדה ״%s״ אינו תקין או אינו נתמך."
+
+#: src/export_messages.cpp:81
+#, c-format
+msgid "View “%s”."
+msgstr "תצוגה ״%s״."
