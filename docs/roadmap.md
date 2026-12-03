@@ -418,6 +418,55 @@ PLAINROOT_DEBUG_SKIP_WALLPAPERD=1 PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT=1 \
     "$generated_ide" "$handwritten_ide"
 ```
 
+## Edit-to-preview profile
+
+Designer `99b04cb` ran the installed five-widget settings form on the MSI
+MS-7B98 development machine with an Intel Core i7-9700, AMD Navi 14 GPU,
+and 47 GiB of usable memory. The staged SDK used UI 0.37.2, Toolkit 0.24.0,
+Render 0.16.4, and the Vulkan renderer 0.5.1. Each reference size ran in its
+own private Wayland session at scale 1 with the default theme. Five fresh
+Designer processes were measured after one warm-up per size.
+
+The probe opens Properties for **Appearance** and prepares **Appearance
+options** as the draft. Timing starts immediately before **Apply properties**.
+The first endpoint is UI command emission with the edited label visible in
+Preview. The second endpoint is Vulkan accepting the presentation request
+for that frame. The hidden sessions did not consistently return compositor
+display feedback. Peak RSS covers startup through the edited frame.
+
+| Logical window | Apply to commands, ms | Apply to Vulkan acceptance, ms | Peak RSS, MiB |
+| --- | ---: | ---: | ---: |
+| 390×844 | 11.09 (11.01–11.24) | 15.95 (15.83–16.31) | 83.9 (83.8–84.3) |
+| 768×1024 | 11.31 (11.14–11.37) | 16.15 (15.93–16.29) | 83.9 (83.6–84.2) |
+| 1366×768 | 12.10 (11.97–12.50) | 17.74 (17.59–18.45) | 83.8 (83.8–84.1) |
+
+Values are medians with ranges in parentheses. Measure display latency and
+set regression targets for these endpoints on the minimum-spec laptop.
+[Edit probe](../tests/startup-profile/edit_preview.cpp)
+
+Put the staged `plainroot-designer` on `PATH` and the staged SDK on
+`PKG_CONFIG_PATH` and `LD_LIBRARY_PATH`. Build the probe from this repository,
+then run once per display profile from the Desktop workspace. Discard sample
+0, the warm-up. `edit_frame` reports both durations in milliseconds and peak
+RSS in KiB.
+
+```sh
+designer=$(command -v plainroot-designer)
+design="$PWD/tests/settings.json"
+probe="$(mktemp -d)/edit_preview.so"
+c++ -std=c++23 -shared -fPIC $(pkg-config --cflags plainroot-toolkit) \
+    tests/startup-profile/edit_preview.cpp -o "$probe" -ldl
+```
+
+```sh
+PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT=1 just --set locale en debug-session \
+    --existing-only --daemons none --agent-project plainroot-designer --laptop -- \
+    bash -c 'for sample in 0 1 2 3 4 5; do
+      printf "edit_sample %d\n" "$sample"
+      timeout 7s env LD_LIBRARY_PATH="$1" LD_PRELOAD="$2" "$3" "$4" || exit
+    done' _ "$LD_LIBRARY_PATH" "$probe" "$designer" "$design"
+```
+
 ## Component catalog acceptance
 
 Gate 5 passed on the staged SDK with UI 0.34.31, Toolkit 0.22.21, and
