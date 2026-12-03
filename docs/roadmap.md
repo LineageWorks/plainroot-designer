@@ -48,6 +48,21 @@ the original startup budgets.
 
 The routed fixture lives in [tests/application.json](../tests/application.json).
 
+Application settings renames the current page, dialog, or partial in one
+Undo transaction. Model checks cover the startup page, drawer destinations,
+button and rich text actions, shortcuts, and stable partial instance IDs.
+Duplicate IDs and a shortcut collision leave the project unchanged. The
+workflow test renames a non-startup page, keeps it selected through Undo and
+Redo, then saves and reopens it as the new startup page.
+
+With UI 0.37.2 and Toolkit 0.24.0, the staged app renamed the existing
+startup page in English and Hebrew at 1366×768, German at 390×844, and
+Russian and Arabic at 768×1024. Each run rejected a duplicate, undid and
+redid the rename, and produced identical saved bytes. Managed regeneration
+replaced the old view resource and passed the freshness check. The generated
+C++ host built against the staged SDK, and both the C++ and Lua hosts opened
+the renamed startup page and navigated back to it from Settings.
+
 Blueprint edits the text, Boolean, and numeric overrides of an existing
 instance and opens its shared definition through a separate action. Turning
 off an override restores the definition's value when applied. The workflow

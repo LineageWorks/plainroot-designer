@@ -229,6 +229,13 @@ application, window, or modal scope. Use `route.<view-id>` and
 `dialog.<view-id>` as button action IDs for host navigation. A generated
 consumer attaches callbacks for these IDs, About, and any other app commands.
 
+To rename a view, edit **Current view ID** and choose **Apply application
+settings**. Designer updates the startup route, navigation destinations,
+actions, shortcuts, and reusable instances that refer to the view. One Undo
+restores the previous ID and references. Generated file names and factory
+names follow the new ID. Use that ID in handwritten host code that names the
+view directly.
+
 To reuse a partial, select a widget in its outline, open **Application
 settings**, and expose a property such as `label` under a parameter ID.
 Switch to the destination, then insert the partial using its ID and an optional

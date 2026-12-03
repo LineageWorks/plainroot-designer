@@ -3127,3 +3127,11 @@ msgstr "Änderungen an Überschreibungen verwerfen?"
 #: src/designer_inspector.cpp:111
 msgid "Apply the instance overrides to update the design."
 msgstr "Wenden Sie die Überschreibungen der Instanz an, um den Entwurf zu aktualisieren."
+
+#: src/designer_project.cpp:132
+msgid "Current view ID"
+msgstr "ID der aktuellen Ansicht"
+
+#: src/designer_project.cpp:620
+msgid "This view ID conflicts with an application reference or shortcut."
+msgstr "Diese Ansichts-ID steht im Konflikt mit einem Anwendungsverweis oder einem Tastenkürzel."

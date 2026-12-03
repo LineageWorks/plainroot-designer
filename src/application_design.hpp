@@ -55,6 +55,8 @@ struct ApplicationDesign {
 using ApplicationBundle = std::map<std::string, std::string>;
 
 std::optional<Parameter> parameter_default(const ApplicationView& view, const ViewParameter& parameter);
+std::string view_action_id(const ApplicationView& view);
+bool rename_application_view(ApplicationDesign& application, std::string_view old_id, std::string_view new_id);
 std::optional<ApplicationDesign> decode_application(std::string_view bytes, DesignReadIssue* issue = nullptr);
 std::optional<std::string> encode_application(const ApplicationDesign& application);
 std::optional<Document> expand_view(const ApplicationDesign& application, const ApplicationView& view);

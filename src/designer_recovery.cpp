@@ -193,7 +193,7 @@ void DesignerUi::restore_recovery(std::string_view id) {
     load_project(std::move(*application), false);
     if (saved_project) {
       project_->saved = encode_application(*saved_project).value_or(std::string{});
-      project_->undo.push_back(std::move(*saved_project));
+      project_->undo.push_back({std::move(*saved_project), std::nullopt});
     }
     const auto view = std::ranges::find(project_->design.views, draft->view, &ApplicationView::id);
     if (view != project_->design.views.end()) {

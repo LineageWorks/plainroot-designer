@@ -3122,3 +3122,11 @@ msgstr "Отменить правки переопределений?"
 #: src/designer_inspector.cpp:111
 msgid "Apply the instance overrides to update the design."
 msgstr "Примените переопределения экземпляра, чтобы обновить проект."
+
+#: src/designer_project.cpp:132
+msgid "Current view ID"
+msgstr "Идентификатор текущего представления"
+
+#: src/designer_project.cpp:620
+msgid "This view ID conflicts with an application reference or shortcut."
+msgstr "Этот идентификатор представления конфликтует со ссылкой или сочетанием клавиш приложения."

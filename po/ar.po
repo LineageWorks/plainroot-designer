@@ -3108,3 +3108,11 @@ msgstr "هل تريد تجاهل تعديلات القيم البديلة؟"
 #: src/designer_inspector.cpp:111
 msgid "Apply the instance overrides to update the design."
 msgstr "طبّق القيم البديلة للنسخة لتحديث التصميم."
+
+#: src/designer_project.cpp:132
+msgid "Current view ID"
+msgstr "معرّف العرض الحالي"
+
+#: src/designer_project.cpp:620
+msgid "This view ID conflicts with an application reference or shortcut."
+msgstr "يتعارض معرّف العرض هذا مع مرجع أو اختصار في التطبيق."

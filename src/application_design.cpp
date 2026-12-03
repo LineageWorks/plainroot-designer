@@ -226,6 +226,46 @@ std::optional<Parameter> parameter_default(const ApplicationView& view, const Vi
   return node ? node_parameter(*node, parameter.property) : std::nullopt;
 }
 
+std::string view_action_id(const ApplicationView& view) {
+  if (view.role == ViewRole::partial) return {};
+  return (view.role == ViewRole::page ? "route." : "dialog.") + view.id;
+}
+
+bool rename_application_view(ApplicationDesign& application, std::string_view old_id, std::string_view new_id) {
+  if (!valid_project_id(new_id) || std::ranges::contains(application.views, new_id, &ApplicationView::id)) return false;
+  auto next = application;
+  const auto view = std::ranges::find(next.views, old_id, &ApplicationView::id);
+  if (view == next.views.end()) return false;
+  const auto old_action = view_action_id(*view);
+  view->id = new_id;
+  const auto new_action = view_action_id(*view);
+  if (next.initial_route == old_id) next.initial_route = new_id;
+  const auto rename_action = [&](std::string& action) {
+    if (action == old_action) action = new_action;
+  };
+  for (auto& owner : next.views) {
+    if (view->role == ViewRole::partial) {
+      for (auto& occurrence : owner.instances)
+        if (occurrence.partial == old_id) occurrence.partial = new_id;
+      continue;
+    }
+    for (auto& node : owner.document.nodes) {
+      rename_action(node.action);
+      rename_action(node.secondary_action);
+      for (auto& span : node.spans) rename_action(span.action);
+      if (view->role == ViewRole::page && node.kind == Kind::navigation_drawer) {
+        for (auto& option : node.selection.options)
+          if (option.route == old_id) option.route = new_id;
+      }
+    }
+  }
+  if (!old_action.empty())
+    for (auto& shortcut : next.shortcuts) rename_action(shortcut.command);
+  if (!valid_application(next)) return false;
+  application = std::move(next);
+  return true;
+}
+
 std::optional<Document> expand_view(const ApplicationDesign& application, const ApplicationView& view) {
   if (!valid_document(view.document)) return std::nullopt;
   auto result = view.document;

@@ -147,12 +147,20 @@ class DesignerUi {
     bool moving = false;
     std::optional<Drop> drop;
   };
+  struct ViewRename {
+    std::string from;
+    std::string to;
+  };
+  struct ProjectRevision {
+    ApplicationDesign design;
+    std::optional<ViewRename> rename;
+  };
   struct ProjectSession {
     ApplicationDesign design;
     std::size_t current_view = 0;
     std::string saved;
-    std::vector<ApplicationDesign> undo;
-    std::vector<ApplicationDesign> redo;
+    std::vector<ProjectRevision> undo;
+    std::vector<ProjectRevision> redo;
     NodeId next_id = 1;
   };
   struct InstanceProperty {
@@ -238,7 +246,8 @@ class DesignerUi {
   void remove_view_instance(const ViewInstance& instance);
   void restore_project_view(std::string_view id);
   void edit_project(Command command);
-  bool commit_project(ApplicationDesign project);
+  bool commit_project(ApplicationDesign project, std::optional<ViewRename> rename = std::nullopt);
+  void push_project_revision(std::vector<ProjectRevision>& history, std::optional<ViewRename> rename);
   bool restore_project(bool undo);
   bool commit_design(Document document);
   bool can_commit_design(const Document& document) const;
@@ -591,7 +600,7 @@ class DesignerUi {
   plainroot_ui_widget* compact_drawer_ = nullptr;
   SelectionProperties selection_draft_;
   std::int32_t edited_option_ = 0;
-  Property app_id_, app_name_, app_version_, app_summary_, view_title_, new_view_id_, new_view_title_;
+  Property app_id_, app_name_, app_version_, app_summary_, view_title_, current_view_id_, new_view_id_, new_view_title_;
   Property partial_id_, parameter_id_, parameter_property_, override_value_;
   Property shortcut_scope_, shortcut_command_, shortcut_chord_;
   plainroot_ui_widget* checked_ = nullptr;

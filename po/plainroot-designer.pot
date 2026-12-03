@@ -3092,3 +3092,11 @@ msgstr ""
 #: src/designer_inspector.cpp:111
 msgid "Apply the instance overrides to update the design."
 msgstr ""
+
+#: src/designer_project.cpp:132
+msgid "Current view ID"
+msgstr ""
+
+#: src/designer_project.cpp:620
+msgid "This view ID conflicts with an application reference or shortcut."
+msgstr ""

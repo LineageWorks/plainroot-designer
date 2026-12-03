@@ -16,11 +16,6 @@ namespace {
 
 constexpr std::size_t project_history_limit = 64;
 
-void push_project(std::vector<ApplicationDesign>& history, const ApplicationDesign& project) {
-  if (history.size() == project_history_limit) history.erase(history.begin());
-  history.push_back(project);
-}
-
 NodeId project_next_id(const ApplicationDesign& project) {
   NodeId next = 1;
   for (const auto& view : project.views) {
@@ -67,8 +62,7 @@ std::vector<std::string> view_removal_references(const ApplicationDesign& applic
   if (target.id == application.initial_route) {
     references.emplace_back(_("This is the startup page. Choose another startup page first."));
   }
-  const std::string command = target.role == ViewRole::partial ? "" :
-      (target.role == ViewRole::page ? "route." : "dialog.") + target.id;
+  const auto command = view_action_id(target);
   if (!command.empty()) {
     for (const auto& shortcut : application.shortcuts) {
       if (shortcut.command == command)
@@ -135,6 +129,7 @@ bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
       field(app_version_, _("Application version"), 64, true) &&
       field(app_summary_, _("About summary"), maximum_label_bytes) &&
       field(view_title_, _("Current view title"), maximum_label_bytes) &&
+      field(current_view_id_, _("Current view ID"), maximum_project_id_bytes, true) &&
       action(Command::apply_application, _("Apply application settings")) &&
       action(Command::set_initial_view, _("Use current page at startup")) &&
       action(Command::review_remove_view, _("Review view removal…")) &&
@@ -458,6 +453,7 @@ void DesignerUi::refresh_project_fields() {
   replace_text(app_version_.input, project.version);
   replace_text(app_summary_.input, project.summary);
   replace_text(view_title_.input, current.title);
+  replace_text(current_view_id_.input, current.id);
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::set_initial_view)],
       current.role == ViewRole::page && current.id != project.initial_route);
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::add_parameter)],
@@ -485,15 +481,21 @@ NodeId DesignerUi::next_node_id() const {
   return project_ ? project_->next_id : history_.document().next_id;
 }
 
-bool DesignerUi::commit_project(ApplicationDesign next) {
+void DesignerUi::push_project_revision(std::vector<ProjectRevision>& history, std::optional<ViewRename> rename) {
+  if (history.size() == project_history_limit) history.erase(history.begin());
+  history.push_back({project_->design, std::move(rename)});
+}
+
+bool DesignerUi::commit_project(ApplicationDesign next, std::optional<ViewRename> rename) {
   const auto candidate = encode_application(next);
   if (!candidate) {
     show_draft_problem(_("This change would invalidate an application view, reference, or shortcut."));
     return false;
   }
   if (candidate == encode_application(project_->design)) return false;
-  auto current = project_->design.views[project_->current_view].id;
-  push_project(project_->undo, project_->design);
+  const auto current = rename ? rename->to : project_->design.views[project_->current_view].id;
+  if (rename) std::swap(rename->from, rename->to);
+  push_project_revision(project_->undo, std::move(rename));
   project_->redo.clear();
   project_->design = std::move(next);
   agent_changed_ = true;
@@ -568,9 +570,14 @@ bool DesignerUi::restore_project(bool undo) {
   auto& source = undo ? project_->undo : project_->redo;
   auto& destination = undo ? project_->redo : project_->undo;
   if (source.empty()) return false;
-  const auto id = project_->design.views[project_->current_view].id;
-  push_project(destination, project_->design);
-  project_->design = std::move(source.back());
+  auto id = project_->design.views[project_->current_view].id;
+  auto revision = std::move(source.back());
+  if (auto& rename = revision.rename) {
+    if (id == rename->from) id = rename->to;
+    std::swap(rename->from, rename->to);
+  }
+  push_project_revision(destination, std::move(revision.rename));
+  project_->design = std::move(revision.design);
   agent_changed_ = true;
   source.pop_back();
   restore_project_view(id);
@@ -599,14 +606,28 @@ void DesignerUi::edit_project(Command command) {
   clear_field_errors(Sheet::application);
   auto next = project_->design;
   auto& view = next.views[project_->current_view];
+  std::optional<ViewRename> rename;
   switch (command) {
-    case Command::apply_application:
+    case Command::apply_application: {
+      const auto id = field_text(current_view_id_.input);
+      if (id != view.id) {
+        if (!valid_project_id(id) || std::ranges::contains(next.views, id, &ApplicationView::id)) {
+          (void)field_error(current_view_id_, _("Use a unique view ID with lowercase letters, digits, or underscores."));
+          return;
+        }
+        rename = ViewRename{view.id, std::string(id)};
+        if (!rename_application_view(next, rename->from, rename->to)) {
+          (void)field_error(current_view_id_, _("This view ID conflicts with an application reference or shortcut."));
+          return;
+        }
+      }
       next.id = field_text(app_id_.input);
       next.name = field_text(app_name_.input);
       next.version = field_text(app_version_.input);
       next.summary = field_text(app_summary_.input);
-      view.title = field_text(view_title_.input);
+      next.views[project_->current_view].title = field_text(view_title_.input);
       break;
+    }
     case Command::set_initial_view:
       if (view.role != ViewRole::page) return;
       next.initial_route = view.id;
@@ -670,7 +691,7 @@ void DesignerUi::edit_project(Command command) {
     default: return;
   }
 
-  if (!commit_project(std::move(next))) return;
+  if (!commit_project(std::move(next), std::move(rename))) return;
   (void)refresh_project_picker();
   refresh_project_fields();
   status(refresh() ? _("Application updated.") : _("Could not update the design view."));

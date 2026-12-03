@@ -266,6 +266,54 @@ bool test_lua(const std::filesystem::path& manifest_path) {
 }
 #endif
 
+bool test_view_rename(const ApplicationDesign& original) {
+  auto project = original;
+  auto& settings = project.views[1].document;
+  settings.nodes.push_back({13, Kind::navigation_drawer, "Destinations", {}, {}, false});
+  settings.nodes.back().selection = {{{1, "Workspace", "home", "workspace"}, {2, "Settings", "settings", "settings"}}, 1};
+  settings.nodes.push_back({14, Kind::split_button, "Jump to view", {}, "dialog.details", false});
+  settings.nodes.back().secondary_action = "route.workspace";
+  settings.nodes.push_back({15, Kind::rich_text, "Help", {}, {}, false});
+  settings.nodes.back().spans = {{"open", "Open Workspace", {}, "route.workspace"}};
+  settings.nodes.push_back({16, Kind::button, "Custom command", {}, "host.route.workspace", false});
+  settings.next_id = 17;
+  project.shortcuts.push_back({"window", "route.workspace", "Ctrl+W"});
+  project.shortcuts.push_back({"window", "route.alias", "Ctrl+L"});
+  const auto baseline = encode_application(project);
+  const auto expanded = expand_view(project, project.views.front());
+  if (!baseline || !expanded || rename_application_view(project, "workspace", "settings") ||
+      rename_application_view(project, "workspace", "alias") || rename_application_view(project, "missing", "new_page") ||
+      rename_application_view(project, "workspace", "bad ID") || encode_application(project) != baseline) return false;
+
+  if (!rename_application_view(project, "workspace", "start") ||
+      !rename_application_view(project, "details", "about_details") ||
+      !rename_application_view(project, "heading", "section_header")) return false;
+  const auto& nodes = project.views[1].document.nodes;
+  const auto updated = expand_view(project, project.views.front());
+  if (!updated || project.initial_route != "start" || project.views.front().id != "start" ||
+      nodes[1].action != "route.start" || nodes[2].selection.options[0].route != "start" ||
+      nodes[2].selection.options[1].route != "settings" || nodes[3].action != "dialog.about_details" ||
+      nodes[3].secondary_action != "route.start" || nodes[4].spans[0].action != "route.start" ||
+      nodes[5].action != "host.route.workspace" || project.shortcuts[1].command != "dialog.about_details" ||
+      project.shortcuts[2].command != "dialog.close" || project.shortcuts[3].command != "route.start") return false;
+  for (std::size_t index = 0; index < original.views.front().instances.size(); ++index) {
+    const auto& before = original.views.front().instances[index];
+    const auto& after = project.views.front().instances[index];
+    if (after.partial != "section_header" || after.id != before.id || after.overrides != before.overrides) return false;
+  }
+  const auto before_label = std::ranges::find(expanded->nodes, "Document heading", &Node::label);
+  const auto after_label = std::ranges::find(updated->nodes, "Document heading", &Node::label);
+  if (before_label == expanded->nodes.end() || after_label == updated->nodes.end() || before_label->id != after_label->id)
+    return false;
+  const auto contents = encode_application(project);
+  const auto reopened = contents ? decode_application(*contents) : std::nullopt;
+  const auto bundle = reopened ? generate_application(*reopened) : std::nullopt;
+  return bundle && bundle->contains("view_start.ui.lua") && !bundle->contains("view_workspace.ui.lua") &&
+      bundle->contains("view_about_details.ui.lua") && bundle->at("application.hpp").contains("create_start") &&
+      bundle->at("application.hpp").contains("route.start") && bundle->at("application.lua").contains("initial_route = \"start\"") &&
+      bundle->at("view_settings.ui.lua").contains("route.start") && bundle->at("host.lua").contains("dialog.about_details");
+}
+
 bool test_model(const char* path) {
   std::ifstream input(path);
   const std::string bytes((std::istreambuf_iterator<char>(input)), {});
@@ -274,7 +322,7 @@ bool test_model(const char* path) {
   const auto roundtrip = encode_application(*project);
   const auto reopened = roundtrip ? decode_application(*roundtrip) : std::nullopt;
   const auto bundle = generate_application(*project);
-  if (!reopened || !bundle || bundle != generate_application(*reopened)) return false;
+  if (!reopened || !bundle || bundle != generate_application(*reopened) || !test_view_rename(*project)) return false;
   const auto main = expand_view(*project, project->views.front());
   if (!main || std::ranges::find(main->nodes, "Main heading", &Node::label) == main->nodes.end() ||
       std::ranges::find(main->nodes, "Document heading", &Node::label) == main->nodes.end()) return false;

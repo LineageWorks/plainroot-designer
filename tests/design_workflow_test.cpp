@@ -2373,13 +2373,41 @@ int main(int argc, char** argv) {
     return 1;
   }
   const auto* title = fixture::named(root, "Current view title", PLAINROOT_UI_WIDGET_TEXT_FIELD);
+  auto* route_id = const_cast<plainroot_ui_widget*>(fixture::named(root, "Current view ID", PLAINROOT_UI_WIDGET_TEXT_FIELD));
+  const auto check_route = [&](std::string_view expected) {
+    const char* text = nullptr;
+    std::uint32_t length = 0;
+    return plainroot_ui_text_field_get_text_v1(route_id, &text, &length) == PLAINROOT_UI_RESULT_OK &&
+        std::string_view(text, length) == expected && fixture::named(root, "Workspace settings");
+  };
+  if (plainroot_ui_widget_set_text_v1(route_id, "workspace", 9) != PLAINROOT_UI_RESULT_OK ||
+      !act("Apply application settings") ||
+      !fixture::named(root, "Use a unique view ID with lowercase letters, digits, or underscores.") ||
+      read_design_file(project_path) != source ||
+      plainroot_ui_widget_set_text_v1(route_id, "preferences", 11) != PLAINROOT_UI_RESULT_OK) {
+    std::cerr << "Rejecting a duplicate route ID must preserve the selected view and saved project\n";
+    return 1;
+  }
   if (!title || plainroot_ui_widget_set_text_v1(const_cast<plainroot_ui_widget*>(title), "Preferences", 11) !=
-          PLAINROOT_UI_RESULT_OK || !act("Apply application settings") ||
-      !act("Use current page at startup") || !act("Close side sheet") || !save()) return 1;
+          PLAINROOT_UI_RESULT_OK || !act("Apply application settings") || !check_route("preferences")) {
+    std::cerr << "A valid route rename must keep the current page open\n";
+    return 1;
+  }
+  // After undoing the only edit, Redo is the first available menu item.
+  if (!undo() || !check_route("settings") ||
+      !menu_command("Edit", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_ENTER}) || !check_route("preferences")) {
+    std::cerr << "Undo and Redo must restore the route ID without changing the selected page\n";
+    return 1;
+  }
+  if (!act("Use current page at startup") || !act("Close side sheet") || !save()) {
+    std::cerr << "A renamed route must still be selectable as the startup page\n";
+    return 1;
+  }
   const auto project_contents = read_design_file(project_path);
   const auto project = project_contents ? decode_application(*project_contents) : std::nullopt;
-  if (!project || project->initial_route != "settings" || project->views[1].title != "Preferences") {
-    std::cerr << "The Designer must save page settings and the initial route\n";
+  if (!project || project->initial_route != "preferences" || project->views[1].id != "preferences" ||
+      project->views[1].title != "Preferences" || project->views.front().document.nodes[1].action != "route.preferences") {
+    std::cerr << "The Designer must save the renamed route, title, and navigation action together\n";
     return 1;
   }
   ui.open(project_path);
