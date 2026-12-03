@@ -271,6 +271,26 @@ staged Wayland check verified keyboard and pointer tooltips and Escape
 dismissal in English and German at phone size, Russian and Arabic at tablet
 size, and Hebrew at laptop size.
 
+### Live theme changes
+
+Installed Designer `337b7ad` used UI 0.37.2, Toolkit 0.24.0, Render 0.16.4,
+and Settingsd 0.1.0. In a private Wayland and D-Bus session, the settings
+client switched from light to dark, applied a high-contrast snapshot with a
+20-unit base font, and restored the original light theme. Designer emitted
+each updated theme. The Settings form's Appearance label grew from 16.3 to
+23.3 logical units at 390×844 in German and from 18.6 to 23.3 at 768×1024
+in Russian and Arabic and at 1366×768 in English and Hebrew.
+
+To replay the edit, open a writable copy of the Settings fixture with the
+private settings daemon enabled. Select **Appearance** in Blueprint and open
+**Inspect selection**. Leave an edit in **Widget label** while the session's
+color scheme and active theme change. The probe checked that focus stayed in
+the field, the draft text survived, and Preview continued to show the last
+applied value. After restoring light, **Apply properties** updated Preview and
+**Save** wrote the same design in all five locales. C++ export reopened each
+saved design and included the edited label.
+[Settings fixture](../tests/settings.json)
+
 ### First-time participant trial
 
 **Deferred.** Designer needs more development before a first-use study, and
@@ -578,6 +598,14 @@ finished with matching installed C++ and Lua fixtures and keyboard
 authoring at the three reference sizes. A separate build omitted the
 Markdown viewer and passed the preview and unsupported-export diagnostics.
 [Component catalog and reproduction steps](component-catalog.md)
+
+A clean build of Designer `337b7ad` against the staged SDK used UI 0.37.2,
+Toolkit 0.24.0, Toolkit Lua 0.10.0, and Markdown viewer 0.2.0. All 43 Meson
+tests passed with `-Dlua_export_tests=enabled -Dcxx_view_import=enabled`,
+using Tree-sitter 0.26.3 and the C++ grammar 0.23.4. The suite loaded the
+generated Lua form and application, exercised the C++ and Lua document slot
+lifecycles, and tested both static importers. The freshly installed binary
+also verified that IDE `ac92be6` had current generated shell files.
 
 ## 1. Ship one editable native form
 
