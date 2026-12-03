@@ -588,9 +588,10 @@ each real presentation. All six launches still used the edited frame's
 timestamp.
 
 Put the staged `plainroot-designer` on `PATH` and the staged SDK on
-`PKG_CONFIG_PATH` and `LD_LIBRARY_PATH`. Build the probe from this repository,
-then run once per display profile from the Desktop workspace. The runner
-checks the actual size and scale and collects five fresh processes after one
+`PKG_CONFIG_PATH` and `LD_LIBRARY_PATH`. For an SDK staged with `DESTDIR`,
+set `PKG_CONFIG_SYSROOT_DIR` to that staging root. Build the probe from this
+repository, then run once per display profile from the Desktop workspace. The
+runner checks the actual size and scale and collects five fresh processes after one
 warm-up. It prints the hardware model and reports medians and ranges for edit
 latency in milliseconds and peak RSS in MiB. It stores any recovery drafts
 from the benchmark edit in a temporary state directory.
@@ -600,7 +601,8 @@ designer=$(command -v plainroot-designer)
 design="$PWD/tests/settings.json"
 runner="$PWD/tests/startup-profile/run_edits.py"
 probe="$(mktemp -d)/edit_preview.so"
-c++ -std=c++23 -shared -fPIC $(pkg-config --cflags plainroot-toolkit) \
+c++ -std=c++23 -shared -fPIC \
+    $(pkg-config --cflags plainroot-toolkit plainroot-gfx-vulkan plainroot-render) \
     tests/startup-profile/edit_preview.cpp -o "$probe" -ldl
 ```
 
@@ -619,13 +621,15 @@ session on its physical output at scale 1. Configure its compositor to allow
 `org.plainroot.designer` to open as a floating window at the requested size.
 The probe passes the requested size to Toolkit when creating the window. The
 runner still verifies the size and scale reported by the compositor.
+Set `compositor` to the name and version of the running compositor and
+the physical output name and mode before running the loop.
 
 ```sh
 (
     for size in '390 844' '768 1024' '1366 768'; do
         read -r width height <<< "$size"
         python3 "$runner" "$designer" "$probe" "$design" \
-            --size "$width" "$height" --display || exit
+            --size "$width" "$height" --display --compositor "$compositor" || exit
     done
 )
 ```
@@ -633,16 +637,23 @@ runner still verifies the size and scale reported by the compositor.
 Display mode compares the presentation timestamp with the edit start on the
 same clock. It accepts `CLOCK_MONOTONIC` and `CLOCK_MONOTONIC_RAW` and checks
 that the reported time falls between the edit and receipt of the feedback.
-The runner stops if feedback is unavailable, discarded, or missing. Keep the
-resulting log with the SDK versions and compositor version when recording the
-baseline.
+The runner stops if feedback is unavailable, discarded, or missing. For valid
+feedback, `edit_presentation_mode` records the compositor's refresh period in
+nanoseconds (zero when unavailable) and its presentation flags in hexadecimal.
+`edit_feedback_received` records the time from Apply to receiving the feedback
+in milliseconds. The display latency comes from the compositor's timestamp.
+Keep the resulting log with the baseline. It records the Designer executable,
+probe, and fixture by SHA-256 and prints the SDK package versions reported by
+`pkg-config`. Point `PKG_CONFIG_PATH` at the same staged SDK as the runtime.
 [Edit runner](../tests/startup-profile/run_edits.py)
 
-The direct launch passed at all three reference sizes on a virtual Weston
-15.0.1 output using the raw monotonic clock. Labwc 0.20.3 verified the
-monotonic clock path and a clipped **Apply properties** button at 390×640.
-The probe focused and scrolled to the button before timing the edit. A
-separate injection of a future presentation timestamp stopped the sample.
+The direct launch validated feedback records at all three reference sizes on
+a headless Weston 15.0.1 output using the raw monotonic clock. Both the
+reported presentation and arrival of feedback took about 3.33 seconds there.
+Headless Labwc 0.20.3 reported a 14.64 ms median at 390×640 using the monotonic
+clock, with feedback arriving around 17 ms after Apply. The probe focused and
+scrolled to the clipped **Apply properties** button before timing that edit.
+A separate injection of a future presentation timestamp stopped the sample.
 
 ## Component catalog acceptance
 

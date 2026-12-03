@@ -1,9 +1,11 @@
 """Measure the Settings form edit in an existing Wayland session."""
 
 import argparse
+from hashlib import sha256
 import math
 import os
 from pathlib import Path
+from shutil import which
 from statistics import median
 import subprocess
 from tempfile import TemporaryDirectory
@@ -44,6 +46,21 @@ def launch(command, environment, expected_size, measure_display):
     return values
 
 
+def describe_run(args):
+    for name in ("sys_vendor", "product_name"):
+        path = Path("/sys/class/dmi/id") / name
+        if path.is_file():
+            print(name, path.read_text().strip())
+    if args.compositor:
+        print("compositor", args.compositor)
+    for name, path in (("designer", args.designer), ("probe", args.probe), ("fixture", args.design)):
+        print("artifact_sha256", name, sha256(path.read_bytes()).hexdigest())
+    if pkg_config := which("pkg-config"):
+        for package in ("plainroot-toolkit", "plainroot-ui", "plainroot-render", "plainroot-gfx-vulkan"):
+            version = subprocess.run([pkg_config, "--modversion", package], capture_output=True, text=True, check=False)
+            print("sdk_pkg_config", package, version.stdout.strip() if version.returncode == 0 else "unavailable")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("designer", type=Path, help="staged Designer executable")
@@ -51,6 +68,7 @@ def main():
     parser.add_argument("design", type=Path, help="Settings JSON fixture")
     parser.add_argument("--size", nargs=2, type=int, metavar=("WIDTH", "HEIGHT"), required=True)
     parser.add_argument("--display", action="store_true", help="require compositor feedback for every sample")
+    parser.add_argument("--compositor", help="compositor name, version, and output description for the result log")
     args = parser.parse_args()
     command = [str(args.designer.resolve()), str(args.design.resolve())]
     width, height = args.size
@@ -68,10 +86,10 @@ def main():
     if args.display:
         environment["PLAINROOT_DESIGNER_MEASURE_DISPLAY"] = "1"
 
-    for name in ("sys_vendor", "product_name"):
-        path = Path("/sys/class/dmi/id") / name
-        if path.is_file():
-            print(name, path.read_text().strip(), flush=True)
+    try:
+        describe_run(args)
+    except OSError as error:
+        parser.exit(1, f"Could not read benchmark inputs: {error}\n")
 
     samples = []
     with TemporaryDirectory(prefix="plainroot-designer-edit-") as state:

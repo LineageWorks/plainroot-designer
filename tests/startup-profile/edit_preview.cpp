@@ -171,7 +171,9 @@ void report_display(const Presentation& presentation) {
     if (feedback.nanoseconds < nanoseconds_per_second && seconds <= static_cast<std::uint64_t>(max_seconds)) {
       const auto timestamp = static_cast<std::int64_t>(seconds) * nanoseconds_per_second + feedback.nanoseconds;
       if (timestamp > apply && timestamp <= presentation.received_ns) {
+        std::printf("edit_presentation_mode %u 0x%x\n", feedback.refresh_nanoseconds, feedback.flags);
         std::printf("edit_display %.3f\n", (timestamp - apply) / 1000000.0);
+        std::printf("edit_feedback_received %.3f\n", (presentation.received_ns - apply) / 1000000.0);
         return;
       }
     }
