@@ -3332,6 +3332,10 @@ msgstr ""
 msgid "Export Blueprint as PNG…"
 msgstr ""
 
+#: src/designer_layout.cpp:216
+msgid "Export PNG…"
+msgstr ""
+
 #: src/designer_ui.cpp:165
 msgid "Blueprint canvas"
 msgstr ""

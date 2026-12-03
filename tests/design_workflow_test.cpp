@@ -125,6 +125,17 @@ bool check_responsive_layout(plainroot_ui_context* context, DesignerUi& ui, cons
     if (!fixture::named(root, "Preview viewport") &&
         !activate("Widgets", PLAINROOT_UI_WIDGET_BUTTON)) return false;
     if (!activate("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION)) return false;
+    const auto* toolbar = fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR);
+    const auto* export_png = fixture::named(toolbar, "Export PNG…", PLAINROOT_UI_WIDGET_BUTTON);
+    const auto toolbar_bounds = widget_bounds(toolbar);
+    const auto export_bounds = widget_bounds(export_png);
+    if (!export_png || export_bounds.width <= 0 || export_bounds.height <= 0 ||
+        export_bounds.x < toolbar_bounds.x || export_bounds.y < toolbar_bounds.y ||
+        export_bounds.x + export_bounds.width > toolbar_bounds.x + toolbar_bounds.width ||
+        export_bounds.y + export_bounds.height > toolbar_bounds.y + toolbar_bounds.height) {
+      std::cerr << "Export PNG must fit in the Blueprint toolbar at " << width << 'x' << height << '\n';
+      return false;
+    }
     const auto* outline = fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_TREE);
     const auto select = [&](std::string_view name) {
       return fixture::activate(outline, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_SELECT,
@@ -147,6 +158,7 @@ bool check_responsive_layout(plainroot_ui_context* context, DesignerUi& ui, cons
         fixture::named(root, reveal) || !select("Inner wide") || !fixture::named(root, reveal) ||
         !fixture::named(root, "Narrow branch below 844") ||
         !activate("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+        fixture::named(toolbar, "Export PNG…", PLAINROOT_UI_WIDGET_BUTTON) ||
         !activate(reveal, PLAINROOT_UI_WIDGET_BUTTON)) return false;
     plainroot_ui_accessibility_info_v1 info{};
     info.struct_size = sizeof(info);

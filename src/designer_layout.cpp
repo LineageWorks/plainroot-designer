@@ -213,11 +213,17 @@ bool DesignerUi::build_workspace_toolbar(plainroot_ui_widget* parent) {
   const std::string_view preview = _("Preview");
   const std::string_view blueprint = _("Blueprint");
   const std::string_view code = _("Code");
+  const std::string_view export_png = _("Export PNG…");
+  blueprint_export_ = plainroot_ui_button_create_v1(context_, export_png.data(), text_length(export_png),
+      0, activated, &actions_[static_cast<std::size_t>(Command::export_blueprint)]);
   return add_child(parent, toolbar) && add_child(toolbar, start_toggle_) &&
       plainroot_ui_widget_set_tooltip_v1(start_toggle_, widgets.data(), text_length(widgets)) ==
           PLAINROOT_UI_RESULT_OK &&
       build_viewport_controls(toolbar) && build_source_controls(toolbar) &&
       add_child(toolbar, icon_button(Command::show_problems, PLAINROOT_UI_ICON_INFO, _("Problems"))) &&
+      add_child(toolbar, blueprint_export_) &&
+      plainroot_ui_button_set_style_v1(blueprint_export_, PLAINROOT_UI_BUTTON_STYLE_OUTLINED) ==
+          PLAINROOT_UI_RESULT_OK &&
       add_child(toolbar, view_modes_) &&
       name_widget(view_modes_, _("Workspace view")) &&
       add_child(view_modes_, plainroot_ui_button_group_option_create_v2(
@@ -301,6 +307,7 @@ void DesignerUi::update_workspace_views() {
   (void)plainroot_ui_widget_set_visible_v1(preview_pane_, show_preview);
   (void)plainroot_ui_widget_set_visible_v1(code_pane_, code && workspace_visible());
   (void)plainroot_ui_widget_set_visible_v1(viewport_tools_, show_preview);
+  (void)plainroot_ui_widget_set_visible_v1(blueprint_export_, blueprint_visible());
   (void)plainroot_ui_widget_set_visible_v1(source_tools_, code && workspace_visible());
   (void)plainroot_ui_widget_set_visible_v1(split_preview_toggle_, split_available);
   if (show_preview && sheet_ != Sheet::closed && sheet_ != Sheet::problems)

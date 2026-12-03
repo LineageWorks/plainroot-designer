@@ -3362,6 +3362,10 @@ msgstr "В точке переключения"
 msgid "Export Blueprint as PNG…"
 msgstr "Экспортировать схему в PNG…"
 
+#: src/designer_layout.cpp:216
+msgid "Export PNG…"
+msgstr "Экспорт в PNG…"
+
 #: src/designer_ui.cpp:165
 msgid "Blueprint canvas"
 msgstr "Холст схемы"

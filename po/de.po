@@ -3367,6 +3367,10 @@ msgstr "Am Umbruchpunkt"
 msgid "Export Blueprint as PNG…"
 msgstr "Blueprint als PNG exportieren…"
 
+#: src/designer_layout.cpp:216
+msgid "Export PNG…"
+msgstr "PNG exportieren…"
+
 #: src/designer_ui.cpp:165
 msgid "Blueprint canvas"
 msgstr "Blueprint-Zeichenfläche"

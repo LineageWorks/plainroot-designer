@@ -145,7 +145,9 @@ while keeping the current viewport height. If the selected widget is in an
 inactive branch, **Reveal hidden widget in outline** focuses its Blueprint row
 so you can inspect or edit it.
 
-In Preview or Blueprint, choose **File → Export Blueprint as PNG…** to save the active view as an image.
+In Blueprint, choose **Export PNG…** in the workspace toolbar to save the
+active view as an image. In Preview or Blueprint, you can also choose
+**File → Export Blueprint as PNG…**.
 The PNG uses the current viewport dimensions at one image pixel per layout
 pixel. It includes the schematic, widget dimensions, and spacing measurements.
 The Designer panels, selection highlight, and editor zoom are excluded.

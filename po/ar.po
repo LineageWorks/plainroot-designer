@@ -3348,6 +3348,10 @@ msgstr "عند نقطة التحوّل"
 msgid "Export Blueprint as PNG…"
 msgstr "تصدير المخطط كصورة PNG…"
 
+#: src/designer_layout.cpp:216
+msgid "Export PNG…"
+msgstr "تصدير بصيغة PNG…"
+
 #: src/designer_ui.cpp:165
 msgid "Blueprint canvas"
 msgstr "لوحة المخطط"

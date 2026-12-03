@@ -477,6 +477,7 @@ class DesignerUi {
   plainroot_ui_widget* empty_state_ = nullptr;
   plainroot_ui_widget* workspace_column_ = nullptr;
   plainroot_ui_widget* viewport_tools_ = nullptr;
+  plainroot_ui_widget* blueprint_export_ = nullptr;
   plainroot_ui_widget* source_tools_ = nullptr;
   plainroot_ui_widget* split_preview_toggle_ = nullptr;
   plainroot_ui_widget* view_modes_ = nullptr;

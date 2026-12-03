@@ -3350,6 +3350,10 @@ msgstr "בנקודת המעבר"
 msgid "Export Blueprint as PNG…"
 msgstr "ייצוא התרשים כתמונת PNG…"
 
+#: src/designer_layout.cpp:216
+msgid "Export PNG…"
+msgstr "ייצוא ל־PNG…"
+
 #: src/designer_ui.cpp:165
 msgid "Blueprint canvas"
 msgstr "משטח התרשים"
