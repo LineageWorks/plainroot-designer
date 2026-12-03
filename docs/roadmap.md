@@ -505,11 +505,21 @@ Values are medians with ranges in parentheses. Measure display latency and
 set regression targets for these endpoints on the minimum-spec laptop.
 [Edit probe](../tests/startup-profile/edit_preview.cpp)
 
+The probe can also wait for the compositor presentation timestamp of the
+edited frame. On the development desktop, a private headless Labwc 0.20.3
+session at 1200×720 and scale 1 returned feedback in five measured launches
+after one warm-up. The median was 18.07 ms, with a 17.90–18.37 ms range. This
+run verifies the probe on a virtual output. The Dell Vostro 5590 still needs
+a run on its display before setting the reference budgets.
+
 Put the staged `plainroot-designer` on `PATH` and the staged SDK on
 `PKG_CONFIG_PATH` and `LD_LIBRARY_PATH`. Build the probe from this repository,
 then run once per display profile from the Desktop workspace. Discard sample
 0, the warm-up. `edit_frame` reports both durations in milliseconds and peak
-RSS in KiB.
+RSS in KiB. To collect `edit_display` in milliseconds, add
+`PLAINROOT_DESIGNER_MEASURE_DISPLAY=1` to the consumer's `env` invocation in a
+session that presents the window and advertises Wayland presentation feedback.
+Use numeric `edit_display` values to calculate the baseline.
 
 ```sh
 designer=$(command -v plainroot-designer)
