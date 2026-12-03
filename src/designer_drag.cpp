@@ -32,9 +32,7 @@ NodeId node_for(const std::vector<DesignWidget>& items, const plainroot_ui_widge
 void DesignerUi::select_node(NodeId id) {
   if (id == selection_) return;
   selection_ = id;
-  updating_outline_ = true;
-  (void)plainroot_ui_list_box_set_value_v1(outline_, id);
-  updating_outline_ = false;
+  update_outline_selection();
   refresh_inspector();
   follow_import_selection(id);
 }
@@ -67,11 +65,7 @@ std::optional<DesignerUi::Drop> DesignerUi::drop_at(float x, float y) const {
   if (action_selection_ && preview_visible() && contains(component_actions_, x, y)) return std::nullopt;
   const std::vector<DesignWidget>* items = nullptr;
   plainroot_ui_widget* region = nullptr;
-  std::int32_t view = 0;
-  std::uint32_t has_view = 0;
-  (void)plainroot_ui_button_group_get_value_v1(view_modes_, &view, &has_view);
-  const bool in_outline = has_view && view == static_cast<int>(WorkspaceView::blueprint) &&
-      contains(outline_scroll_, x, y);
+  const bool in_outline = blueprint_visible() && contains(outline_scroll_, x, y);
   if (in_outline) {
     items = &outline_items_;
     region = outline_scroll_;
@@ -84,6 +78,12 @@ std::optional<DesignerUi::Drop> DesignerUi::drop_at(float x, float y) const {
   const auto& document = history_.document();
   for (const auto& item : *items | std::views::reverse) {
     if (!contains(item.widget, x, y)) continue;
+    if (in_outline) {
+      plainroot_ui_accessibility_info_v1 info{};
+      info.struct_size = sizeof(info);
+      if (plainroot_ui_widget_accessibility_v1(item.widget, &info) != PLAINROOT_UI_RESULT_OK ||
+          !(info.state & PLAINROOT_UI_WIDGET_STATE_SHOWING)) continue;
+    }
     const auto* node = find_node(document, item.id);
     if (!node) continue;
     const auto rectangle = bounds(item.widget);
@@ -199,6 +199,7 @@ plainroot_ui_result_v1 DesignerUi::drag_input(void* data, plainroot_ui_widget* w
       const bool moving = drag.moving;
       const auto target = moving ? self.drop_at(event->x, event->y) : std::nullopt;
       self.cancel_drag();
+      if (id && !preview_id) (void)plainroot_ui_tree_focus_node_v1(self.outline_, id);
       if (target) {
         if (id) self.move_node(id, target->position);
         else self.add_widget(command, target->position);
@@ -228,14 +229,6 @@ plainroot_ui_result_v1 DesignerUi::drag_input(void* data, plainroot_ui_widget* w
         uint32_t tab = 0;
         if (plainroot_ui_split_pane_get_ratio_v1(widget, &ratio) == PLAINROOT_UI_RESULT_OK ||
             plainroot_ui_tabs_get_active_v1(widget, &tab) == PLAINROOT_UI_RESULT_OK) break;
-      }
-      if (event->key == PLAINROOT_UI_KEY_ENTER) {
-        const auto row = node_for(self.outline_items_, widget);
-        if (row) {
-          self.select_node(row);
-          self.inspect_outline();
-          break;
-        }
       }
       return PLAINROOT_UI_RESULT_OK;
     default:

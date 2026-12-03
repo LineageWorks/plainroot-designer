@@ -114,6 +114,7 @@ bool DesignerUi::import_source(const std::string& project, const std::string& re
   saved_bytes_.clear();
   path_.clear();
   action_selection_ = 0;
+  outline_collapsed_.clear();
   const auto& nodes = imported->report.nodes;
   auto first = std::ranges::find(nodes, Recovery::opaque, &ImportedNode::recovery);
   if (first == nodes.end()) first = std::ranges::find(nodes, Recovery::partial, &ImportedNode::recovery);

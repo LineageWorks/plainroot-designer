@@ -96,8 +96,15 @@ designs and application projects, including undo and reusable view placement.
 The document test covers reference remapping and rejection of an invalid wrap.
 [Workflow test](../tests/design_workflow_test.cpp) · [Document test](../tests/document_test.cpp)
 
-Expandable hierarchy, breadcrumbs, palette descriptions, and a visible
-responsive branch indicator remain part of the editing work.
+The Blueprint outline uses the shared Tree widget. Expand or collapse a
+container to narrow the outline, and use the breadcrumb above it to read
+the selected widget's path. The workflow test covers keyboard expansion,
+selection, focus return from Inspect, and dropping from the palette into the
+outline. The shared UI layout test checks row selection and captured pointer
+gestures after scrolling in both text directions.
+[Workflow test](../tests/design_workflow_test.cpp) · [UI layout test](https://github.com/LineageWorks/plainroot-ui/blob/main/tests/layout_containers_test.cpp)
+
+Palette descriptions and a visible responsive branch indicator remain open.
 
 ### First-time participant trial
 

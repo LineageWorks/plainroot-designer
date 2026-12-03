@@ -95,8 +95,9 @@ Selecting a body widget in the outline opens it temporarily in Preview.
 Use **Preview**, **Blueprint**, and **Code** at the end of the workspace
 toolbar. Preview shows the rendered layout. Blueprint outlines the widgets
 and shows the selected widget's width and height in logical units. Its
-hierarchy lets you select, inspect, reorder, and remove widgets. Code shows
-the selectable C++ and Lua output.
+hierarchy lets you expand and collapse containers, select and inspect widgets,
+and reorder or remove widgets. The path above the outline shows the selected
+widget's ancestors. Code shows the selectable C++ and Lua output.
 
 In Preview and Blueprint, the toolbar shows the layout's logical dimensions.
 Use the **Viewport size** icon to choose Phone,
@@ -126,7 +127,7 @@ both exporters support.
 
 ## Build and run
 
-Configure with `plainroot-toolkit` 0.22.21, `plainroot-ui` 0.34.31, and
+Configure with `plainroot-toolkit` 0.22.21, `plainroot-ui` 0.37.1, and
 `plainroot-image` 0.5.0 or later. The build also requires `plainroot-core`,
 `plainroot-i18n`, and `nlohmann_json` through `pkg-config`. The optional
 `plainroot-ui-mdviewer` package enables the native Markdown preview. The tests

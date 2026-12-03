@@ -10,9 +10,11 @@
 
 #include <plainroot/toolkit/toolkit.h>
 #include <plainroot/render/text.h>
+#include <plainroot/ui/tree.h>
 
 #include <array>
 #include <memory>
+#include <set>
 #include <span>
 #include <string>
 #include <vector>
@@ -219,11 +221,13 @@ class DesignerUi {
   bool widgets_visible() const;
   bool workspace_visible() const;
   bool preview_visible() const;
+  bool blueprint_visible() const;
   bool switch_to_preview();
   void open_palette();
   void set_widgets_visible(bool visible);
   void inspect_outline();
   void focus_inspected_row();
+  void update_outline_selection();
   void show_sheet(Sheet page);
   void dismiss_sheet(bool restore_focus = true);
   void update_component_actions();
@@ -258,7 +262,7 @@ class DesignerUi {
   static void open_menu(void* data, plainroot_ui_widget* widget);
   static plainroot_ui_result_v1 menu_input(void* data, plainroot_ui_widget* widget,
       const plainroot_ui_event_v1* event, std::uint8_t* handled);
-  static void selected(void* data, plainroot_ui_widget* widget);
+  static void outline_event(void* data, plainroot_ui_widget* tree, const plainroot_ui_tree_event_v1* event);
   static void view_selected(void* data, plainroot_ui_widget* widget);
   static void source_selected(void* data, plainroot_ui_widget* widget);
   static void panel_toggled(void* data, plainroot_ui_widget* widget);
@@ -331,6 +335,7 @@ class DesignerUi {
   std::unique_ptr<plainroot_render_text_context, decltype(&plainroot_render_text_context_destroy)>
       measurement_font_{nullptr, plainroot_render_text_context_destroy};
   plainroot_ui_widget* outline_host_ = nullptr;
+  plainroot_ui_widget* outline_path_ = nullptr;
   plainroot_ui_widget* outline_scroll_ = nullptr;
   plainroot_ui_widget* outline_ = nullptr;
   plainroot_ui_widget* sheet_surface_ = nullptr;
@@ -446,6 +451,7 @@ class DesignerUi {
   std::optional<ImportSession> imported_;
   LivePreview preview_;
   std::vector<DesignWidget> outline_items_;
+  std::set<NodeId> outline_collapsed_;
   Drag drag_;
   ViewSources sources_;
   std::vector<Node> saved_nodes_;

@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <limits>
+#include <ranges>
 #include <utility>
 
 namespace plainroot::designer {
@@ -43,6 +44,14 @@ bool DesignerUi::preview_visible() const {
   return workspace_visible() &&
       plainroot_ui_view_switcher_get_active_v1(workspace_views_, &page) == PLAINROOT_UI_RESULT_OK &&
       page == 0;
+}
+
+bool DesignerUi::blueprint_visible() const {
+  std::int32_t view = 0;
+  std::uint32_t has_view = 0;
+  return preview_visible() &&
+      plainroot_ui_button_group_get_value_v1(view_modes_, &view, &has_view) == PLAINROOT_UI_RESULT_OK &&
+      has_view && view == static_cast<int>(WorkspaceView::blueprint);
 }
 
 void DesignerUi::update_panes() {
@@ -106,10 +115,8 @@ void DesignerUi::inspect_outline() {
 }
 
 void DesignerUi::focus_inspected_row() {
-  const auto row = std::ranges::find(outline_items_, inspect_origin_, &DesignWidget::id);
-  inspect_origin_ = 0;
-  if (row != outline_items_.end() && plainroot_ui_widget_accessibility_perform_action_v1(
-          row->widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) == PLAINROOT_UI_RESULT_OK)
+  const NodeId id = std::exchange(inspect_origin_, 0);
+  if (blueprint_visible() && plainroot_ui_tree_focus_node_v1(outline_, id) == PLAINROOT_UI_RESULT_OK)
     return;
   (void)plainroot_ui_widget_accessibility_perform_action_v1(
       start_toggle_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
@@ -185,13 +192,16 @@ bool DesignerUi::refresh() {
   sync_agent_document();
   if (sheet_ == Sheet::proposal) dismiss_sheet(false);
   NodeId focused_row = 0;
-  for (const auto& item : outline_items_) {
-    plainroot_ui_accessibility_info_v1 info{};
-    info.struct_size = sizeof(info);
-    if (plainroot_ui_widget_accessibility_v1(item.widget, &info) == PLAINROOT_UI_RESULT_OK &&
-        (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED)) {
-      focused_row = item.id;
-      break;
+  plainroot_ui_accessibility_info_v1 focus{};
+  focus.struct_size = sizeof(focus);
+  if (plainroot_ui_widget_accessibility_v1(outline_, &focus) == PLAINROOT_UI_RESULT_OK &&
+      (focus.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED)) {
+    for (const auto& item : outline_items_) {
+      if (plainroot_ui_widget_accessibility_v1(item.widget, &focus) == PLAINROOT_UI_RESULT_OK &&
+          (focus.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED)) {
+        focused_row = item.id;
+        break;
+      }
     }
   }
   const auto& doc = history_.document();
@@ -205,54 +215,55 @@ bool DesignerUi::refresh() {
   const auto& rendered = expanded ? *expanded : doc;
   auto sources = generate_views(rendered);
   if (!sources) return false;
-  auto list = own_widget(plainroot_ui_list_box_create_v1(context_, 2.0F, 0.0F, selected, this));
-  if (!list) return false;
-  const std::string_view accessible_name = _("Outline");
-  (void)plainroot_ui_widget_set_accessible_name_v1(
-      list.get(), accessible_name.data(), text_length(accessible_name));
   std::vector<DesignWidget> items;
-  items.reserve(doc.nodes.size());
-  const auto append_rows = [&](auto&& self, NodeId parent, const std::string& indent) -> bool {
-    for (const auto* node : children_of(doc, parent)) {
-      const auto caption = indent + node->label;
-      auto* row = plainroot_ui_list_box_option_create_v1(context_, caption.data(),
-          text_length(caption), node->id, 0);
-      if (!add_child(list.get(), row) || !name_widget(row, node->label) ||
-          plainroot_ui_widget_set_input_callbacks_v1(
-              row, drag_input, nullptr, nullptr, this) != PLAINROOT_UI_RESULT_OK)
-        return false;
-      items.push_back({node->id, row});
-      if (is_layout(node->kind) && !self(self, node->id, indent + " ")) return false;
-    }
-    return true;
-  };
-  if (!append_rows(append_rows, 0, {})) return false;
   if (doc.nodes.empty()) {
-    if (!replace_child(outline_host_, outline_, label(context_, _("No widgets yet."))))
-      return false;
+    if (!replace_child(outline_host_, outline_, label(context_, _("No widgets yet.")))) return false;
     selection_ = 0;
   } else {
-    if (!replace_child(outline_host_, outline_, list.release())) return false;
-    if (!selected_node()) selection_ = items.front().id;
-    updating_outline_ = true;
-    (void)plainroot_ui_list_box_set_value_v1(outline_, selection_);
-    updating_outline_ = false;
+    const std::string_view name = _("Outline");
+    auto tree = own_widget(plainroot_ui_tree_create_v1(context_, name.data(), text_length(name),
+                                                       0, outline_event, this));
+    if (!tree) return false;
+    std::vector<plainroot_ui_tree_node_v1> nodes;
+    nodes.reserve(doc.nodes.size());
+    for (const auto& widget : doc.nodes) {
+      plainroot_ui_tree_node_v1 node{};
+      node.struct_size = sizeof(node);
+      node.id = widget.id;
+      node.parent_id = widget.parent;
+      node.sibling_order = nodes.size();
+      node.label_utf8 = widget.label.data();
+      node.label_length = text_length(widget.label);
+      node.enabled = node.visible = node.selectable = 1;
+      node.can_have_children = std::ranges::any_of(doc.nodes, [&](const Node& child) {
+        return child.parent == widget.id;
+      });
+      node.expanded = node.can_have_children && !outline_collapsed_.contains(widget.id);
+      node.children_state = PLAINROOT_UI_TREE_CHILDREN_LOADED;
+      nodes.push_back(node);
+    }
+    if (plainroot_ui_tree_apply_nodes_v1(tree.get(), nodes.data(), nodes.size()) != PLAINROOT_UI_RESULT_OK)
+      return false;
+    for (const auto& widget : doc.nodes) {
+      auto* item = plainroot_ui_tree_get_item_v1(tree.get(), widget.id);
+      if (plainroot_ui_widget_set_input_callbacks_v1(item, drag_input, nullptr, nullptr, this) !=
+          PLAINROOT_UI_RESULT_OK) return false;
+      items.push_back({widget.id, item});
+    }
+    if (!replace_child(outline_host_, outline_, tree.release())) return false;
+    if (!selected_node()) selection_ = std::ranges::find(doc.nodes, 0, &Node::parent)->id;
   }
   outline_items_ = std::move(items);
+  update_outline_selection();
 
   if (!preview_.update(rendered, selection_)) return false;
   (void)plainroot_ui_widget_set_visible_v1(add_first_, doc.nodes.empty());
   sources_ = std::move(*sources);
   if (!refresh_source()) return false;
   update_panes();
-  if (focused_row) {
-    const auto replacement = std::ranges::find(outline_items_, focused_row, &DesignWidget::id);
-    const auto selected = replacement == outline_items_.end()
-        ? std::ranges::find(outline_items_, selection_, &DesignWidget::id) : replacement;
-    if (selected != outline_items_.end())
-      (void)plainroot_ui_widget_accessibility_perform_action_v1(
-          selected->widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
-  }
+  if (focused_row &&
+      plainroot_ui_tree_focus_node_v1(outline_, focused_row) != PLAINROOT_UI_RESULT_OK && selection_)
+    (void)plainroot_ui_tree_focus_node_v1(outline_, selection_);
   update_title();
   refresh_inspector();
   update_menu_state();
@@ -675,18 +686,14 @@ void DesignerUi::add_widget(Command command, Insertion position) {
     status(_("Could not update the design view."));
     return;
   }
-  std::int32_t view = 0;
-  std::uint32_t has_view = 0;
-  (void)plainroot_ui_button_group_get_value_v1(view_modes_, &view, &has_view);
-  if (has_view && view == static_cast<int>(WorkspaceView::blueprint)) {
-    if (work_width_ == WorkWidth::compact) set_widgets_visible(false);
-    const auto row = std::ranges::find(outline_items_, selection_, &DesignWidget::id);
-    if (row != outline_items_.end())
-      (void)plainroot_ui_widget_accessibility_perform_action_v1(row->widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
-  } else if (switch_to_preview()) {
-    const auto item = std::ranges::find(preview_.items(), selection_, &DesignWidget::id);
-    if (item != preview_.items().end())
-      (void)plainroot_ui_widget_accessibility_perform_action_v1(item->widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  if (switch_to_preview()) {
+    if (blueprint_visible()) {
+      (void)plainroot_ui_tree_focus_node_v1(outline_, selection_);
+    } else {
+      const auto item = std::ranges::find(preview_.items(), selection_, &DesignWidget::id);
+      if (item != preview_.items().end())
+        (void)plainroot_ui_widget_accessibility_perform_action_v1(item->widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+    }
   }
   status(_("Widget added."));
 }
@@ -977,14 +984,54 @@ void DesignerUi::activated(void* data, plainroot_ui_widget*) {
   action.self->run(action.command);
 }
 
-void DesignerUi::selected(void* data, plainroot_ui_widget* widget) {
+void DesignerUi::update_outline_selection() {
+  const auto& document = history_.document();
+  std::vector<const Node*> path;
+  for (auto* node = selected_node(); node; node = find_node(document, node->parent))
+    path.push_back(node);
+  std::string breadcrumb;
+  for (const auto* node : path | std::views::reverse) {
+    if (!breadcrumb.empty()) breadcrumb += " / ";
+    breadcrumb += node->label;
+    if (node->id != selection_ && outline_collapsed_.contains(node->id))
+      (void)plainroot_ui_tree_set_expanded_v1(outline_, node->id, 1);
+  }
+  replace_text(outline_path_, breadcrumb);
+  (void)plainroot_ui_widget_set_visible_v1(outline_path_, !breadcrumb.empty());
+  updating_outline_ = true;
+  (void)plainroot_ui_tree_set_selected_v1(outline_, selection_);
+  updating_outline_ = false;
+}
+
+void DesignerUi::outline_event(void* data, plainroot_ui_widget* tree, const plainroot_ui_tree_event_v1* event) {
   auto& self = *static_cast<DesignerUi*>(data);
-  if (self.updating_outline_) return;
-  std::int32_t value = 0;
-  std::uint32_t has_value = 0;
-  if (plainroot_ui_list_box_get_value_v1(widget, &value, &has_value) != PLAINROOT_UI_RESULT_OK)
-    return;
-  self.select_node(has_value ? value : 0);
+  if (tree != self.outline_ || !self.document_open_) return;
+  const auto id = static_cast<NodeId>(event->node_id);
+  switch (event->kind) {
+    case PLAINROOT_UI_TREE_EVENT_SELECTION_CHANGED:
+      if (!self.updating_outline_ && event->state) self.select_node(id);
+      break;
+    case PLAINROOT_UI_TREE_EVENT_NODE_ACTIVATED:
+      if (event->source == PLAINROOT_UI_TREE_SOURCE_KEYBOARD ||
+          event->source == PLAINROOT_UI_TREE_SOURCE_ACCESSIBILITY) {
+        self.select_node(id);
+        self.inspect_outline();
+      }
+      break;
+    case PLAINROOT_UI_TREE_EVENT_EXPANSION_CHANGED:
+      if (event->state) {
+        self.outline_collapsed_.erase(id);
+      } else {
+        self.outline_collapsed_.insert(id);
+        const auto& document = self.history_.document();
+        for (auto* node = self.selected_node(); node; node = find_node(document, node->parent)) {
+          if (node->parent != id) continue;
+          self.select_node(id);
+          break;
+        }
+      }
+      break;
+  }
 }
 
 void DesignerUi::source_selected(void* data, plainroot_ui_widget* widget) {

@@ -145,23 +145,23 @@ int main(int argc, char** argv) {
         fixture::layout(context.get(), 1366, 768);
   };
   const auto outline_named = [root, &context](std::string_view name) {
-    if (!fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX)) {
+    if (!fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_TREE)) {
       (void)fixture::activate(root, "Blueprint", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
                               PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION);
       (void)fixture::layout(context.get(), 1366, 768);
     }
-    return fixture::named(fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX),
-                          name, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION);
+    return fixture::named(fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_TREE),
+                          name, PLAINROOT_UI_WIDGET_TREE_ITEM);
   };
   const auto outline_act = [root, &context](std::string_view name) {
-    if (!fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX)) {
+    if (!fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_TREE)) {
       if (!fixture::activate(root, "Blueprint", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
                              PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
           !fixture::layout(context.get(), 1366, 768)) return false;
     }
-    const auto* outline = fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX);
-    return fixture::activate(outline, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
-                             PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) &&
+    const auto* outline = fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_TREE);
+    return fixture::activate(outline, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_SELECT,
+                             PLAINROOT_UI_WIDGET_TREE_ITEM) &&
         fixture::layout(context.get(), 1366, 768);
   };
   const auto menu_command = [&act, &context](std::string_view name,
@@ -307,8 +307,8 @@ int main(int argc, char** argv) {
   const auto* added_row = outline_named("Label");
   plainroot_ui_accessibility_info_v1 added_info{};
   added_info.struct_size = sizeof(added_info);
-  if (!fixture::activate(fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_LIST_BOX), "Label",
-                         PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) ||
+  if (!fixture::activate(fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_TREE), "Label",
+                         PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS, PLAINROOT_UI_WIDGET_TREE_ITEM) ||
       plainroot_ui_widget_accessibility_v1(added_row, &added_info) != PLAINROOT_UI_RESULT_OK ||
       !(added_info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) || !key(PLAINROOT_UI_KEY_ENTER) ||
       !sheet("Properties") || !key(PLAINROOT_UI_KEY_ESCAPE) || sheet("Properties") ||
@@ -1847,8 +1847,20 @@ int main(int argc, char** argv) {
   const auto wrapped_bytes = read_design_file(structure_path);
   const auto wrapped = wrapped_bytes ? decode_document(*wrapped_bytes) : std::nullopt;
   if (!wrapped || wrapped->nodes.size() != 2 || wrapped->nodes[0].kind != Kind::column ||
-      wrapped->nodes[1].id != 1 || wrapped->nodes[1].parent != wrapped->nodes[0].id ||
-      !undo() || !save()) return 1;
+      wrapped->nodes[1].id != 1 || wrapped->nodes[1].parent != wrapped->nodes[0].id) return 1;
+  if (!outline_named("Original") || !fixture::named(root, "Column / Original", PLAINROOT_UI_WIDGET_LABEL))
+    return 1;
+  const auto* hierarchy = fixture::named(root, "Outline", PLAINROOT_UI_WIDGET_TREE);
+  if (!fixture::activate(hierarchy, "Column", PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS,
+                         PLAINROOT_UI_WIDGET_TREE_ITEM) ||
+      !key(PLAINROOT_UI_KEY_LEFT) || fixture::named(hierarchy, "Original", PLAINROOT_UI_WIDGET_TREE_ITEM) ||
+      !fixture::named(root, "Column", PLAINROOT_UI_WIDGET_LABEL) ||
+      !key(PLAINROOT_UI_KEY_RIGHT) || !key(PLAINROOT_UI_KEY_DOWN) || !key(PLAINROOT_UI_KEY_SPACE) ||
+      !fixture::named(root, "Column / Original", PLAINROOT_UI_WIDGET_LABEL)) {
+    std::cerr << "The outline must collapse, expand, and synchronize keyboard selection with the breadcrumb\n";
+    return 1;
+  }
+  if (!undo() || !save()) return 1;
   const auto restored_bytes = read_design_file(structure_path);
   const auto restored = restored_bytes ? decode_document(*restored_bytes) : std::nullopt;
   if (!restored || restored->nodes != structure.nodes) return 1;

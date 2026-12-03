@@ -20,6 +20,7 @@ void DesignerUi::reset_document(bool open) {
   saved_bytes_.clear();
   path_.clear();
   selection_ = 0;
+  outline_collapsed_.clear();
   sync_agent_document(true);
   status(refresh() ? (open ? _("New design") : _("Design closed."))
                    : _("Could not update the design view."));
@@ -41,6 +42,7 @@ void DesignerUi::open(std::string path) {
   path_ = std::move(path);
   document_open_ = true;
   selection_ = 0;
+  outline_collapsed_.clear();
   if (application) load_project(std::move(*application), true);
   else {
     project_.reset();

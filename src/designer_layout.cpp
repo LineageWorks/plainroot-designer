@@ -254,9 +254,12 @@ bool DesignerUi::build_blueprint_outline(plainroot_ui_widget* parent) {
     return false;
   outline_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 270, 120, 0);
   outline_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+  outline_path_ = label(context_, "", PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
   const std::string_view order_name = _("Widget order");
   auto* order = plainroot_ui_toolbar_create_v1(context_, order_name.data(), text_length(order_name), 0);
   if (!add_child(blueprint_outline_, heading(context_, _("Outline"))) ||
+      !add_child(blueprint_outline_, outline_path_) ||
+      plainroot_ui_label_set_overflow_tooltip_v1(outline_path_, 1) != PLAINROOT_UI_RESULT_OK ||
       !add_child(blueprint_outline_, outline_scroll_) || !add_child(outline_scroll_, outline_host_) ||
       !add_child(blueprint_outline_, order) ||
       !add_child(order, icon_button(Command::move_up, PLAINROOT_UI_ICON_ARROW_UP, _("Move up"))) ||
