@@ -15,6 +15,22 @@
 namespace plainroot::designer {
 namespace {
 
+constexpr std::array<std::string_view, 3> shortcut_scopes{"application", "window", "modal"};
+
+std::array<const char*, 3> shortcut_scope_labels() {
+  return {_("Application"), _("Window"), _("Modal")};
+}
+
+std::string format_shortcut(const std::string& chord) {
+  std::uint32_t key = 0, modifiers = 0;
+  std::array<char, maximum_shortcut_bytes + 1> text{};
+  std::size_t length = 0;
+  if (plainroot_toolkit_shortcut_parse_v1(chord.c_str(), &key, &modifiers) != PLAINROOT_TOOLKIT_RESULT_OK ||
+      plainroot_toolkit_shortcut_format_v1(key, modifiers, text.data(), text.size(), &length) != PLAINROOT_TOOLKIT_RESULT_OK)
+    return {};
+  return {text.data(), length};
+}
+
 constexpr std::size_t project_history_limit = 64;
 
 NodeId project_next_id(const ApplicationDesign& project) {
@@ -154,10 +170,30 @@ bool DesignerUi::build_project_settings(plainroot_ui_widget* parent) {
       action(Command::add_parameter, _("Expose property of selected widget")) &&
       action(Command::insert_partial, _("Insert partial view")) &&
       add_child(project_settings_, heading(context_, _("Shortcut defaults"))) &&
-      field(shortcut_scope_, _("Scope"), 16, true) &&
+      build_shortcut_choices() &&
       field(shortcut_command_, _("Command ID"), maximum_action_bytes, true) &&
-      field(shortcut_chord_, _("Shortcut"), 64, true) &&
+      field(shortcut_chord_, _("Shortcut"), maximum_shortcut_bytes, true) &&
+      add_child(project_settings_, label(context_, _("Clear the shortcut to remove this default."))) &&
       action(Command::assign_shortcut, _("Apply shortcut"));
+}
+
+bool DesignerUi::build_shortcut_choices() {
+  const auto field = [&](Property& property, std::string_view name) {
+    property.group = plainroot_ui_form_field_create_v1(context_, name.data(), text_length(name), nullptr, 0, 4, 0);
+    return add_child(project_settings_, property.group);
+  };
+  const std::string_view scope = _("Scope");
+  if (!field(shortcut_picker_, _("Saved shortcuts")) || !field(shortcut_scope_, scope)) return false;
+  auto dropdown = own_widget(plainroot_ui_dropdown_create_v1(context_, scope.data(), text_length(scope), 0, nullptr, nullptr));
+  const auto names = shortcut_scope_labels();
+  for (std::size_t index = 0; index < names.size(); ++index) {
+    const std::string_view name = names[index];
+    if (!add_child(dropdown.get(), plainroot_ui_list_box_option_create_v1(context_, name.data(), text_length(name),
+        static_cast<std::int32_t>(index), 0))) return false;
+  }
+  return plainroot_ui_widget_set_input_callbacks_v1(dropdown.get(), overlay_input, nullptr, nullptr, this) ==
+      PLAINROOT_UI_RESULT_OK && plainroot_ui_dropdown_set_value_v1(dropdown.get(), 0) == PLAINROOT_UI_RESULT_OK &&
+      replace_child(shortcut_scope_.group, shortcut_scope_.input, dropdown.release());
 }
 
 bool DesignerUi::build_view_removal(plainroot_ui_widget* parent) {
@@ -476,6 +512,91 @@ bool DesignerUi::refresh_destination_fields(const ApplicationDesign& application
       replace_child(tab_group_.group, tab_group_.input, picker.release());
 }
 
+bool DesignerUi::refresh_shortcut_picker(const ApplicationDesign& application) {
+  const std::string_view title = _("Saved shortcuts");
+  auto picker = own_widget(plainroot_ui_dropdown_create_v1(context_, title.data(), text_length(title), 0,
+      project_shortcut_selected, this));
+  const auto append = [&](std::string_view text, std::int32_t index) {
+    return add_child(picker.get(), plainroot_ui_list_box_option_create_v1(context_, text.data(), text_length(text), index, 0));
+  };
+  if (!append(_("New shortcut"), 0) || plainroot_ui_widget_set_input_callbacks_v1(
+      picker.get(), overlay_input, nullptr, nullptr, this) != PLAINROOT_UI_RESULT_OK) return false;
+  const auto names = shortcut_scope_labels();
+  std::int32_t scope = 0;
+  std::uint32_t selected_scope = 0;
+  (void)plainroot_ui_dropdown_get_value_v1(shortcut_scope_.input, &scope, &selected_scope);
+  std::int32_t selected = 0;
+  for (std::size_t index = 0; index < application.shortcuts.size(); ++index) {
+    const auto& shortcut = application.shortcuts[index];
+    const auto category = std::ranges::find(shortcut_scopes, shortcut.scope) - shortcut_scopes.begin();
+    const auto chord = format_shortcut(shortcut.chord);
+    const auto caption = std::string(names[category]) + "  ·  \u2066" + chord + "  ·  " +
+        shortcut.command + "\u2069";
+    if (!append(caption, static_cast<std::int32_t>(index + 1))) return false;
+    if (selected_scope && scope == category && field_text(shortcut_command_.input) == shortcut.command) {
+      selected = static_cast<std::int32_t>(index + 1);
+      replace_text(shortcut_chord_.input, chord);
+    }
+  }
+  return plainroot_ui_dropdown_set_value_v1(picker.get(), selected) == PLAINROOT_UI_RESULT_OK &&
+      replace_child(shortcut_picker_.group, shortcut_picker_.input, picker.release());
+}
+
+void DesignerUi::project_shortcut_selected(void* data, plainroot_ui_widget* widget) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  if (!self.project_ || widget != self.shortcut_picker_.input) return;
+  std::int32_t selected = 0;
+  std::uint32_t present = 0;
+  if (plainroot_ui_dropdown_get_value_v1(widget, &selected, &present) != PLAINROOT_UI_RESULT_OK || !present ||
+      selected < 0 || static_cast<std::size_t>(selected) > self.project_->design.shortcuts.size()) return;
+  const auto shortcut = selected > 0 ? self.project_->design.shortcuts[selected - 1] : ApplicationShortcut{};
+  const auto scope = std::ranges::find(shortcut_scopes, shortcut.scope);
+  (void)plainroot_ui_dropdown_set_value_v1(self.shortcut_scope_.input,
+      scope != shortcut_scopes.end() ? static_cast<std::int32_t>(scope - shortcut_scopes.begin()) : 0);
+  replace_text(self.shortcut_command_.input, shortcut.command);
+  replace_text(self.shortcut_chord_.input, format_shortcut(shortcut.chord));
+  self.set_field_error(self.shortcut_command_, {});
+  self.set_field_error(self.shortcut_chord_, {});
+}
+
+bool DesignerUi::assign_project_shortcut(ApplicationDesign& application) {
+  std::int32_t scope = 0;
+  std::uint32_t present = 0;
+  if (plainroot_ui_dropdown_get_value_v1(shortcut_scope_.input, &scope, &present) != PLAINROOT_UI_RESULT_OK ||
+      !present || scope < 0 || static_cast<std::size_t>(scope) >= shortcut_scopes.size()) return false;
+  const std::string command(field_text(shortcut_command_.input));
+  if (!valid_action_id(command))
+    return field_error(shortcut_command_, _("Use lowercase letters, digits, dots, underscores, or hyphens."));
+  const std::string source(field_text(shortcut_chord_.input));
+  const auto category = shortcut_scopes[scope];
+  const auto binding = std::ranges::find_if(application.shortcuts, [&](const auto& shortcut) {
+    return shortcut.scope == category && shortcut.command == command;
+  });
+  if (source.empty()) {
+    if (binding == application.shortcuts.end())
+      return field_error(shortcut_chord_, _("Enter a shortcut such as Ctrl+Shift+H."));
+    application.shortcuts.erase(binding);
+    return true;
+  }
+  auto chord = format_shortcut(source);
+  if (chord.empty()) return field_error(shortcut_chord_, _("Enter a shortcut such as Ctrl+Shift+H."));
+  for (const auto& shortcut : application.shortcuts) {
+    if (shortcut.scope != category || shortcut.command == command || format_shortcut(shortcut.chord) != chord) continue;
+    std::array<char, maximum_label_bytes + maximum_action_bytes + 32> message{};
+    std::snprintf(message.data(), message.size(), _("This shortcut is already assigned to %s in this scope."),
+        shortcut.command.c_str());
+    return field_error(shortcut_chord_, message.data());
+  }
+  if (binding != application.shortcuts.end()) {
+    binding->chord = std::move(chord);
+  } else {
+    if (application.shortcuts.size() >= maximum_application_shortcuts)
+      return field_error(shortcut_chord_, _("Remove a saved shortcut before adding another."));
+    application.shortcuts.push_back({std::string(category), command, std::move(chord)});
+  }
+  return true;
+}
+
 void DesignerUi::refresh_project_fields() {
   if (!project_) return;
   clear_field_errors(Sheet::application);
@@ -487,7 +608,8 @@ void DesignerUi::refresh_project_fields() {
   replace_text(app_summary_.input, project.summary);
   replace_text(view_title_.input, current.title);
   replace_text(current_view_id_.input, current.id);
-  if (!refresh_destination_fields(project, current)) status(_("Could not update the design view."));
+  const bool destination = refresh_destination_fields(project, current);
+  if (!refresh_shortcut_picker(project) || !destination) status(_("Could not update the design view."));
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::set_initial_view)],
       current.role == ViewRole::page && current.id != project.initial_route);
   (void)plainroot_ui_widget_set_enabled_v1(buttons_[static_cast<std::size_t>(Command::add_parameter)],
@@ -729,15 +851,9 @@ void DesignerUi::edit_project(Command command) {
       view.instances.push_back(std::move(instance));
       break;
     }
-    case Command::assign_shortcut: {
-      ApplicationShortcut shortcut{std::string(field_text(shortcut_scope_.input)),
-          std::string(field_text(shortcut_command_.input)), std::string(field_text(shortcut_chord_.input))};
-      std::erase_if(next.shortcuts, [&](const ApplicationShortcut& existing) {
-        return existing.scope == shortcut.scope && existing.command == shortcut.command;
-      });
-      if (!shortcut.chord.empty()) next.shortcuts.push_back(std::move(shortcut));
+    case Command::assign_shortcut:
+      if (!assign_project_shortcut(next)) return;
       break;
-    }
     default: return;
   }
 

@@ -3176,3 +3176,40 @@ msgstr "Eigenes Navigationsziel"
 #: src/designer_project.cpp:674
 msgid "Choose a standalone destination for this tab."
 msgstr "Wählen Sie ein eigenständiges Ziel für diesen Tab."
+
+#: src/designer_project.cpp:21
+msgid "Application"
+msgstr "Anwendung"
+
+#: src/designer_project.cpp:21
+msgid "Window"
+msgstr "Fenster"
+
+#: src/designer_project.cpp:21
+msgid "Modal"
+msgstr "Dialog"
+
+#: src/designer_project.cpp:186 src/designer_project.cpp:516
+msgid "Saved shortcuts"
+msgstr "Gespeicherte Tastenkürzel"
+
+#: src/designer_project.cpp:522
+msgid "New shortcut"
+msgstr "Neues Tastenkürzel"
+
+#: src/designer_project.cpp:176
+msgid "Clear the shortcut to remove this default."
+msgstr "Leeren Sie das Tastenkürzel, um diese Vorgabe zu entfernen."
+
+#: src/designer_project.cpp:577 src/designer_project.cpp:582
+msgid "Enter a shortcut such as Ctrl+Shift+H."
+msgstr "Geben Sie ein Tastenkürzel wie Ctrl+Shift+H ein."
+
+#: src/designer_project.cpp:586
+#, c-format
+msgid "This shortcut is already assigned to %s in this scope."
+msgstr "Dieses Tastenkürzel ist in diesem Bereich bereits %s zugewiesen."
+
+#: src/designer_project.cpp:594
+msgid "Remove a saved shortcut before adding another."
+msgstr "Entfernen Sie ein gespeichertes Tastenkürzel, bevor Sie ein neues hinzufügen."

@@ -251,6 +251,10 @@ class DesignerUi {
   void new_application();
   void refresh_project_fields();
   bool refresh_destination_fields(const ApplicationDesign& application, const ApplicationView& page);
+  bool build_shortcut_choices();
+  bool refresh_shortcut_picker(const ApplicationDesign& application);
+  static void project_shortcut_selected(void* data, plainroot_ui_widget* widget);
+  bool assign_project_shortcut(ApplicationDesign& application);
   void review_view_removal();
   void remove_project_view();
   void remove_view_instance(const ViewInstance& instance);
@@ -618,7 +622,7 @@ class DesignerUi {
   Property app_id_, app_name_, app_version_, app_summary_, view_title_, current_view_id_, new_view_id_, new_view_title_;
   Property destination_icon_, tab_group_;
   Property partial_id_, parameter_id_, parameter_property_, override_value_;
-  Property shortcut_scope_, shortcut_command_, shortcut_chord_;
+  Property shortcut_picker_, shortcut_scope_, shortcut_command_, shortcut_chord_;
   plainroot_ui_widget* checked_ = nullptr;
   plainroot_ui_widget* selection_indicator_ = nullptr;
   plainroot_ui_widget* initially_expanded_ = nullptr;

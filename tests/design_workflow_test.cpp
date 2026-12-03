@@ -437,6 +437,62 @@ bool check_split_workspace(const std::string& path, const Document& design, std:
       state(fixture::named(root, "Export…", PLAINROOT_UI_WIDGET_BUTTON), PLAINROOT_UI_WIDGET_STATE_SHOWING);
 }
 
+bool check_project_shortcuts(const std::string& path, std::string_view source) {
+  if (write_design_file(path, source) != PLAINROOT_CORE_FS_OK) return false;
+  fixture::Context context{create_context("he", PLAINROOT_UI_TEXT_RTL), plainroot_ui_context_destroy};
+  if (!context) return false;
+  DesignerUi ui(context.get(), PLAINROOT_UI_TEXT_RTL);
+  if (!ui.build()) return false;
+  ui.resize(390);
+  ui.open(path);
+  const plainroot_ui_widget* root = nullptr;
+  const auto layout = [&] { return fixture::layout(context.get(), 390, 844); };
+  const auto act = [&](std::string_view name) {
+    return fixture::activate(root, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, PLAINROOT_UI_WIDGET_BUTTON) && layout();
+  };
+  const auto widget = [&](std::string_view name, std::uint32_t role) {
+    return const_cast<plainroot_ui_widget*>(fixture::named(root, name, role));
+  };
+  const auto choose = [&](std::string_view name, std::int32_t value) {
+    return plainroot_ui_dropdown_set_value_v1(widget(name, PLAINROOT_UI_WIDGET_DROPDOWN), value) ==
+        PLAINROOT_UI_RESULT_OK && layout();
+  };
+  const auto enter = [&](std::string_view name, std::string_view text) {
+    return plainroot_ui_widget_set_text_v1(widget(name, PLAINROOT_UI_WIDGET_TEXT_FIELD), text.data(), text.size()) ==
+        PLAINROOT_UI_RESULT_OK && layout();
+  };
+  const auto has_text = [&](std::string_view name, std::string_view value) {
+    const char* text = nullptr;
+    std::uint32_t size = 0;
+    return plainroot_ui_text_field_get_text_v1(widget(name, PLAINROOT_UI_WIDGET_TEXT_FIELD), &text, &size) ==
+        PLAINROOT_UI_RESULT_OK && std::string_view(text, size) == value;
+  };
+  const auto key = [&](std::uint32_t symbol) {
+    for (const auto type : {PLAINROOT_UI_EVENT_KEY_DOWN, PLAINROOT_UI_EVENT_KEY_UP}) {
+      const plainroot_ui_event_v1 event{sizeof(event), static_cast<std::uint32_t>(type), symbol, 0, 0, 0};
+      if (plainroot_ui_context_handle_event_v1(context.get(), &event) != PLAINROOT_UI_RESULT_OK || !layout()) return false;
+    }
+    return true;
+  };
+  const auto apply = [&] { return act("Apply shortcut"); };
+  if (!layout() || plainroot_ui_context_get_accessibility_root_v1(context.get(), &root) != PLAINROOT_UI_RESULT_OK ||
+      !act("Application settings") || !choose("Saved shortcuts", 2) || !has_text("Command ID", "dialog.details") ||
+      !has_text("Shortcut", "Ctrl+D") || !enter("Command ID", "host.search") || !enter("Shortcut", "Ctrl+NotAKey") ||
+      !apply() || !fixture::named(root, "Enter a shortcut such as Ctrl+Shift+H.") || !enter("Shortcut", "Ctrl+D") ||
+      !apply() || !fixture::named(root, "This shortcut is already assigned to dialog.details in this scope.") ||
+      !choose("Scope", 0) || !apply() || !choose("Saved shortcuts", 2) || !has_text("Command ID", "dialog.details") ||
+      !enter("Shortcut", "") || !apply() || !act("Edit") || !key(PLAINROOT_UI_KEY_HOME) || !key(PLAINROOT_UI_KEY_ENTER) ||
+      !has_text("Shortcut", "Ctrl+D") || !act("Edit") || !key(PLAINROOT_UI_KEY_HOME) || !key(PLAINROOT_UI_KEY_DOWN) ||
+      !key(PLAINROOT_UI_KEY_ENTER) || !act("Close side sheet") || !act("File") || !key(PLAINROOT_UI_KEY_HOME) ||
+      !key(PLAINROOT_UI_KEY_DOWN) || !key(PLAINROOT_UI_KEY_DOWN) || !key(PLAINROOT_UI_KEY_ENTER)) return false;
+
+  const auto saved = read_design_file(path);
+  const auto result = saved ? decode_application(*saved) : std::nullopt;
+  return result && result->shortcuts.size() == 3 && result->shortcuts[1].scope == "modal" &&
+      result->shortcuts[1].command == "dialog.close" && result->shortcuts[2].command == "host.search" &&
+      result->shortcuts[2].scope == "application" && result->shortcuts[2].chord == "Ctrl+D";
+}
+
 bool check_reusable_views(const std::string& path, ApplicationDesign project, int width, int height,
                           std::uint32_t direction) {
   auto& definition = project.views[3];
@@ -2342,6 +2398,10 @@ int main(int argc, char** argv) {
   const auto project_path = (temporary.path / "application.json").string();
   const auto source = argc == 2 ? read_design_file(argv[1]) : std::nullopt;
   if (!source || write_design_file(project_path, *source) != PLAINROOT_CORE_FS_OK) return 1;
+  if (!check_project_shortcuts((temporary.path / "shortcuts.json").string(), *source)) {
+    std::cerr << "Saved shortcuts must support scoped conflict review, removal, and undo\n";
+    return 1;
+  }
   const auto code_project = decode_application(*source);
   if (!code_project ||
       !check_reusable_views((temporary.path / "reusable-wide.json").string(), *code_project, 1366, 768, PLAINROOT_UI_TEXT_LTR) ||

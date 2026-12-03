@@ -3141,3 +3141,40 @@ msgstr ""
 #: src/designer_project.cpp:674
 msgid "Choose a standalone destination for this tab."
 msgstr ""
+
+#: src/designer_project.cpp:21
+msgid "Application"
+msgstr ""
+
+#: src/designer_project.cpp:21
+msgid "Window"
+msgstr ""
+
+#: src/designer_project.cpp:21
+msgid "Modal"
+msgstr ""
+
+#: src/designer_project.cpp:186 src/designer_project.cpp:516
+msgid "Saved shortcuts"
+msgstr ""
+
+#: src/designer_project.cpp:522
+msgid "New shortcut"
+msgstr ""
+
+#: src/designer_project.cpp:176
+msgid "Clear the shortcut to remove this default."
+msgstr ""
+
+#: src/designer_project.cpp:577 src/designer_project.cpp:582
+msgid "Enter a shortcut such as Ctrl+Shift+H."
+msgstr ""
+
+#: src/designer_project.cpp:586
+#, c-format
+msgid "This shortcut is already assigned to %s in this scope."
+msgstr ""
+
+#: src/designer_project.cpp:594
+msgid "Remove a saved shortcut before adding another."
+msgstr ""

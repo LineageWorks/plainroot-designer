@@ -14,7 +14,6 @@ namespace {
 
 using Json = nlohmann::ordered_json;
 constexpr std::size_t maximum_views = 12;
-constexpr std::size_t maximum_shortcuts = 48;
 constexpr auto maximum_id = std::numeric_limits<NodeId>::max() - 1;
 
 std::string_view role_name(ViewRole role) {
@@ -156,7 +155,7 @@ bool valid_application(const ApplicationDesign& application) {
   if (!valid_application_id(application.id) || !valid_label(application.name) ||
       !valid_label(application.version) || (!application.summary.empty() && !valid_label(application.summary)) ||
       application.views.empty() || application.views.size() > maximum_views ||
-      application.shortcuts.size() > maximum_shortcuts)
+      application.shortcuts.size() > maximum_application_shortcuts)
     return false;
 
   std::set<std::string_view> view_ids;
@@ -204,7 +203,7 @@ bool valid_application(const ApplicationDesign& application) {
     std::uint32_t key = 0;
     std::uint32_t modifiers = 0;
     if ((shortcut.scope != "application" && shortcut.scope != "window" && shortcut.scope != "modal") ||
-        !valid_action_id(shortcut.command) || shortcut.chord.size() > 64 ||
+        !valid_action_id(shortcut.command) || shortcut.chord.size() > maximum_shortcut_bytes ||
         plainroot_toolkit_shortcut_parse_v1(shortcut.chord.c_str(), &key, &modifiers) !=
             PLAINROOT_TOOLKIT_RESULT_OK || !chords.emplace(shortcut.scope, key, modifiers).second ||
         !commands.emplace(shortcut.scope, shortcut.command).second) return false;
@@ -304,7 +303,7 @@ std::optional<ApplicationDesign> decode_application(std::string_view bytes, Desi
     if (!json.is_object() || json.size() != 8 || !json.at("application_version").is_number_integer() ||
         (json.at("application_version") != 1 && json.at("application_version") != 2) ||
         !json.at("views").is_array() || !json.at("shortcuts").is_array() ||
-        json.at("views").size() > maximum_views || json.at("shortcuts").size() > maximum_shortcuts)
+        json.at("views").size() > maximum_views || json.at("shortcuts").size() > maximum_application_shortcuts)
       return std::nullopt;
 
     ApplicationDesign application{json.at("id").get<std::string>(), json.at("name").get<std::string>(),

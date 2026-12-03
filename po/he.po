@@ -3159,3 +3159,40 @@ msgstr "יעד נפרד"
 #: src/designer_project.cpp:674
 msgid "Choose a standalone destination for this tab."
 msgstr "יש לבחור יעד עצמאי ללשונית זו."
+
+#: src/designer_project.cpp:21
+msgid "Application"
+msgstr "יישום"
+
+#: src/designer_project.cpp:21
+msgid "Window"
+msgstr "חלון"
+
+#: src/designer_project.cpp:21
+msgid "Modal"
+msgstr "חלון מודאלי"
+
+#: src/designer_project.cpp:186 src/designer_project.cpp:516
+msgid "Saved shortcuts"
+msgstr "קיצורי מקלדת שמורים"
+
+#: src/designer_project.cpp:522
+msgid "New shortcut"
+msgstr "קיצור מקלדת חדש"
+
+#: src/designer_project.cpp:176
+msgid "Clear the shortcut to remove this default."
+msgstr "כדי להסיר את ברירת המחדל, יש לנקות את השדה של קיצור המקלדת."
+
+#: src/designer_project.cpp:577 src/designer_project.cpp:582
+msgid "Enter a shortcut such as Ctrl+Shift+H."
+msgstr "יש להזין קיצור מקלדת כגון Ctrl+Shift+H."
+
+#: src/designer_project.cpp:586
+#, c-format
+msgid "This shortcut is already assigned to %s in this scope."
+msgstr "קיצור המקלדת כבר משויך לפקודה %s בהיקף זה."
+
+#: src/designer_project.cpp:594
+msgid "Remove a saved shortcut before adding another."
+msgstr "יש להסיר קיצור מקלדת שמור לפני הוספת קיצור נוסף."

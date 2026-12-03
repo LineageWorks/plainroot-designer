@@ -67,6 +67,14 @@ through resize, and exercised About, the generated dialog, shortcut
 registration, and chooser cancellation. All four translated catalogs match
 the generated message template. [Application host test](../tests/application_host_test.cpp)
 
+Application settings lists the saved defaults by scope, key combination, and
+command. Invalid input focuses the shortcut field, and a collision names the
+existing command. The workflow test also covers saving a key combination in a
+different scope, clearing a default, and restoring it with Undo. With UI 0.37.2
+and Toolkit 0.24.0, installed checks repeated those edits in English and Hebrew
+at 1366×768, German at 390×844, and Russian and Arabic at 768×1024. All five
+saved projects matched byte for byte. [Workflow test](../tests/design_workflow_test.cpp)
+
 Application settings renames the current page, dialog, or partial in one
 Undo transaction. Model checks cover the startup page, drawer destinations,
 button and rich text actions, shortcuts, and stable partial instance IDs.

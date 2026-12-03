@@ -237,6 +237,11 @@ including a grouped tab. The C++ descriptor records icon and tab placement.
 For Lua, load the startup route’s view resource to read Toolkit’s navigation
 metadata.
 
+Choose a binding under **Saved shortcuts** to see its scope, command, and key
+combination. **Apply shortcut** adds or updates the default. Clear the shortcut
+and apply to remove it. Designer names the command when a shortcut conflicts
+with another default in the same scope.
+
 To rename a view, edit **Current view ID** and choose **Apply application
 settings**. Designer updates the startup route, navigation destinations,
 actions, shortcuts, and reusable instances that refer to the view. One Undo

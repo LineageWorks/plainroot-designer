@@ -8,6 +8,8 @@
 namespace plainroot::designer {
 
 inline constexpr unsigned maximum_application_id_bytes = 255;
+inline constexpr std::size_t maximum_application_shortcuts = 48;
+inline constexpr std::size_t maximum_shortcut_bytes = 64;
 
 using Parameter = std::variant<std::string, bool, unsigned>;
 

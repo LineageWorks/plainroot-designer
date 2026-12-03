@@ -3171,3 +3171,40 @@ msgstr "Отдельный пункт навигации"
 #: src/designer_project.cpp:674
 msgid "Choose a standalone destination for this tab."
 msgstr "Выберите самостоятельный пункт навигации для этой вкладки."
+
+#: src/designer_project.cpp:21
+msgid "Application"
+msgstr "Приложение"
+
+#: src/designer_project.cpp:21
+msgid "Window"
+msgstr "Окно"
+
+#: src/designer_project.cpp:21
+msgid "Modal"
+msgstr "Модальное окно"
+
+#: src/designer_project.cpp:186 src/designer_project.cpp:516
+msgid "Saved shortcuts"
+msgstr "Сохранённые сочетания клавиш"
+
+#: src/designer_project.cpp:522
+msgid "New shortcut"
+msgstr "Новое сочетание клавиш"
+
+#: src/designer_project.cpp:176
+msgid "Clear the shortcut to remove this default."
+msgstr "Очистите сочетание клавиш, чтобы удалить это назначение."
+
+#: src/designer_project.cpp:577 src/designer_project.cpp:582
+msgid "Enter a shortcut such as Ctrl+Shift+H."
+msgstr "Введите сочетание клавиш, например Ctrl+Shift+H."
+
+#: src/designer_project.cpp:586
+#, c-format
+msgid "This shortcut is already assigned to %s in this scope."
+msgstr "В этой области сочетание клавиш уже назначено команде %s."
+
+#: src/designer_project.cpp:594
+msgid "Remove a saved shortcut before adding another."
+msgstr "Удалите сохранённое сочетание клавиш, прежде чем добавлять новое."

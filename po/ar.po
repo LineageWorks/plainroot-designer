@@ -3157,3 +3157,40 @@ msgstr "وجهة مستقلة"
 #: src/designer_project.cpp:674
 msgid "Choose a standalone destination for this tab."
 msgstr "اختر وجهة مستقلة لعلامة التبويب هذه."
+
+#: src/designer_project.cpp:21
+msgid "Application"
+msgstr "التطبيق"
+
+#: src/designer_project.cpp:21
+msgid "Window"
+msgstr "النافذة"
+
+#: src/designer_project.cpp:21
+msgid "Modal"
+msgstr "النافذة المشروطة"
+
+#: src/designer_project.cpp:186 src/designer_project.cpp:516
+msgid "Saved shortcuts"
+msgstr "الاختصارات المحفوظة"
+
+#: src/designer_project.cpp:522
+msgid "New shortcut"
+msgstr "اختصار جديد"
+
+#: src/designer_project.cpp:176
+msgid "Clear the shortcut to remove this default."
+msgstr "امسح الاختصار لإزالة هذا الإعداد الافتراضي."
+
+#: src/designer_project.cpp:577 src/designer_project.cpp:582
+msgid "Enter a shortcut such as Ctrl+Shift+H."
+msgstr "أدخل اختصارًا مثل Ctrl+Shift+H."
+
+#: src/designer_project.cpp:586
+#, c-format
+msgid "This shortcut is already assigned to %s in this scope."
+msgstr "هذا الاختصار معيّن بالفعل للأمر %s في هذا النطاق."
+
+#: src/designer_project.cpp:594
+msgid "Remove a saved shortcut before adding another."
+msgstr "أزل اختصارًا محفوظًا قبل إضافة اختصار آخر."
