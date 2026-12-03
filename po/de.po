@@ -2251,3 +2251,31 @@ msgstr "Wählen Sie ein Menü oder Untermenü aus, um einen Eintrag hinzuzufüge
 #: src/designer_ui.cpp:417
 msgid "Menus can have up to three levels."
 msgstr "Menüs können bis zu drei Ebenen haben."
+
+#: src/designer_layout.cpp
+msgid "Text and media"
+msgstr "Text und Medien"
+
+#: src/designer_layout.cpp
+msgid "Inputs"
+msgstr "Eingaben"
+
+#: src/designer_layout.cpp
+msgid "Buttons and chips"
+msgstr "Schaltflächen und Chips"
+
+#: src/designer_layout.cpp
+msgid "Navigation and menus"
+msgstr "Navigation und Menüs"
+
+#: src/designer_layout.cpp
+msgid "Layout"
+msgstr "Anordnung"
+
+#: src/designer_layout.cpp
+msgid "Lists and data"
+msgstr "Listen und Daten"
+
+#: src/designer_layout.cpp
+msgid "Feedback and integration"
+msgstr "Status und Integration"

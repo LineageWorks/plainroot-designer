@@ -116,7 +116,7 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
   auto* column = attach_panel(context_, parent, start_panel_, _("Widget panel"));
   if (!column) return false;
   palette_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 260, 196, 0);
-  auto* palette = plainroot_ui_wrap_create_v1(context_, 4, 4, 0);
+  auto* palette = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 12, 0);
   const std::string_view search = _("Search widgets");
   palette_search_ = plainroot_ui_search_field_create_v1(context_, "", 0, search.data(),
       text_length(search), maximum_label_bytes, 0, palette_changed, this);
@@ -126,83 +126,111 @@ bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
       !add_child(column, insertion_hint_) || !add_child(column, palette_scroll_) ||
       !name_widget(palette_scroll_, _("Widget palette")) ||
       !add_child(palette_scroll_, palette) ||
-      !build_palette_button(palette, Command::add_label, _("Label")) ||
-      !build_palette_button(palette, Command::add_paragraph, _("Paragraph")) ||
-      !build_palette_button(palette, Command::add_link, _("Link")) ||
-      !build_palette_button(palette, Command::add_rich_text, _("Rich text")) ||
-      !build_palette_button(palette, Command::add_image, _("Image")) ||
-      !build_palette_button(palette, Command::add_icon, _("Icon")) ||
-      !build_palette_button(palette, Command::add_code_block, _("Code block")) ||
-      !build_palette_button(palette, Command::add_field, _("Text field")) ||
-      !build_palette_button(palette, Command::add_form_field, _("Form field")) ||
-      !build_palette_button(palette, Command::add_text_area, _("Text area")) ||
-      !build_palette_button(palette, Command::add_search_field, _("Search field")) ||
-      !build_palette_button(palette, Command::add_password_field, _("Password field")) ||
-      !build_palette_button(palette, Command::add_dropdown, _("Dropdown")) ||
-      !build_palette_button(palette, Command::add_date_picker, _("Date picker")) ||
-      !build_palette_button(palette, Command::add_time_picker, _("Time picker")) ||
-      !build_palette_button(palette, Command::add_radio_group, _("Radio group")) ||
-      !build_palette_button(palette, Command::add_list_box, _("List box")) ||
-      !build_palette_button(palette, Command::add_button_group, _("Button group")) ||
-      !build_palette_button(palette, Command::add_navigation_drawer, _("Navigation drawer")) ||
-      !build_palette_button(palette, Command::add_app_bar, _("App bar")) ||
-      !build_palette_button(palette, Command::add_app_bar_action, _("App bar action")) ||
-      !build_palette_button(palette, Command::add_menu_button, _("Action menu")) ||
-      !build_palette_button(palette, Command::add_menu_item, _("Menu item")) ||
-      !build_palette_button(palette, Command::add_menu_separator, _("Menu separator")) ||
-      !build_palette_button(palette, Command::add_submenu, _("Submenu")) ||
-      !build_palette_button(palette, Command::add_switch, _("Switch")) ||
-      !build_palette_button(palette, Command::add_checkbox, _("Checkbox")) ||
-      !build_palette_button(palette, Command::add_button, _("Button")) ||
-      !build_palette_button(palette, Command::add_icon_button, _("Icon button")) ||
-      !build_palette_button(palette, Command::add_toggle_icon_button, _("Toggle icon button")) ||
-      !build_palette_button(palette, Command::add_fab, _("Floating action button")) ||
-      !build_palette_button(palette, Command::add_extended_fab, _("Extended floating action button")) ||
-      !build_palette_button(palette, Command::add_split_button, _("Split button")) ||
-      !build_palette_button(palette, Command::add_assist_chip, _("Assist chip")) ||
-      !build_palette_button(palette, Command::add_filter_chip, _("Filter chip")) ||
-      !build_palette_button(palette, Command::add_suggestion_chip, _("Suggestion chip")) ||
-      !build_palette_button(palette, Command::add_input_chip, _("Input chip")) ||
-      !build_palette_button(palette, Command::add_markdown, _("Markdown")) ||
-      !build_palette_button(palette, Command::add_row, _("Row")) ||
-      !build_palette_button(palette, Command::add_column, _("Column")) ||
-      !build_palette_button(palette, Command::add_list, _("List")) ||
-      !build_palette_button(palette, Command::add_list_item, _("List item")) ||
-      !build_palette_button(palette, Command::add_table, _("Table")) ||
-      !build_palette_button(palette, Command::add_repeat, _("Repeat")) ||
-      !build_palette_button(palette, Command::add_row_selection, _("Row selection")) ||
-      !build_palette_button(palette, Command::add_padding, _("Padding")) ||
-      !build_palette_button(palette, Command::add_card, _("Card")) ||
-      !build_palette_button(palette, Command::add_callout, _("Callout")) ||
-      !build_palette_button(palette, Command::add_divider, _("Divider")) ||
-      !build_palette_button(palette, Command::add_scroll, _("Vertical scroll area")) ||
-      !build_palette_button(palette, Command::add_horizontal_scroll, _("Horizontal scroll area")) ||
-      !build_palette_button(palette, Command::add_scroll_area, _("Two-axis scroll area")) ||
-      !build_palette_button(palette, Command::add_fixed_grid, _("Fixed grid")) ||
-      !build_palette_button(palette, Command::add_grid, _("Adaptive grid")) ||
-      !build_palette_button(palette, Command::add_wrap, _("Wrap")) ||
-      !build_palette_button(palette, Command::add_adaptive_box, _("Adaptive box")) ||
-      !build_palette_button(palette, Command::add_alignment, _("Alignment")) ||
-      !build_palette_button(palette, Command::add_centered_row, _("Centered row")) ||
-      !build_palette_button(palette, Command::add_overlay, _("Overlay")) ||
-      !build_palette_button(palette, Command::add_toolbar, _("Toolbar")) ||
-      !build_palette_button(palette, Command::add_split_pane, _("Split pane")) ||
-      !build_palette_button(palette, Command::add_tabs, _("Tabs")) ||
-      !build_palette_button(palette, Command::add_tab_page, _("Tab page")) ||
-      !build_palette_button(palette, Command::add_pagination, _("Pagination")) ||
-      !build_palette_button(palette, Command::add_carousel, _("Carousel")) ||
-      !build_palette_button(palette, Command::add_view_switcher, _("View switcher")) ||
-      !build_palette_button(palette, Command::add_disclosure, _("Disclosure")) ||
-      !build_palette_button(palette, Command::add_responsive, _("Responsive view")) ||
-      !build_palette_button(palette, Command::add_slider, _("Slider")) ||
-      !build_palette_button(palette, Command::add_stepper, _("Number stepper")) ||
-      !build_palette_button(palette, Command::add_required_field, _("Required text field")) ||
-      !build_palette_button(palette, Command::add_progress_indicator, _("Progress indicator")) ||
-      !build_palette_button(palette, Command::add_slot, _("Native slot")) ||
       !add_child(column, palette_empty_) ||
       plainroot_ui_widget_set_visible_v1(palette_empty_, 0) != PLAINROOT_UI_RESULT_OK ||
       !add_child(column, heading(context_, _("Outline"))))
     return false;
+  const auto group = [&](std::string_view title,
+                         std::initializer_list<std::pair<Command, std::string_view>> entries) {
+    auto* section = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
+    auto* items = plainroot_ui_wrap_create_v1(context_, 4, 4, 0);
+    if (!add_child(palette, section) || !add_child(section, heading(context_, title)) ||
+        !add_child(section, items)) return false;
+    palette_groups_.push_back({section, std::string(title), {}});
+    auto& category = palette_groups_.back();
+    for (const auto& [command, caption] : entries) {
+      if (!build_palette_button(items, command, caption)) return false;
+      category.items.push_back({buttons_[static_cast<std::size_t>(command)], std::string(caption)});
+    }
+    return true;
+  };
+  if (!group(_("Text and media"), {
+      {Command::add_label, _("Label")},
+      {Command::add_paragraph, _("Paragraph")},
+      {Command::add_link, _("Link")},
+      {Command::add_rich_text, _("Rich text")},
+      {Command::add_image, _("Image")},
+      {Command::add_icon, _("Icon")},
+      {Command::add_code_block, _("Code block")},
+      {Command::add_markdown, _("Markdown")},
+  })) return false;
+  if (!group(_("Inputs"), {
+      {Command::add_field, _("Text field")},
+      {Command::add_form_field, _("Form field")},
+      {Command::add_text_area, _("Text area")},
+      {Command::add_search_field, _("Search field")},
+      {Command::add_password_field, _("Password field")},
+      {Command::add_dropdown, _("Dropdown")},
+      {Command::add_date_picker, _("Date picker")},
+      {Command::add_time_picker, _("Time picker")},
+      {Command::add_radio_group, _("Radio group")},
+      {Command::add_list_box, _("List box")},
+      {Command::add_button_group, _("Button group")},
+      {Command::add_switch, _("Switch")},
+      {Command::add_checkbox, _("Checkbox")},
+      {Command::add_slider, _("Slider")},
+      {Command::add_stepper, _("Number stepper")},
+      {Command::add_required_field, _("Required text field")},
+  })) return false;
+  if (!group(_("Buttons and chips"), {
+      {Command::add_button, _("Button")},
+      {Command::add_icon_button, _("Icon button")},
+      {Command::add_toggle_icon_button, _("Toggle icon button")},
+      {Command::add_fab, _("Floating action button")},
+      {Command::add_extended_fab, _("Extended floating action button")},
+      {Command::add_split_button, _("Split button")},
+      {Command::add_assist_chip, _("Assist chip")},
+      {Command::add_filter_chip, _("Filter chip")},
+      {Command::add_suggestion_chip, _("Suggestion chip")},
+      {Command::add_input_chip, _("Input chip")},
+  })) return false;
+  if (!group(_("Navigation and menus"), {
+      {Command::add_navigation_drawer, _("Navigation drawer")},
+      {Command::add_app_bar, _("App bar")},
+      {Command::add_app_bar_action, _("App bar action")},
+      {Command::add_menu_button, _("Action menu")},
+      {Command::add_menu_item, _("Menu item")},
+      {Command::add_menu_separator, _("Menu separator")},
+      {Command::add_submenu, _("Submenu")},
+      {Command::add_tabs, _("Tabs")},
+      {Command::add_tab_page, _("Tab page")},
+      {Command::add_pagination, _("Pagination")},
+      {Command::add_carousel, _("Carousel")},
+      {Command::add_view_switcher, _("View switcher")},
+  })) return false;
+  if (!group(_("Layout"), {
+      {Command::add_row, _("Row")},
+      {Command::add_column, _("Column")},
+      {Command::add_padding, _("Padding")},
+      {Command::add_card, _("Card")},
+      {Command::add_callout, _("Callout")},
+      {Command::add_divider, _("Divider")},
+      {Command::add_scroll, _("Vertical scroll area")},
+      {Command::add_horizontal_scroll, _("Horizontal scroll area")},
+      {Command::add_scroll_area, _("Two-axis scroll area")},
+      {Command::add_fixed_grid, _("Fixed grid")},
+      {Command::add_grid, _("Adaptive grid")},
+      {Command::add_wrap, _("Wrap")},
+      {Command::add_adaptive_box, _("Adaptive box")},
+      {Command::add_alignment, _("Alignment")},
+      {Command::add_centered_row, _("Centered row")},
+      {Command::add_overlay, _("Overlay")},
+      {Command::add_toolbar, _("Toolbar")},
+      {Command::add_split_pane, _("Split pane")},
+      {Command::add_disclosure, _("Disclosure")},
+      {Command::add_responsive, _("Responsive view")},
+  })) return false;
+  if (!group(_("Lists and data"), {
+      {Command::add_list, _("List")},
+      {Command::add_list_item, _("List item")},
+      {Command::add_table, _("Table")},
+      {Command::add_repeat, _("Repeat")},
+      {Command::add_row_selection, _("Row selection")},
+  })) return false;
+  if (!group(_("Feedback and integration"), {
+      {Command::add_progress_indicator, _("Progress indicator")},
+      {Command::add_slot, _("Native slot")},
+  })) return false;
   outline_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 270, 170, 1);
   outline_host_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
   const std::string_view order_name = _("Widget order");
@@ -227,16 +255,16 @@ void DesignerUi::palette_changed(void* data, plainroot_ui_widget* widget) {
   auto& self = *static_cast<DesignerUi*>(data);
   const auto query = folded(field_text(widget));
   bool found = false;
-  for (auto index = static_cast<std::size_t>(Command::add_label);
-       index <= static_cast<std::size_t>(Command::add_view_switcher); ++index) {
-    auto* button = self.buttons_[index];
-    plainroot_ui_accessibility_info_v1 info{};
-    info.struct_size = sizeof(info);
-    if (plainroot_ui_widget_accessibility_v1(button, &info) != PLAINROOT_UI_RESULT_OK) continue;
-    const bool match = query.isEmpty() || (info.name_utf8 &&
-        folded({info.name_utf8, info.name_length}).indexOf(query) >= 0);
-    (void)plainroot_ui_widget_set_visible_v1(button, match);
-    found |= match;
+  for (const auto& category : self.palette_groups_) {
+    const bool category_matches = !query.isEmpty() && folded(category.title).indexOf(query) >= 0;
+    bool category_found = false;
+    for (const auto& item : category.items) {
+      const bool match = query.isEmpty() || category_matches || folded(item.caption).indexOf(query) >= 0;
+      (void)plainroot_ui_widget_set_visible_v1(item.widget, match);
+      category_found |= match;
+    }
+    (void)plainroot_ui_widget_set_visible_v1(category.section, category_found);
+    found |= category_found;
   }
   (void)plainroot_ui_widget_set_visible_v1(self.palette_scroll_, found);
   (void)plainroot_ui_scroll_area_set_offset_v1(self.palette_scroll_, 0, 0);

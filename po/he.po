@@ -2234,3 +2234,31 @@ msgstr "יש לבחור תפריט או תפריט משנה כדי להוסיף 
 #: src/designer_ui.cpp:417
 msgid "Menus can have up to three levels."
 msgstr "בתפריטים אפשר להשתמש בשלוש רמות לכל היותר."
+
+#: src/designer_layout.cpp
+msgid "Text and media"
+msgstr "טקסט ומדיה"
+
+#: src/designer_layout.cpp
+msgid "Inputs"
+msgstr "קלט"
+
+#: src/designer_layout.cpp
+msgid "Buttons and chips"
+msgstr "כפתורים ושבבים"
+
+#: src/designer_layout.cpp
+msgid "Navigation and menus"
+msgstr "ניווט ותפריטים"
+
+#: src/designer_layout.cpp
+msgid "Layout"
+msgstr "פריסה"
+
+#: src/designer_layout.cpp
+msgid "Lists and data"
+msgstr "רשימות ונתונים"
+
+#: src/designer_layout.cpp
+msgid "Feedback and integration"
+msgstr "מצב ושילוב"

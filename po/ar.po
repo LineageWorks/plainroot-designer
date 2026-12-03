@@ -2232,3 +2232,31 @@ msgstr "حدّد قائمة أو قائمة فرعية لإضافة عنصر."
 #: src/designer_ui.cpp:417
 msgid "Menus can have up to three levels."
 msgstr "يمكن أن تحتوي القوائم على ثلاثة مستويات كحد أقصى."
+
+#: src/designer_layout.cpp
+msgid "Text and media"
+msgstr "النص والوسائط"
+
+#: src/designer_layout.cpp
+msgid "Inputs"
+msgstr "الإدخال"
+
+#: src/designer_layout.cpp
+msgid "Buttons and chips"
+msgstr "الأزرار والشرائح"
+
+#: src/designer_layout.cpp
+msgid "Navigation and menus"
+msgstr "التنقل والقوائم"
+
+#: src/designer_layout.cpp
+msgid "Layout"
+msgstr "التخطيط"
+
+#: src/designer_layout.cpp
+msgid "Lists and data"
+msgstr "القوائم والبيانات"
+
+#: src/designer_layout.cpp
+msgid "Feedback and integration"
+msgstr "الحالة والتكامل"

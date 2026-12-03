@@ -2218,3 +2218,31 @@ msgstr ""
 #: src/designer_ui.cpp:417
 msgid "Menus can have up to three levels."
 msgstr ""
+
+#: src/designer_layout.cpp
+msgid "Text and media"
+msgstr ""
+
+#: src/designer_layout.cpp
+msgid "Inputs"
+msgstr ""
+
+#: src/designer_layout.cpp
+msgid "Buttons and chips"
+msgstr ""
+
+#: src/designer_layout.cpp
+msgid "Navigation and menus"
+msgstr ""
+
+#: src/designer_layout.cpp
+msgid "Layout"
+msgstr ""
+
+#: src/designer_layout.cpp
+msgid "Lists and data"
+msgstr ""
+
+#: src/designer_layout.cpp
+msgid "Feedback and integration"
+msgstr ""

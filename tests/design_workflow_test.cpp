@@ -70,6 +70,32 @@ int main(int argc, char** argv) {
   const auto empty = encode_document({});
   if (!empty || write_design_file(path, *empty) != PLAINROOT_CORE_FS_OK) return 1;
 
+  for (const auto direction : {PLAINROOT_UI_TEXT_LTR, PLAINROOT_UI_TEXT_RTL}) {
+    fixture::Context layout_context{
+        plainroot::designer::create_context(direction == PLAINROOT_UI_TEXT_RTL ? "ar" : "en", direction),
+        plainroot_ui_context_destroy};
+    if (!layout_context) return 1;
+    DesignerUi layout_ui(layout_context.get(), direction);
+    if (!layout_ui.build()) return 1;
+    layout_ui.open(path);
+    for (const auto& [width, height] : {std::pair{390, 844}, std::pair{768, 1024}, std::pair{1366, 768}}) {
+      layout_ui.resize(width);
+      if (!fixture::layout(layout_context.get(), width, height)) return 1;
+      const plainroot_ui_widget* layout_root = nullptr;
+      if (plainroot_ui_context_get_accessibility_root_v1(layout_context.get(), &layout_root) !=
+          PLAINROOT_UI_RESULT_OK) return 1;
+      if (!fixture::named(layout_root, "Search widgets") &&
+          (!fixture::activate(layout_root, "Add widget", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                              PLAINROOT_UI_WIDGET_BUTTON) ||
+           !fixture::layout(layout_context.get(), width, height))) return 1;
+      if (!fixture::named(layout_root, "Search widgets") || !fixture::named(layout_root, "Text and media") ||
+          !fixture::named(layout_root, "Layout")) {
+        std::cerr << "Palette categories must remain available at each window size and direction\n";
+        return 1;
+      }
+    }
+  }
+
   auto context = fixture::create_context();
   if (!context) return 1;
   DesignerUi ui(context.get(), PLAINROOT_UI_TEXT_LTR);
@@ -156,8 +182,21 @@ int main(int argc, char** argv) {
     std::cerr << "An opened empty design must focus Add widget and enter the palette on Enter\n";
     return 1;
   }
+  if (!fixture::named(root, "Text and media") || !fixture::named(root, "Inputs") ||
+      !fixture::named(root, "Navigation and menus") || !fixture::named(root, "Layout") ||
+      plainroot_ui_context_insert_text_v1(context.get(), "image", 5) != PLAINROOT_UI_RESULT_OK ||
+      !fixture::layout(context.get(), 1366, 768) ||
+      !fixture::named(root, "Image", PLAINROOT_UI_WIDGET_BUTTON) || fixture::named(root, "Inputs") ||
+      !key(PLAINROOT_UI_KEY_SELECT_ALL) || !key(PLAINROOT_UI_KEY_BACKSPACE) ||
+      plainroot_ui_context_insert_text_v1(context.get(), "layout", 6) != PLAINROOT_UI_RESULT_OK ||
+      !fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "Row", PLAINROOT_UI_WIDGET_BUTTON) ||
+      fixture::named(root, "Inputs") || !key(PLAINROOT_UI_KEY_SELECT_ALL) || !key(PLAINROOT_UI_KEY_BACKSPACE)) {
+    std::cerr << "Palette categories and search must include all widget types\n";
+    return 1;
+  }
   if (plainroot_ui_context_insert_text_v1(context.get(), "LAB", 3) != PLAINROOT_UI_RESULT_OK ||
       !fixture::layout(context.get(), 1366, 768) || fixture::named(root, "Switch", PLAINROOT_UI_WIDGET_BUTTON) ||
+      !fixture::named(root, "Text and media") || fixture::named(root, "Inputs") ||
       !fixture::named(root, "Label", PLAINROOT_UI_WIDGET_BUTTON) ||
       plainroot_ui_context_insert_text_v1(context.get(), "z", 1) != PLAINROOT_UI_RESULT_OK ||
       !fixture::layout(context.get(), 1366, 768) || !fixture::named(root, "No matching widgets.") ||

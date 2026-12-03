@@ -2246,3 +2246,31 @@ msgstr "Выберите меню или подменю, чтобы добави
 #: src/designer_ui.cpp:417
 msgid "Menus can have up to three levels."
 msgstr "Меню могут иметь до трёх уровней."
+
+#: src/designer_layout.cpp
+msgid "Text and media"
+msgstr "Текст и медиа"
+
+#: src/designer_layout.cpp
+msgid "Inputs"
+msgstr "Ввод"
+
+#: src/designer_layout.cpp
+msgid "Buttons and chips"
+msgstr "Кнопки и чипы"
+
+#: src/designer_layout.cpp
+msgid "Navigation and menus"
+msgstr "Навигация и меню"
+
+#: src/designer_layout.cpp
+msgid "Layout"
+msgstr "Компоновка"
+
+#: src/designer_layout.cpp
+msgid "Lists and data"
+msgstr "Списки и данные"
+
+#: src/designer_layout.cpp
+msgid "Feedback and integration"
+msgstr "Состояние и интеграция"

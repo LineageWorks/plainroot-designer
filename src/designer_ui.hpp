@@ -13,6 +13,8 @@
 #include <array>
 #include <memory>
 #include <span>
+#include <string>
+#include <vector>
 
 namespace plainroot::designer {
 
@@ -296,6 +298,16 @@ class DesignerUi {
   plainroot_ui_widget* view_modes_ = nullptr;
   plainroot_ui_widget* start_toggle_ = nullptr;
   plainroot_ui_widget* start_panel_ = nullptr;
+  struct PaletteItem {
+    plainroot_ui_widget* widget;
+    std::string caption;
+  };
+  struct PaletteGroup {
+    plainroot_ui_widget* section;
+    std::string title;
+    std::vector<PaletteItem> items;
+  };
+  std::vector<PaletteGroup> palette_groups_;
   plainroot_ui_widget* palette_search_ = nullptr;
   plainroot_ui_widget* palette_scroll_ = nullptr;
   plainroot_ui_widget* palette_empty_ = nullptr;
