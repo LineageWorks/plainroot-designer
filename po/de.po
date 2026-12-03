@@ -2397,3 +2397,295 @@ msgstr "Ungespeicherter Entwurf wiederhergestellt."
 #: src/designer_layout.cpp:109
 msgid "Could not update the recovery draft."
 msgstr "Der Wiederherstellungsentwurf konnte nicht aktualisiert werden."
+
+#: src/designer_palette.cpp:66
+msgid "Show a short line of text."
+msgstr "Eine kurze Textzeile anzeigen."
+
+#: src/designer_palette.cpp:68
+msgid "Show body text that wraps to fit."
+msgstr "Fließtext mit automatischem Zeilenumbruch anzeigen."
+
+#: src/designer_palette.cpp:70
+msgid "Open a destination or run a named action."
+msgstr "Ein Ziel öffnen oder eine benannte Aktion auslösen."
+
+#: src/designer_palette.cpp:72
+msgid "Mix styled text and inline links."
+msgstr "Formatierten Text mit eingebetteten Links kombinieren."
+
+#: src/designer_palette.cpp:74
+msgid "Display an image supplied by the application."
+msgstr "Ein von der Anwendung bereitgestelltes Bild anzeigen."
+
+#: src/designer_palette.cpp:76
+msgid "Display a symbol from the bundled icon set."
+msgstr "Ein Symbol aus dem mitgelieferten Satz anzeigen."
+
+#: src/designer_palette.cpp:78
+msgid "Show selectable, read-only source code."
+msgstr "Markierbaren Quellcode schreibgeschützt anzeigen."
+
+#: src/designer_palette.cpp:80
+msgid "Render a sample of Markdown text."
+msgstr "Ein Beispiel mit Markdown-Text darstellen."
+
+#: src/designer_palette.cpp:84
+msgid "Enter a single line of text."
+msgstr "Eine einzelne Textzeile eingeben."
+
+#: src/designer_palette.cpp:86
+msgid "Give an input a label, hint, and error message."
+msgstr "Eine Eingabe mit Beschriftung, Hinweis und Fehlermeldung versehen."
+
+#: src/designer_palette.cpp:88
+msgid "Enter or edit several lines of text."
+msgstr "Mehrere Textzeilen eingeben oder bearbeiten."
+
+#: src/designer_palette.cpp:90
+msgid "Enter a query and submit it with Enter."
+msgstr "Eine Suchanfrage eingeben und mit Enter absenden."
+
+#: src/designer_palette.cpp:92
+msgid "Enter a password with its characters masked."
+msgstr "Ein Passwort mit verdeckten Zeichen eingeben."
+
+#: src/designer_palette.cpp:94
+msgid "Choose one option from a popup list."
+msgstr "Eine Option aus einer Auswahlliste wählen."
+
+#: src/designer_palette.cpp:96
+msgid "Choose a calendar date."
+msgstr "Ein Datum im Kalender auswählen."
+
+#: src/designer_palette.cpp:98
+msgid "Choose a time of day."
+msgstr "Eine Uhrzeit auswählen."
+
+#: src/designer_palette.cpp:100
+msgid "Choose one option from visible radio buttons."
+msgstr "Eine der sichtbaren Optionen per Optionsfeld auswählen."
+
+#: src/designer_palette.cpp:102
+msgid "Choose one option from a visible list."
+msgstr "Eine Option aus einer sichtbaren Liste wählen."
+
+#: src/designer_palette.cpp:104
+msgid "Choose one of several adjacent buttons."
+msgstr "Eine Option mit nebeneinanderliegenden Schaltflächen auswählen."
+
+#: src/designer_palette.cpp:106
+msgid "Turn a setting on or off."
+msgstr "Eine Einstellung ein- oder ausschalten."
+
+#: src/designer_palette.cpp:108
+msgid "Mark or clear an independent choice."
+msgstr "Eine einzelne Option aktivieren oder abwählen."
+
+#: src/designer_palette.cpp:110
+msgid "Drag to choose a value within a range."
+msgstr "Durch Ziehen einen Wert aus einem Bereich wählen."
+
+#: src/designer_palette.cpp:112
+msgid "Increase or decrease a number in fixed steps."
+msgstr "Eine Zahl in festen Schritten erhöhen oder verringern."
+
+#: src/designer_palette.cpp:114
+msgid "Require a value and explain an empty input."
+msgstr "Eine Eingabe verlangen und bei leerem Feld eine Fehlermeldung anzeigen."
+
+#: src/designer_palette.cpp:118
+msgid "Run a named action from a text button."
+msgstr "Eine benannte Aktion über eine Schaltfläche mit Text auslösen."
+
+#: src/designer_palette.cpp:120
+msgid "Run a named action from an icon."
+msgstr "Eine benannte Aktion über ein Symbol auslösen."
+
+#: src/designer_palette.cpp:122
+msgid "Toggle a state with an icon button."
+msgstr "Einen Zustand über eine Symbolschaltfläche umschalten."
+
+#: src/designer_palette.cpp:124
+msgid "Highlight the main action with a prominent icon."
+msgstr "Die Hauptaktion mit einem auffälligen Symbol hervorheben."
+
+#: src/designer_palette.cpp:126
+msgid "Highlight the main action with a text label."
+msgstr "Die Hauptaktion mit einer sichtbaren Beschriftung hervorheben."
+
+#: src/designer_palette.cpp:128
+msgid "Pair a primary action with a second action."
+msgstr "Eine Hauptaktion mit einer zweiten Aktion kombinieren."
+
+#: src/designer_palette.cpp:130
+msgid "Offer a contextual shortcut."
+msgstr "Eine kontextbezogene Schnellaktion anbieten."
+
+#: src/designer_palette.cpp:132
+msgid "Turn a filter on or off."
+msgstr "Einen Filter ein- oder ausschalten."
+
+#: src/designer_palette.cpp:134
+msgid "Offer a suggested next action."
+msgstr "Eine mögliche nächste Aktion vorschlagen."
+
+#: src/designer_palette.cpp:136
+msgid "Represent a value the user can remove."
+msgstr "Einen Wert darstellen, den man entfernen kann."
+
+#: src/designer_palette.cpp:140
+msgid "Switch between application destinations."
+msgstr "Zwischen Anwendungszielen wechseln."
+
+#: src/designer_palette.cpp:142
+msgid "Show a screen title and its main controls."
+msgstr "Einen Seitentitel und die wichtigsten Steuerelemente anzeigen."
+
+#: src/designer_palette.cpp:144
+msgid "Add an icon action inside an app bar."
+msgstr "Eine Symbolaktion zur App-Leiste hinzufügen."
+
+#: src/designer_palette.cpp:146
+msgid "Open a popup containing related commands."
+msgstr "Ein Menü mit zusammengehörigen Befehlen öffnen."
+
+#: src/designer_palette.cpp:148
+msgid "Run a named command from a menu."
+msgstr "Einen benannten Befehl aus einem Menü ausführen."
+
+#: src/designer_palette.cpp:150
+msgid "Divide a menu into groups of commands."
+msgstr "Ein Menü in Befehlsgruppen unterteilen."
+
+#: src/designer_palette.cpp:152
+msgid "Group related commands inside a menu."
+msgstr "Zusammengehörige Befehle in einem Untermenü bündeln."
+
+#: src/designer_palette.cpp:154
+msgid "Switch between labeled pages."
+msgstr "Zwischen beschrifteten Seiten wechseln."
+
+#: src/designer_palette.cpp:156
+msgid "Add a labeled page to a tab group."
+msgstr "Einer Registerkartengruppe eine beschriftete Seite hinzufügen."
+
+#: src/designer_palette.cpp:158
+msgid "Move between numbered pages."
+msgstr "Zwischen nummerierten Seiten wechseln."
+
+#: src/designer_palette.cpp:160
+msgid "Browse slides one at a time."
+msgstr "Einzelne Folien der Reihe nach ansehen."
+
+#: src/designer_palette.cpp:162
+msgid "Show one child view at a time."
+msgstr "Jeweils eine untergeordnete Ansicht anzeigen."
+
+#: src/designer_palette.cpp:166
+msgid "Arrange widgets side by side."
+msgstr "Elemente nebeneinander anordnen."
+
+#: src/designer_palette.cpp:168
+msgid "Stack widgets vertically."
+msgstr "Elemente untereinander anordnen."
+
+#: src/designer_palette.cpp:170
+msgid "Add space around one child."
+msgstr "Abstand um ein einzelnes Kindelement hinzufügen."
+
+#: src/designer_palette.cpp:172
+msgid "Group related content on a styled surface."
+msgstr "Zusammengehörige Inhalte auf einer gestalteten Fläche gruppieren."
+
+#: src/designer_palette.cpp:174
+msgid "Highlight a notice, warning, or error."
+msgstr "Einen Hinweis, eine Warnung oder einen Fehler hervorheben."
+
+#: src/designer_palette.cpp:176
+msgid "Separate content with a line."
+msgstr "Inhalte durch eine Linie trennen."
+
+#: src/designer_palette.cpp:178
+msgid "Scroll tall content vertically."
+msgstr "Hohe Inhalte vertikal scrollen."
+
+#: src/designer_palette.cpp:180
+msgid "Scroll wide content horizontally."
+msgstr "Breite Inhalte horizontal scrollen."
+
+#: src/designer_palette.cpp:182
+msgid "Scroll content horizontally and vertically."
+msgstr "Inhalte horizontal und vertikal scrollen."
+
+#: src/designer_palette.cpp:184
+msgid "Arrange items in a fixed number of columns."
+msgstr "Elemente in einer festen Anzahl von Spalten anordnen."
+
+#: src/designer_palette.cpp:186
+msgid "Adjust the column count to available width."
+msgstr "Die Spaltenanzahl an die verfügbare Breite anpassen."
+
+#: src/designer_palette.cpp:188
+msgid "Start a new row when the current row fills."
+msgstr "Bei Platzmangel eine neue Zeile beginnen."
+
+#: src/designer_palette.cpp:190
+msgid "Change how the same children are arranged at a breakpoint."
+msgstr "Die Anordnung derselben Elemente ab einer festgelegten Breite ändern."
+
+#: src/designer_palette.cpp:192
+msgid "Position or stretch one child."
+msgstr "Ein einzelnes Kindelement ausrichten oder strecken."
+
+#: src/designer_palette.cpp:194
+msgid "Place content at the start, center, and end."
+msgstr "Inhalte am Anfang, in der Mitte und am Ende platzieren."
+
+#: src/designer_palette.cpp:196
+msgid "Stack widgets on top of one another."
+msgstr "Elemente übereinander anordnen."
+
+#: src/designer_palette.cpp:198
+msgid "Keep actions for the current view together."
+msgstr "Aktionen der aktuellen Ansicht zusammenfassen."
+
+#: src/designer_palette.cpp:200
+msgid "Divide space with a movable divider."
+msgstr "Den Bereich mit einer verschiebbaren Trennlinie teilen."
+
+#: src/designer_palette.cpp:202
+msgid "Expand or collapse content under a heading."
+msgstr "Inhalte unter einer Überschrift ein- oder ausklappen."
+
+#: src/designer_palette.cpp:204
+msgid "Use different content at narrow and wide widths."
+msgstr "Bei schmaler und breiter Ansicht unterschiedliche Inhalte zeigen."
+
+#: src/designer_palette.cpp:208
+msgid "Show an ordered collection of items."
+msgstr "Eine geordnete Sammlung von Einträgen anzeigen."
+
+#: src/designer_palette.cpp:210
+msgid "Compose a row inside a list."
+msgstr "Eine Zeile innerhalb einer Liste gestalten."
+
+#: src/designer_palette.cpp:212
+msgid "Show host data in named columns."
+msgstr "Anwendungsdaten in benannten Spalten anzeigen."
+
+#: src/designer_palette.cpp:214
+msgid "Reuse a template for each item in a collection."
+msgstr "Eine Vorlage für jeden Eintrag einer Sammlung verwenden."
+
+#: src/designer_palette.cpp:216
+msgid "Mark an item in a repeated row template."
+msgstr "Einen Eintrag in einer wiederholten Zeilenvorlage markieren."
+
+#: src/designer_palette.cpp:220
+msgid "Show how far an operation has progressed."
+msgstr "Den Fortschritt eines Vorgangs anzeigen."
+
+#: src/designer_palette.cpp:222
+msgid "Reserve space for a widget supplied by the application."
+msgstr "Platz für ein von der Anwendung bereitgestelltes Element reservieren."

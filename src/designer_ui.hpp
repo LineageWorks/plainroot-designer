@@ -188,7 +188,8 @@ class DesignerUi {
   bool refresh_child_choice(Property& field, const Node& node, std::string_view title,
                             std::string_view fallback, NodeId value, std::optional<Kind> filter = {});
   bool field_error(const Property& field, std::string_view message);
-  bool build_palette_item(plainroot_ui_widget* parent, Command command, std::string_view caption);
+  bool build_palette_item(plainroot_ui_widget* parent, Command command, std::string_view caption,
+                          std::string_view description);
   bool build_blueprint_outline(plainroot_ui_widget* parent);
   bool build_app_bar(plainroot_ui_widget* parent);
   bool add_menu_anchor(plainroot_ui_widget* parent, MenuAnchor& anchor, std::string_view name,

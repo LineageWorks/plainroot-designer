@@ -2392,3 +2392,295 @@ msgstr "Несохранённый проект восстановлен."
 #: src/designer_layout.cpp:109
 msgid "Could not update the recovery draft."
 msgstr "Не удалось обновить черновик восстановления."
+
+#: src/designer_palette.cpp:66
+msgid "Show a short line of text."
+msgstr "Показывает короткую строку текста."
+
+#: src/designer_palette.cpp:68
+msgid "Show body text that wraps to fit."
+msgstr "Показывает основной текст с переносом строк."
+
+#: src/designer_palette.cpp:70
+msgid "Open a destination or run a named action."
+msgstr "Открывает цель ссылки или запускает именованное действие."
+
+#: src/designer_palette.cpp:72
+msgid "Mix styled text and inline links."
+msgstr "Объединяет форматированный текст и встроенные ссылки."
+
+#: src/designer_palette.cpp:74
+msgid "Display an image supplied by the application."
+msgstr "Показывает изображение, предоставленное приложением."
+
+#: src/designer_palette.cpp:76
+msgid "Display a symbol from the bundled icon set."
+msgstr "Показывает значок из встроенного набора."
+
+#: src/designer_palette.cpp:78
+msgid "Show selectable, read-only source code."
+msgstr "Показывает исходный код только для чтения с возможностью выделения."
+
+#: src/designer_palette.cpp:80
+msgid "Render a sample of Markdown text."
+msgstr "Отображает пример текста в формате Markdown."
+
+#: src/designer_palette.cpp:84
+msgid "Enter a single line of text."
+msgstr "Позволяет ввести одну строку текста."
+
+#: src/designer_palette.cpp:86
+msgid "Give an input a label, hint, and error message."
+msgstr "Добавляет к полю подпись, подсказку и сообщение об ошибке."
+
+#: src/designer_palette.cpp:88
+msgid "Enter or edit several lines of text."
+msgstr "Позволяет вводить и редактировать текст в несколько строк."
+
+#: src/designer_palette.cpp:90
+msgid "Enter a query and submit it with Enter."
+msgstr "Принимает поисковый запрос и отправляет его клавишей Enter."
+
+#: src/designer_palette.cpp:92
+msgid "Enter a password with its characters masked."
+msgstr "Принимает пароль и скрывает введённые символы."
+
+#: src/designer_palette.cpp:94
+msgid "Choose one option from a popup list."
+msgstr "Позволяет выбрать один вариант из раскрывающегося списка."
+
+#: src/designer_palette.cpp:96
+msgid "Choose a calendar date."
+msgstr "Позволяет выбрать дату в календаре."
+
+#: src/designer_palette.cpp:98
+msgid "Choose a time of day."
+msgstr "Позволяет выбрать время суток."
+
+#: src/designer_palette.cpp:100
+msgid "Choose one option from visible radio buttons."
+msgstr "Позволяет выбрать один из видимых вариантов с помощью переключателей."
+
+#: src/designer_palette.cpp:102
+msgid "Choose one option from a visible list."
+msgstr "Позволяет выбрать один вариант из видимого списка."
+
+#: src/designer_palette.cpp:104
+msgid "Choose one of several adjacent buttons."
+msgstr "Позволяет выбрать одну из расположенных рядом кнопок."
+
+#: src/designer_palette.cpp:106
+msgid "Turn a setting on or off."
+msgstr "Включает или выключает настройку."
+
+#: src/designer_palette.cpp:108
+msgid "Mark or clear an independent choice."
+msgstr "Отмечает или снимает отдельный флажок."
+
+#: src/designer_palette.cpp:110
+msgid "Drag to choose a value within a range."
+msgstr "Позволяет перетаскиванием выбрать значение из диапазона."
+
+#: src/designer_palette.cpp:112
+msgid "Increase or decrease a number in fixed steps."
+msgstr "Увеличивает или уменьшает число с заданным шагом."
+
+#: src/designer_palette.cpp:114
+msgid "Require a value and explain an empty input."
+msgstr "Требует значение и поясняет ошибку при пустом поле."
+
+#: src/designer_palette.cpp:118
+msgid "Run a named action from a text button."
+msgstr "Запускает именованное действие кнопкой с текстом."
+
+#: src/designer_palette.cpp:120
+msgid "Run a named action from an icon."
+msgstr "Запускает именованное действие кнопкой со значком."
+
+#: src/designer_palette.cpp:122
+msgid "Toggle a state with an icon button."
+msgstr "Переключает состояние кнопкой со значком."
+
+#: src/designer_palette.cpp:124
+msgid "Highlight the main action with a prominent icon."
+msgstr "Выделяет главное действие заметным значком."
+
+#: src/designer_palette.cpp:126
+msgid "Highlight the main action with a text label."
+msgstr "Выделяет главное действие текстовой подписью."
+
+#: src/designer_palette.cpp:128
+msgid "Pair a primary action with a second action."
+msgstr "Объединяет основное и дополнительное действия."
+
+#: src/designer_palette.cpp:130
+msgid "Offer a contextual shortcut."
+msgstr "Предлагает быстрое действие по контексту."
+
+#: src/designer_palette.cpp:132
+msgid "Turn a filter on or off."
+msgstr "Включает или выключает фильтр."
+
+#: src/designer_palette.cpp:134
+msgid "Offer a suggested next action."
+msgstr "Предлагает следующее действие."
+
+#: src/designer_palette.cpp:136
+msgid "Represent a value the user can remove."
+msgstr "Показывает значение, которое можно удалить."
+
+#: src/designer_palette.cpp:140
+msgid "Switch between application destinations."
+msgstr "Переключает разделы приложения."
+
+#: src/designer_palette.cpp:142
+msgid "Show a screen title and its main controls."
+msgstr "Показывает заголовок экрана и основные элементы управления."
+
+#: src/designer_palette.cpp:144
+msgid "Add an icon action inside an app bar."
+msgstr "Добавляет кнопку со значком на панель приложения."
+
+#: src/designer_palette.cpp:146
+msgid "Open a popup containing related commands."
+msgstr "Открывает меню со связанными командами."
+
+#: src/designer_palette.cpp:148
+msgid "Run a named command from a menu."
+msgstr "Выполняет именованную команду из меню."
+
+#: src/designer_palette.cpp:150
+msgid "Divide a menu into groups of commands."
+msgstr "Разделяет команды меню на группы."
+
+#: src/designer_palette.cpp:152
+msgid "Group related commands inside a menu."
+msgstr "Группирует связанные команды внутри меню."
+
+#: src/designer_palette.cpp:154
+msgid "Switch between labeled pages."
+msgstr "Переключает страницы с подписями вкладок."
+
+#: src/designer_palette.cpp:156
+msgid "Add a labeled page to a tab group."
+msgstr "Добавляет страницу с подписью в группу вкладок."
+
+#: src/designer_palette.cpp:158
+msgid "Move between numbered pages."
+msgstr "Позволяет переходить между нумерованными страницами."
+
+#: src/designer_palette.cpp:160
+msgid "Browse slides one at a time."
+msgstr "Показывает слайды по одному."
+
+#: src/designer_palette.cpp:162
+msgid "Show one child view at a time."
+msgstr "Показывает по одному дочернему представлению."
+
+#: src/designer_palette.cpp:166
+msgid "Arrange widgets side by side."
+msgstr "Размещает элементы рядом по горизонтали."
+
+#: src/designer_palette.cpp:168
+msgid "Stack widgets vertically."
+msgstr "Размещает элементы друг под другом."
+
+#: src/designer_palette.cpp:170
+msgid "Add space around one child."
+msgstr "Добавляет отступ вокруг одного дочернего элемента."
+
+#: src/designer_palette.cpp:172
+msgid "Group related content on a styled surface."
+msgstr "Объединяет связанное содержимое на оформленной поверхности."
+
+#: src/designer_palette.cpp:174
+msgid "Highlight a notice, warning, or error."
+msgstr "Выделяет уведомление, предупреждение или ошибку."
+
+#: src/designer_palette.cpp:176
+msgid "Separate content with a line."
+msgstr "Разделяет содержимое линией."
+
+#: src/designer_palette.cpp:178
+msgid "Scroll tall content vertically."
+msgstr "Прокручивает высокое содержимое по вертикали."
+
+#: src/designer_palette.cpp:180
+msgid "Scroll wide content horizontally."
+msgstr "Прокручивает широкое содержимое по горизонтали."
+
+#: src/designer_palette.cpp:182
+msgid "Scroll content horizontally and vertically."
+msgstr "Прокручивает содержимое по горизонтали и вертикали."
+
+#: src/designer_palette.cpp:184
+msgid "Arrange items in a fixed number of columns."
+msgstr "Размещает элементы в заданном числе столбцов."
+
+#: src/designer_palette.cpp:186
+msgid "Adjust the column count to available width."
+msgstr "Меняет число столбцов по доступной ширине."
+
+#: src/designer_palette.cpp:188
+msgid "Start a new row when the current row fills."
+msgstr "Начинает новый ряд, когда в текущем не хватает места."
+
+#: src/designer_palette.cpp:190
+msgid "Change how the same children are arranged at a breakpoint."
+msgstr "Меняет расположение тех же элементов при заданной ширине."
+
+#: src/designer_palette.cpp:192
+msgid "Position or stretch one child."
+msgstr "Выравнивает или растягивает один дочерний элемент."
+
+#: src/designer_palette.cpp:194
+msgid "Place content at the start, center, and end."
+msgstr "Размещает содержимое в начале, по центру и в конце ряда."
+
+#: src/designer_palette.cpp:196
+msgid "Stack widgets on top of one another."
+msgstr "Располагает элементы слоями друг над другом."
+
+#: src/designer_palette.cpp:198
+msgid "Keep actions for the current view together."
+msgstr "Объединяет действия текущего представления."
+
+#: src/designer_palette.cpp:200
+msgid "Divide space with a movable divider."
+msgstr "Делит пространство подвижным разделителем."
+
+#: src/designer_palette.cpp:202
+msgid "Expand or collapse content under a heading."
+msgstr "Разворачивает или сворачивает содержимое под заголовком."
+
+#: src/designer_palette.cpp:204
+msgid "Use different content at narrow and wide widths."
+msgstr "Показывает разное содержимое при малой и большой ширине."
+
+#: src/designer_palette.cpp:208
+msgid "Show an ordered collection of items."
+msgstr "Показывает упорядоченный набор элементов."
+
+#: src/designer_palette.cpp:210
+msgid "Compose a row inside a list."
+msgstr "Добавляет строку с содержимым в список."
+
+#: src/designer_palette.cpp:212
+msgid "Show host data in named columns."
+msgstr "Показывает данные приложения в именованных столбцах."
+
+#: src/designer_palette.cpp:214
+msgid "Reuse a template for each item in a collection."
+msgstr "Применяет один шаблон к каждому элементу коллекции."
+
+#: src/designer_palette.cpp:216
+msgid "Mark an item in a repeated row template."
+msgstr "Позволяет отметить элемент в повторяемом шаблоне строки."
+
+#: src/designer_palette.cpp:220
+msgid "Show how far an operation has progressed."
+msgstr "Показывает ход выполнения операции."
+
+#: src/designer_palette.cpp:222
+msgid "Reserve space for a widget supplied by the application."
+msgstr "Резервирует место для элемента, предоставленного приложением."

@@ -129,6 +129,7 @@ size and remains interactive where visible. Close it with the close button or
 Escape while it has keyboard focus. **Widgets** opens the searchable,
 categorized palette beside the canvas on wider windows and in place of the
 canvas on compact windows.
+Hover over a widget or focus it with the keyboard to read a short description.
 
 Use **Edit → Duplicate widget** (Ctrl+D) to copy the selected widget and its
 children immediately after it. Copied slots, page controls, progress

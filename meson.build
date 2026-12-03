@@ -76,6 +76,7 @@ designer_ui = static_library('designer-ui', [
   'src/designer_layout.cpp',
   'src/designer_menu.cpp',
   'src/designer_media.cpp',
+  'src/designer_palette.cpp',
   'src/designer_pickers.cpp',
   'src/designer_project.cpp',
   'src/designer_proposals.cpp',

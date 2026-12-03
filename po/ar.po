@@ -2378,3 +2378,295 @@ msgstr "تمت استعادة التصميم غير المحفوظ."
 #: src/designer_layout.cpp:109
 msgid "Could not update the recovery draft."
 msgstr "تعذّر تحديث مسودة الاستعادة."
+
+#: src/designer_palette.cpp:66
+msgid "Show a short line of text."
+msgstr "يعرض سطرًا قصيرًا من النص."
+
+#: src/designer_palette.cpp:68
+msgid "Show body text that wraps to fit."
+msgstr "يعرض نصًا يلتف تلقائيًا ليناسب العرض."
+
+#: src/designer_palette.cpp:70
+msgid "Open a destination or run a named action."
+msgstr "يفتح وجهة أو يشغّل إجراءً محددًا بالاسم."
+
+#: src/designer_palette.cpp:72
+msgid "Mix styled text and inline links."
+msgstr "يجمع بين النص المنسّق والروابط المضمّنة."
+
+#: src/designer_palette.cpp:74
+msgid "Display an image supplied by the application."
+msgstr "يعرض صورة يوفّرها التطبيق."
+
+#: src/designer_palette.cpp:76
+msgid "Display a symbol from the bundled icon set."
+msgstr "يعرض رمزًا من مجموعة الأيقونات المرفقة."
+
+#: src/designer_palette.cpp:78
+msgid "Show selectable, read-only source code."
+msgstr "يعرض كودًا للقراءة فقط يمكن تحديده."
+
+#: src/designer_palette.cpp:80
+msgid "Render a sample of Markdown text."
+msgstr "يعرض نموذجًا من نص Markdown."
+
+#: src/designer_palette.cpp:84
+msgid "Enter a single line of text."
+msgstr "يتيح إدخال سطر واحد من النص."
+
+#: src/designer_palette.cpp:86
+msgid "Give an input a label, hint, and error message."
+msgstr "يضيف إلى حقل الإدخال تسميةً وتلميحًا ورسالة خطأ."
+
+#: src/designer_palette.cpp:88
+msgid "Enter or edit several lines of text."
+msgstr "يتيح إدخال عدة أسطر من النص وتحريرها."
+
+#: src/designer_palette.cpp:90
+msgid "Enter a query and submit it with Enter."
+msgstr "يتيح إدخال استعلام بحث وإرساله بمفتاح Enter."
+
+#: src/designer_palette.cpp:92
+msgid "Enter a password with its characters masked."
+msgstr "يتيح إدخال كلمة مرور مع إخفاء أحرفها."
+
+#: src/designer_palette.cpp:94
+msgid "Choose one option from a popup list."
+msgstr "يتيح اختيار خيار واحد من قائمة منبثقة."
+
+#: src/designer_palette.cpp:96
+msgid "Choose a calendar date."
+msgstr "يتيح اختيار تاريخ من التقويم."
+
+#: src/designer_palette.cpp:98
+msgid "Choose a time of day."
+msgstr "يتيح اختيار وقت من اليوم."
+
+#: src/designer_palette.cpp:100
+msgid "Choose one option from visible radio buttons."
+msgstr "يتيح اختيار خيار واحد من أزرار الاختيار الظاهرة."
+
+#: src/designer_palette.cpp:102
+msgid "Choose one option from a visible list."
+msgstr "يتيح اختيار خيار واحد من قائمة ظاهرة."
+
+#: src/designer_palette.cpp:104
+msgid "Choose one of several adjacent buttons."
+msgstr "يتيح اختيار زر واحد من مجموعة أزرار متجاورة."
+
+#: src/designer_palette.cpp:106
+msgid "Turn a setting on or off."
+msgstr "يشغّل إعدادًا أو يوقفه."
+
+#: src/designer_palette.cpp:108
+msgid "Mark or clear an independent choice."
+msgstr "يتيح تحديد خيار مستقل أو إلغاء تحديده."
+
+#: src/designer_palette.cpp:110
+msgid "Drag to choose a value within a range."
+msgstr "يتيح السحب لاختيار قيمة ضمن نطاق."
+
+#: src/designer_palette.cpp:112
+msgid "Increase or decrease a number in fixed steps."
+msgstr "يزيد رقمًا أو ينقصه بخطوات ثابتة."
+
+#: src/designer_palette.cpp:114
+msgid "Require a value and explain an empty input."
+msgstr "يطلب إدخال قيمة ويوضّح الخطأ إذا كان الحقل فارغًا."
+
+#: src/designer_palette.cpp:118
+msgid "Run a named action from a text button."
+msgstr "يشغّل إجراءً محددًا بالاسم عبر زر نصي."
+
+#: src/designer_palette.cpp:120
+msgid "Run a named action from an icon."
+msgstr "يشغّل إجراءً محددًا بالاسم عبر أيقونة."
+
+#: src/designer_palette.cpp:122
+msgid "Toggle a state with an icon button."
+msgstr "يبدّل الحالة عبر زر يحمل أيقونة."
+
+#: src/designer_palette.cpp:124
+msgid "Highlight the main action with a prominent icon."
+msgstr "يبرز الإجراء الرئيسي بأيقونة بارزة."
+
+#: src/designer_palette.cpp:126
+msgid "Highlight the main action with a text label."
+msgstr "يبرز الإجراء الرئيسي بتسمية نصية ظاهرة."
+
+#: src/designer_palette.cpp:128
+msgid "Pair a primary action with a second action."
+msgstr "يجمع بين إجراء أساسي وإجراء ثانٍ."
+
+#: src/designer_palette.cpp:130
+msgid "Offer a contextual shortcut."
+msgstr "يقدّم اختصارًا مناسبًا للسياق."
+
+#: src/designer_palette.cpp:132
+msgid "Turn a filter on or off."
+msgstr "يشغّل مرشّحًا أو يوقفه."
+
+#: src/designer_palette.cpp:134
+msgid "Offer a suggested next action."
+msgstr "يقترح إجراءً تاليًا."
+
+#: src/designer_palette.cpp:136
+msgid "Represent a value the user can remove."
+msgstr "يمثّل قيمة يمكن للمستخدم إزالتها."
+
+#: src/designer_palette.cpp:140
+msgid "Switch between application destinations."
+msgstr "يتيح التنقّل بين وجهات التطبيق."
+
+#: src/designer_palette.cpp:142
+msgid "Show a screen title and its main controls."
+msgstr "يعرض عنوان الشاشة وعناصر التحكّم الرئيسية."
+
+#: src/designer_palette.cpp:144
+msgid "Add an icon action inside an app bar."
+msgstr "يضيف إجراءً بأيقونة داخل شريط التطبيق."
+
+#: src/designer_palette.cpp:146
+msgid "Open a popup containing related commands."
+msgstr "يفتح قائمة منبثقة تضم أوامر مترابطة."
+
+#: src/designer_palette.cpp:148
+msgid "Run a named command from a menu."
+msgstr "ينفّذ أمرًا محددًا بالاسم من قائمة."
+
+#: src/designer_palette.cpp:150
+msgid "Divide a menu into groups of commands."
+msgstr "يقسّم القائمة إلى مجموعات من الأوامر."
+
+#: src/designer_palette.cpp:152
+msgid "Group related commands inside a menu."
+msgstr "يجمع الأوامر المترابطة داخل قائمة فرعية."
+
+#: src/designer_palette.cpp:154
+msgid "Switch between labeled pages."
+msgstr "يتيح التبديل بين صفحات تحمل تسميات."
+
+#: src/designer_palette.cpp:156
+msgid "Add a labeled page to a tab group."
+msgstr "يضيف صفحة تحمل تسميةً إلى مجموعة علامات تبويب."
+
+#: src/designer_palette.cpp:158
+msgid "Move between numbered pages."
+msgstr "يتيح التنقّل بين صفحات مرقّمة."
+
+#: src/designer_palette.cpp:160
+msgid "Browse slides one at a time."
+msgstr "يتيح تصفّح الشرائح واحدةً تلو الأخرى."
+
+#: src/designer_palette.cpp:162
+msgid "Show one child view at a time."
+msgstr "يعرض طريقة عرض فرعية واحدة في كل مرة."
+
+#: src/designer_palette.cpp:166
+msgid "Arrange widgets side by side."
+msgstr "يرتّب العناصر جنبًا إلى جنب."
+
+#: src/designer_palette.cpp:168
+msgid "Stack widgets vertically."
+msgstr "يرتّب العناصر عموديًا."
+
+#: src/designer_palette.cpp:170
+msgid "Add space around one child."
+msgstr "يضيف مسافة حول عنصر فرعي واحد."
+
+#: src/designer_palette.cpp:172
+msgid "Group related content on a styled surface."
+msgstr "يجمع المحتوى المترابط على سطح منسّق."
+
+#: src/designer_palette.cpp:174
+msgid "Highlight a notice, warning, or error."
+msgstr "يبرز إشعارًا أو تحذيرًا أو خطأً."
+
+#: src/designer_palette.cpp:176
+msgid "Separate content with a line."
+msgstr "يفصل بين أجزاء المحتوى بخط."
+
+#: src/designer_palette.cpp:178
+msgid "Scroll tall content vertically."
+msgstr "يتيح تمرير المحتوى الطويل عموديًا."
+
+#: src/designer_palette.cpp:180
+msgid "Scroll wide content horizontally."
+msgstr "يتيح تمرير المحتوى العريض أفقيًا."
+
+#: src/designer_palette.cpp:182
+msgid "Scroll content horizontally and vertically."
+msgstr "يتيح تمرير المحتوى أفقيًا وعموديًا."
+
+#: src/designer_palette.cpp:184
+msgid "Arrange items in a fixed number of columns."
+msgstr "يرتّب العناصر في عدد ثابت من الأعمدة."
+
+#: src/designer_palette.cpp:186
+msgid "Adjust the column count to available width."
+msgstr "يكيّف عدد الأعمدة مع العرض المتاح."
+
+#: src/designer_palette.cpp:188
+msgid "Start a new row when the current row fills."
+msgstr "يبدأ صفًا جديدًا عند امتلاء الصف الحالي."
+
+#: src/designer_palette.cpp:190
+msgid "Change how the same children are arranged at a breakpoint."
+msgstr "يغيّر ترتيب العناصر نفسها عند حدّ عرض معيّن."
+
+#: src/designer_palette.cpp:192
+msgid "Position or stretch one child."
+msgstr "يحاذي عنصرًا فرعيًا واحدًا أو يمدّده."
+
+#: src/designer_palette.cpp:194
+msgid "Place content at the start, center, and end."
+msgstr "يضع المحتوى عند البداية والوسط والنهاية."
+
+#: src/designer_palette.cpp:196
+msgid "Stack widgets on top of one another."
+msgstr "يرتّب العناصر في طبقات فوق بعضها."
+
+#: src/designer_palette.cpp:198
+msgid "Keep actions for the current view together."
+msgstr "يجمع إجراءات طريقة العرض الحالية."
+
+#: src/designer_palette.cpp:200
+msgid "Divide space with a movable divider."
+msgstr "يقسّم المساحة بفاصل قابل للتحريك."
+
+#: src/designer_palette.cpp:202
+msgid "Expand or collapse content under a heading."
+msgstr "يوسّع المحتوى تحت عنوان أو يطويه."
+
+#: src/designer_palette.cpp:204
+msgid "Use different content at narrow and wide widths."
+msgstr "يعرض محتوى مختلفًا في المساحات الضيقة والعريضة."
+
+#: src/designer_palette.cpp:208
+msgid "Show an ordered collection of items."
+msgstr "يعرض مجموعة مرتّبة من العناصر."
+
+#: src/designer_palette.cpp:210
+msgid "Compose a row inside a list."
+msgstr "ينشئ صفًا داخل قائمة."
+
+#: src/designer_palette.cpp:212
+msgid "Show host data in named columns."
+msgstr "يعرض بيانات التطبيق في أعمدة تحمل أسماءً."
+
+#: src/designer_palette.cpp:214
+msgid "Reuse a template for each item in a collection."
+msgstr "يعيد استخدام قالب لكل عنصر في مجموعة."
+
+#: src/designer_palette.cpp:216
+msgid "Mark an item in a repeated row template."
+msgstr "يتيح تحديد عنصر داخل قالب صف متكرّر."
+
+#: src/designer_palette.cpp:220
+msgid "Show how far an operation has progressed."
+msgstr "يعرض تقدّم عملية ما."
+
+#: src/designer_palette.cpp:222
+msgid "Reserve space for a widget supplied by the application."
+msgstr "يخصّص مساحة لعنصر يوفّره التطبيق."

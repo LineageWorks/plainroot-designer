@@ -112,7 +112,12 @@ in both text directions. A staged Wayland check exercised selection, reveal,
 and rotation at phone size in English and German, at tablet size in Russian
 and Arabic, and at laptop size in Hebrew.
 
-Palette descriptions remain open.
+Every palette entry offers a short description on keyboard focus or pointer
+hover and exposes the same text to assistive technology. The workflow test
+checks coverage at all three reference sizes in both text directions. The
+staged Wayland check verified keyboard and pointer tooltips and Escape
+dismissal in English and German at phone size, Russian and Arabic at tablet
+size, and Hebrew at laptop size.
 
 ### First-time participant trial
 

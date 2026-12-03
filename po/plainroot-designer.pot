@@ -2364,3 +2364,295 @@ msgstr ""
 #: src/designer_layout.cpp:109
 msgid "Could not update the recovery draft."
 msgstr ""
+
+#: src/designer_palette.cpp:66
+msgid "Show a short line of text."
+msgstr ""
+
+#: src/designer_palette.cpp:68
+msgid "Show body text that wraps to fit."
+msgstr ""
+
+#: src/designer_palette.cpp:70
+msgid "Open a destination or run a named action."
+msgstr ""
+
+#: src/designer_palette.cpp:72
+msgid "Mix styled text and inline links."
+msgstr ""
+
+#: src/designer_palette.cpp:74
+msgid "Display an image supplied by the application."
+msgstr ""
+
+#: src/designer_palette.cpp:76
+msgid "Display a symbol from the bundled icon set."
+msgstr ""
+
+#: src/designer_palette.cpp:78
+msgid "Show selectable, read-only source code."
+msgstr ""
+
+#: src/designer_palette.cpp:80
+msgid "Render a sample of Markdown text."
+msgstr ""
+
+#: src/designer_palette.cpp:84
+msgid "Enter a single line of text."
+msgstr ""
+
+#: src/designer_palette.cpp:86
+msgid "Give an input a label, hint, and error message."
+msgstr ""
+
+#: src/designer_palette.cpp:88
+msgid "Enter or edit several lines of text."
+msgstr ""
+
+#: src/designer_palette.cpp:90
+msgid "Enter a query and submit it with Enter."
+msgstr ""
+
+#: src/designer_palette.cpp:92
+msgid "Enter a password with its characters masked."
+msgstr ""
+
+#: src/designer_palette.cpp:94
+msgid "Choose one option from a popup list."
+msgstr ""
+
+#: src/designer_palette.cpp:96
+msgid "Choose a calendar date."
+msgstr ""
+
+#: src/designer_palette.cpp:98
+msgid "Choose a time of day."
+msgstr ""
+
+#: src/designer_palette.cpp:100
+msgid "Choose one option from visible radio buttons."
+msgstr ""
+
+#: src/designer_palette.cpp:102
+msgid "Choose one option from a visible list."
+msgstr ""
+
+#: src/designer_palette.cpp:104
+msgid "Choose one of several adjacent buttons."
+msgstr ""
+
+#: src/designer_palette.cpp:106
+msgid "Turn a setting on or off."
+msgstr ""
+
+#: src/designer_palette.cpp:108
+msgid "Mark or clear an independent choice."
+msgstr ""
+
+#: src/designer_palette.cpp:110
+msgid "Drag to choose a value within a range."
+msgstr ""
+
+#: src/designer_palette.cpp:112
+msgid "Increase or decrease a number in fixed steps."
+msgstr ""
+
+#: src/designer_palette.cpp:114
+msgid "Require a value and explain an empty input."
+msgstr ""
+
+#: src/designer_palette.cpp:118
+msgid "Run a named action from a text button."
+msgstr ""
+
+#: src/designer_palette.cpp:120
+msgid "Run a named action from an icon."
+msgstr ""
+
+#: src/designer_palette.cpp:122
+msgid "Toggle a state with an icon button."
+msgstr ""
+
+#: src/designer_palette.cpp:124
+msgid "Highlight the main action with a prominent icon."
+msgstr ""
+
+#: src/designer_palette.cpp:126
+msgid "Highlight the main action with a text label."
+msgstr ""
+
+#: src/designer_palette.cpp:128
+msgid "Pair a primary action with a second action."
+msgstr ""
+
+#: src/designer_palette.cpp:130
+msgid "Offer a contextual shortcut."
+msgstr ""
+
+#: src/designer_palette.cpp:132
+msgid "Turn a filter on or off."
+msgstr ""
+
+#: src/designer_palette.cpp:134
+msgid "Offer a suggested next action."
+msgstr ""
+
+#: src/designer_palette.cpp:136
+msgid "Represent a value the user can remove."
+msgstr ""
+
+#: src/designer_palette.cpp:140
+msgid "Switch between application destinations."
+msgstr ""
+
+#: src/designer_palette.cpp:142
+msgid "Show a screen title and its main controls."
+msgstr ""
+
+#: src/designer_palette.cpp:144
+msgid "Add an icon action inside an app bar."
+msgstr ""
+
+#: src/designer_palette.cpp:146
+msgid "Open a popup containing related commands."
+msgstr ""
+
+#: src/designer_palette.cpp:148
+msgid "Run a named command from a menu."
+msgstr ""
+
+#: src/designer_palette.cpp:150
+msgid "Divide a menu into groups of commands."
+msgstr ""
+
+#: src/designer_palette.cpp:152
+msgid "Group related commands inside a menu."
+msgstr ""
+
+#: src/designer_palette.cpp:154
+msgid "Switch between labeled pages."
+msgstr ""
+
+#: src/designer_palette.cpp:156
+msgid "Add a labeled page to a tab group."
+msgstr ""
+
+#: src/designer_palette.cpp:158
+msgid "Move between numbered pages."
+msgstr ""
+
+#: src/designer_palette.cpp:160
+msgid "Browse slides one at a time."
+msgstr ""
+
+#: src/designer_palette.cpp:162
+msgid "Show one child view at a time."
+msgstr ""
+
+#: src/designer_palette.cpp:166
+msgid "Arrange widgets side by side."
+msgstr ""
+
+#: src/designer_palette.cpp:168
+msgid "Stack widgets vertically."
+msgstr ""
+
+#: src/designer_palette.cpp:170
+msgid "Add space around one child."
+msgstr ""
+
+#: src/designer_palette.cpp:172
+msgid "Group related content on a styled surface."
+msgstr ""
+
+#: src/designer_palette.cpp:174
+msgid "Highlight a notice, warning, or error."
+msgstr ""
+
+#: src/designer_palette.cpp:176
+msgid "Separate content with a line."
+msgstr ""
+
+#: src/designer_palette.cpp:178
+msgid "Scroll tall content vertically."
+msgstr ""
+
+#: src/designer_palette.cpp:180
+msgid "Scroll wide content horizontally."
+msgstr ""
+
+#: src/designer_palette.cpp:182
+msgid "Scroll content horizontally and vertically."
+msgstr ""
+
+#: src/designer_palette.cpp:184
+msgid "Arrange items in a fixed number of columns."
+msgstr ""
+
+#: src/designer_palette.cpp:186
+msgid "Adjust the column count to available width."
+msgstr ""
+
+#: src/designer_palette.cpp:188
+msgid "Start a new row when the current row fills."
+msgstr ""
+
+#: src/designer_palette.cpp:190
+msgid "Change how the same children are arranged at a breakpoint."
+msgstr ""
+
+#: src/designer_palette.cpp:192
+msgid "Position or stretch one child."
+msgstr ""
+
+#: src/designer_palette.cpp:194
+msgid "Place content at the start, center, and end."
+msgstr ""
+
+#: src/designer_palette.cpp:196
+msgid "Stack widgets on top of one another."
+msgstr ""
+
+#: src/designer_palette.cpp:198
+msgid "Keep actions for the current view together."
+msgstr ""
+
+#: src/designer_palette.cpp:200
+msgid "Divide space with a movable divider."
+msgstr ""
+
+#: src/designer_palette.cpp:202
+msgid "Expand or collapse content under a heading."
+msgstr ""
+
+#: src/designer_palette.cpp:204
+msgid "Use different content at narrow and wide widths."
+msgstr ""
+
+#: src/designer_palette.cpp:208
+msgid "Show an ordered collection of items."
+msgstr ""
+
+#: src/designer_palette.cpp:210
+msgid "Compose a row inside a list."
+msgstr ""
+
+#: src/designer_palette.cpp:212
+msgid "Show host data in named columns."
+msgstr ""
+
+#: src/designer_palette.cpp:214
+msgid "Reuse a template for each item in a collection."
+msgstr ""
+
+#: src/designer_palette.cpp:216
+msgid "Mark an item in a repeated row template."
+msgstr ""
+
+#: src/designer_palette.cpp:220
+msgid "Show how far an operation has progressed."
+msgstr ""
+
+#: src/designer_palette.cpp:222
+msgid "Reserve space for a widget supplied by the application."
+msgstr ""

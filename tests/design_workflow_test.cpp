@@ -40,6 +40,26 @@ plainroot_ui_rect_v1 visual_bounds(const plainroot_ui_widget* widget) {
   return result;
 }
 
+bool palette_items_have_descriptions(const plainroot_ui_widget* parent, std::size_t& count) {
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  if (plainroot_ui_widget_accessibility_v1(parent, &info) != PLAINROOT_UI_RESULT_OK) return false;
+  if (info.role == PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) {
+    ++count;
+    return info.description_utf8 && info.description_length > 0 &&
+        std::string_view(info.description_utf8, info.description_length) !=
+            std::string_view(info.name_utf8, info.name_length);
+  }
+  std::size_t children = 0;
+  if (plainroot_ui_widget_accessibility_child_count_v1(parent, &children) != PLAINROOT_UI_RESULT_OK) return false;
+  for (std::size_t index = 0; index < children; ++index) {
+    const plainroot_ui_widget* child = nullptr;
+    if (plainroot_ui_widget_accessibility_child_at_v1(parent, index, &child) != PLAINROOT_UI_RESULT_OK ||
+        !palette_items_have_descriptions(child, count)) return false;
+  }
+  return true;
+}
+
 bool drag(plainroot_ui_context* context, const plainroot_ui_widget* from,
           const plainroot_ui_widget* to, float destination_y,
           float width = 1366, float height = 768) {
@@ -188,6 +208,12 @@ int main(int argc, char** argv) {
       if (!fixture::named(layout_root, "Search widgets") || !fixture::named(layout_root, "Text and media") ||
           !fixture::named(layout_root, "Layout")) {
         std::cerr << "Palette categories must remain available at each window size and direction\n";
+        return 1;
+      }
+      const auto* palette = fixture::named(layout_root, "Widget palette", PLAINROOT_UI_WIDGET_SCROLL_AREA);
+      std::size_t described = 0;
+      if (!palette_items_have_descriptions(palette, described) || described < 73) {
+        std::cerr << "Each palette row must expose a description at every window size and direction\n";
         return 1;
       }
       if (width == 390 &&

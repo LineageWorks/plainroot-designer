@@ -3,31 +3,8 @@
 #include "designer_ui_helpers.hpp"
 
 #include <plainroot/ui/content.h>
-#include <unicode/unistr.h>
-
-#include <algorithm>
 
 namespace plainroot::designer {
-namespace {
-
-icu::UnicodeString folded(std::string_view text) {
-  return icu::UnicodeString::fromUTF8(icu::StringPiece(text.data(), text_length(text))).foldCase();
-}
-
-plainroot_ui_widget* attach_panel(plainroot_ui_context* context, plainroot_ui_widget* parent,
-                                 plainroot_ui_widget*& panel, std::string_view name) {
-  panel = plainroot_ui_vertical_scroll_area_create_v1(context, 304, 0, 0);
-  auto* padding = plainroot_ui_padding_create_v1(context, 12, 12, 12, 12, 0);
-  auto* column = plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
-  if (!add_child(parent, panel) || !name_widget(panel, name) || !add_child(panel, padding) ||
-      !add_child(padding, column))
-    return nullptr;
-  (void)plainroot_ui_widget_set_corner_radius_v1(panel, 12);
-  (void)plainroot_ui_widget_set_surface_color_role_v1(panel, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
-  return column;
-}
-
-}  // namespace
 
 DesignerUi::DesignerUi(plainroot_ui_context* context, std::uint32_t text_direction, const char* language)
     : context_(context), text_direction_(text_direction), preview_(language) {}
@@ -116,127 +93,6 @@ bool DesignerUi::build() {
   return true;
 }
 
-bool DesignerUi::build_start_panel(plainroot_ui_widget* parent) {
-  auto* column = attach_panel(context_, parent, start_panel_, _("Widget panel"));
-  if (!column) return false;
-  palette_scroll_ = plainroot_ui_vertical_scroll_area_create_v1(context_, 260, 196, 1);
-  auto* palette = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 12, 0);
-  const std::string_view search = _("Search widgets");
-  palette_search_ = plainroot_ui_search_field_create_v1(context_, "", 0, search.data(),
-      text_length(search), maximum_label_bytes, 0, palette_changed, this);
-  palette_empty_ = label(context_, _("No matching widgets."));
-  insertion_hint_ = label(context_, "", PLAINROOT_UI_COLOR_ON_SURFACE_VARIANT_V3);
-  if (!add_child(column, palette_search_) || !name_widget(palette_search_, search) ||
-      !add_child(column, insertion_hint_) || !add_child(column, palette_scroll_) ||
-      !name_widget(palette_scroll_, _("Widget palette")) ||
-      !add_child(palette_scroll_, palette) ||
-      !add_child(column, palette_empty_) ||
-      plainroot_ui_widget_set_visible_v1(palette_empty_, 0) != PLAINROOT_UI_RESULT_OK)
-    return false;
-  const auto group = [&](std::string_view title,
-                         std::initializer_list<std::pair<Command, std::string_view>> entries) {
-    auto* section = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
-    auto* items = plainroot_ui_navigation_drawer_create_v1(context_, 0, palette_activated, this);
-    if (!add_child(palette, section) || !add_child(section, heading(context_, title)) ||
-        !add_child(section, items) || !name_widget(items, title)) return false;
-    palette_groups_.push_back({section, std::string(title), {}});
-    auto& category = palette_groups_.back();
-    for (const auto& [command, caption] : entries) {
-      if (!build_palette_item(items, command, caption)) return false;
-      category.items.push_back({buttons_[static_cast<std::size_t>(command)], std::string(caption)});
-    }
-    return true;
-  };
-  if (!group(_("Text and media"), {
-      {Command::add_label, _("Label")},
-      {Command::add_paragraph, _("Paragraph")},
-      {Command::add_link, _("Link")},
-      {Command::add_rich_text, _("Rich text")},
-      {Command::add_image, _("Image")},
-      {Command::add_icon, _("Icon")},
-      {Command::add_code_block, _("Code block")},
-      {Command::add_markdown, _("Markdown")},
-  })) return false;
-  if (!group(_("Inputs"), {
-      {Command::add_field, _("Text field")},
-      {Command::add_form_field, _("Form field")},
-      {Command::add_text_area, _("Text area")},
-      {Command::add_search_field, _("Search field")},
-      {Command::add_password_field, _("Password field")},
-      {Command::add_dropdown, _("Dropdown")},
-      {Command::add_date_picker, _("Date picker")},
-      {Command::add_time_picker, _("Time picker")},
-      {Command::add_radio_group, _("Radio group")},
-      {Command::add_list_box, _("List box")},
-      {Command::add_button_group, _("Button group")},
-      {Command::add_switch, _("Switch")},
-      {Command::add_checkbox, _("Checkbox")},
-      {Command::add_slider, _("Slider")},
-      {Command::add_stepper, _("Number stepper")},
-      {Command::add_required_field, _("Required text field")},
-  })) return false;
-  if (!group(_("Buttons and chips"), {
-      {Command::add_button, _("Button")},
-      {Command::add_icon_button, _("Icon button")},
-      {Command::add_toggle_icon_button, _("Toggle icon button")},
-      {Command::add_fab, _("Floating action button")},
-      {Command::add_extended_fab, _("Extended floating action button")},
-      {Command::add_split_button, _("Split button")},
-      {Command::add_assist_chip, _("Assist chip")},
-      {Command::add_filter_chip, _("Filter chip")},
-      {Command::add_suggestion_chip, _("Suggestion chip")},
-      {Command::add_input_chip, _("Input chip")},
-  })) return false;
-  if (!group(_("Navigation and menus"), {
-      {Command::add_navigation_drawer, _("Navigation drawer")},
-      {Command::add_app_bar, _("App bar")},
-      {Command::add_app_bar_action, _("App bar action")},
-      {Command::add_menu_button, _("Action menu")},
-      {Command::add_menu_item, _("Menu item")},
-      {Command::add_menu_separator, _("Menu separator")},
-      {Command::add_submenu, _("Submenu")},
-      {Command::add_tabs, _("Tabs")},
-      {Command::add_tab_page, _("Tab page")},
-      {Command::add_pagination, _("Pagination")},
-      {Command::add_carousel, _("Carousel")},
-      {Command::add_view_switcher, _("View switcher")},
-  })) return false;
-  if (!group(_("Layout"), {
-      {Command::add_row, _("Row")},
-      {Command::add_column, _("Column")},
-      {Command::add_padding, _("Padding")},
-      {Command::add_card, _("Card")},
-      {Command::add_callout, _("Callout")},
-      {Command::add_divider, _("Divider")},
-      {Command::add_scroll, _("Vertical scroll area")},
-      {Command::add_horizontal_scroll, _("Horizontal scroll area")},
-      {Command::add_scroll_area, _("Two-axis scroll area")},
-      {Command::add_fixed_grid, _("Fixed grid")},
-      {Command::add_grid, _("Adaptive grid")},
-      {Command::add_wrap, _("Wrap")},
-      {Command::add_adaptive_box, _("Adaptive box")},
-      {Command::add_alignment, _("Alignment")},
-      {Command::add_centered_row, _("Centered row")},
-      {Command::add_overlay, _("Overlay")},
-      {Command::add_toolbar, _("Toolbar")},
-      {Command::add_split_pane, _("Split pane")},
-      {Command::add_disclosure, _("Disclosure")},
-      {Command::add_responsive, _("Responsive view")},
-  })) return false;
-  if (!group(_("Lists and data"), {
-      {Command::add_list, _("List")},
-      {Command::add_list_item, _("List item")},
-      {Command::add_table, _("Table")},
-      {Command::add_repeat, _("Repeat")},
-      {Command::add_row_selection, _("Row selection")},
-  })) return false;
-  if (!group(_("Feedback and integration"), {
-      {Command::add_progress_indicator, _("Progress indicator")},
-      {Command::add_slot, _("Native slot")},
-  })) return false;
-  return true;
-}
-
 bool DesignerUi::build_blueprint_outline(plainroot_ui_widget* parent) {
   blueprint_outline_ = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
   plainroot_toolkit_font_resolver_options_v1 options{};
@@ -273,48 +129,6 @@ bool DesignerUi::build_blueprint_outline(plainroot_ui_widget* parent) {
       !add_child(order, icon_button(Command::remove, PLAINROOT_UI_ICON_DELETE, _("Remove"))))
     return false;
   return plainroot_ui_widget_set_visible_v1(blueprint_outline_, 0) == PLAINROOT_UI_RESULT_OK;
-}
-
-bool DesignerUi::build_palette_item(plainroot_ui_widget* parent, Command command, std::string_view caption) {
-  auto* item = plainroot_ui_navigation_drawer_item_create_v1(
-      context_, caption.data(), text_length(caption), static_cast<std::int32_t>(command), 0);
-  if (!add_child(parent, item) || plainroot_ui_widget_set_input_callbacks_v1(
-          item, drag_input, nullptr, nullptr, this) != PLAINROOT_UI_RESULT_OK ||
-      plainroot_ui_widget_set_accessibility_role_v1(
-          item, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) != PLAINROOT_UI_RESULT_OK) return false;
-  buttons_[static_cast<std::size_t>(command)] = item;
-  return true;
-}
-
-void DesignerUi::palette_activated(void* data, plainroot_ui_widget* widget) {
-  auto& self = *static_cast<DesignerUi*>(data);
-  std::int32_t value = 0;
-  std::uint32_t has_value = 0;
-  if (plainroot_ui_navigation_drawer_get_value_v1(widget, &value, &has_value) == PLAINROOT_UI_RESULT_OK &&
-      has_value && value >= static_cast<std::int32_t>(Command::add_label) &&
-      value <= static_cast<std::int32_t>(Command::add_icon))
-    self.run(static_cast<Command>(value));
-}
-
-void DesignerUi::palette_changed(void* data, plainroot_ui_widget* widget) {
-  auto& self = *static_cast<DesignerUi*>(data);
-  const auto query = folded(field_text(widget));
-  bool found = false;
-  for (const auto& category : self.palette_groups_) {
-    const bool category_matches = !query.isEmpty() && folded(category.title).indexOf(query) >= 0;
-    bool category_found = false;
-    for (const auto& item : category.items) {
-      const bool match = query.isEmpty() || category_matches || folded(item.caption).indexOf(query) >= 0;
-      (void)plainroot_ui_widget_set_visible_v1(item.widget, match);
-      (void)plainroot_ui_widget_set_enabled_v1(item.widget, match);
-      category_found |= match;
-    }
-    (void)plainroot_ui_widget_set_visible_v1(category.section, category_found);
-    found |= category_found;
-  }
-  (void)plainroot_ui_widget_set_visible_v1(self.palette_scroll_, found);
-  (void)plainroot_ui_scroll_area_set_offset_v1(self.palette_scroll_, 0, 0);
-  (void)plainroot_ui_widget_set_visible_v1(self.palette_empty_, !found);
 }
 
 bool DesignerUi::build_workspace(plainroot_ui_widget* parent) {
