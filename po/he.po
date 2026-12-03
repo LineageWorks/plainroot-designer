@@ -3118,3 +3118,23 @@ msgstr "מזהה התצוגה הנוכחית"
 #: src/designer_project.cpp:620
 msgid "This view ID conflicts with an application reference or shortcut."
 msgstr "מזהה התצוגה הזה מתנגש עם הפניה או קיצור מקלדת ביישום."
+
+#: src/designer_import.cpp:128
+msgid "Could not show the C++ view chooser."
+msgstr "לא ניתן לפתוח את חלון בחירת תצוגת C++‎."
+
+#: src/designer_import.cpp:131
+msgid "Choose a C++ view"
+msgstr "בחירת תצוגת C++‎"
+
+#: src/designer_import.cpp:144
+msgid "C++ views"
+msgstr "תצוגות C++‎"
+
+#: src/designer_import.cpp:149
+msgid "Unnamed C++ view"
+msgstr "תצוגת C++‎ ללא שם"
+
+#: src/designer_import.cpp:160
+msgid "Import view"
+msgstr "ייבוא התצוגה"

@@ -3100,3 +3100,23 @@ msgstr ""
 #: src/designer_project.cpp:620
 msgid "This view ID conflicts with an application reference or shortcut."
 msgstr ""
+
+#: src/designer_import.cpp:128
+msgid "Could not show the C++ view chooser."
+msgstr ""
+
+#: src/designer_import.cpp:131
+msgid "Choose a C++ view"
+msgstr ""
+
+#: src/designer_import.cpp:144
+msgid "C++ views"
+msgstr ""
+
+#: src/designer_import.cpp:149
+msgid "Unnamed C++ view"
+msgstr ""
+
+#: src/designer_import.cpp:160
+msgid "Import view"
+msgstr ""

@@ -3135,3 +3135,23 @@ msgstr "ID der aktuellen Ansicht"
 #: src/designer_project.cpp:620
 msgid "This view ID conflicts with an application reference or shortcut."
 msgstr "Diese Ansichts-ID steht im Konflikt mit einem Anwendungsverweis oder einem Tastenkürzel."
+
+#: src/designer_import.cpp:128
+msgid "Could not show the C++ view chooser."
+msgstr "Die Auswahl der C++-Ansicht konnte nicht angezeigt werden."
+
+#: src/designer_import.cpp:131
+msgid "Choose a C++ view"
+msgstr "C++-Ansicht auswählen"
+
+#: src/designer_import.cpp:144
+msgid "C++ views"
+msgstr "C++-Ansichten"
+
+#: src/designer_import.cpp:149
+msgid "Unnamed C++ view"
+msgstr "Unbenannte C++-Ansicht"
+
+#: src/designer_import.cpp:160
+msgid "Import view"
+msgstr "Ansicht importieren"

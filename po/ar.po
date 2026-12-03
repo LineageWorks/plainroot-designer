@@ -3116,3 +3116,23 @@ msgstr "معرّف العرض الحالي"
 #: src/designer_project.cpp:620
 msgid "This view ID conflicts with an application reference or shortcut."
 msgstr "يتعارض معرّف العرض هذا مع مرجع أو اختصار في التطبيق."
+
+#: src/designer_import.cpp:128
+msgid "Could not show the C++ view chooser."
+msgstr "تعذّر عرض أداة اختيار عرض C++‎."
+
+#: src/designer_import.cpp:131
+msgid "Choose a C++ view"
+msgstr "اختر عرض C++‎"
+
+#: src/designer_import.cpp:144
+msgid "C++ views"
+msgstr "عروض C++‎"
+
+#: src/designer_import.cpp:149
+msgid "Unnamed C++ view"
+msgstr "عرض C++‎ بلا اسم"
+
+#: src/designer_import.cpp:160
+msgid "Import view"
+msgstr "استيراد العرض"

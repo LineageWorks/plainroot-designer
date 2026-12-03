@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <set>
+#include <utility>
 
 namespace plainroot::designer {
 namespace {
@@ -61,6 +62,13 @@ std::pair<std::size_t, std::size_t> line_and_column(std::string_view prefix) {
   return {line, column};
 }
 
+std::string source_location(std::string_view prefix) {
+  const auto [line, column] = line_and_column(prefix);
+  std::array<char, 128> location{};
+  std::snprintf(location.data(), location.size(), _("Line %zu, column %zu"), line, column);
+  return location.data();
+}
+
 std::string format_excerpt(std::string_view bytes) {
   std::string text;
   text.reserve(bytes.size());
@@ -83,6 +91,7 @@ std::string format_excerpt(std::string_view bytes) {
 
 bool DesignerUi::import_source(const std::string& project, const std::string& relative_view,
                                ImportLanguage language) {
+  if (cpp_import_selection_) return false;
   const bool cpp = language == ImportLanguage::cpp;
   const bool accepted_path = cpp ? is_cpp_view_path(relative_view) : relative_view.ends_with(".ui.lua");
   auto source = accepted_path
@@ -92,21 +101,101 @@ bool DesignerUi::import_source(const std::string& project, const std::string& re
         _("Choose a readable .ui.lua view inside the selected project."));
     return false;
   }
-  std::optional<ImportedView> imported;
   if (cpp) {
-    auto result = plainroot::designer::import_cpp_view(*source, relative_view);
-    if (!result.view) {
+    auto result = find_cpp_views(*source, relative_view);
+    if (result.views.empty()) {
       status(cpp_import_error(result.error));
       return false;
     }
-    imported = std::move(result.view);
-  } else {
-    imported = import_lua_view(*source, relative_view);
-    if (!imported) {
-      status(_("The file does not contain a supported literal Lua view."));
-      return false;
-    }
+    if (result.views.size() > 1)
+      return show_cpp_import_choices(std::move(result.views), std::move(*source));
+    return apply_import(std::move(result.views.front().view), std::move(*source), language);
   }
+  auto imported = import_lua_view(*source, relative_view);
+  if (!imported) {
+    status(_("The file does not contain a supported literal Lua view."));
+    return false;
+  }
+  return apply_import(std::move(*imported), std::move(*source), language);
+}
+
+bool DesignerUi::show_cpp_import_choices(std::vector<CppViewCandidate> views, std::string source) {
+  if (!window_) {
+    status(cpp_import_error(CppImportError::ambiguous_view));
+    return false;
+  }
+  const auto unavailable = [this] {
+    status(_("Could not show the C++ view chooser."));
+    return false;
+  };
+  const std::string_view title = _("Choose a C++ view");
+  auto panel = own_widget(plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 1));
+  auto* padding = plainroot_ui_padding_create_v1(context_, 16, 16, 16, 16, 1);
+  auto* column = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 8, 1);
+  auto* path = label(context_, views.front().view.report.path);
+  auto* scroll = plainroot_ui_vertical_scroll_area_create_v1(context_, 300, 192, 1);
+  auto* scroll_content = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+  auto* list = plainroot_ui_list_box_create_v1(context_, 0, 0, nullptr, nullptr);
+  if (!name_widget(panel.get(), title) || !add_child(panel.get(), padding) || !add_child(padding, column) ||
+      !add_child(column, heading(context_, title)) || !add_child(column, path) ||
+      plainroot_ui_widget_set_text_direction_v1(path, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_label_set_overflow_tooltip_v1(path, 1) != PLAINROOT_UI_RESULT_OK ||
+      !add_child(column, scroll) || !add_child(scroll, scroll_content) || !add_child(scroll_content, list) ||
+      !name_widget(list, _("C++ views"))) return unavailable();
+
+  plainroot_ui_widget* first_option = nullptr;
+  for (std::size_t index = 0; index < views.size(); ++index) {
+    const auto& view = views[index];
+    std::string name = valid_label(view.function) ? view.function : _("Unnamed C++ view");
+    if (text_direction_ == PLAINROOT_UI_TEXT_RTL) name = "\u2068" + name + "\u2069";
+    const auto caption = name + " · " + source_location(std::string_view(source).substr(0, view.offset));
+    auto* option = plainroot_ui_list_box_option_create_v1(context_, caption.data(), text_length(caption),
+        static_cast<std::int32_t>(index + 1), 0);
+    if (!add_child(list, option) || plainroot_ui_widget_set_tooltip_v1(option, caption.data(), text_length(caption)) !=
+        PLAINROOT_UI_RESULT_OK) return unavailable();
+    if (index == 0) first_option = option;
+  }
+  auto* actions = plainroot_ui_wrap_create_v1(context_, 8, 4, 0);
+  if (plainroot_ui_list_box_set_value_v1(list, 1) != PLAINROOT_UI_RESULT_OK || !add_child(column, actions) ||
+      !add_child(actions, button(Command::select_cpp_view, _("Import view"), PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL)) ||
+      !add_child(actions, button(Command::cancel_cpp_selection, _("Cancel"), PLAINROOT_UI_BUTTON_STYLE_TEXT)))
+    return unavailable();
+
+  const plainroot_toolkit_sheet_options_v1 options{sizeof(options), 1, 1, 440, 0, cpp_import_choices_closed, this};
+  const auto show = work_width_ == WorkWidth::compact ? plainroot_toolkit_window_show_bottom_sheet_v1
+                                                       : plainroot_toolkit_window_show_side_sheet_v1;
+  if (show(window_, panel.get(), &options) != PLAINROOT_TOOLKIT_RESULT_OK) return unavailable();
+  cpp_import_selection_.emplace(CppImportSelection{std::move(views), std::move(source), panel.release(), list, {}});
+  (void)plainroot_ui_widget_accessibility_perform_action_v1(first_option, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  return true;
+}
+
+void DesignerUi::finish_cpp_import_choice(bool import) {
+  if (!cpp_import_selection_) return;
+  if (import) {
+    std::int32_t value = 0;
+    std::uint32_t present = 0;
+    if (plainroot_ui_list_box_get_value_v1(cpp_import_selection_->list, &value, &present) != PLAINROOT_UI_RESULT_OK ||
+        !present || value < 1 || static_cast<std::size_t>(value) > cpp_import_selection_->views.size()) return;
+    cpp_import_selection_->selected = static_cast<std::size_t>(value - 1);
+  } else cpp_import_selection_->selected.reset();
+  if (plainroot_toolkit_window_dismiss_sheet_v1(window_) != PLAINROOT_TOOLKIT_RESULT_OK && cpp_import_selection_)
+    cpp_import_selection_->selected.reset();
+}
+
+void DesignerUi::cpp_import_choices_closed(void* data, plainroot_toolkit_window*,
+                                           plainroot_toolkit_sheet_dismiss_reason_v1 reason) {
+  auto& self = *static_cast<DesignerUi*>(data);
+  auto choice = std::exchange(self.cpp_import_selection_, std::nullopt);
+  if (!choice) return;
+  (void)plainroot_ui_widget_destroy_subtree_v1(choice->panel);
+  if (reason == PLAINROOT_TOOLKIT_SHEET_DISMISS_PROGRAMMATIC && choice->selected) {
+    auto& candidate = choice->views[*choice->selected];
+    (void)self.apply_import(std::move(candidate.view), std::move(choice->source), ImportLanguage::cpp);
+  }
+}
+
+bool DesignerUi::apply_import(ImportedView imported, std::string source, ImportLanguage language) {
   forget_recovery();
   clear_document_problems();
   dismiss_sheet(false);
@@ -118,21 +207,21 @@ bool DesignerUi::import_source(const std::string& project, const std::string& re
   path_.clear();
   action_selection_ = 0;
   outline_collapsed_.clear();
-  const auto& nodes = imported->report.nodes;
+  const auto& nodes = imported.report.nodes;
   auto first = std::ranges::find(nodes, Recovery::opaque, &ImportedNode::recovery);
   if (first == nodes.end()) first = std::ranges::find(nodes, Recovery::partial, &ImportedNode::recovery);
-  const auto result = first == nodes.end() && imported->report.issues.empty() ? 0 :
+  const auto result = first == nodes.end() && imported.report.issues.empty() ? 0 :
       static_cast<std::size_t>(first - nodes.begin());
-  selection_ = result < nodes.size() ? nodes[result].id : imported->design.nodes.front().id;
+  selection_ = result < nodes.size() ? nodes[result].id : imported.design.nodes.front().id;
   reset_image_previews();
-  history_.reset(std::move(imported->design));
+  history_.reset(std::move(imported.design));
   sync_agent_document(true);
-  imported_ = ImportSession{std::move(imported->report), std::move(*source), result, false};
+  imported_ = ImportSession{std::move(imported.report), std::move(source), result, false};
   if (!refresh()) {
     status(_("Could not update the design view."));
     return false;
   }
-  status(cpp ? _("C++ view imported into a new design.") : _("Lua view imported into a new design."));
+  status(language == ImportLanguage::cpp ? _("C++ view imported into a new design.") : _("Lua view imported into a new design."));
   show_import_report();
   return true;
 }
@@ -257,10 +346,7 @@ void DesignerUi::show_import_source(bool visible) {
     const auto range = session.result < report.nodes.size() ?
         report.nodes[session.result].range : report.issues.front().range;
     const std::string_view bytes = session.source;
-    const auto [line, column] = line_and_column(bytes.substr(0, range.start));
-    std::array<char, 128> location{};
-    std::snprintf(location.data(), location.size(), _("Line %zu, column %zu"), line, column);
-    replace_text(import_source_title_, location.data());
+    replace_text(import_source_title_, source_location(bytes.substr(0, range.start)));
     replace_text(import_source_path_, report.path);
     auto end = std::min(range.end, range.start + 4096);
     while (end < range.end && continuation(bytes[end])) --end;

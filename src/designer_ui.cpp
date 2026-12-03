@@ -930,6 +930,7 @@ void DesignerUi::edit_order(Command command) {
 }
 
 void DesignerUi::run(Command command) {
+  if (cpp_import_selection_ && command != Command::select_cpp_view && command != Command::cancel_cpp_selection) return;
   if (sheet_ == Sheet::proposal && command != Command::accept_proposal &&
       command != Command::reject_proposal && command != Command::close_sheet)
     dismiss_sheet(false);
@@ -955,6 +956,8 @@ void DesignerUi::run(Command command) {
       else if (has_unsaved_changes()) confirm_discard(command);
       else choose_import(ImportLanguage::cpp);
       break;
+    case Command::select_cpp_view: finish_cpp_import_choice(true); break;
+    case Command::cancel_cpp_selection: finish_cpp_import_choice(false); break;
     case Command::show_import_report: show_import_report(); break;
     case Command::previous_import_result: step_import_result(false); break;
     case Command::next_import_result: step_import_result(true); break;

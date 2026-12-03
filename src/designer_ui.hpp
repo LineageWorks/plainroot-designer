@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cpp_import.hpp"
 #include "design_document.hpp"
 #include "application_design.hpp"
 #include "layout_choices.hpp"
@@ -68,7 +69,8 @@ class DesignerUi {
     add_span, remove_span, move_span_up, move_span_down,
     add_table_column, update_table_column, remove_table_column, move_table_column_up, move_table_column_down,
     choose_image_preview, clear_image_preview,
-    import_lua_view, import_cpp_view, show_import_report, previous_import_result, next_import_result,
+    import_lua_view, import_cpp_view, select_cpp_view, cancel_cpp_selection,
+    show_import_report, previous_import_result, next_import_result,
     view_import_source, back_to_import_report, save_import_copy, save_import_code,
     review_proposal, accept_proposal, reject_proposal,
     show_recovery, restore_recovery, discard_recovery, close_recovery,
@@ -176,6 +178,13 @@ class DesignerUi {
     std::size_t result = 0;
     bool viewing_source = false;
   };
+  struct CppImportSelection {
+    std::vector<CppViewCandidate> views;
+    std::string source;
+    plainroot_ui_widget* panel;
+    plainroot_ui_widget* list;
+    std::optional<std::size_t> selected;
+  };
   struct CodeReview {
     std::string path;
     std::string disk;
@@ -275,6 +284,11 @@ class DesignerUi {
   bool build_start_panel(plainroot_ui_widget* parent);
   bool build_side_sheet(plainroot_ui_widget* parent);
   bool build_import_report(plainroot_ui_widget* parent);
+  bool show_cpp_import_choices(std::vector<CppViewCandidate> views, std::string source);
+  void finish_cpp_import_choice(bool import);
+  static void cpp_import_choices_closed(void* data, plainroot_toolkit_window* window,
+                                        plainroot_toolkit_sheet_dismiss_reason_v1 reason);
+  bool apply_import(ImportedView view, std::string source, ImportLanguage language);
   bool build_proposal_review(plainroot_ui_widget* parent);
   bool build_move_panel(plainroot_ui_widget* parent);
   void show_move_panel();
@@ -632,6 +646,7 @@ class DesignerUi {
   bool proposal_preview_ready_ = false;
   std::optional<ProjectSession> project_;
   std::optional<ImportSession> imported_;
+  std::optional<CppImportSelection> cpp_import_selection_;
   LivePreview preview_;
   std::vector<DesignWidget> outline_items_;
   std::set<NodeId> outline_collapsed_;

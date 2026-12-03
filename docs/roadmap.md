@@ -767,11 +767,27 @@ files retained their bytes. The C++ output compiled and the Lua output
 loaded through the installed adapter. Both rendered the recovered heading
 and animation button.
 
-The GUI imports a file with one recoverable function. The CLI accepts an
-explicit function name for multi-view source. Arbitrary helper code, runtime
-branches, and custom widgets remain source-linked placeholders. The static
-import reads the selected file without following its includes or reading
-the compilation database.
+Designer opens a chooser for files with multiple recoverable C++ views. It
+lists each factory by name, line, and column so overloads can be told apart.
+Closing the chooser keeps the current design. Selecting a factory uses the
+captured source and the recovery result shown by that location. The CLI
+accepts a unique function name. Arbitrary helper code, runtime branches, and
+custom widgets remain source-linked placeholders. The static import reads the
+selected file without following its includes or reading the compilation
+database.
+
+The staged Designer listed `create_workspace`, `create_settings`, and
+`create_details` from the generated application header. English and Hebrew
+ran at 1366×768, German at 390×844, Arabic at 768×1024, and Russian at
+766×1022. Escape kept the open design. Reopening and moving down to the
+second factory imported Settings with Enter. An external edit made while
+the chooser was open stayed on disk, and the design, report, C++, and Lua
+exports matched the CLI bundle from the original bytes in all five locales.
+Both hosts mounted the recovered settings heading and navigation button.
+The run used Tree-sitter 0.26.3, C++ grammar 0.23.4, UI 0.37.2, and Toolkit
+0.24.0. The document test covers duplicate function names and distinct source
+offsets, malformed source, no recoverable view, and parser availability.
+[Document test](../tests/document_test.cpp)
 
 **Export code with report…** writes the applied design, original recovery
 report, and generated `view.hpp` and `view.ui.lua` into one new folder.

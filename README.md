@@ -321,9 +321,12 @@ appears as a named placeholder. Designer keeps the source project intact.
 ## Import a C++ view
 
 Use **File → Import C++ view…**, then select the project folder and a C++
-source file or header containing one recoverable view. With multiple views
-in a file, pass the function name on the command line. This example runs
-from a Plainroot Toolkit checkout.
+source file or header. If the file contains multiple recoverable views, choose
+a function by its name and source location, then select **Import view**. The
+current design stays open while the chooser is pending. The imported view
+and report use the source captured when the file was selected. On the command
+line, pass a unique function name to select a view. This example runs from a
+Plainroot Toolkit checkout.
 
 ```sh
 plainroot-designer --import-cpp examples/canvas_demo main.cpp build_ui imported-canvas

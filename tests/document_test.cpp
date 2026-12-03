@@ -1,5 +1,6 @@
 #include "design_document.hpp"
 #include "application_design.hpp"
+#include "cpp_import.hpp"
 #include "view_export.hpp"
 
 #include <algorithm>
@@ -23,9 +24,49 @@ bool maps_every_widget(const Document& design) {
   return complete(sources->cpp, sources->cpp_ranges) && complete(sources->lua, sources->lua_ranges);
 }
 
+bool finds_cpp_views() {
+  constexpr std::string_view source = R"cpp(#include "missing.hpp"
+int helper() { return 4; }
+plainroot_ui_widget* screen(plainroot_ui_context* context) {
+  return plainroot_ui_label_create_v1(context, "Main", 4, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+}
+plainroot_ui_widget* screen(plainroot_ui_context* context, int) {
+  return plainroot_ui_label_create_v1(context, "Alternative", 11, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+}
+plainroot_ui_widget* unsupported(plainroot_ui_context*) { return nullptr; }
+plainroot_ui_widget* details(plainroot_ui_context* context) {
+  return plainroot_ui_label_create_v1(context, "Details", 7, PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0);
+}
+)cpp";
+  const auto candidates = find_cpp_views(source, "views.cpp");
+  if (!cpp_import_available()) return candidates.views.empty() && candidates.error == CppImportError::unavailable;
+  if (candidates.error != CppImportError::none || candidates.views.size() != 3) return false;
+  const auto& first = candidates.views[0];
+  const auto& second = candidates.views[1];
+  const auto& third = candidates.views[2];
+  const auto first_offset = source.find("plainroot_ui_widget* screen");
+  const auto second_offset = source.find("plainroot_ui_widget* screen", first_offset + 1);
+  const auto chosen = import_cpp_view(source, "views.cpp", "details");
+  const auto malformed = find_cpp_views("void bad(", "bad.cpp");
+  const auto empty = find_cpp_views("int helper() { return 4; }", "empty.cpp");
+  return first.function == "screen" && second.function == "screen" && third.function == "details" &&
+      first.offset == first_offset && second.offset == second_offset &&
+      third.offset == source.find("plainroot_ui_widget* details") &&
+      first.view.design.nodes.front().label == "Main" && second.view.design.nodes.front().label == "Alternative" &&
+      third.view.report.path == "views.cpp" && chosen.view &&
+      import_bundle(third.view) == import_bundle(*chosen.view) &&
+      import_cpp_view(source, "views.cpp", "screen").error == CppImportError::ambiguous_view &&
+      malformed.views.empty() && malformed.error == CppImportError::invalid_source &&
+      empty.views.empty() && empty.error == CppImportError::no_view;
+}
+
 }  // namespace
 
 int main() {
+  if (!finds_cpp_views()) {
+    std::cerr << "C++ discovery must preserve each recoverable view and its source location\n";
+    return 1;
+  }
   Document design{{
       {1, Kind::label, "Appearance", {}, {}, false},
       {2, Kind::text_field, "Display name", "Plainroot \\", {}, false},

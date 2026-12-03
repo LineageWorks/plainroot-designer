@@ -11,6 +11,18 @@ struct CppImportResult {
   CppImportError error = CppImportError::none;
 };
 
+struct CppViewCandidate {
+  std::string function;
+  std::size_t offset;
+  ImportedView view;
+};
+
+struct CppImportCandidates {
+  std::vector<CppViewCandidate> views;
+  CppImportError error = CppImportError::none;
+};
+
+CppImportCandidates find_cpp_views(std::string_view source, std::string_view path);
 CppImportResult import_cpp_view(std::string_view source, std::string_view path,
                                std::string_view function = {});
 bool cpp_import_available();

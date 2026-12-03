@@ -3130,3 +3130,23 @@ msgstr "Идентификатор текущего представления"
 #: src/designer_project.cpp:620
 msgid "This view ID conflicts with an application reference or shortcut."
 msgstr "Этот идентификатор представления конфликтует со ссылкой или сочетанием клавиш приложения."
+
+#: src/designer_import.cpp:128
+msgid "Could not show the C++ view chooser."
+msgstr "Не удалось открыть окно выбора представления C++."
+
+#: src/designer_import.cpp:131
+msgid "Choose a C++ view"
+msgstr "Выберите представление C++"
+
+#: src/designer_import.cpp:144
+msgid "C++ views"
+msgstr "Представления C++"
+
+#: src/designer_import.cpp:149
+msgid "Unnamed C++ view"
+msgstr "Представление C++ без имени"
+
+#: src/designer_import.cpp:160
+msgid "Import view"
+msgstr "Импортировать представление"
