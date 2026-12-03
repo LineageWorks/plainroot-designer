@@ -25,12 +25,13 @@ void usage(FILE* stream) {
       "       plainroot-designer --check-application-export PROJECT DIRECTORY [--without-messages]"));
   std::fprintf(stream, "%s\n", _("       plainroot-designer --import-lua PROJECT RELATIVE_VIEW NEW_DIRECTORY"));
   std::fprintf(stream, "%s\n", _("       plainroot-designer --import-cpp PROJECT RELATIVE_VIEW [FUNCTION] NEW_DIRECTORY"));
+  std::fprintf(stream, "%s\n", _("       Append --with-code to either import command to include C++ and Lua with the report."));
   std::fprintf(stream, "%s\n", _("       plainroot-designer --agent-socket SOCKET [DESIGN]\n"
                                   "       plainroot-designer --mcp-stdio SOCKET"));
 }
 
 int import_cpp(const char* project, const char* relative_view, const char* output,
-               std::string_view function = {}) {
+               ImportBundleContents contents, std::string_view function = {}) {
   if (!cpp_import_available()) {
     std::fprintf(stderr, "%s\n", cpp_import_error(CppImportError::unavailable));
     return 1;
@@ -45,13 +46,14 @@ int import_cpp(const char* project, const char* relative_view, const char* outpu
     std::fprintf(stderr, "%s\n", cpp_import_error(result.error));
     return 1;
   }
-  const auto bundle = import_bundle(*result.view);
+  const auto bundle = import_bundle(*result.view, contents);
   if (bundle && write_application_bundle(output, *bundle)) return 0;
   std::fprintf(stderr, "%s\n", _("Could not write the import. Choose a new directory."));
   return 1;
 }
 
-int import_view(const char* project, const char* relative_view, const char* output) {
+int import_view(const char* project, const char* relative_view, const char* output,
+                ImportBundleContents contents) {
   const auto bytes = std::string_view(relative_view).ends_with(".ui.lua")
       ? read_project_view(project, relative_view) : std::nullopt;
   if (!bytes) {
@@ -59,7 +61,7 @@ int import_view(const char* project, const char* relative_view, const char* outp
     return 1;
   }
   const auto imported = import_lua_view(*bytes, relative_view);
-  const auto bundle = imported ? import_bundle(*imported) : std::nullopt;
+  const auto bundle = imported ? import_bundle(*imported, contents) : std::nullopt;
   if (!bundle) {
     std::fprintf(stderr, "%s\n", _("The file does not contain a supported literal Lua view."));
     return 1;
@@ -250,12 +252,16 @@ int main(int argc, char** argv) {
     return managed_application_export(argv[2], argv[3], true, argc == 5);
   if (argc == 5 && command == "--export-application-file" && argv[3][0])
     return export_application(argv[2], argv[4], argv[3]);
-  if (argc == 5 && command == "--import-lua")
-    return import_view(argv[2], argv[3], argv[4]);
-  if (argc == 5 && command == "--import-cpp")
-    return import_cpp(argv[2], argv[3], argv[4]);
-  if (argc == 6 && command == "--import-cpp" && argv[4][0])
-    return import_cpp(argv[2], argv[3], argv[5], argv[4]);
+  if (command == "--import-lua" || command == "--import-cpp") {
+    const bool with_code = argc > 5 && std::string_view(argv[argc - 1]) == "--with-code";
+    const int arguments = argc - (with_code ? 1 : 0);
+    const auto contents = with_code ? ImportBundleContents::design_and_code : ImportBundleContents::design;
+    if (arguments == 5)
+      return command == "--import-lua" ? import_view(argv[2], argv[3], argv[4], contents)
+                                      : import_cpp(argv[2], argv[3], argv[4], contents);
+    if (arguments == 6 && command == "--import-cpp" && argv[4][0])
+      return import_cpp(argv[2], argv[3], argv[5], contents, argv[4]);
+  }
   if (argc == 1 || (argc == 2 && !command.starts_with('-')))
     return run_designer(argc == 2 ? argv[1] : nullptr);
   usage(stderr);

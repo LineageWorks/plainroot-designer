@@ -937,6 +937,7 @@ void DesignerUi::run(Command command) {
     case Command::view_import_source: show_import_source(true); break;
     case Command::back_to_import_report: show_import_source(false); break;
     case Command::save_import_copy: if (imported_) choose(Chooser::import_copy); break;
+    case Command::save_import_code: if (imported_) choose(Chooser::import_code); break;
     case Command::review_proposal: review_proposal(); break;
     case Command::accept_proposal: decide_proposal(true); break;
     case Command::reject_proposal: decide_proposal(false); break;

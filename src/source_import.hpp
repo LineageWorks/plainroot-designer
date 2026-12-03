@@ -46,7 +46,10 @@ struct ImportedView {
   ImportReport report;
 };
 
+enum class ImportBundleContents { design, design_and_code };
+
 std::string source_fingerprint(std::string_view bytes);
-std::optional<ApplicationBundle> import_bundle(const ImportedView& view);
+std::optional<ApplicationBundle> import_bundle(const ImportedView& view,
+    ImportBundleContents contents = ImportBundleContents::design);
 
 }  // namespace plainroot::designer

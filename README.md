@@ -259,8 +259,10 @@ with the import report beside it. Use the report arrows to inspect each
 result and **View source** to jump to the captured source excerpt at its
 original line and column. **Export import copy…** writes the current design
 and the original recovery report to a new `imported-view` folder inside the
-selected destination. Use **File → Import report** to return to the report
-while the imported design is open.
+selected destination. **Export code with report…** writes the applied design,
+original report, and both generated views to a new `imported-code` folder.
+The generated views carry the same placeholders shown in Preview. Use
+**File → Import report** to return to the report while the imported design is open.
 
 The CLI takes the project directory, a project-relative view path, and a
 fresh output directory. These commands run from a Plainroot Toolkit checkout.
@@ -271,6 +273,9 @@ plainroot-designer imported-task-editor/view.json
 plainroot-designer --export-cpp imported-task-editor/view.json task-editor.hpp
 plainroot-designer --export-lua imported-task-editor/view.json task-editor.ui.lua
 ```
+
+Append `--with-code` to either import command to include `view.hpp` and
+`view.ui.lua` beside the original recovery report in the new directory.
 
 The importer reads a regular UTF-8 file up to 256 KiB beneath the selected
 directory using Linux `openat2`. The literal subset accepts an API v1

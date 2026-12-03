@@ -154,19 +154,21 @@ bool DesignerUi::build_import_report(plainroot_ui_widget* parent) {
   auto* source = button(Command::view_import_source, _("View source"), PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL);
   auto* back = button(Command::back_to_import_report, _("Back to import report"));
   auto* save = button(Command::save_import_copy, _("Export import copy…"));
+  auto* code = button(Command::save_import_code, _("Export code with report…"));
   if (!add_child(parent, import_panel_) || !add_child(import_panel_, import_details_) ||
       !add_child(import_details_, navigation) || !add_child(navigation, previous) ||
       !add_child(navigation, result_slot) || !add_child(result_slot, import_identity_) ||
       !add_child(navigation, next) ||
       !add_child(import_details_, import_reasons_host_) || !add_child(import_details_, source) ||
-      !add_child(import_details_, save) || !add_child(import_panel_, import_source_panel_) ||
+      !add_child(import_details_, save) || !add_child(import_details_, code) ||
+      !add_child(import_panel_, import_source_panel_) ||
       !add_child(import_source_panel_, back) || !add_child(import_source_panel_, import_source_title_) ||
       !add_child(import_source_panel_, import_source_path_) ||
       !add_child(import_source_panel_, import_source_host_) ||
       !add_child(import_source_panel_, import_excerpt_limit_) ||
       plainroot_ui_widget_set_text_direction_v1(import_source_path_, PLAINROOT_UI_TEXT_LTR) !=
           PLAINROOT_UI_RESULT_OK) return false;
-  for (auto* control : {previous, next, source, back, save})
+  for (auto* control : {previous, next, source, back, save, code})
     if (plainroot_ui_widget_set_input_callbacks_v1(control, overlay_input, nullptr, nullptr, this) !=
         PLAINROOT_UI_RESULT_OK) return false;
   return true;
@@ -280,13 +282,17 @@ void DesignerUi::show_import_source(bool visible) {
       buttons_[static_cast<std::size_t>(action)], PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
 }
 
-void DesignerUi::write_import_copy(std::string_view parent) {
+void DesignerUi::write_import_copy(std::string_view parent, ImportBundleContents contents) {
   if (!imported_) return;
-  const auto bundle = import_bundle({history_.document(), imported_->report});
-  const auto output = std::filesystem::path(parent) / "imported-view";
-  status(bundle && write_application_bundle(output.string(), *bundle)
-      ? _("Import copy exported to the imported-view folder.")
-      : _("Could not write the import. Choose a new directory."));
+  const bool code = contents == ImportBundleContents::design_and_code;
+  const auto bundle = import_bundle({history_.document(), imported_->report}, contents);
+  const auto output = std::filesystem::path(parent) / (code ? "imported-code" : "imported-view");
+  if (!bundle || !write_application_bundle(output.string(), *bundle)) {
+    status(_("Could not write the import. Choose a new directory."));
+    return;
+  }
+  status(code ? _("Code and report exported to the imported-code folder.")
+              : _("Import copy exported to the imported-view folder."));
 }
 
 }  // namespace plainroot::designer

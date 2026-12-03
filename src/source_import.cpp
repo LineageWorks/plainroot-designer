@@ -1,4 +1,5 @@
 #include "source_import.hpp"
+#include "view_export.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -54,7 +55,7 @@ std::string source_fingerprint(std::string_view bytes) {
   return std::string(hex.size() - digits.size(), '0') + std::string(digits);
 }
 
-std::optional<ApplicationBundle> import_bundle(const ImportedView& view) {
+std::optional<ApplicationBundle> import_bundle(const ImportedView& view, ImportBundleContents contents) {
   const auto design = encode_document(view.design);
   if (!design) return std::nullopt;
   auto nodes = Json::array();
@@ -71,7 +72,14 @@ std::optional<ApplicationBundle> import_bundle(const ImportedView& view) {
     const Json report{{"version", 1}, {"source", view.report.path},
         {"source_fingerprint", view.report.fingerprint}, {"fingerprint_algorithm", "fnv1a-64"},
         {"nodes", std::move(nodes)}, {"issues", issues(view.report.issues)}};
-    return ApplicationBundle{{"view.json", *design}, {"import-report.json", report.dump(2) + '\n'}};
+    ApplicationBundle bundle{{"view.json", *design}, {"import-report.json", report.dump(2) + '\n'}};
+    if (contents == ImportBundleContents::design_and_code) {
+      auto code = generate_views(view.design);
+      if (!code) return std::nullopt;
+      bundle.emplace("view.hpp", std::move(code->cpp));
+      bundle.emplace("view.ui.lua", std::move(code->lua));
+    }
+    return bundle;
   } catch (const Json::exception&) {
     return std::nullopt;
   }

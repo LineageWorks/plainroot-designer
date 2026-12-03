@@ -2949,3 +2949,15 @@ msgstr "טקסט לדוגמה בעורך"
 #: src/designer_sheet.cpp:541
 msgid "Use spaces and line breaks in sample editor text."
 msgstr "יש להשתמש ברווחים ובמעברי שורה בטקסט לדוגמה בעורך."
+
+#: src/designer_import.cpp:157
+msgid "Export code with report…"
+msgstr "ייצוא קוד עם דוח…"
+
+#: src/designer_import.cpp:294
+msgid "Code and report exported to the imported-code folder."
+msgstr "הקוד והדוח יוצאו לתיקייה imported-code."
+
+#: src/main.cpp:28
+msgid "       Append --with-code to either import command to include C++ and Lua with the report."
+msgstr "       יש להוסיף --with-code בסוף אחת מפקודות הייבוא כדי לכלול קוד C++ ו-Lua לצד הדוח."

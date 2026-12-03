@@ -83,11 +83,19 @@ def test_import(temporary):
     run("--export-lua", output / "view.json", temporary / "view.ui.lua")
     assert b"draft.save" in (temporary / "view.hpp").read_bytes()
     assert b'type = "slot", id = "details"' in (temporary / "view.ui.lua").read_bytes()
+    assert {item.name for item in output.iterdir()} == {"view.json", "import-report.json"}
     repeated = temporary / "repeated"
-    run("--import-lua", project, "views/draft.ui.lua", repeated)
+    run("--import-lua", project, "views/draft.ui.lua", repeated, "--with-code")
+    assert {item.name for item in repeated.iterdir()} == {
+        "view.json", "import-report.json", "view.hpp", "view.ui.lua",
+    }
     for name in ("view.json", "import-report.json"):
         assert (output / name).read_bytes() == (repeated / name).read_bytes()
-    run("--import-lua", project, "views/draft.ui.lua", output, expected=1)
+    for name in ("view.hpp", "view.ui.lua"):
+        code = (repeated / name).read_bytes()
+        assert code == (temporary / name).read_bytes() and b"[tab_bar]" in code
+    run("--import-lua", project, "views/draft.ui.lua", output, "--with-code", expected=1)
+    assert {item.name for item in output.iterdir()} == {"view.json", "import-report.json"}
     assert source.read_bytes() == SOURCE
 
 

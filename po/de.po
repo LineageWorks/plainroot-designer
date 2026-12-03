@@ -2966,3 +2966,15 @@ msgstr "Beispieltext im Editor"
 #: src/designer_sheet.cpp:541
 msgid "Use spaces and line breaks in sample editor text."
 msgstr "Verwenden Sie Leerzeichen und Zeilenumbrüche im Beispieltext."
+
+#: src/designer_import.cpp:157
+msgid "Export code with report…"
+msgstr "Code mit Bericht exportieren…"
+
+#: src/designer_import.cpp:294
+msgid "Code and report exported to the imported-code folder."
+msgstr "Code und Bericht wurden in den Ordner imported-code exportiert."
+
+#: src/main.cpp:28
+msgid "       Append --with-code to either import command to include C++ and Lua with the report."
+msgstr "       Hängen Sie --with-code an einen der Importbefehle an, um C++ und Lua zusammen mit dem Bericht zu exportieren."

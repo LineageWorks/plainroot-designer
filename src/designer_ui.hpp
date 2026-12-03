@@ -68,14 +68,14 @@ class DesignerUi {
     add_table_column, update_table_column, remove_table_column, move_table_column_up, move_table_column_down,
     choose_image_preview, clear_image_preview,
     import_lua_view, import_cpp_view, show_import_report, previous_import_result, next_import_result,
-    view_import_source, back_to_import_report, save_import_copy,
+    view_import_source, back_to_import_report, save_import_copy, save_import_code,
     review_proposal, accept_proposal, reject_proposal,
     show_recovery, restore_recovery, discard_recovery, close_recovery,
     count,
   };
   enum class Chooser {
     none, open, save, cpp, lua, compare_cpp, compare_lua, application, import_project, import_view, import_copy,
-    image_preview
+    import_code, image_preview
   };
   enum class WorkWidth { compact, medium, wide };
   enum class WorkspaceView : std::uint32_t { preview, blueprint, code };
@@ -237,7 +237,7 @@ class DesignerUi {
   void follow_import_selection(NodeId id);
   void step_import_result(bool next);
   void show_import_source(bool visible);
-  void write_import_copy(std::string_view parent);
+  void write_import_copy(std::string_view parent, ImportBundleContents contents);
   bool build_component_actions(plainroot_ui_widget* parent);
   bool build_workspace(plainroot_ui_widget* parent);
   bool build_workspace_toolbar(plainroot_ui_widget* parent);

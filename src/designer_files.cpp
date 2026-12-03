@@ -138,7 +138,8 @@ void DesignerUi::choose(Chooser action) {
   const std::string_view cpp_filter = _("C++ source and headers");
   const plainroot_toolkit_file_chooser_filter_v1 cpp{
       sizeof(cpp), cpp_filter.data(), text_length(cpp_filter), cpp_patterns, std::size(cpp_patterns)};
-  if (action == Chooser::application || action == Chooser::import_project || action == Chooser::import_copy) {
+  if (action == Chooser::application || action == Chooser::import_project ||
+      action == Chooser::import_copy || action == Chooser::import_code) {
     options.mode = PLAINROOT_TOOLKIT_FILE_CHOOSER_SELECT_FOLDER;
     options.title_utf8 = action == Chooser::application ? _("Choose an application export folder") :
         action == Chooser::import_project ? _("Choose the source project folder") : _("Choose an import export folder");
@@ -204,7 +205,8 @@ void DesignerUi::chooser_closed(void* data, plainroot_toolkit_window*,
       self.import_source(project, relative, self.import_language_);
       break;
     }
-    case Chooser::import_copy: self.write_import_copy(path); break;
+    case Chooser::import_copy: self.write_import_copy(path, ImportBundleContents::design); break;
+    case Chooser::import_code: self.write_import_copy(path, ImportBundleContents::design_and_code); break;
     case Chooser::cpp:
     case Chooser::lua:
     case Chooser::compare_cpp:

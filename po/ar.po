@@ -2947,3 +2947,15 @@ msgstr "نص نموذجي للمحرّر"
 #: src/designer_sheet.cpp:541
 msgid "Use spaces and line breaks in sample editor text."
 msgstr "استخدم المسافات وفواصل الأسطر في النص النموذجي للمحرّر."
+
+#: src/designer_import.cpp:157
+msgid "Export code with report…"
+msgstr "تصدير الشفرة مع التقرير…"
+
+#: src/designer_import.cpp:294
+msgid "Code and report exported to the imported-code folder."
+msgstr "صُدّرت الشفرة والتقرير إلى مجلد imported-code."
+
+#: src/main.cpp:28
+msgid "       Append --with-code to either import command to include C++ and Lua with the report."
+msgstr "       أضف --with-code إلى نهاية أيٍّ من أمري الاستيراد لتضمين شفرة C++ وLua مع التقرير."

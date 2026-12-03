@@ -476,12 +476,13 @@ exercised in German at 390×844 and Arabic at 768×1024.
 
 Record support per property and target, including the required adapter version
 and host integration. Fail normal export with node-level diagnostics for
-unsupported behavior. An explicitly selected partial export can produce typed
-placeholders and a machine-readable loss report. Write outputs to a dedicated
-generated directory. Compare output hashes with the last export before replacing
-files, and show externally edited outputs for review. Add a noninteractive export
-check so CI can compare generated files with the committed design. Consumers build
-the committed output with their selected Toolkit packages.
+unsupported behavior. **Export code with report…** and the CLI's `--with-code`
+option export imported views with supported placeholders and the original
+machine-readable loss report. Write outputs to a dedicated generated directory.
+Compare output hashes with the last export before replacing files, and show
+externally edited outputs for review. Add a noninteractive export check so CI can
+compare generated files with the committed design. Consumers build the committed
+output with their selected Toolkit packages.
 
 Application export records a SHA-256 history in the generated folder. The
 window and `--regenerate-application` review mismatches before replacing an
@@ -648,6 +649,16 @@ explicit function name for multi-view source. Arbitrary helper code, runtime
 branches, and custom widgets remain source-linked placeholders. The static
 import reads the selected file without following its includes or reading
 the compilation database.
+
+**Export code with report…** writes the applied design, original recovery
+report, and generated `view.hpp` and `view.ui.lua` into one new folder.
+`--with-code` produces the same four files from the CLI. Both targets mounted
+the recovered Toolkit To Do and Canvas examples at Toolkit `9fd53fa` with UI
+0.37.2 and Toolkit Lua 0.10.0. The staged To Do export matched the CLI bytes
+and refused a second write over the existing folder in all five locales
+across the phone, tablet, and laptop reference sizes. The tests cover the
+report's node IDs and source ranges and preserve the original source bytes.
+[Lua import test](../tests/import_lua_test.py) · [C++ import test](../tests/import_cpp_test.py)
 
 ## 5. Extend the IDE after the shell
 

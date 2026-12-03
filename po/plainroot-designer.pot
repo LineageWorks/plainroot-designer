@@ -2931,3 +2931,15 @@ msgstr ""
 #: src/designer_sheet.cpp:541
 msgid "Use spaces and line breaks in sample editor text."
 msgstr ""
+
+#: src/designer_import.cpp:157
+msgid "Export code with report…"
+msgstr ""
+
+#: src/designer_import.cpp:294
+msgid "Code and report exported to the imported-code folder."
+msgstr ""
+
+#: src/main.cpp:28
+msgid "       Append --with-code to either import command to include C++ and Lua with the report."
+msgstr ""

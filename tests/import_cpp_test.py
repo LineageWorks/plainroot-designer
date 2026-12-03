@@ -100,6 +100,11 @@ def test_handwritten(project):
     run("--export-lua", output / "view.json", project / "copy.ui.lua")
     assert b"PLAINROOT_UI_COLOR_ON_SURFACE_V3, 100.0F" in (project / "copy.hpp").read_bytes()
     assert b'flex = 100' in (project / "copy.ui.lua").read_bytes()
+    code = project / "handwritten-with-code"
+    run("--import-cpp", project, source.name, code, "--with-code")
+    assert bundle(code) == (nodes, report)
+    assert (code / "view.hpp").read_bytes() == (project / "copy.hpp").read_bytes()
+    assert (code / "view.ui.lua").read_bytes() == (project / "copy.ui.lua").read_bytes()
     run("--import-cpp", project, source.name, output, expected=1)
     assert source.read_bytes() == original
 
@@ -115,9 +120,10 @@ plainroot_ui_widget* other(plainroot_ui_context* context) {
     assert "Multiple C++ views" in run("--import-cpp", project, source.name, output, expected=1)
     assert "No supported C++ view" in run("--import-cpp", project, source.name, "missing", output, expected=1)
     assert not output.exists()
-    run("--import-cpp", project, source.name, "other", output)
+    run("--import-cpp", project, source.name, "other", output, "--with-code")
     nodes, _ = bundle(output)
     assert len(nodes) == 1 and nodes[0]["label"] == "Other"
+    assert b"Other" in (output / "view.hpp").read_bytes()
     broken = project / "broken.hpp"
     broken.write_text("plainroot_ui_widget* create( {")
     assert "could not be parsed" in run("--import-cpp", project, broken.name, project / "broken", expected=1)
