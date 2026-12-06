@@ -175,10 +175,6 @@ msgstr "Не удалось показать диалог о несохранё�
 msgid "Application settings"
 msgstr "Настройки приложения"
 
-#: src/designer_layout.cpp:101
-msgid "No design open."
-msgstr "Дизайн не открыт."
-
 #: src/designer_layout.cpp:114
 msgid "Widget panel"
 msgstr "Панель элементов"
@@ -3396,3 +3392,15 @@ msgstr "%.0f px"
 #, c-format
 msgid "%.1f px"
 msgstr "%.1f px"
+
+#: src/designer_menu.cpp
+msgid "Close Designer"
+msgstr "Закрыть Дизайнер"
+
+#: src/designer_menu.cpp
+msgid "Toggle floating mode"
+msgstr "Переключить плавающий режим"
+
+#: src/designer_layout.cpp
+msgid "From concept to reality."
+msgstr "От замысла к воплощению."

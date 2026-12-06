@@ -42,6 +42,18 @@ plainroot_ui_rect_v1 visual_bounds(const plainroot_ui_widget* widget) {
   return result;
 }
 
+bool select_workspace_view(plainroot_ui_context* context, const plainroot_ui_widget* root,
+                           std::string_view name, float width, float height) {
+  if (const auto* picker = fixture::named(root, "Workspace view", PLAINROOT_UI_WIDGET_DROPDOWN)) {
+    return plainroot_ui_dropdown_set_open_v1(const_cast<plainroot_ui_widget*>(picker), 1) ==
+            PLAINROOT_UI_RESULT_OK && fixture::layout(context, width, height) &&
+        fixture::activate(picker, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT, PLAINROOT_UI_WIDGET_LIST_BOX_OPTION) &&
+        fixture::layout(context, width, height);
+  }
+  return fixture::activate(root, name, PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
+                           PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) && fixture::layout(context, width, height);
+}
+
 bool palette_items_have_descriptions(const plainroot_ui_widget* parent, std::size_t& count) {
   plainroot_ui_accessibility_info_v1 info{};
   info.struct_size = sizeof(info);
@@ -124,7 +136,7 @@ bool check_responsive_layout(plainroot_ui_context* context, DesignerUi& ui, cons
     };
     if (!fixture::named(root, "Preview viewport") &&
         !activate("Widgets", PLAINROOT_UI_WIDGET_BUTTON)) return false;
-    if (!activate("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION)) return false;
+    if (!select_workspace_view(context, root, "Blueprint", width, height)) return false;
     const auto* toolbar = fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR);
     const auto* export_png = fixture::named(toolbar, "Export PNG…", PLAINROOT_UI_WIDGET_BUTTON);
     const auto toolbar_bounds = widget_bounds(toolbar);
@@ -157,7 +169,7 @@ bool check_responsive_layout(plainroot_ui_context* context, DesignerUi& ui, cons
     if (!select("Outer switch") || !fixture::named(root, "Narrow branch below 844") ||
         fixture::named(root, reveal) || !select("Inner wide") || !fixture::named(root, reveal) ||
         !fixture::named(root, "Narrow branch below 844") ||
-        !activate("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+        !select_workspace_view(context, root, "Preview", width, height) ||
         fixture::named(toolbar, "Export PNG…", PLAINROOT_UI_WIDGET_BUTTON) ||
         !activate(reveal, PLAINROOT_UI_WIDGET_BUTTON)) return false;
     plainroot_ui_accessibility_info_v1 info{};
@@ -296,11 +308,11 @@ bool check_problems(const std::string& design_path, const std::string& markdown_
     };
     if (!act("Problems") || !fixture::named(root, "No problems in this view.") ||
         !key(PLAINROOT_UI_KEY_ESCAPE) || !focused("Problems", PLAINROOT_UI_WIDGET_BUTTON) ||
-        !act("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) || !act("Inspect selection")) return false;
+        !select_workspace_view(context.get(), root, "Blueprint", width, height) || !act("Inspect selection")) return false;
     auto* caption = const_cast<plainroot_ui_widget*>(
         fixture::named(root, "Widget label", PLAINROOT_UI_WIDGET_TEXT_FIELD));
     if (plainroot_ui_widget_set_text_v1(caption, "", 0) != PLAINROOT_UI_RESULT_OK ||
-        !act("Apply properties") || !act("Code", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+        !act("Apply properties") || !select_workspace_view(context.get(), root, "Code", width, height) ||
         !act("Problems") || !fixture::named(root, "Widget label\nEnter a widget label.") ||
         !focused("Go to problem", PLAINROOT_UI_WIDGET_BUTTON) || !key(PLAINROOT_UI_KEY_ENTER) ||
         !focused("Widget label", PLAINROOT_UI_WIDGET_TEXT_FIELD) ||
@@ -358,7 +370,10 @@ bool check_split_workspace(const std::string& path, const Document& design, std:
   const auto is_split = [&](bool expected) {
     if (!state(code_view(), PLAINROOT_UI_WIDGET_STATE_SHOWING) ||
         state(preview(), PLAINROOT_UI_WIDGET_STATE_SHOWING) != expected) {
-      std::cerr << "Unexpected pane visibility at " << width << " × " << height << '\n';
+      std::cerr << "Unexpected pane visibility at " << width << " × " << height
+                << " with split " << expected << ": preview "
+                << state(preview(), PLAINROOT_UI_WIDGET_STATE_SHOWING) << ", code "
+                << state(code_view(), PLAINROOT_UI_WIDGET_STATE_SHOWING) << '\n';
       return false;
     }
     if (!expected) return true;
@@ -368,7 +383,7 @@ bool check_split_workspace(const std::string& path, const Document& design, std:
         (direction == PLAINROOT_UI_TEXT_RTL ? preview_rect.x >= code_rect.x + code_rect.width
                                          : code_rect.x >= preview_rect.x + preview_rect.width);
   };
-  if (!resize(390, 844) || !activate("Code", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+  if (!resize(390, 844) || !select_workspace_view(context.get(), root, "Code", width, height) ||
       !is_split(false) || state(toggle(), PLAINROOT_UI_WIDGET_STATE_SHOWING) || !resize(768, 1024) || !is_split(false) ||
       !resize(1100, 768) || !is_split(false) ||
       !activate("Widgets") || !is_split(true) || !activate("Widgets") || !is_split(false) ||
@@ -636,7 +651,7 @@ bool check_reusable_views(const std::string& path, ApplicationDesign project, in
   const auto rendered_label = [&](std::string_view name) {
     return fixture::named(fixture::named(root, "Rendered design"), name, PLAINROOT_UI_WIDGET_LABEL) != nullptr;
   };
-  if (!select_view(0) || !act("Blueprint", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) || !edit() ||
+  if (!select_view(0) || !select_workspace_view(context.get(), root, "Blueprint", width, height) || !edit() ||
       !set("caption", "First instance") || !act("Override gap", PLAINROOT_UI_WIDGET_SWITCH) || !set("gap", "9000") ||
       !act("Override enabled", PLAINROOT_UI_WIDGET_SWITCH) || !act("enabled", PLAINROOT_UI_WIDGET_SWITCH) ||
       !act("Apply overrides") || !rendered_label("Main heading") || !act("Problems") || !act("Go to problem") ||
@@ -763,14 +778,10 @@ int main(int argc, char** argv) {
           (!fixture::activate(layout_root, "Widgets", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
                               PLAINROOT_UI_WIDGET_BUTTON) ||
            !fixture::layout(layout_context.get(), width, height))) return 1;
-      if (!fixture::activate(layout_root, "Blueprint", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
-                             PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
-          !fixture::layout(layout_context.get(), width, height) ||
+      if (!select_workspace_view(layout_context.get(), layout_root, "Blueprint", width, height) ||
           !fixture::named(layout_root, "Widget size") ||
           !fixture::named(layout_root, "Rendered design") ||
-          !fixture::activate(layout_root, "Preview", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
-                             PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
-          !fixture::layout(layout_context.get(), width, height)) {
+          !select_workspace_view(layout_context.get(), layout_root, "Preview", width, height)) {
         std::cerr << "Blueprint must be reachable at each window size and direction\n";
         return 1;
       }
@@ -793,6 +804,24 @@ int main(int argc, char** argv) {
     }
     if (!check_split_workspace(responsive_path, responsive, direction)) {
       std::cerr << "Preview and Code must reflow together, preserving selection, focus, and property drafts\n";
+      return 1;
+    }
+  }
+
+  if (argc >= 3) {
+    auto narrow_context = fixture::create_context();
+    if (!narrow_context) return 1;
+    DesignerUi narrow(narrow_context.get(), PLAINROOT_UI_TEXT_LTR);
+    const plainroot_ui_widget* narrow_root = nullptr;
+    if (!narrow.build()) return 1;
+    narrow.open(argv[2]);
+    narrow.resize(320);
+    if (!fixture::layout(narrow_context.get(), 320, 420) ||
+        plainroot_ui_context_get_accessibility_root_v1(narrow_context.get(), &narrow_root) != PLAINROOT_UI_RESULT_OK ||
+        !select_workspace_view(narrow_context.get(), narrow_root, "Blueprint", 320, 420) ||
+        !select_workspace_view(narrow_context.get(), narrow_root, "Code", 320, 420) ||
+        !fixture::named(narrow_root, "Export…", PLAINROOT_UI_WIDGET_BUTTON)) {
+      std::cerr << "All workspace modes must fit at the minimum window size\n";
       return 1;
     }
   }
@@ -1268,16 +1297,17 @@ int main(int argc, char** argv) {
   plainroot_ui_accessibility_info_v1 lua_info{};
   lua_info.struct_size = sizeof(lua_info);
   if (!fixture::layout(context.get(), 390, 844) ||
-      !fixture::activate(root, "Preview", PLAINROOT_UI_ACCESSIBILITY_ACTION_DEFAULT,
-                         PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
-      !tab_to("Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION, 390, 844) ||
-      !key(PLAINROOT_UI_KEY_RIGHT, 390, 844) ||
-      !key(PLAINROOT_UI_KEY_RIGHT, 390, 844) ||
+      !select_workspace_view(context.get(), root, "Preview", 390, 844) ||
+      !tab_to("Workspace view", PLAINROOT_UI_WIDGET_DROPDOWN, 390, 844) ||
+      !key(PLAINROOT_UI_KEY_ENTER, 390, 844) ||
+      !key(PLAINROOT_UI_KEY_DOWN, 390, 844) ||
+      !key(PLAINROOT_UI_KEY_DOWN, 390, 844) ||
+      !key(PLAINROOT_UI_KEY_ENTER, 390, 844) ||
       !tab_to("Export…", PLAINROOT_UI_WIDGET_BUTTON, 390, 844) ||
       !fixture::named(toolbar, "Export…", PLAINROOT_UI_WIDGET_BUTTON) ||
       plainroot_ui_widget_accessibility_v1(lua, &lua_info) != PLAINROOT_UI_RESULT_OK ||
       !(lua_info.state & PLAINROOT_UI_WIDGET_STATE_SELECTED) ||
-      !drag(context.get(), preview_mode, preview_mode, 0.5F, 390, 844)) {
+      !select_workspace_view(context.get(), root, "Preview", 390, 844)) {
     std::cerr << "The narrow Code toolbar should keep its controls and remember the language\n";
     return 1;
   }
@@ -1295,14 +1325,14 @@ int main(int argc, char** argv) {
   if (compact_panel.y != compact_toolbar.y ||
       compact_panel.y + compact_panel.height != compact_canvas.y + compact_canvas.height ||
       !toggle_inside_toolbar() || widget_bounds(toolbar).width >= compact_toolbar.width ||
-      fixture::named(toolbar, "Preview", PLAINROOT_UI_WIDGET_BUTTON_GROUP_OPTION) ||
+      fixture::named(toolbar, "Workspace view", PLAINROOT_UI_WIDGET_DROPDOWN) ||
       fixture::named(toolbar, "Zoom", PLAINROOT_UI_WIDGET_BUTTON) ||
       !drag(context.get(), widgets_toggle, widgets_toggle, 0.5F, 390, 844) || !canvas() || start() ||
       widget_bounds(viewport).width != 600) {
     std::cerr << "The full-height phone panel should leave a compact toolbar for returning to the canvas\n";
     return 1;
   }
-  if (compact_toolbar.height > 104 || !toggle_inside_toolbar() ||
+  if (compact_toolbar.height > 120 || !toggle_inside_toolbar() ||
       !fixture::named(toolbar, "Zoom", PLAINROOT_UI_WIDGET_BUTTON)) {
     std::cerr << "The workspace toolbar should keep Zoom reachable at phone width\n";
     return 1;
@@ -1321,10 +1351,10 @@ int main(int argc, char** argv) {
     return 1;
   }
   if (!menu_command("File", {PLAINROOT_UI_KEY_END, PLAINROOT_UI_KEY_UP, PLAINROOT_UI_KEY_ENTER}) ||
-      !fixture::named(root, "No design open.") || canvas() ||
+      !fixture::named(root, "From concept to reality.") || canvas() ||
       fixture::named(root, "Workspace toolbar", PLAINROOT_UI_WIDGET_TOOLBAR) ||
       !menu_command("File", {PLAINROOT_UI_KEY_HOME, PLAINROOT_UI_KEY_ENTER}) ||
-      fixture::named(root, "No design open.") || !fixture::named(root, "Untitled design")) {
+      fixture::named(root, "From concept to reality.") || !fixture::named(root, "Untitled design")) {
     std::cerr << "File > Close should leave Designer open, and File > New should restore authoring\n";
     return 1;
   }

@@ -2,32 +2,119 @@
 
 #include "designer_ui_helpers.hpp"
 
+#include <gio/gio.h>
+#include <plainroot/image/image.h>
+
+#include <cstdio>
+#include <filesystem>
+#include <unistd.h>
+
 namespace plainroot::designer {
+namespace {
+
+std::string hyprland_controller() {
+  const char* instance = g_getenv("HYPRLAND_INSTANCE_SIGNATURE");
+  if (!instance || !*instance) return {};
+  const std::filesystem::path name(instance);
+  if (name != name.filename() || name == "." || name == "..") return {};
+  const auto socket = std::filesystem::path(g_get_user_runtime_dir()) / "hypr" / name / ".socket.sock";
+  std::error_code error;
+  if (!std::filesystem::is_socket(socket, error)) return {};
+  g_autofree char* path = g_find_program_in_path("hyprctl");
+  return path ? path : "";
+}
+
+}  // namespace
+
+void DesignerUi::toggle_floating_mode() {
+  const std::string request = "for _, window in pairs(hl.get_windows()) do if window.pid == " +
+      std::to_string(getpid()) + " and window.class == 'org.plainroot.designer' then "
+      "hl.dispatch(hl.dsp.window.float({action='toggle', window=window})); return end end";
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(GSubprocess) command = g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_SILENCE, &error,
+      hyprctl_.c_str(), "eval", request.c_str(), nullptr);
+  if (!command) {
+    std::fprintf(stderr, "plainroot-designer: %s\n", error->message);
+    return;
+  }
+  g_subprocess_wait_check_async(command, nullptr, [](GObject* process, GAsyncResult* result, gpointer) {
+    g_autoptr(GError) error = nullptr;
+    if (!g_subprocess_wait_check_finish(G_SUBPROCESS(process), result, &error))
+      std::fprintf(stderr, "plainroot-designer: %s\n", error->message);
+  }, nullptr);
+}
+
+void DesignerUi::load_window_icon() {
+  float surface[4]{};
+  (void)plainroot_ui_context_theme_color_v5(context_, PLAINROOT_UI_COLOR_SURFACE_V3, surface);
+  const bool dark = 0.2126F * surface[0] + 0.7152F * surface[1] + 0.0722F * surface[2] < 0.5F;
+  const auto relative = std::filesystem::path("icons") / (dark ? "Plainroot-Dark" : "Plainroot-Light") /
+      "48x48/apps/plainroot-designer.png";
+  const auto load = [&](const char* directory) {
+    const auto path = std::filesystem::path(directory) / relative;
+    plainroot_image* raw = nullptr;
+    if (plainroot_image_load_file_v1(path.c_str(), &raw, nullptr, 0) != PLAINROOT_IMAGE_RESULT_OK) return false;
+    const std::unique_ptr<plainroot_image, decltype(&plainroot_image_destroy)> image(raw, plainroot_image_destroy);
+    plainroot_image_data_v1 pixels{};
+    pixels.struct_size = sizeof(pixels);
+    if (plainroot_image_get_data_v1(image.get(), &pixels) != PLAINROOT_IMAGE_RESULT_OK) return false;
+    const plainroot_toolkit_image_data_v1 data{
+        sizeof(data), pixels.width, pixels.height, pixels.row_stride, pixels.rgba, pixels.byte_count};
+    plainroot_render_image_id resource{};
+    if (plainroot_toolkit_window_create_image_v1(window_, &data, &resource, nullptr, 0) !=
+        PLAINROOT_TOOLKIT_RESULT_OK) return false;
+    if (plainroot_toolkit_app_bar_set_brand_image_v1(app_bar_.get(), resource, pixels.width, pixels.height) !=
+        PLAINROOT_TOOLKIT_RESULT_OK) {
+      (void)plainroot_toolkit_window_destroy_image_v1(window_, resource, nullptr, 0);
+      return false;
+    }
+    (void)plainroot_toolkit_window_request_redraw(window_);
+    return true;
+  };
+  if (load(g_get_user_data_dir())) return;
+  for (const char* const* dir = g_get_system_data_dirs(); *dir; ++dir)
+    if (load(*dir)) return;
+}
 
 bool DesignerUi::build_app_bar(plainroot_ui_widget* parent) {
-  auto* header = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 0, 0);
-  auto* padding = plainroot_ui_padding_create_v1(context_, 8, 0, 0, 0, 0);
-  auto* centered = plainroot_ui_alignment_create_v1(context_, PLAINROOT_UI_ALIGN_STRETCH,
-                                                     PLAINROOT_UI_ALIGN_CENTER, 0);
-  auto* menus = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 0, 0);
-  if (!add_child(parent, header) || !add_child(header, padding) || !add_child(padding, centered) ||
-      !add_child(centered, menus) ||
-      plainroot_ui_widget_set_surface_color_role_v1(header, PLAINROOT_UI_COLOR_SURFACE_V3) !=
-          PLAINROOT_UI_RESULT_OK)
-    return false;
-
-  const char* title = _("Untitled design");
-  const plainroot_toolkit_app_bar_options_v1 options{sizeof(options), title, text_length(title),
-                                                      nullptr, 0};
+  const char* title = _("Plainroot Designer");
+  const char* close = _("Close Designer");
+  const char* floating = _("Toggle floating mode");
+  hyprctl_ = hyprland_controller();
+  const plainroot_toolkit_app_bar_action_v2 actions[]{
+      {sizeof(plainroot_toolkit_app_bar_action_v2), 1, PLAINROOT_UI_ICON_DESKTOP_WINDOWS,
+       floating, text_length(floating), 1, [](void* data, plainroot_ui_widget*) {
+         static_cast<DesignerUi*>(data)->toggle_floating_mode();
+       }, this},
+      {sizeof(plainroot_toolkit_app_bar_action_v2), 2, PLAINROOT_UI_ICON_CLOSE,
+       close, text_length(close), 1, [](void* data, plainroot_ui_widget*) {
+         static_cast<DesignerUi*>(data)->run(Command::exit);
+       }, this},
+  };
+  plainroot_toolkit_app_bar_options_v2 options{};
+  options.struct_size = sizeof(options);
+  options.base = {sizeof(options.base), title, text_length(title), nullptr, 0};
   plainroot_toolkit_app_bar* bar = nullptr;
-  if (plainroot_toolkit_app_bar_create_v1(context_, &options, &bar) != PLAINROOT_TOOLKIT_RESULT_OK)
+  if (plainroot_toolkit_app_bar_create_v2(context_, &options, &bar) != PLAINROOT_TOOLKIT_RESULT_OK)
     return false;
   app_bar_.reset(bar);
-  auto* title_widget = plainroot_toolkit_app_bar_get_widget_v1(bar);
-  if (!add_child(header, title_widget) ||
-      plainroot_ui_widget_set_flex_v1(title_widget, 1) != PLAINROOT_UI_RESULT_OK)
-    return false;
+  const bool can_float = !hyprctl_.empty();
+  if (plainroot_toolkit_app_bar_set_actions_v2(bar, nullptr, actions + (can_float ? 0 : 1),
+          can_float ? 2 : 1) != PLAINROOT_TOOLKIT_RESULT_OK ||
+      !add_child(parent, plainroot_toolkit_app_bar_get_widget_v1(bar))) return false;
 
+  auto* padding = plainroot_ui_padding_create_v1(context_, 12, 0, 12, 0, 0);
+  auto* menus = plainroot_ui_box_create_v1(context_, PLAINROOT_UI_AXIS_HORIZONTAL, 0, 0);
+  if (!add_child(parent, padding) || !add_child(padding, menus) ||
+      plainroot_ui_widget_set_surface_color_role_v1(padding, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3) !=
+          PLAINROOT_UI_RESULT_OK)
+    return false;
+  const auto history_button = [this](Command command, const char* text) {
+    return plainroot_ui_button_create_v1(context_, text, text_length(text), 0, activated,
+        &actions_[static_cast<std::size_t>(command)]);
+  };
+  undo_action_ = history_button(Command::undo, _("Undo"));
+  redo_action_ = history_button(Command::redo, _("Redo"));
   return add_menu_anchor(menus, file_menu_, _("File")) &&
       add_menu_item(file_menu_, Command::new_document, _("New")) &&
       add_menu_item(file_menu_, Command::open, _("Open…")) &&
@@ -54,7 +141,10 @@ bool DesignerUi::build_app_bar(plainroot_ui_widget* parent) {
       add_menu_item(edit_menu_, Command::wrap_widget, _("Wrap in column")) &&
       add_menu_item(edit_menu_, Command::move_widget, _("Move widget…")) &&
       add_menu_anchor(menus, help_menu_, _("Help")) &&
-      add_menu_item(help_menu_, Command::about, _("About"));
+      add_menu_item(help_menu_, Command::about, _("About")) &&
+      add_child(menus, undo_action_) && add_child(menus, redo_action_) &&
+      plainroot_ui_button_set_style_v1(undo_action_, PLAINROOT_UI_BUTTON_STYLE_TEXT) == PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_button_set_style_v1(redo_action_, PLAINROOT_UI_BUTTON_STYLE_TEXT) == PLAINROOT_UI_RESULT_OK;
 }
 
 bool DesignerUi::add_menu_anchor(plainroot_ui_widget* parent, MenuAnchor& anchor,
@@ -157,6 +247,8 @@ void DesignerUi::update_menu_state() {
   const bool can_redo = project_ ? !project_->redo.empty() : history_.can_redo();
   enable(Command::undo, can_undo);
   enable(Command::redo, can_redo);
+  (void)plainroot_ui_widget_set_enabled_v1(undo_action_, can_undo);
+  (void)plainroot_ui_widget_set_enabled_v1(redo_action_, can_redo);
   const bool can_edit = document_open_ && selected_node();
   enable(Command::duplicate_widget, can_edit);
   enable(Command::wrap_widget, can_edit);

@@ -3,6 +3,11 @@
 Plainroot Designer is a UI and interaction design application in the optional
 [Plainroot Dev Tools workspace](https://github.com/LineageWorks/plainroot-devtools).
 
+The welcome screen offers **New application** and **Open…**. The window
+header shows the current design and a Close action that prompts before
+discarding unsaved edits. Hyprland sessions that expose window controls
+also offer a floating-mode toggle.
+
 Use **File → Open Settings example** to start with an editable Settings form.
 The form opens as an untitled design. **Save** asks where to write your copy.
 
@@ -107,7 +112,8 @@ action**. **Initially expanded** sets the default for the generated views.
 Selecting a body widget in the outline opens it temporarily in Preview.
 
 Use **Preview**, **Blueprint**, and **Code** at the end of the workspace
-toolbar. Preview shows the rendered layout. Blueprint shows the same layout
+toolbar. At compact widths, choose the view from the **Workspace view**
+dropdown with the keyboard or pointer. Preview shows the rendered layout. Blueprint shows the same layout
 as a monochrome schematic. Text appears as wireframe lines, and widgets show
 their width and height in pixels inside the outline when the label fits.
 The spacing guides and selected-widget size are also measured in pixels,

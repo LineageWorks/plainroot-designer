@@ -171,10 +171,6 @@ msgstr "לא ניתן היה להציג את החלון עבור שינויים 
 msgid "Application settings"
 msgstr "הגדרות היישום"
 
-#: src/designer_layout.cpp:101
-msgid "No design open."
-msgstr "אין עיצוב פתוח."
-
 #: src/designer_layout.cpp:114
 msgid "Widget panel"
 msgstr "חלונית רכיבים"
@@ -3384,3 +3380,15 @@ msgstr "%.0f px"
 #, c-format
 msgid "%.1f px"
 msgstr "%.1f px"
+
+#: src/designer_menu.cpp
+msgid "Close Designer"
+msgstr "סגירת המעצב"
+
+#: src/designer_menu.cpp
+msgid "Toggle floating mode"
+msgstr "החלפת מצב חלון צף"
+
+#: src/designer_layout.cpp
+msgid "From concept to reality."
+msgstr "מרעיון למציאות."

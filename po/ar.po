@@ -170,10 +170,6 @@ msgstr "تعذّر عرض مربع حوار التغييرات غير المحف
 msgid "Application settings"
 msgstr "إعدادات التطبيق"
 
-#: src/designer_layout.cpp:101
-msgid "No design open."
-msgstr "لا يوجد تصميم مفتوح."
-
 #: src/designer_layout.cpp:114
 msgid "Widget panel"
 msgstr "لوحة عناصر الواجهة"
@@ -3382,3 +3378,15 @@ msgstr "%.0f px"
 #, c-format
 msgid "%.1f px"
 msgstr "%.1f px"
+
+#: src/designer_menu.cpp
+msgid "Close Designer"
+msgstr "إغلاق المصمم"
+
+#: src/designer_menu.cpp
+msgid "Toggle floating mode"
+msgstr "تبديل وضع النافذة العائمة"
+
+#: src/designer_layout.cpp
+msgid "From concept to reality."
+msgstr "من الفكرة إلى الواقع."

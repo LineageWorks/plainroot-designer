@@ -363,6 +363,9 @@ class DesignerUi {
   static void activate_problem(void* data, plainroot_ui_widget* row);
   void update_component_actions();
   void update_title();
+  void load_window_icon();
+  void toggle_floating_mode();
+  void select_workspace_view(WorkspaceView view);
   bool refresh();
   bool refresh_source();
   bool build_code_page(plainroot_ui_widget* page);
@@ -434,6 +437,7 @@ class DesignerUi {
       const plainroot_ui_event_v1* event, std::uint8_t* handled);
   static void outline_event(void* data, plainroot_ui_widget* tree, const plainroot_ui_tree_event_v1* event);
   static void view_selected(void* data, plainroot_ui_widget* widget);
+  static void compact_view_selected(void* data, plainroot_ui_widget* widget);
   static void source_selected(void* data, plainroot_ui_widget* widget);
   static void split_preview_toggled(void* data, plainroot_ui_widget* widget);
   static void panel_toggled(void* data, plainroot_ui_widget* widget);
@@ -480,7 +484,12 @@ class DesignerUi {
   plainroot_ui_widget* blueprint_export_ = nullptr;
   plainroot_ui_widget* source_tools_ = nullptr;
   plainroot_ui_widget* split_preview_toggle_ = nullptr;
+  plainroot_ui_widget* view_switcher_ = nullptr;
   plainroot_ui_widget* view_modes_ = nullptr;
+  plainroot_ui_widget* compact_view_modes_ = nullptr;
+  plainroot_ui_widget* undo_action_ = nullptr;
+  plainroot_ui_widget* redo_action_ = nullptr;
+  std::string hyprctl_;
   plainroot_ui_widget* start_toggle_ = nullptr;
   plainroot_ui_widget* start_panel_ = nullptr;
   struct PaletteItem {
@@ -707,7 +716,7 @@ class DesignerUi {
   std::size_t preset_ = 0;
   bool landscape_ = false;
   bool editing_viewport_ = false;
-  bool document_open_ = true;
+  bool document_open_ = false;
   WorkWidth work_width_ = WorkWidth::wide;
   WorkspaceView workspace_view_ = WorkspaceView::preview;
   float window_width_ = 1200.0F;

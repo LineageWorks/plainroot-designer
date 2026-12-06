@@ -215,8 +215,7 @@ void DesignerUi::show_code_review(std::string_view path, std::string disk, bool 
                                            replacement_available);
   (void)plainroot_ui_widget_set_visible_v1(source_panel_, 0);
   (void)plainroot_ui_widget_set_visible_v1(code_review_panel_, 1);
-  if (plainroot_ui_button_group_set_value_v1(view_modes_, static_cast<int>(WorkspaceView::code)) ==
-      PLAINROOT_UI_RESULT_OK) view_selected(this, view_modes_);
+  select_workspace_view(WorkspaceView::code);
   (void)plainroot_ui_widget_accessibility_perform_action_v1(text, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
   if (for_export)
     show_export_problem(difference.complete ? _("Review the existing file before replacing it.")

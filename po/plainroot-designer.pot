@@ -163,10 +163,6 @@ msgstr ""
 msgid "Application settings"
 msgstr ""
 
-#: src/designer_layout.cpp:101
-msgid "No design open."
-msgstr ""
-
 #: src/designer_layout.cpp:114
 msgid "Widget panel"
 msgstr ""
@@ -3365,4 +3361,16 @@ msgstr ""
 #: src/designer_blueprint.cpp:177
 #, c-format
 msgid "%.1f px"
+msgstr ""
+
+#: src/designer_layout.cpp:116
+msgid "From concept to reality."
+msgstr ""
+
+#: src/designer_menu.cpp:81
+msgid "Close Designer"
+msgstr ""
+
+#: src/designer_menu.cpp:82
+msgid "Toggle floating mode"
 msgstr ""

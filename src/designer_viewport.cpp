@@ -150,7 +150,7 @@ bool DesignerUi::build_viewport(plainroot_ui_widget* panel) {
       !preview_.initialize(context_, page, drag_input, this) || !build_blueprint_outline(panel))
     return false;
 
-  (void)plainroot_ui_widget_set_surface_color_role_v1(stage_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3);
+  (void)plainroot_ui_widget_set_surface_color_role_v1(stage_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGHEST_V3);
   (void)plainroot_ui_widget_set_surface_color_role_v1(page, PLAINROOT_UI_COLOR_SURFACE_V3);
   constexpr std::string_view page_style = "preview-page";
   (void)plainroot_ui_widget_set_style_classes_v1(page, page_style.data(), text_length(page_style));

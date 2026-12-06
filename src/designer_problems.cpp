@@ -176,9 +176,7 @@ void DesignerUi::show_problem(Problem problem) {
       reveal_outline();
       break;
     case Problem::Destination::code: {
-      if (plainroot_ui_button_group_set_value_v1(view_modes_, static_cast<int>(WorkspaceView::code)) !=
-          PLAINROOT_UI_RESULT_OK) return;
-      view_selected(this, view_modes_);
+      select_workspace_view(WorkspaceView::code);
       const auto action = code_review_ ? (code_review_->replacement_available ? Command::replace_code
                                                                              : Command::close_code_review)
                                        : Command::export_source;

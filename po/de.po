@@ -179,10 +179,6 @@ msgstr ""
 msgid "Application settings"
 msgstr "Anwendungseinstellungen"
 
-#: src/designer_layout.cpp:101
-msgid "No design open."
-msgstr "Kein Entwurf geöffnet."
-
 #: src/designer_layout.cpp:114
 msgid "Widget panel"
 msgstr "Steuerelementbereich"
@@ -3401,3 +3397,15 @@ msgstr "%.0f px"
 #, c-format
 msgid "%.1f px"
 msgstr "%.1f px"
+
+#: src/designer_menu.cpp
+msgid "Close Designer"
+msgstr "Designer schließen"
+
+#: src/designer_menu.cpp
+msgid "Toggle floating mode"
+msgstr "Schwebenden Fenstermodus umschalten"
+
+#: src/designer_layout.cpp
+msgid "From concept to reality."
+msgstr "Vom Konzept zur Wirklichkeit."
